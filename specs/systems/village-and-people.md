@@ -37,6 +37,8 @@ being built for people, who welcome the boat.
   overlap. Houses have pitched roofs, some thatched and some tiled, brick chimneys, doors and
   windows. The inn has two storeys and a hanging sign; the cottages have one low storey. The church
   tower is taller than the nave. The village follows the seed.
+- The path on the green carries on to the map edges as the [village path](village-path.md)
+  (draft, not built yet).
 - The village stays clear of the lock, the dock, both supply canals, the straight line from A to B,
   the hill and the guaranteed route. A survey into it is blocked at the first house.
 - **Stonework:** the supply and outflow canals are lined with stone to the map edge, each with an
