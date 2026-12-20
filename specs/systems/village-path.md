@@ -5,8 +5,11 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [] # proposed: src/core/villagePath.ts, src/core/mapgen.ts, src/core/game.ts, src/view/villagePath.ts, src/view/masonry.ts
-tests: [] # proposed: tests/villagePath.test.ts, tests/game.test.ts, tests/masonry.test.ts
+# Proposed: src/core/villagePath.ts, src/core/mapgen.ts, src/core/game.ts,
+# src/view/villagePath.ts, src/view/masonry.ts
+code: []
+# Proposed: tests/villagePath.test.ts, tests/game.test.ts, tests/masonry.test.ts
+tests: []
 ---
 
 # Village path
