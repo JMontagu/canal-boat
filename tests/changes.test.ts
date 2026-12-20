@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { builtWalls, clearedNature, cutCells, dugSamples, spoilPiles } from '../src/core/changes';
+import {
+  allOf,
+  builtBridges,
+  builtWalls,
+  clearedNature,
+  cutCells,
+  dugSamples,
+  reroutedPath,
+  spoilPiles,
+} from '../src/core/changes';
+import type { PathBridge } from '../src/core/footpath';
 import type { WallSeg } from '../src/core/retaining';
 import { makeGame } from './helpers';
 
@@ -70,5 +80,51 @@ describe('reversible changes', () => {
     expect(game.walls).toEqual([]);
     c.apply(game);
     expect(game.walls).toEqual([{ ...walls[0], t0: -Infinity }]);
+  });
+
+  it('a re-routed path goes back to its old line and forward to its new one (village-path AC-11)', () => {
+    const { game } = makeGame(7);
+    const before = [{ x: 0, z: 0 }];
+    const after = [{ x: 1, z: 1 }];
+    game.footpath.points = after;
+    const c = reroutedPath(before, after);
+    const v = game.footpath.version;
+    c.revert(game);
+    expect(game.footpath.points).toEqual(before);
+    c.apply(game);
+    expect(game.footpath.points).toEqual(after);
+    expect(game.footpath.version).toBe(v + 2);
+  });
+
+  it('bridges come down, and go back up standing at once (village-path AC-11)', () => {
+    const { game } = makeGame(7);
+    const b: PathBridge = {
+      i: 3,
+      at: { x: 0, z: 0 },
+      dir: { x: 1, z: 0 },
+      halfSpan: 5.4,
+      width: 3.2,
+      level: 0,
+      t0: 12,
+    };
+    game.footpath.bridges.push(b);
+    const c = builtBridges([b]);
+    c.revert(game);
+    expect(game.footpath.bridges).toEqual([]);
+    c.apply(game);
+    expect(game.footpath.bridges).toEqual([{ ...b, t0: -Infinity }]);
+  });
+
+  it('several changes as one apply in order and revert last first', () => {
+    const { game } = makeGame(7);
+    const order: string[] = [];
+    const tag = (n: string) => ({
+      apply: () => order.push(`+${n}`),
+      revert: () => order.push(`-${n}`),
+    });
+    const c = allOf([tag('a'), tag('b')]);
+    c.apply(game);
+    c.revert(game);
+    expect(order).toEqual(['+a', '+b', '-b', '-a']);
   });
 });

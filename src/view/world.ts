@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
+import { SAMPLE_SPACING } from '../core/mapgen';
 import { createArchBridge, createQuay, createStoneBanks } from './masonry';
 import {
   createDockCrowd,
@@ -11,6 +12,7 @@ import {
   quayEdge,
   type Crowd,
 } from './people';
+import { PathBridges } from './pathBridges';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
 import { BoatModel, LockStructure, PileField } from './structures';
@@ -70,8 +72,11 @@ export class World {
   private readonly shimmers: Record<HoverTarget, HoverShimmer>;
   private hover: HoverTarget | null = null;
   private boatShift = 0;
-  /** The width the village path was last painted at. */
+  /** The width and version the village path was last painted at. */
   private pathWidth = -1;
+  private pathVersion = -1;
+  /** The stone bridges that carry the village path over the dug canal. */
+  readonly pathBridges: PathBridges;
   private lastTime = 0;
 
   constructor(
@@ -98,12 +103,14 @@ export class World {
     this.water = new CanalWater(game, cfg);
     this.piles = new PileField(game);
     this.walls = new RetainingWalls(game);
+    this.pathBridges = new PathBridges(game.footpath);
     this.group.add(
       this.terrain.mesh,
       this.lock.group,
       this.water.group,
       this.piles.mesh,
       this.walls.mesh,
+      this.pathBridges.group,
       this.boat.group,
     );
     this.shimmers = {
@@ -115,10 +122,11 @@ export class World {
     this.placeBoat(0, 0);
   }
 
-  /** Paint the village path into the ground at the configured width. */
+  /** Paint the village path, as it now runs, into the ground at the configured width. */
   private paintPath(): void {
     this.pathWidth = this.cfg.path.width;
-    this.terrain.setPath(this.game.map.path?.points ?? [], this.pathWidth);
+    this.pathVersion = this.game.footpath.version;
+    this.terrain.setPath(this.game.footpath.points, this.pathWidth);
   }
 
   /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */
@@ -135,17 +143,18 @@ export class World {
       const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       return { x: (b.x - a.x) / len, z: (b.z - a.z) / len };
     };
-    // The bridge is 3.2 long, so the stone lining stops a hair inside it and there is no gap.
-    const span = 3;
+    const size = { halfSpan: cfg.path.bridgeHalfSpan, length: cfg.path.bridgeWidth };
+    // The stone lining stops a hair inside the bridge, so there is no gap.
+    const span = Math.max(1, Math.floor(size.length / 2 / SAMPLE_SPACING));
     const feederAt = Math.max(span, Math.min(18, map.feeder.length - span - 2));
     const outflowAt = Math.max(span + 6, map.outflow.length - 17);
     objects.push(createStoneBanks(map.feeder, style, [[feederAt - span, feederAt + span]]));
     objects.push(createStoneBanks(map.outflow, style, [[outflowAt - span, outflowAt + span]]));
     objects.push(
-      createArchBridge(map.feeder[feederAt] as Pt, tangent(map.feeder, feederAt), map.H),
+      createArchBridge(map.feeder[feederAt] as Pt, tangent(map.feeder, feederAt), map.H, size),
     );
     objects.push(
-      createArchBridge(map.outflow[outflowAt] as Pt, tangent(map.outflow, outflowAt), map.H),
+      createArchBridge(map.outflow[outflowAt] as Pt, tangent(map.outflow, outflowAt), map.H, size),
     );
     const quay = createQuay(map.dock.pos, map.dock.dir, map.H, style.halfWidth);
     objects.push(quay);
@@ -156,7 +165,10 @@ export class World {
     this.lastTime = time;
     this.terrain.sync();
     this.terrain.applyConfig(this.cfg, contourAlpha);
-    if (this.cfg.path.width !== this.pathWidth) this.paintPath();
+    if (this.cfg.path.width !== this.pathWidth || this.game.footpath.version !== this.pathVersion) {
+      this.paintPath();
+    }
+    this.pathBridges.update(this.game.time, this.cfg);
     this.lock.update(dt);
     const phase = this.game.boat.phase;
     const cheering = phase === 'moored' || phase === 'departing';
@@ -250,6 +262,7 @@ export class World {
     this.water.dispose();
     this.piles.dispose();
     this.walls.dispose();
+    this.pathBridges.dispose();
     this.trees.dispose();
     this.flowers.dispose();
     for (const s of Object.values(this.shimmers)) s.dispose();

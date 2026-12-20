@@ -80,7 +80,7 @@ describe('dig crew, on its own', () => {
     const samples = site.path.length;
     while (!crew.work(0.1));
     const dugGround = Float32Array.from(site.hm.surface);
-    const target = { ...site, walls: [], nature: undefined as never };
+    const target = { ...site, walls: [], nature: undefined as never, footpath: undefined as never };
     const changes = crew.changes();
     for (let i = changes.length - 1; i >= 0; i--) changes[i]?.revert(target);
     expect(site.hm.surface).toEqual(ground);
