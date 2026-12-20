@@ -66,6 +66,8 @@ declare global {
   interface Window {
     __canalBoat?: {
       state: () => GameState;
+      /** Missing from builds older than the hook: the playthrough then runs in real time. */
+      setTimeScale?: (n: number) => void;
       toScreen?: (
         x: number,
         z: number,

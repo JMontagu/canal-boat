@@ -60,9 +60,12 @@ npm run qa:judge    # optional: adds an AI review of the screenshots against the
 ```
 
 The playthrough hovers and clicks the canal end, aims and approves survey lines, aims one into the
-village and right-clicks to cancel it, surveys the last stretch into the dock, clicks the lock, and
-zooms, pans and orbits the camera. Only the middle of the route is fast-forwarded through the test
-hook. Before every action it saves a screenshot and the game state, and it checks the result.
+village and right-clicks to cancel it, aims one across the village path to show its bridge, surveys
+the last stretch into the dock, clicks the lock, and zooms and pans the camera. Only the middle of
+the route is fast-forwarded through the test hook, and while it waits for digging, building, the
+water and the boat, the game runs `QA_TIME_SCALE` times faster (default 6), back at real time for
+each screenshot. Before every action it saves a screenshot and the game state, and it checks the
+result.
 
 The report is `qa-out/report.html` (self-contained, with every screenshot) and `qa-out/report.md`.
 If `qa-out/base` holds a run of another commit (`QA_APP_DIR=<checkout> QA_OUT=qa-out/base npm run
