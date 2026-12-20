@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       game: ${{ steps.changes.outputs.game }}
+      qa: ${{ steps.changes.outputs.qa }}
     steps:
       - uses: actions/checkout@v5
       # Did anything that ends up in the built game change? Specs, docs, tests and release notes
@@ -35,6 +36,8 @@ jobs:
               - 'tsconfig.json'
               - '.nvmrc'
               - '.github/workflows/pages.yml'
+            qa:
+              - 'qa/**'
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -50,3 +53,83 @@ jobs:
       contents: read
       pages: write
       id-token: write
+
+  # The QA tester: plays seed 7 on this change and on the base branch, has Claude judge the
+  # screenshots against the specs, and posts QA notes on the pull request. Advisory: only a
+  # broken playthrough (failed checks or console errors) fails the job, never the judge's opinion.
+  qa:
+    needs: check
+    if: github.event_name == 'pull_request' && (needs.check.outputs.game == 'true' || needs.check.outputs.qa == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Play this change
+        id: head
+        continue-on-error: true
+        run: npm run qa:play
+        env:
+          QA_OUT: qa-out/head
+          QA_STRICT: '1'
+
+      # Same script against the base branch, for the judge to compare. A base that predates a test
+      # hook just records the failure; it never fails the job.
+      - name: Play the base branch
+        continue-on-error: true
+        run: |
+          git worktree add ../base "$BASE_SHA"
+          (cd ../base && npm ci)
+          npm run qa:play
+        env:
+          QA_APP_DIR: ../base
+          QA_OUT: qa-out/base
+          QA_PORT: '5175'
+
+      - name: Upload screenshots
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-screenshots
+          path: qa-out/
+          retention-days: 30
+
+      - name: Judge
+        if: always() && hashFiles('qa-out/head/run.json') != ''
+        continue-on-error: true
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then export QA_SKIP_JUDGE=1; fi
+          node qa/judge.ts
+        env:
+          QA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          QA_ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+
+      - name: Post QA notes
+        if: always() && hashFiles('qa-out/qa-notes.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cat qa-out/qa-notes.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --body-file qa-out/qa-notes.md --edit-last --create-if-none
+
+      - name: Fail if the playthrough broke
+        if: steps.head.outcome == 'failure'
+        run: |
+          echo "The QA playthrough of this change failed: see the QA notes."
+          exit 1
