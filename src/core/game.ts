@@ -1,22 +1,15 @@
 import type { Boat } from './boat';
 import { BuildQueue, type Planner } from './buildQueue';
 import { CanalPath, carveSample, History, type Pile } from './canal';
-import {
-  clearedNature,
-  cutCells,
-  dugSamples,
-  spoilPiles,
-  type Change,
-  type ChangeTarget,
-} from './changes';
+import { clearedNature, type Change, type ChangeTarget } from './changes';
 import { NatureState, type Cleared } from './clearing';
 import type { Config } from './config';
+import { DigCrew } from './digCrew';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
-import { OUTFLOW_CONNECT, SAMPLE_SPACING, type MapData } from './mapgen';
+import { OUTFLOW_CONNECT, type MapData } from './mapgen';
 import { wallWorks, type WallSeg } from './retaining';
 import {
-  canDig,
   FLAG_CLEAR_AHEAD,
   flagsAlong,
   noPlan,
@@ -28,7 +21,6 @@ import {
 import { LockRun, type WaterProfile } from './lockRun';
 import type { WaterPlayback } from './water';
 
-const PILE_EVERY = 3;
 /**
  * idle: nothing planned. surveying: a line of flags follows the cursor. digging: the crew is at
  * work. building: the masons are raising retaining walls where the water would float.
@@ -58,19 +50,9 @@ export interface GameEvents {
   onPile?: (pile: Pile) => void;
 }
 
+/** One approved survey line: the crew digging it, and the trees and flowers cleared for it. */
 interface DigJob {
-  /** The approved survey line. */
-  points: Pt[];
-  /** Index of the next point to dig. */
-  next: number;
-  /** Distance the crew can still dig this frame, carried between frames. */
-  budget: number;
-  cells: Map<number, number>;
-  samples: Pt[];
-  piles: Pile[];
-  sincePile: number;
-  side: 1 | -1;
-  /** Trees and flowers cleared for this line. */
+  crew: DigCrew;
   cleared: Cleared;
 }
 
@@ -240,14 +222,7 @@ export class Game implements ChangeTarget {
     }
     this.surveyPlan = null;
     this.job = {
-      points: plan.points,
-      next: 0,
-      budget: 0,
-      cells: new Map(),
-      samples: [],
-      piles: [],
-      sincePile: 0,
-      side: 1,
+      crew: new DigCrew(plan.points, this, this.cfg, this.events),
       cleared: { trees: [], flowers: [] },
     };
     this.startClearing(this.job);
@@ -263,33 +238,14 @@ export class Game implements ChangeTarget {
     let pts: Pt[] = [];
     let from = 0;
     if (this.phase === 'clearing' && this.job) {
-      pts = this.job.points;
+      pts = this.job.crew.points;
     } else if (this.phase === 'digging' && this.job) {
-      pts = this.job.points;
-      from = this.job.next + FLAG_CLEAR_AHEAD;
+      pts = this.job.crew.points;
+      from = this.job.crew.next + FLAG_CLEAR_AHEAD;
     } else if (this.phase === 'surveying' && this.surveyPlan) {
       pts = this.surveyPlan.points;
     }
     return flagsAlong(pts, from, this.cfg.survey.flagSpacing);
-  }
-
-  private digNext(job: DigJob): boolean {
-    const c = job.points[job.next] as Pt;
-    if (!canDig(this.route, c)) return false;
-    const last = this.path.end as Pt;
-    carveSample(this.hm, c, this.cfg.canal, (idx, before) => {
-      if (!job.cells.has(idx)) job.cells.set(idx, before);
-    });
-    this.path.push(c);
-    job.samples.push(c);
-    job.next++;
-    this.events.onDig?.(c);
-    job.sincePile += SAMPLE_SPACING;
-    if (job.sincePile >= PILE_EVERY) {
-      job.sincePile = 0;
-      this.addPile(job, c, last);
-    }
-    return true;
   }
 
   /**
@@ -297,7 +253,7 @@ export class Game implements ChangeTarget {
    * last one is gone, or at once if nothing is in the way.
    */
   private startClearing(job: DigJob): void {
-    const c = this.nature.start(job.points, this.time);
+    const c = this.nature.start(job.crew.points, this.time);
     if (!c) {
       this.phase = 'digging';
       return;
@@ -321,22 +277,9 @@ export class Game implements ChangeTarget {
 
   /** Record the line as one undo step: what the crew did, then what the masons built. */
   private commit(job: DigJob, built: Change[]): void {
-    if (job.samples.length === 0) return;
-    const cells = Int32Array.from(job.cells.keys());
-    const before = new Float32Array(cells.length);
-    const after = new Float32Array(cells.length);
-    cells.forEach((idx, i) => {
-      before[i] = job.cells.get(idx) as number;
-      after[i] = this.hm.surface[idx] as number;
-    });
+    if (job.crew.samples.length === 0) return;
     this.history.push({
-      changes: [
-        cutCells(cells, before, after),
-        dugSamples(job.samples),
-        spoilPiles(job.piles),
-        clearedNature(job.cleared),
-        ...built,
-      ],
+      changes: [...job.crew.changes(), clearedNature(job.cleared), ...built],
     });
   }
 
@@ -349,9 +292,9 @@ export class Game implements ChangeTarget {
       return;
     }
     const to = this.path.length;
-    const from = to - job.samples.length;
+    const from = to - job.crew.samples.length;
     const built =
-      job.samples.length > 0
+      job.crew.samples.length > 0
         ? this.masons.start(
             this.planners,
             {
@@ -439,15 +382,7 @@ export class Game implements ChangeTarget {
     if (this.building && this.masons.done(this.time)) this.finishBuilding();
     const job = this.job;
     // The crew does not start until the trees and flowers in the way have been cleared.
-    if (job && this.phase === 'digging') {
-      job.budget += this.cfg.canal.digSpeed * dt;
-      let ok = true;
-      while (ok && job.budget >= SAMPLE_SPACING && job.next < job.points.length) {
-        ok = this.digNext(job);
-        job.budget -= SAMPLE_SPACING;
-      }
-      if (!ok || job.next >= job.points.length) this.finishDigging();
-    }
+    if (job && this.phase === 'digging' && job.crew.work(dt)) this.finishDigging();
   }
 
   /** Bed height and drawn water depth for each sample, from the snapshot taken at lock open. */
@@ -480,34 +415,5 @@ export class Game implements ChangeTarget {
   plan(target: Pt, maxSteps = 500, useGravity = true): DigPlan {
     if (this.blocked) return noPlan(this.path.end ?? this.map.lock.pos, target);
     return planRoute(this.route, target, maxSteps, useGravity);
-  }
-
-  private addPile(st: DigJob, at: Pt, prev: Pt): void {
-    const hx = at.x - prev.x;
-    const hz = at.z - prev.z;
-    const len = Math.hypot(hx, hz) || 1;
-    const nx = -hz / len;
-    const nz = hx / len;
-    const c = this.cfg.canal;
-    const offset = c.width / 2 + c.depth * c.bankRun + c.spoilClearance + 1;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const side = st.side;
-      st.side = side === 1 ? -1 : 1;
-      const pile: Pile = {
-        x: at.x + nx * side * offset,
-        z: at.z + nz * side * offset,
-        radius: 1.1,
-        height: 0.55,
-      };
-      if (!this.hm.inside(pile)) continue;
-      if (dist(pile, this.map.lock.pos) < 7 || dist(pile, this.map.dock.pos) < 5) continue;
-      if (this.map.feeder.some((f) => dist(f, pile) < 4)) continue;
-      if (this.map.outflow.some((f) => dist(f, pile) < 4)) continue;
-      if (this.map.village.houses.some((h) => dist(h, pile) < h.radius + 1.5)) continue;
-      this.piles.push(pile);
-      st.piles.push(pile);
-      this.events.onPile?.(pile);
-      return;
-    }
   }
 }
