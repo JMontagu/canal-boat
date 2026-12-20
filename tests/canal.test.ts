@@ -77,13 +77,7 @@ describe('CanalPath', () => {
 });
 
 describe('History', () => {
-  const entry = {
-    cells: new Int32Array(),
-    before: new Float32Array(),
-    after: new Float32Array(),
-    samples: [],
-    piles: [],
-  };
+  const entry = { changes: [] };
 
   it('undoes and redoes in order', () => {
     const h = new History();

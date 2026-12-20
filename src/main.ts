@@ -83,6 +83,7 @@ function build(): void {
   const map = generateMap(cfg.map.seed, GRID_N, {
     treeDensity: cfg.nature.treeDensity,
     flowerDensity: cfg.nature.flowerDensity,
+    path: cfg.path,
   });
   game = new Game(map, cfg, {
     onDig: (p) => {

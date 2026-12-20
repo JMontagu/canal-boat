@@ -20,8 +20,8 @@ out to become the new defaults.
 
 - Backtick opens and closes the panel; Esc closes it when no survey is in progress.
 - Every value in the single config object (`src/core/config.ts`) has a control, grouped as Canal,
-  Water, Boat, Survey, Contours, Look, Camera, Nature and Map: sliders for numbers, checkboxes for
-  switches, a select for the input mode.
+  Water, Boat, Survey, Contours, Look, Camera, Nature, Village path and Map: sliders for numbers,
+  checkboxes for switches, a select for the input mode.
 - Buttons: **Regenerate map**, **Random seed**, **Copy config** (all values as JSON) and **Reset**
   (back to the defaults).
 - Changes apply live and are saved in local storage, so they survive a reload. Only known keys of
