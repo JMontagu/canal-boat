@@ -1,4 +1,5 @@
 import { applyCells, type CanalPath, type Pile } from './canal';
+import type { Cleared, NatureState } from './clearing';
 import type { Heightmap, Pt } from './heightmap';
 import type { WallSeg } from './retaining';
 
@@ -8,9 +9,7 @@ export interface ChangeTarget {
   readonly path: CanalPath;
   readonly piles: Pile[];
   readonly walls: WallSeg[];
-  /** 0 standing, 1 being cleared, 2 gone. */
-  readonly treeState: Uint8Array;
-  readonly flowerState: Uint8Array;
+  readonly nature: NatureState;
 }
 
 /**
@@ -53,16 +52,10 @@ export function spoilPiles(piles: Pile[]): Change {
 }
 
 /** Trees and flowers cleared to make way, by index. Undone, they grow back. */
-export function clearedNature(cleared: { trees: number[]; flowers: number[] }): Change {
+export function clearedNature(cleared: Cleared): Change {
   return {
-    apply: (t) => {
-      for (const i of cleared.trees) t.treeState[i] = 2;
-      for (const i of cleared.flowers) t.flowerState[i] = 2;
-    },
-    revert: (t) => {
-      for (const i of cleared.trees) t.treeState[i] = 0;
-      for (const i of cleared.flowers) t.flowerState[i] = 0;
-    },
+    apply: (t) => t.nature.remove(cleared),
+    revert: (t) => t.nature.regrow(cleared),
   };
 }
 

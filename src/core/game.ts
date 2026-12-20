@@ -9,11 +9,11 @@ import {
   type Change,
   type ChangeTarget,
 } from './changes';
+import { NatureState, type Cleared } from './clearing';
 import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { OUTFLOW_CONNECT, SAMPLE_SPACING, type MapData } from './mapgen';
-import { clearDelay, findClearing } from './nature';
 import { wallWorks, type WallSeg } from './retaining';
 import {
   canDig,
@@ -71,7 +71,7 @@ interface DigJob {
   sincePile: number;
   side: 1 | -1;
   /** Trees and flowers cleared for this line. */
-  cleared: { trees: number[]; flowers: number[] };
+  cleared: Cleared;
 }
 
 /** All game rules, with no rendering. The view reads this state each frame. */
@@ -85,13 +85,8 @@ export class Game implements ChangeTarget {
   private surveyPlan: DigPlan | null = null;
   private job: DigJob | null = null;
   private clearing: { endTime: number; focus: Pt } | null = null;
-  /** 0 standing, 1 being cleared, 2 gone. */
-  readonly treeState: Uint8Array;
-  /** The time each tree's clearing began, and the way it falls, away from the canal. */
-  readonly treeT0: Float64Array;
-  readonly treeFall: Array<[number, number]>;
-  readonly flowerState: Uint8Array;
-  readonly flowerT0: Float64Array;
+  /** The trees and flowers, and how far each is from being cleared. */
+  readonly nature: NatureState;
   /** The masons, and the works they build after each line: retaining walls. */
   private readonly masons = new BuildQueue();
   private readonly planners: Planner[] = [wallWorks];
@@ -112,11 +107,7 @@ export class Game implements ChangeTarget {
     readonly events: GameEvents = {},
   ) {
     this.run = new LockRun(map, cfg);
-    this.treeState = new Uint8Array(map.trees.length);
-    this.treeT0 = new Float64Array(map.trees.length);
-    this.treeFall = map.trees.map(() => [0, 1] as [number, number]);
-    this.flowerState = new Uint8Array(map.flowers.length);
-    this.flowerT0 = new Float64Array(map.flowers.length);
+    this.nature = new NatureState(map.trees, map.flowers, cfg);
     for (const s of [...map.chamber, ...map.feeder, ...map.outflow])
       carveSample(map.hm, s, cfg.canal);
     for (const s of map.stub) {
@@ -163,11 +154,6 @@ export class Game implements ChangeTarget {
       if (at) return this.path.samples[at.i] ?? this.path.end;
     }
     return this.path.end;
-  }
-
-  /** The nature settings, which the views read to time the clearing. */
-  cfgNature(): Config['nature'] {
-    return this.cfg.nature;
   }
 
   /** The water in the canal: filling, full, draining or closed. */
@@ -264,7 +250,7 @@ export class Game implements ChangeTarget {
       side: 1,
       cleared: { trees: [], flowers: [] },
     };
-    this.startClearing(plan.points);
+    this.startClearing(this.job);
     this.events.onDigStart?.();
     return true;
   }
@@ -307,69 +293,28 @@ export class Game implements ChangeTarget {
   }
 
   /**
-   * Trees and flowers the canal will run through are cleared first, all at the same moment: trees
-   * are chopped down, flowers wilt and vanish. The digging starts when the last one is gone.
+   * Trees and flowers the canal will run through are cleared first. The digging starts when the
+   * last one is gone, or at once if nothing is in the way.
    */
-  private startClearing(points: Pt[]): void {
-    const job = this.job as DigJob;
-    const reach = this.cfg.canal.width / 2 + this.cfg.canal.depth * this.cfg.canal.bankRun;
-    const trees = findClearing(
-      points,
-      this.map.trees,
-      reach + 0.45,
-      (i) => this.treeState[i] !== 0,
-    );
-    const flowers = findClearing(
-      points,
-      this.map.flowers,
-      reach + 0.25,
-      (i) => this.flowerState[i] !== 0,
-    );
-    if (trees.length === 0 && flowers.length === 0) {
+  private startClearing(job: DigJob): void {
+    const c = this.nature.start(job.points, this.time);
+    if (!c) {
       this.phase = 'digging';
       return;
     }
-    const chop = Math.max(0.1, this.cfg.nature.chopTime);
-    const wilt = Math.max(0.1, this.cfg.nature.wiltTime);
-    let end = this.time;
-    for (const { index, nearest } of trees) {
-      const t = this.map.trees[index] as { x: number; z: number; seed: number };
-      const t0 = this.time + clearDelay(t.seed, 0.7);
-      this.treeState[index] = 1;
-      this.treeT0[index] = t0;
-      // The tree falls away from the canal.
-      const dx = t.x - nearest.x;
-      const dz = t.z - nearest.z;
-      const len = Math.hypot(dx, dz);
-      const ang = (t.seed % 628) / 100;
-      this.treeFall[index] = len > 1e-6 ? [dx / len, dz / len] : [Math.cos(ang), Math.sin(ang)];
-      job.cleared.trees.push(index);
-      end = Math.max(end, t0 + chop);
-    }
-    for (const { index } of flowers) {
-      const f = this.map.flowers[index] as { seed: number };
-      const t0 = this.time + clearDelay(f.seed, 0.7);
-      this.flowerState[index] = 1;
-      this.flowerT0[index] = t0;
-      job.cleared.flowers.push(index);
-      end = Math.max(end, t0 + wilt);
-    }
-    const first = trees[0]?.index !== undefined ? this.map.trees[trees[0].index] : undefined;
-    const firstFlower =
-      flowers[0]?.index !== undefined ? this.map.flowers[flowers[0].index] : undefined;
-    const focus = (first ?? firstFlower ?? points[0]) as Pt;
-    this.clearing = { endTime: end, focus: { x: focus.x, z: focus.z } };
+    job.cleared = c.cleared;
+    this.clearing = { endTime: c.endTime, focus: c.focus };
     this.phase = 'clearing';
-    this.events.onClearStart?.({ trees: trees.length, flowers: flowers.length });
+    this.events.onClearStart?.({
+      trees: c.cleared.trees.length,
+      flowers: c.cleared.flowers.length,
+    });
   }
 
   private finishClearing(): void {
     const job = this.job;
     this.clearing = null;
-    if (job) {
-      for (const i of job.cleared.trees) this.treeState[i] = 2;
-      for (const i of job.cleared.flowers) this.flowerState[i] = 2;
-    }
+    if (job) this.nature.remove(job.cleared);
     this.phase = 'digging';
     this.events.onClearDone?.();
   }

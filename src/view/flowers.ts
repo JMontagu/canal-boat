@@ -65,7 +65,7 @@ export class FlowerField {
       m.count = n;
       this.group.add(m);
     }
-    this.update(0, game.cfgNature());
+    this.update(0, game.nature.settings);
   }
 
   private matrices(
@@ -102,7 +102,7 @@ export class FlowerField {
     let changed = false;
     let recoloured = false;
     for (let i = 0; i < this.info.length; i++) {
-      const state = game.flowerState[i] as number;
+      const state = game.nature.flowerState[i] as number;
       if (state === this.applied[i] && state !== 1) continue;
       changed = true;
       const f = this.info[i] as (typeof this.info)[number];
@@ -117,7 +117,10 @@ export class FlowerField {
         this.stems.setMatrixAt(i, ZERO);
         this.blooms.setMatrixAt(i, ZERO);
       } else {
-        const st = flowerStage(time - (game.flowerT0[i] as number), Math.max(0.1, nature.wiltTime));
+        const st = flowerStage(
+          time - (game.nature.flowerT0[i] as number),
+          Math.max(0.1, nature.wiltTime),
+        );
         if (st.stage === 'gone') {
           this.stems.setMatrixAt(i, ZERO);
           this.blooms.setMatrixAt(i, ZERO);
@@ -150,9 +153,7 @@ export class FlowerField {
 
   /** How many flowers are standing, not being cleared and not gone. */
   get standing(): number {
-    let n = 0;
-    for (let i = 0; i < this.info.length; i++) if (this.game.flowerState[i] === 0) n++;
-    return n;
+    return this.game.nature.standingFlowers;
   }
 
   dispose(): void {

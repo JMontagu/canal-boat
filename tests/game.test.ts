@@ -1245,9 +1245,9 @@ describe('Game: clearing trees and flowers before the digging', () => {
     expect(order.indexOf('cleared')).toBeGreaterThan(order.indexOf('clear 2/2'));
     expect(order[order.length - 1]).toBe('done');
     const trees = game.map.trees.length;
-    expect(Array.from(game.treeState.slice(trees - 3))).toEqual([2, 2, 0]);
+    expect(Array.from(game.nature.treeState.slice(trees - 3))).toEqual([2, 2, 0]);
     const flowers = game.map.flowers.length;
-    expect(Array.from(game.flowerState.slice(flowers - 3))).toEqual([2, 2, 0]);
+    expect(Array.from(game.nature.flowerState.slice(flowers - 3))).toEqual([2, 2, 0]);
   });
 
   it('starts trees and flowers together, and digs only once the last of them has gone', () => {
@@ -1258,12 +1258,14 @@ describe('Game: clearing trees and flowers before the digging', () => {
     game.approveSurvey();
     const ti = game.map.trees.length - 1;
     const fi = game.map.flowers.length - 1;
-    expect(game.treeT0[ti] as number).toBeGreaterThanOrEqual(t);
-    expect(game.flowerT0[fi] as number).toBeGreaterThanOrEqual(t);
-    expect(Math.abs((game.treeT0[ti] as number) - (game.flowerT0[fi] as number))).toBeLessThan(0.7);
+    expect(game.nature.treeT0[ti] as number).toBeGreaterThanOrEqual(t);
+    expect(game.nature.flowerT0[fi] as number).toBeGreaterThanOrEqual(t);
+    expect(
+      Math.abs((game.nature.treeT0[ti] as number) - (game.nature.flowerT0[fi] as number)),
+    ).toBeLessThan(0.7);
     const end = Math.max(
-      (game.treeT0[ti] as number) + cfg.nature.chopTime,
-      (game.flowerT0[fi] as number) + cfg.nature.wiltTime,
+      (game.nature.treeT0[ti] as number) + cfg.nature.chopTime,
+      (game.nature.flowerT0[fi] as number) + cfg.nature.wiltTime,
     );
     while (game.time < end - 0.1) game.update(0.05);
     expect(game.phase).toBe('clearing');
@@ -1282,8 +1284,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game);
     game.approveSurvey();
     const n = game.map.trees.length;
-    expect(game.treeState[n - 2]).toBe(1);
-    expect(game.treeState[n - 1]).toBe(0);
+    expect(game.nature.treeState[n - 2]).toBe(1);
+    expect(game.nature.treeState[n - 1]).toBe(0);
   });
 
   it('has each chopped tree fall away from the canal', () => {
@@ -1294,8 +1296,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game);
     game.approveSurvey();
     const n = game.map.trees.length;
-    const [lx, lz] = game.treeFall[n - 2] as [number, number];
-    const [rx, rz] = game.treeFall[n - 1] as [number, number];
+    const [lx, lz] = game.nature.treeFall[n - 2] as [number, number];
+    const [rx, rz] = game.nature.treeFall[n - 1] as [number, number];
     expect(Math.hypot(lx, lz)).toBeCloseTo(1);
     expect(Math.hypot(rx, rz)).toBeCloseTo(1);
     const h = game.map.lock.dir;
@@ -1328,11 +1330,11 @@ describe('Game: clearing trees and flowers before the digging', () => {
     finishDig(game);
     const t = game.map.trees.length - 1;
     const f = game.map.flowers.length - 1;
-    expect([game.treeState[t], game.flowerState[f]]).toEqual([2, 2]);
+    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([2, 2]);
     expect(game.undo()).toBe(true);
-    expect([game.treeState[t], game.flowerState[f]]).toEqual([0, 0]);
+    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([0, 0]);
     expect(game.redo()).toBe(true);
-    expect([game.treeState[t], game.flowerState[f]]).toEqual([2, 2]);
+    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([2, 2]);
   });
 
   it('does not clear the same tree twice, and a line over cleared ground goes straight to digging', () => {
@@ -1341,10 +1343,10 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game, 12);
     game.approveSurvey();
     finishDig(game);
-    expect(game.treeState[game.map.trees.length - 1]).toBe(2);
+    expect(game.nature.treeState[game.map.trees.length - 1]).toBe(2);
     expect(game.history.size).toBe(1);
     game.undo();
-    expect(game.treeState[game.map.trees.length - 1]).toBe(0);
+    expect(game.nature.treeState[game.map.trees.length - 1]).toBe(0);
     game.redo();
     survey(game, 8);
     game.approveSurvey();
