@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HoverShimmer } from '../src/view/shimmer';
+import { frame } from './helpers';
 
 function thing(): THREE.Group {
   const g = new THREE.Group();
@@ -31,7 +32,7 @@ describe('HoverShimmer', () => {
     const mats = t.children.map((c) => (c as THREE.Mesh).material);
     const s = new HoverShimmer([t]);
     s.hovered = true;
-    for (let i = 0; i < 60; i++) s.update(1 / 60, i / 60);
+    for (let i = 0; i < 60; i++) s.update(frame({ dt: 1 / 60, time: i / 60 }));
     expect(t.children.map((c) => (c as THREE.Mesh).material)).toEqual(mats);
     for (const sh of s.shells) {
       expect(sh.castShadow).toBe(false);
@@ -53,7 +54,7 @@ describe('HoverShimmer', () => {
     s.hovered = true;
     const seen: number[] = [];
     for (let i = 0; i < 40; i++) {
-      s.update(1 / 60, i / 60);
+      s.update(frame({ dt: 1 / 60, time: i / 60 }));
       seen.push(s.amount);
     }
     for (let i = 1; i < seen.length; i++)
@@ -62,7 +63,7 @@ describe('HoverShimmer', () => {
     expect(s.shells.every((x) => x.visible)).toBe(true);
     expect(s.material.uniforms.uAmount!.value).toBeCloseTo(s.amount);
     s.hovered = false;
-    for (let i = 0; i < 120; i++) s.update(1 / 60, i / 60);
+    for (let i = 0; i < 120; i++) s.update(frame({ dt: 1 / 60, time: i / 60 }));
     expect(s.amount).toBe(0);
     expect(s.shells.every((x) => !x.visible)).toBe(true);
   });

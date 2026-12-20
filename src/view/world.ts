@@ -21,6 +21,7 @@ import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
 import { TreeField } from './trees';
 import { createVillage } from './village';
+import type { View } from './view';
 import { CanalWater } from './waterMesh';
 
 /** The things the player can point at: the weir (and the boat), the dock and the village. */
@@ -70,6 +71,8 @@ export class World {
   /** The stone bridges that carry the village path over the dug canal. */
   readonly pathBridges: PathBridges;
   private lastTime = 0;
+  /** Everything drawn that changes, updated in this order each frame. */
+  private readonly views: View[];
 
   constructor(
     scene: THREE.Scene,
@@ -110,8 +113,37 @@ export class World {
       dock: new HoverShimmer([this.quay]),
       village: new HoverShimmer([this.villageGroup]),
     };
+    // The views, and World's own work that ties several things together: repainting the path
+    // into the ground, floating the boat, and the people on the quay cheering it in.
+    this.views = [
+      this.terrain,
+      {
+        update: ({ cfg }) => {
+          if (cfg.path.width !== this.pathWidth || game.site.footpath.version !== this.pathVersion)
+            this.paintPath();
+        },
+      },
+      this.pathBridges,
+      this.lock,
+      { update: ({ time }) => this.dockCrowd.update(time, this.cheering) },
+      { update: ({ time }) => this.villagers.update(time, false) },
+      this.water,
+      this.walls,
+      this.trees,
+      this.flowers,
+      this.piles,
+      { update: ({ time, dt }) => this.placeBoat(time, dt) },
+      { update: ({ time }) => this.updatePassengers(time, this.cheering) },
+      ...Object.values(this.shimmers),
+    ];
     scene.add(this.group);
     this.placeBoat(0, 0);
+  }
+
+  /** The people on the quay cheer while the boat is moored and as it leaves. */
+  private get cheering(): boolean {
+    const phase = this.game.lockRun.boat.phase;
+    return phase === 'moored' || phase === 'departing';
   }
 
   /** Paint the village path, as it now runs, into the ground at the configured width. */
@@ -155,29 +187,8 @@ export class World {
 
   update(dt: number, time: number, contourAlpha: number): void {
     this.lastTime = time;
-    this.terrain.sync();
-    this.terrain.applyConfig(this.cfg, contourAlpha);
-    if (
-      this.cfg.path.width !== this.pathWidth ||
-      this.game.site.footpath.version !== this.pathVersion
-    ) {
-      this.paintPath();
-    }
-    this.pathBridges.update(this.game.time, this.cfg);
-    this.lock.update(dt);
-    const phase = this.game.lockRun.boat.phase;
-    const cheering = phase === 'moored' || phase === 'departing';
-    this.dockCrowd.update(time, cheering);
-    this.villagers.update(time, false);
-    this.water.update(this.cfg, time);
-    this.walls.update(this.cfg);
-    this.trees.update(this.game.time, this.cfg.nature);
-    this.flowers.update(this.game.time, this.cfg.nature);
-    this.piles.setSoil(this.cfg.look.soil);
-    this.piles.update(time);
-    this.placeBoat(time, dt);
-    this.updatePassengers(time, cheering);
-    for (const s of Object.values(this.shimmers)) s.update(dt, time);
+    const frame = { dt, time, gameTime: this.game.time, cfg: this.cfg, contourAlpha };
+    for (const v of this.views) v.update(frame);
   }
 
   /** Is the cursor ray over the lock or the boat? Clicking either one opens or closes the lock. */

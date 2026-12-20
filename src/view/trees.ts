@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Site } from '../core/site';
 import { treeParams, treeStage } from '../core/nature';
+import type { Frame, View } from './view';
 
 const LEAF = new THREE.Color('#5f8c46');
 const LEAF_DARK = new THREE.Color('#46703a');
@@ -14,7 +15,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
  * from the canal, lies a moment and fades. One that is gone is shrunk to nothing, and grows back
  * if the canal is undone.
  */
-export class TreeField {
+export class TreeField implements View {
   readonly group = new THREE.Group();
   readonly trunks: THREE.InstancedMesh;
   readonly crowns: THREE.InstancedMesh;
@@ -65,7 +66,7 @@ export class TreeField {
       m.count = n;
       this.group.add(m);
     }
-    this.update(0, site.nature.settings);
+    this.draw(0, site.nature.settings);
   }
 
   /** The matrix of one part of one tree, standing, tilted by `q`, and scaled by `k` about its foot. */
@@ -92,7 +93,11 @@ export class TreeField {
     this.tops.setMatrixAt(i, matrices[2] as THREE.Matrix4);
   }
 
-  update(time: number, nature: Config['nature']): void {
+  update({ gameTime, cfg }: Frame): void {
+    this.draw(gameTime, cfg.nature);
+  }
+
+  private draw(time: number, nature: Config['nature']): void {
     const site = this.site;
     let changed = false;
     for (let i = 0; i < this.base.length; i++) {

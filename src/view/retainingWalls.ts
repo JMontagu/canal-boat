@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
 import { wallOffset } from '../core/retaining';
 import { getMaterials } from './materials';
+import type { Frame, View } from './view';
 
 const WALL = new THREE.Color('#b3a891');
 const COPING = new THREE.Color('#d4cab5');
@@ -16,7 +16,7 @@ const ease = (t: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, t))
  * stretch rises from its foot to the coping when its turn comes, so the walls build up along the
  * canal behind the crew.
  */
-export class RetainingWalls {
+export class RetainingWalls implements View {
   readonly mesh: THREE.Mesh;
   private signature = '';
 
@@ -34,7 +34,7 @@ export class RetainingWalls {
       : 0;
   }
 
-  update(cfg: Config): void {
+  update({ cfg }: Frame): void {
     const { time, phase } = this.game;
     const walls = this.game.site.walls;
     const sig = `${walls.length}:${phase === 'building' ? Math.floor(time * 30) : 'still'}`;

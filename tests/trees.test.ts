@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { treeParams } from '../src/core/nature';
 import { TreeField } from '../src/view/trees';
 import { buildTree } from '../src/view/village';
-import { makeGame } from './helpers';
+import { frame, makeGame } from './helpers';
 
 const woody = (seed = 7) =>
   makeGame(seed, (c) => {
@@ -89,7 +89,7 @@ describe('TreeField', () => {
     const { game } = woody();
     const f = new TreeField(game.site);
     const before = matrixOf(f.crowns, 50).clone();
-    f.update(10, game.site.nature.settings);
+    f.update(frame({ gameTime: 10, nature: game.site.nature.settings }));
     expect(matrixOf(f.crowns, 50).equals(before)).toBe(true);
   });
 
@@ -109,11 +109,11 @@ describe('TreeField', () => {
       game,
       field,
       top: (t) => {
-        field.update(t, game.site.nature.settings);
+        field.update(frame({ gameTime: t, nature: game.site.nature.settings }));
         return posOf(field.tops, i);
       },
       trunk: (t) => {
-        field.update(t, game.site.nature.settings);
+        field.update(frame({ gameTime: t, nature: game.site.nature.settings }));
         return matrixOf(field.trunks, i);
       },
     };
@@ -157,7 +157,7 @@ describe('TreeField', () => {
     expect(s2).toBeLessThan(s1);
     expect(s3).toBeLessThan(s2);
     game.site.nature.treeState[20] = 2;
-    field.update(total + 1, game.site.nature.settings);
+    field.update(frame({ gameTime: total + 1, nature: game.site.nature.settings }));
     expect(scaleOf(field.trunks, 20)).toBe(0);
     expect(scaleOf(field.crowns, 20)).toBe(0);
     expect(field.standing).toBe(game.site.map.trees.length - 1);
@@ -167,10 +167,10 @@ describe('TreeField', () => {
     const { game, field } = chopOne(20);
     const other = matrixOf(field.crowns, 21).clone();
     game.site.nature.treeState[20] = 2;
-    field.update(9, game.site.nature.settings);
+    field.update(frame({ gameTime: 9, nature: game.site.nature.settings }));
     expect(scaleOf(field.crowns, 20)).toBe(0);
     game.site.nature.treeState[20] = 0;
-    field.update(9, game.site.nature.settings);
+    field.update(frame({ gameTime: 9, nature: game.site.nature.settings }));
     expect(scaleOf(field.crowns, 20)).toBeGreaterThan(1);
     expect(matrixOf(field.crowns, 21).equals(other)).toBe(true);
   });
@@ -178,9 +178,9 @@ describe('TreeField', () => {
   it('takes as long as the chopping time setting says', () => {
     const { game, field } = chopOne(20);
     const nature = { ...game.site.nature.settings, chopTime: 1 };
-    field.update(0.2, nature);
+    field.update(frame({ gameTime: 0.2, nature: nature }));
     expect(scaleOf(field.trunks, 20)).toBeGreaterThan(0.8);
-    field.update(1.2, nature);
+    field.update(frame({ gameTime: 1.2, nature: nature }));
     expect(scaleOf(field.trunks, 20)).toBe(0);
   });
 });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLOWER_COLORS } from '../src/core/nature';
 import { FlowerField } from '../src/view/flowers';
-import { makeGame } from './helpers';
+import { frame, makeGame } from './helpers';
 
 const meadow = (seed = 7) =>
   makeGame(seed, (c) => {
@@ -66,21 +66,21 @@ describe('FlowerField', () => {
     const original = colorOf(f.blooms, i).clone();
     game.site.nature.flowerState[i] = 1;
     game.site.nature.flowerT0[i] = 0;
-    f.update(total * 0.25, game.site.nature.settings);
+    f.update(frame({ gameTime: total * 0.25, nature: game.site.nature.settings }));
     const drooping = new THREE.Vector3().setFromMatrixPosition(matrixOf(f.blooms, i));
     expect(drooping.y).toBeLessThan(base.y - 0.02);
     expect(Math.hypot(drooping.x - base.x, drooping.z - base.z)).toBeGreaterThan(0.02);
     const early = colorOf(f.blooms, i).clone();
-    f.update(total * 0.6, game.site.nature.settings);
+    f.update(frame({ gameTime: total * 0.6, nature: game.site.nature.settings }));
     const brown = colorOf(f.blooms, i);
     // It moves from its own colour toward brown, so the red grows over the blue.
     expect(gap(early, original)).toBeLessThan(gap(brown, original));
     expect(brown.r).toBeGreaterThan(brown.b);
     expect(scaleOf(f.blooms, i)).toBeGreaterThan(0.05);
-    f.update(total * 0.9, game.site.nature.settings);
+    f.update(frame({ gameTime: total * 0.9, nature: game.site.nature.settings }));
     expect(scaleOf(f.blooms, i)).toBeLessThan(0.05);
     game.site.nature.flowerState[i] = 2;
-    f.update(total + 1, game.site.nature.settings);
+    f.update(frame({ gameTime: total + 1, nature: game.site.nature.settings }));
     expect(scaleOf(f.blooms, i)).toBe(0);
     expect(scaleOf(f.stems, i)).toBe(0);
     expect(f.standing).toBe(game.site.map.flowers.length - 1);
@@ -94,11 +94,11 @@ describe('FlowerField', () => {
     const original = colorOf(f.blooms, i).clone();
     game.site.nature.flowerState[i] = 1;
     game.site.nature.flowerT0[i] = 0;
-    f.update(1.5, game.site.nature.settings);
+    f.update(frame({ gameTime: 1.5, nature: game.site.nature.settings }));
     game.site.nature.flowerState[i] = 2;
-    f.update(5, game.site.nature.settings);
+    f.update(frame({ gameTime: 5, nature: game.site.nature.settings }));
     game.site.nature.flowerState[i] = 0;
-    f.update(5, game.site.nature.settings);
+    f.update(frame({ gameTime: 5, nature: game.site.nature.settings }));
     expect(scaleOf(f.blooms, i)).toBeGreaterThan(0.05);
     expect(colorOf(f.blooms, i).getHex()).toBe(original.getHex());
     expect(matrixOf(f.blooms, i + 1).equals(neighbour)).toBe(true);
@@ -110,9 +110,9 @@ describe('FlowerField', () => {
     game.site.nature.flowerState[3] = 1;
     game.site.nature.flowerT0[3] = 0;
     const nature = { ...game.site.nature.settings, wiltTime: 1 };
-    f.update(0.3, nature);
+    f.update(frame({ gameTime: 0.3, nature: nature }));
     expect(scaleOf(f.blooms, 3)).toBeGreaterThan(0.05);
-    f.update(1.1, nature);
+    f.update(frame({ gameTime: 1.1, nature: nature }));
     expect(scaleOf(f.blooms, 3)).toBe(0);
   });
 });

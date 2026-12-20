@@ -5,7 +5,7 @@ import { BRIDGE, createArchBridge, createQuay, createStoneBanks } from '../src/v
 import { getMaterials, stoneTexture, timberTexture } from '../src/view/materials';
 import { generateMap } from '../src/core/mapgen';
 import { World } from '../src/view/world';
-import { makeGame } from './helpers';
+import { frame, makeGame } from './helpers';
 
 const style = { halfWidth: 1.5, level: 6, depth: 1 };
 const line = Array.from({ length: 21 }, (_, i) => ({ x: i * 0.5, z: 0 }));
@@ -132,10 +132,10 @@ describe('LockStructure', () => {
     expect(beams.length).toBe(2);
     const gates = lock.group.children.filter((c) => c instanceof THREE.Group) as THREE.Group[];
     lock.setOpen(true);
-    for (let i = 0; i < 200; i++) lock.update(1 / 30);
+    for (let i = 0; i < 200; i++) lock.update(frame({ dt: 1 / 30 }));
     expect(Math.abs(gates[0]?.rotation.y ?? 0)).toBeGreaterThan(1.2);
     lock.setOpen(false);
-    for (let i = 0; i < 400; i++) lock.update(1 / 30);
+    for (let i = 0; i < 400; i++) lock.update(frame({ dt: 1 / 30 }));
     expect(Math.abs(gates[0]?.rotation.y ?? 1)).toBeLessThan(0.05);
   });
 });

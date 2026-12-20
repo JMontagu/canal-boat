@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import { wallOffset } from '../core/retaining';
+import type { Frame, View } from './view';
 
 const VERT = /* glsl */ `
 attribute float aDepth;
@@ -63,7 +64,7 @@ export const EXIT_WATER_END = 3.35;
 const CAP_SEGMENTS = 12;
 
 /** A ribbon of water that follows the canal, widening with depth, plus the water inside the lock. */
-export class CanalWater {
+export class CanalWater implements View {
   readonly group = new THREE.Group();
   readonly material = createWaterMaterial();
   private readonly ribbon: THREE.Mesh;
@@ -169,7 +170,7 @@ export class CanalWater {
     this.group.add(this.lockQuad);
   }
 
-  update(cfg: Config, time: number): void {
+  update({ cfg, time }: Frame): void {
     const u = this.material.uniforms;
     (u.uColor?.value as THREE.Color).set(cfg.look.waterColor);
     (u.uOpacity as { value: number }).value = cfg.look.waterOpacity;

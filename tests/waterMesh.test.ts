@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { STUB_START } from '../src/core/mapgen';
 import { wallOffset } from '../src/core/retaining';
 import { CanalWater } from '../src/view/waterMesh';
-import { dig, makeGame, settle, surveyDig, surveyTo, tilt, walledGame } from './helpers';
+import { dig, frame, makeGame, settle, surveyDig, surveyTo, tilt, walledGame } from './helpers';
 
 describe('CanalWater ribbon', () => {
   it('draws nothing while the lock is closed', () => {
     const { game, cfg } = makeGame();
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 0);
+    w.update(frame({ cfg, time: 0 }));
     const geo = (w.group.children[0] as THREE.Mesh).geometry;
     expect(geo.drawRange.count).toBe(0);
   });
@@ -20,7 +20,7 @@ describe('CanalWater ribbon', () => {
     game.toggleLock();
     for (let i = 0; i < 400; i++) game.update(1 / 30);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const geo = (w.group.children[0] as THREE.Mesh).geometry;
     expect(geo.drawRange.count).toBeGreaterThan(300);
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -48,7 +48,7 @@ describe('CanalWater ribbon', () => {
     game.toggleLock();
     for (let i = 0; i < 400; i++) game.update(1 / 30);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const prof = game.lockRun.profile();
     expect(w.surfaceY.length).toBeGreaterThan(100);
     w.surfaceY.forEach((y, i) => expect(y).toBeGreaterThanOrEqual((prof?.bed[i] as number) - 1e-6));
@@ -60,11 +60,11 @@ describe('CanalWater end cap', () => {
     const { game, cfg, map } = makeGame(7);
     dig(game, map.route.slice(0, 60));
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 0);
+    w.update(frame({ cfg, time: 0 }));
     expect(w.cap.geometry.drawRange.count).toBe(0);
     game.toggleLock();
     settle(game);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const geo = w.cap.geometry;
     expect(geo.drawRange.count).toBe(12 * 3);
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -100,7 +100,7 @@ describe('CanalWater end cap', () => {
     const w = new CanalWater(game, cfg);
     game.toggleLock();
     for (let i = 0; i < 400; i++) game.update(1 / 30);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     expect(w.cap.geometry.drawRange.count).toBe(0);
   });
 });
@@ -109,7 +109,7 @@ describe('Lock water and feeder', () => {
   it('keeps the lock chamber full and visible with the lock closed', () => {
     const { game, cfg, map } = makeGame(7);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 0);
+    w.update(frame({ cfg, time: 0 }));
     const quad = w.group.children.find(
       (c) =>
         c !== w.cap &&
@@ -175,7 +175,7 @@ describe('CanalWater on tight turns', () => {
       game.toggleLock();
       settle(game);
       const w = new CanalWater(game, cfg);
-      w.update(cfg, 1);
+      w.update(frame({ cfg, time: 1 }));
       const geo = (w.group.children[0] as THREE.Mesh).geometry;
       const pos = geo.getAttribute('position') as THREE.BufferAttribute;
       const idx = geo.getIndex() as THREE.BufferAttribute;
@@ -201,7 +201,7 @@ describe('Water running off the map edge', () => {
     game.toggleLock();
     settle(game);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     expect(w.cap.geometry.drawRange.count).toBe(0);
     const geo = (w.group.children[0] as THREE.Mesh).geometry;
     const total = (game.lockRun.profile()?.bed.length as number) - 1;
@@ -216,7 +216,7 @@ describe('Water at retaining walls', () => {
     game.toggleLock();
     settle(game);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const mask = game.site.wallMask(game.time, game.phase === 'building');
     const idx = Array.from(mask.keys()).filter((i) => i > 3 && i < 150);
     expect(idx.length).toBeGreaterThan(10);
@@ -266,7 +266,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
   it('has no water in the strip between the gates and the dug canal while the weir is shut', () => {
     const { game, cfg } = makeGame(7);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 0);
+    w.update(frame({ cfg, time: 0 }));
     expect(w.exitQuad.visible).toBe(false);
   });
 
@@ -275,7 +275,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
     game.toggleLock();
     for (let i = 0; i < 90; i++) game.update(1 / 30);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     expect(w.exitQuad.visible).toBe(true);
     const pos = w.exitQuad.geometry.getAttribute('position') as THREE.BufferAttribute;
     const chamber = w.lockQuad.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -302,7 +302,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
     game.toggleLock();
     for (let i = 0; i < 120; i++) game.update(1 / 30);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const pos = w.exitQuad.geometry.getAttribute('position') as THREE.BufferAttribute;
     expect(pos.getY(0)).toBeCloseTo(w.surfaceY[0] as number, 3);
   });
@@ -313,7 +313,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
     game.toggleLock();
     settle(game);
     const w = new CanalWater(game, cfg);
-    w.update(cfg, 1);
+    w.update(frame({ cfg, time: 1 }));
     const prof = game.lockRun.profile();
     const first = game.site.path.length;
     const pos = (w.group.children[0] as THREE.Mesh).geometry.getAttribute(

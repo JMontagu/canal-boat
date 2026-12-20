@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Frame, View } from './view';
 
 const VERT = /* glsl */ `
 varying vec3 vN;
@@ -30,7 +31,7 @@ void main() {
  * silhouette of every part of the object, which comes and goes smoothly as the cursor does. It
  * adds no shadow and no tint to the surface itself.
  */
-export class HoverShimmer {
+export class HoverShimmer implements View {
   readonly material: THREE.ShaderMaterial;
   readonly shells: THREE.Mesh[] = [];
   /** How much of the shimmer is showing, from 0 to 1. */
@@ -79,7 +80,7 @@ export class HoverShimmer {
     }
   }
 
-  update(dt: number, time: number): void {
+  update({ dt, time }: Frame): void {
     const target = this.hovered ? 1 : 0;
     this.amount += (target - this.amount) * Math.min(1, dt * 7);
     if (Math.abs(this.amount - target) < 0.004) this.amount = target;

@@ -54,7 +54,10 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
   - **Building after digging:** the masons work through one build queue (`src/core/buildQueue.ts`).
     A feature that builds something along a dug line plans its own timed build items, adds its
     planner to `Site.planners`, and `LineJob` runs the queue.
-- Keep views the same way: one view class per thing drawn, reading core state, added to `World`.
+- Keep views the same way: one view class per thing drawn, reading core state. It implements
+  `View` (`src/view/view.ts`), `update(frame)`, where the `Frame` carries the frame's real `dt`,
+  the animation `time`, the play time `gameTime`, the settings and the contour strength. Add it to
+  `World`'s list of views, which `World.update` runs in order.
 
 ## Specs
 

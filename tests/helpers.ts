@@ -3,6 +3,7 @@ import { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
 import { GRID_N, Heightmap } from '../src/core/heightmap';
 import { generateMap, type MapData, type MapOptions } from '../src/core/mapgen';
+import type { Frame } from '../src/view/view';
 
 /** Generated maps, by seed, grid size and options. Each test file has its own. */
 const generated = new Map<string, MapData>();
@@ -166,4 +167,14 @@ export function walledGame(seed = 7): ReturnType<typeof makeGame> {
   g.game.approveSurvey();
   finishDig(g.game);
   return g;
+}
+
+/**
+ * A frame for updating one view in a test: all zero, with the default settings, unless given.
+ * `nature` stands for the default settings with those nature settings.
+ */
+export function frame(f: Partial<Frame> & { nature?: Config['nature'] } = {}): Frame {
+  const { nature, ...rest } = f;
+  const cfg = rest.cfg ?? (nature ? { ...DEFAULT_CONFIG, nature } : DEFAULT_CONFIG);
+  return { dt: 0, time: 0, gameTime: 0, contourAlpha: 0, ...rest, cfg };
 }
