@@ -3,7 +3,7 @@ id: camera-and-controls
 title: Camera and controls
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2026-12-21
 baseline: 0.0.13-alpha
 code: [src/view/cameraRig.ts, src/ui/wheel.ts, src/ui/keys.ts, src/main.ts, src/view/world.ts]
 tests: [tests/cameraRig.test.ts, tests/wheel.test.ts, tests/keys.test.ts, tests/world.test.ts]
@@ -31,8 +31,9 @@ and the camera is easy to move on both trackpad and mouse.
 - The camera never goes below the horizon, keeps its zoom within limits, and keeps its target on
   the map.
 - **Following:** the camera follows the crew, the clearing and the masons while they work, and the
-  water front and boat when the weir opens. Zooming, orbiting and rotating keep following, so the
-  player can look around the boat. Panning stops it.
+  water front and boat from when the weir opens until the water has drained after it closes.
+  Zooming, orbiting and rotating keep following, so the player can look around the boat. Panning
+  stops it until the next work starts or the weir next opens.
 - **Hover:** the weir, boat, dock and village each shimmer faintly when hovered, one at a time.
   The lock and boat show a pointer cursor.
 - On first load a short hint explains the controls, then fades after about 9 seconds.
@@ -66,6 +67,9 @@ mouse).
 
 - 2026-12-20: The opening controls hint stays for now. It goes against the "no explanations"
   pillar and is to be replaced by something that is not on-screen text, still to be designed.
+- 2026-12-21: Following comes from what is under way (`Game.focus`): it starts when something
+  starts and stops when it is over. Closing the weir no longer stops it at once: the camera
+  stays with the water and the boat until the water has drained.
 
 ## Open questions
 
