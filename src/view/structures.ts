@@ -4,6 +4,7 @@ import type { Site } from '../core/site';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
+import type { Frame, View } from './view';
 
 function box(
   w: number,
@@ -26,7 +27,7 @@ function box(
  * beams, mitre gates strapped in iron, and long balance beams. Stone flags run along both banks.
  * Click it to open or close. Local +z is the direction of flow.
  */
-export class LockStructure {
+export class LockStructure implements View {
   readonly group = new THREE.Group();
   private readonly leftGate = new THREE.Group();
   private readonly rightGate = new THREE.Group();
@@ -73,7 +74,7 @@ export class LockStructure {
     this.nudgeT = 0;
   }
 
-  update(dt: number): void {
+  update({ dt }: Frame): void {
     const k = 1 - Math.exp(-dt * 1.6);
     this.open += (this.openTarget - this.open) * k;
     const a = this.open * 1.35;
@@ -151,7 +152,7 @@ export class BoatModel {
 }
 
 /** Decorative spoil piles, drawn as squashed soil mounds that slump in when they appear. */
-export class PileField {
+export class PileField implements View {
   readonly mesh: THREE.InstancedMesh;
   private readonly born = new Map<Pile, number>();
   private readonly dummy = new THREE.Object3D();
@@ -171,7 +172,8 @@ export class PileField {
     (this.mesh.material as THREE.MeshStandardMaterial).color.set(color);
   }
 
-  update(time: number): void {
+  update({ time, cfg }: Frame): void {
+    this.setSoil(cfg.look.soil);
     const piles = this.site.piles;
     const n = Math.min(piles.length, PileField.MAX);
     for (let i = 0; i < n; i++) {

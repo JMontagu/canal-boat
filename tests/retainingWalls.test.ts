@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { wallOffset } from '../src/core/retaining';
 import { getMaterials } from '../src/view/materials';
 import { RetainingWalls } from '../src/view/retainingWalls';
-import { finishDig, makeGame, surveyTo, tilt, walledGame } from './helpers';
+import { finishDig, frame, makeGame, surveyTo, tilt, walledGame } from './helpers';
 
 const maxY = (m: THREE.Mesh): number => {
   const p = m.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
@@ -17,14 +17,14 @@ describe('RetainingWalls view', () => {
   it('draws nothing when there are no walls', () => {
     const { game, cfg } = makeGame(7);
     const w = new RetainingWalls(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(w.mesh.geometry.getAttribute('position')?.count ?? 0).toBe(0);
   });
 
   it('builds a stone wall for every planned segment, in the bank stone', () => {
     const { game, cfg } = walledGame();
     const w = new RetainingWalls(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(w.mesh.material).toBe(getMaterials().bank);
     expect(w.mesh.userData.segments).toBe(game.site.walls.length);
     const pos = w.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -47,11 +47,11 @@ describe('RetainingWalls view', () => {
     const counts: number[] = [];
     while (game.phase === 'building') {
       game.update(0.1);
-      w.update(cfg);
+      w.update(frame({ cfg }));
       heights.push(maxY(w.mesh));
       counts.push(w.mesh.userData.segments as number);
     }
-    w.update(cfg);
+    w.update(frame({ cfg }));
     heights.push(maxY(w.mesh));
     counts.push(w.mesh.userData.segments as number);
     expect(counts[0] as number).toBeLessThan(counts[counts.length - 1] as number);
@@ -68,7 +68,7 @@ describe('RetainingWalls view', () => {
   it('puts the wall just outside the water on the downhill bank, with its foot below the low ground', () => {
     const { game, cfg } = walledGame();
     const w = new RetainingWalls(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     const pos = w.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
     const w0 = wallOffset(cfg.canal);
     let inner = 0;
@@ -87,25 +87,25 @@ describe('RetainingWalls view', () => {
   it('keeps the walls when the line is undone and redone: gone, then back at full height', () => {
     const { game, cfg } = walledGame();
     const w = new RetainingWalls(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     const full = maxY(w.mesh);
     game.undo();
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(w.mesh.geometry.getAttribute('position')?.count ?? 0).toBe(0);
     game.redo();
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(maxY(w.mesh)).toBeCloseTo(full, 3);
   });
 
   it('only rebuilds its geometry when something changed', () => {
     const { game, cfg } = walledGame();
     const w = new RetainingWalls(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     const geo = w.mesh.geometry;
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(w.mesh.geometry).toBe(geo);
     finishDig(game);
-    w.update(cfg);
+    w.update(frame({ cfg }));
     expect(w.mesh.geometry).toBe(geo);
   });
 });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Heightmap, Pt } from '../core/heightmap';
+import type { Frame, View } from './view';
 
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
@@ -96,7 +97,7 @@ export function pathWear(hm: Heightmap, path: Pt[], width: number): Float32Array
  * The terrain is one mesh over the height grid. Edits touch the CPU grid; only the changed rows
  * are re-uploaded. Contours are drawn in the shader from the original ground height.
  */
-export class TerrainMesh {
+export class TerrainMesh implements View {
   readonly mesh: THREE.Mesh;
   private readonly pos: THREE.BufferAttribute;
   private readonly nrm: THREE.BufferAttribute;
@@ -201,6 +202,11 @@ export class TerrainMesh {
       attr.addUpdateRange(start, count);
       attr.needsUpdate = true;
     }
+  }
+
+  update({ cfg, contourAlpha }: Frame): void {
+    this.sync();
+    this.applyConfig(cfg, contourAlpha);
   }
 
   applyConfig(cfg: Config, contourAlpha: number): void {

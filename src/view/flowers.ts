@@ -3,6 +3,7 @@ import type { Config } from '../core/config';
 import type { Site } from '../core/site';
 import { FLOWER_COLORS, flowerStage } from '../core/nature';
 import { mulberry32 } from '../core/noise';
+import type { Frame, View } from './view';
 
 const STEM = new THREE.Color('#5a8a3a');
 const STEM_DEAD = new THREE.Color('#6e5a30');
@@ -13,7 +14,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
  * Wildflowers, drawn as instanced stems and blooms. A flower in the way of a canal droops, turns
  * brown and shrinks away, and comes back if the canal is undone.
  */
-export class FlowerField {
+export class FlowerField implements View {
   readonly group = new THREE.Group();
   readonly stems: THREE.InstancedMesh;
   readonly blooms: THREE.InstancedMesh;
@@ -65,7 +66,7 @@ export class FlowerField {
       m.count = n;
       this.group.add(m);
     }
-    this.update(0, site.nature.settings);
+    this.draw(0, site.nature.settings);
   }
 
   private matrices(
@@ -97,7 +98,11 @@ export class FlowerField {
     return [stem, bloom];
   }
 
-  update(time: number, nature: Config['nature']): void {
+  update({ gameTime, cfg }: Frame): void {
+    this.draw(gameTime, cfg.nature);
+  }
+
+  private draw(time: number, nature: Config['nature']): void {
     const site = this.site;
     let changed = false;
     let recoloured = false;

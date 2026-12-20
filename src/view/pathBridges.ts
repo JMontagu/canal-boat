@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { Config } from '../core/config';
 import type { FootPath, PathBridge } from '../core/footpath';
 import { BRIDGE, createArchBridge } from './masonry';
+import type { Frame, View } from './view';
 
 const ease = (t: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
@@ -12,7 +12,7 @@ const SUNK = BRIDGE.deck + 1;
  * The stone arch bridges that carry the village path over the dug canal. Each rises out of the
  * ground when the masons reach it, over the walls' rise time, like the retaining walls.
  */
-export class PathBridges {
+export class PathBridges implements View {
   readonly group = new THREE.Group();
   private meshes: Array<{ bridge: PathBridge; mesh: THREE.Mesh }> = [];
   private version = -1;
@@ -24,7 +24,7 @@ export class PathBridges {
     return this.meshes.filter((m) => m.mesh.visible).length;
   }
 
-  update(time: number, cfg: Config): void {
+  update({ gameTime: time, cfg }: Frame): void {
     if (this.path.version !== this.version) this.rebuild();
     const rise = Math.max(0.05, cfg.canal.wallRise);
     for (const { bridge, mesh } of this.meshes) {
