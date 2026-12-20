@@ -122,6 +122,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - Village path: a 1700s footpath runs from one map edge through the village green to another, following the contours, and crosses the canal's likely line square near the lock and the dock.
 - Path bridges: where a dug line crosses the path, the masons build a stone arch bridge at right angles to the canal, in the same pass as the retaining walls, and the path is re-routed over it. Undo and redo take the bridges and the re-route with the line. The water and the boat pass under them.
-- Survey preview of path works: while a survey line is aimed across the path, each bridge it would need lies on the ground as an inked paper drawing of the arch, with any re-routed path as an inked paper strip. They go when the survey is approved or cancelled. New setting: `survey.previewEvery`.
+- Survey preview of path works: while a survey line is aimed across the path, each bridge it would need stands across the line as an inked paper drawing of the arch, cut out and folded into a zig-zag, with any re-routed path as an inked paper strip on the ground. They go when the survey is approved or cancelled. New setting: `survey.previewEvery`.
 
-  ![Survey line aimed across the village path, with a paper cut-out of the bridge and the re-routed path](docs/changelog/village-path-survey-preview.jpg)
+  ![Survey line aimed across the village path, with a folded paper cut-out of the bridge standing across it and the re-routed path](docs/changelog/village-path-survey-preview.jpg)

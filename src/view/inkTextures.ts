@@ -232,6 +232,8 @@ export function bannerTexture(): THREE.CanvasTexture | null {
 
 /** Width over height of the bridge drawings: as wide as the bridge's span, a quarter as deep. */
 export const ELEVATION_ASPECT = 4;
+/** Where a standing bridge drawing is creased, as shares of its width from the left. */
+export const ELEVATION_CREASES = [1 / 3, 2 / 3] as const;
 
 /**
  * The outline of a humpbacked arch bridge seen from the side, in a canvas `w` wide and `h` deep,
@@ -288,6 +290,46 @@ export function bridgePaperTexture(span: number): THREE.CanvasTexture | null {
       ctx.closePath();
       ctx.stroke();
       ctx.fill();
+      // The creases where the paper is folded: a pressed line with a soft shadow beside it and a
+      // light ridge on the other side, wavering a little, as a fold pressed by hand.
+      ctx.globalCompositeOperation = 'source-atop';
+      const rand = mulberry32(23);
+      for (const share of ELEVATION_CREASES) {
+        const x0 = w * share;
+        const shade = ctx.createLinearGradient(x0 - 14, 0, x0 + 14, 0);
+        shade.addColorStop(0, 'rgba(0,0,0,0)');
+        shade.addColorStop(0.45, 'rgba(90,70,40,0.22)');
+        shade.addColorStop(0.5, 'rgba(90,70,40,0.3)');
+        shade.addColorStop(0.62, 'rgba(255,255,255,0.9)');
+        shade.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(x0 - 14, 0, 28, h);
+        const phase = rand() * 6;
+        const line = (dx: number, colour: string, width: number): void => {
+          ctx.strokeStyle = colour;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (let y = 0; y <= h; y += 4) {
+            const x = x0 + dx + Math.sin(y * 0.05 + phase) * 0.8 + Math.sin(y * 0.17) * 0.4;
+            if (y === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        line(0, 'rgba(110,88,55,0.75)', 2.2);
+        line(2.5, 'rgba(255,255,255,0.95)', 1.6);
+        // Small cracks in the fibres along the fold.
+        ctx.strokeStyle = 'rgba(110,88,55,0.45)';
+        ctx.lineWidth = 1;
+        for (let y = 6; y < h; y += 10 + rand() * 18) {
+          const side = rand() < 0.5 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x0 + side * (3 + rand() * 5), y + (rand() - 0.5) * 4);
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
     },
     false,
     h,

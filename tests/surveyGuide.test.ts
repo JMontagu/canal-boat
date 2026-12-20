@@ -508,6 +508,27 @@ describe('SurveyGuide: village path cut-outs (village-path AC-13)', () => {
     expect(box.max.x - box.min.x).toBeLessThan(b.halfSpan * 2 + 0.01);
   });
 
+  it('stands no survey stake inside a bridge’s cut-out', () => {
+    const s = acrossPath();
+    const state = s.show();
+    const bridges = state.pathSketch!.bridges;
+    // The line has stakes where the bridge will stand, but the guide leaves them out.
+    expect(s.game.flags().some((f) => bridges.some((b) => onDeck(f, b, 0.5)))).toBe(true);
+    expect(state.flags.some((f) => bridges.some((b) => onDeck(f, b, 0.5)))).toBe(false);
+    expect(state.flags.length).toBeGreaterThan(0);
+  });
+
+  it('folds each bridge’s cut-out into three panels, the outer ones in shadow', () => {
+    const s = acrossPath();
+    s.show();
+    const paper = (s.guide.cutouts.group.children as THREE.Mesh[])[0]!;
+    const light = paper.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const shades = new Set<number>();
+    for (let i = 0; i < light.count; i++) shades.add(Math.round(light.getX(i) * 100));
+    expect(shades.size).toBe(3);
+    expect(Math.max(...shades)).toBe(100);
+  });
+
   it('goes when the survey is cancelled', () => {
     const s = acrossPath();
     s.show();

@@ -223,7 +223,7 @@ const FIRST_AIM = 14;
  * The route point `beyond` samples past where the route first meets the village path, to aim a
  * survey line across the path.
  */
-function acrossPath(p: Points, beyond = 16): Pt {
+function acrossPath(p: Points, beyond = 10): Pt {
   const k = p.route.findIndex((r) => p.footpath.some((f) => Math.hypot(f.x - r.x, f.z - r.z) < 1));
   if (k < 0) throw new Error('the route never meets the village path');
   return p.route[Math.min(p.route.length - 1, k + beyond)]!;
