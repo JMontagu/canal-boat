@@ -73,6 +73,18 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
   seeds live in the tests; a change that breaks a seed is a regression.
 - Add or update tests with each behaviour change.
 
+## Pull requests
+
+- Open pull requests as stacks with GitHub's `gh stack` extension, even a change that is a single
+  PR. Install it with `gh extension install github/gh-stack`. Don't stack branches by hand:
+  twice, commits were stranded on a branch whose PR had already merged.
+- `gh stack init <branch>` starts a stack on `main`; `gh stack add <branch>` adds a layer, such as
+  one per stage or refactor. `gh stack submit` pushes and opens the PRs, linked as a stack.
+- After anything merges or changes on GitHub, run `gh stack sync`, which rebases each branch onto
+  the one below and retargets the PRs. Check what is still open before pushing more.
+- `gh stack merge` merges the stack, or everything up to one PR, all at once or not at all. The
+  owner merges.
+
 ## Releases
 
 - Versions are `0.0.N-alpha`. For a release: bump `package.json`, add
