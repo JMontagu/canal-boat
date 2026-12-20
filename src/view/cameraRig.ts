@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import type { Config } from '../core/config';
+import type { Heightmap, Pt } from '../core/heightmap';
+
+const MIN_POLAR = 0.15;
+const MAX_POLAR = 1.42;
+
+/**
+ * Orbit camera around a ground target. Left mouse is reserved for the world, so orbit, pan and
+ * zoom live on the right and middle buttons, the wheel and the keyboard.
+ */
+export class CameraRig {
+  readonly camera: THREE.PerspectiveCamera;
+  azimuth = 0.9;
+  polar = 1.0;
+  distance = 70;
+  readonly target = new THREE.Vector3(-20, 6, 0);
+  /** While true the camera drifts to follow the water front or the boat. */
+  following = false;
+  private followTarget: Pt | null = null;
+  private followDistance = 34;
+
+  constructor(
+    private readonly hm: Heightmap,
+    private readonly cfg: Config,
+    aspect: number,
+  ) {
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 900);
+    this.apply();
+  }
+
+  orbit(dx: number, dy: number): void {
+    const s = this.cfg.camera.orbitSpeed;
+    this.azimuth -= dx * s;
+    this.polar = clamp(this.polar - dy * s, MIN_POLAR, MAX_POLAR);
+    this.apply();
+  }
+
+  /** Drag the ground with the cursor. */
+  pan(dx: number, dy: number): void {
+    const k = this.distance * 0.0016 * this.cfg.camera.panSpeed;
+    this.move(-dx * k, dy * k);
+  }
+
+  /** Move along the screen axes, in world units. */
+  move(right: number, forward: number): void {
+    this.following = false;
+    const sa = Math.sin(this.azimuth);
+    const ca = Math.cos(this.azimuth);
+    this.target.x += ca * right - sa * forward;
+    this.target.z += -sa * right - ca * forward;
+    this.clampTarget();
+    this.apply();
+  }
+
+  rotate(delta: number): void {
+    this.azimuth += delta;
+    this.apply();
+  }
+
+  /** Positive delta zooms out. */
+  zoom(delta: number): void {
+    const f = Math.exp(delta * this.cfg.camera.zoomSpeed);
+    // Zooming never cancels following (trackpads send wheel events constantly). It sets the
+    // distance the camera keeps while it follows.
+    if (this.following)
+      this.followDistance = clamp(
+        this.followDistance * f,
+        this.cfg.camera.minZoom,
+        this.cfg.camera.maxZoom,
+      );
+    this.setDistance(this.distance * f);
+  }
+
+  setDistance(d: number): void {
+    this.distance = clamp(d, this.cfg.camera.minZoom, this.cfg.camera.maxZoom);
+    this.apply();
+  }
+
+  follow(p: Pt | null): void {
+    this.followTarget = p;
+  }
+
+  startFollowing(): void {
+    this.following = true;
+  }
+
+  update(dt: number): void {
+    if (this.following && this.followTarget) {
+      const k = 1 - Math.exp(-dt * 2.2);
+      this.target.x += (this.followTarget.x - this.target.x) * k;
+      this.target.z += (this.followTarget.z - this.target.z) * k;
+      this.distance +=
+        (clamp(this.followDistance, this.cfg.camera.minZoom, this.cfg.camera.maxZoom) -
+          this.distance) *
+        k *
+        0.6;
+      this.clampTarget();
+    }
+    this.apply();
+  }
+
+  resize(aspect: number): void {
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private clampTarget(): void {
+    const e = this.hm.halfExtent - 4;
+    this.target.x = clamp(this.target.x, -e, e);
+    this.target.z = clamp(this.target.z, -e, e);
+  }
+
+  private apply(): void {
+    this.polar = clamp(this.polar, MIN_POLAR, MAX_POLAR);
+    this.target.y += (this.hm.surfaceAt(this.target.x, this.target.z) - this.target.y) * 0.2;
+    const sp = Math.sin(this.polar);
+    this.camera.position.set(
+      this.target.x + this.distance * sp * Math.sin(this.azimuth),
+      this.target.y + this.distance * Math.cos(this.polar),
+      this.target.z + this.distance * sp * Math.cos(this.azimuth),
+    );
+    this.camera.lookAt(this.target);
+  }
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}

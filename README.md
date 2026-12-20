@@ -1,0 +1,60 @@
+# Canal Boat: alpha sandbox
+
+One free-play sandbox for judging how digging, water and the look of the game feel. Desktop only.
+
+## Run
+
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # single-file build in dist/index.html
+```
+
+## Controls
+
+- The canal end is a ringed snap point. Hover it to see the buildable line, then click it to start a survey line.
+- The route is drawn as survey ink on a parchment wash, with a stake and paper tag at each station, turning no tighter than the minimum radius. Dark ink means it can be dug, cinnabar circles mean out of reach, ochre means blocked.
+- Aim at the compass rose at the dock to snap onto it. It is sealed in red wax once the canal is joined. Click again to approve the line. The crew digs the canal along it and the flags disappear as the canal reaches them.
+- Right-click or Esc cancels a survey. This is the only way to dig.
+- Click the lock or the boat, or press Space, to open and close the weir, which also resets the canal. The weir has its own sound: a windlass ratchet, timber groan, chain rattle and a heavy knock.
+- Trackpad: two-finger scroll pans, Option + scroll orbits, pinch zooms. Mouse: wheel zooms, right-drag orbits, Shift + right-drag pans. Arrow keys pan, Q and E rotate.
+- Z undoes a whole surveyed line, Shift + Z redoes. Both are blocked while the lock is open or the crew is digging.
+- The backtick key opens the tuning panel. **Copy config** copies every tuned value as JSON.
+
+## Survey gravity
+
+A survey line near the tightest turn the canal can make is pulled onto it, harder the closer it is, so wide sweeping bends snap to the radius limit. Within a few degrees of straight ahead there is no gravity, so long straight lines stay straight. The turning circles show faintly while you survey, and the one near the cursor glows with the pull. The strength, range, no-gravity angle, snap radii, flag spacing and marker size are all in the tuning panel under Survey.
+
+## Trees and wildflowers
+
+Woodland grows across the map from the map seed: sparse on flat ground, thick on steep slopes and up on the hills, in loose clumps, kept clear of the lock, dock, both supply canals and the village. Patches of wildflowers grow on gentle ground. When you approve a survey line, every tree and flower the canal will run through is cleared first, all at the same moment, before any digging starts: trees are chopped down (they shake under three blows, fall away from the canal, and fade), flowers wilt, turn brown and vanish. Undo grows them back. Tree and flower densities (applied on a new map) and the chopping and wilting times are in the tuning panel under Nature.
+
+## Retaining walls
+
+After the crew digs, the masons raise stone retaining walls along any bank where the ground is too low to meet the water's edge, so the water never floats. The water stops at the wall face. Undo removes the walls with the line.
+
+## Completing the canal
+
+When the boat reaches the dock the canal is complete. The boat moors, its passengers walk ashore and join the crowd, then it carries on along the outflow canal and leaves the map. Hovering the weir, boat, dock or village shows a light edge shimmer.
+
+## The map
+
+- A timber-framed English village (houses, an inn, cottages and a church around a green) stands on flat ground on the far side of the hill from the route. The canal cannot pass through it, and the guaranteed route to the dock never goes near it.
+- A shimmering column of light, a glow and rising sparkles mark the dock, with a compass rose and a surveyor's staff. The column goes out when the canal is joined to the dock, and the rose becomes a wax seal.
+- People wait on the quay and cheer when the boat docks. Villagers stand about on the green.
+
+## Checks
+
+```
+npm run check      # type-check, lint, format check, unit tests, build
+npm run e2e        # Playwright: plays a full run and saves screenshots to e2e/screenshots
+```
+
+First time only: `npx playwright install chromium`.
+
+## Layout
+
+- `src/core` has all game rules and no rendering: map generation, canal digging, water reach, boat, undo.
+- `src/view` is Three.js: terrain mesh and contour shader, water ribbon, lock, dock, boat, camera.
+- `src/ui` is the tuning panel and synthesized audio.
+- `tests` are unit tests for every logic module, including full-run simulations on 12 map seeds.

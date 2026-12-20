@@ -1,0 +1,392 @@
+import * as THREE from 'three';
+import type { Config } from '../core/config';
+import type { Game } from '../core/game';
+import { wallOffset } from '../core/retaining';
+
+const VERT = /* glsl */ `
+attribute float aDepth;
+varying vec2 vUv;
+varying float vDepth;
+varying vec3 vWorld;
+#include <fog_pars_vertex>
+void main() {
+  vUv = uv;
+  vDepth = aDepth;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorld = wp.xyz;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+
+const FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uTime;
+varying vec2 vUv;
+varying float vDepth;
+varying vec3 vWorld;
+#include <fog_pars_fragment>
+void main() {
+  float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+  float flow = sin(vUv.y * 3.0 - uTime * 1.2 + sin(vUv.x * 6.0) * 1.5) * 0.5 + 0.5;
+  float ripple = sin(vWorld.x * 2.1 + uTime * 0.9) * sin(vWorld.z * 2.3 - uTime * 0.7);
+  vec3 col = uColor * (0.88 + 0.12 * flow + 0.05 * ripple);
+  col += vec3(0.12, 0.14, 0.12) * smoothstep(0.55, 0.95, flow) * 0.5;
+  float a = uOpacity * smoothstep(0.0, 0.2, vDepth) * mix(0.55, 1.0, edge);
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+export function createWaterMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      { uColor: { value: new THREE.Color() }, uOpacity: { value: 0.7 }, uTime: { value: 0 } },
+    ]),
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+  });
+}
+
+const MAX_SAMPLES = 1000;
+/** How far from the lock's centre the chamber water reaches: the end of the lock walls. */
+export const LOCK_WATER_END = 2.4;
+/** The exit strip reaches this far, a little past where the dug canal starts. */
+export const EXIT_WATER_END = 3.35;
+const CAP_SEGMENTS = 12;
+
+/** A ribbon of water that follows the canal, widening with depth, plus the water inside the lock. */
+export class CanalWater {
+  readonly group = new THREE.Group();
+  readonly material = createWaterMaterial();
+  private readonly ribbon: THREE.Mesh;
+  readonly lockQuad: THREE.Mesh;
+  /** Water in the strip between the open gates and the first dug sample, which nothing else covers. */
+  readonly exitQuad: THREE.Mesh;
+  private readonly exitAttrs: { pos: THREE.BufferAttribute; depth: THREE.BufferAttribute };
+  /** A round cap on the leading end of the water, so it fills the rounded end of the trench. */
+  readonly cap: THREE.Mesh;
+  private readonly capPos = new Float32Array((CAP_SEGMENTS + 2) * 3);
+  private readonly capUv = new Float32Array((CAP_SEGMENTS + 2) * 2);
+  private readonly capDepth = new Float32Array(CAP_SEGMENTS + 2);
+  private readonly capGeo = new THREE.BufferGeometry();
+  private readonly pos = new Float32Array(MAX_SAMPLES * 2 * 3);
+  private readonly uv = new Float32Array(MAX_SAMPLES * 2 * 2);
+  private readonly depth = new Float32Array(MAX_SAMPLES * 2);
+  private readonly geo = new THREE.BufferGeometry();
+  private readonly lockAttrs: { pos: THREE.BufferAttribute; depth: THREE.BufferAttribute };
+  /** Water surface height at each sample while water is present. */
+  surfaceY: number[] = [];
+
+  constructor(
+    private readonly game: Game,
+    cfg: Config,
+  ) {
+    const index = new Uint32Array((MAX_SAMPLES - 1) * 6);
+    for (let i = 0; i < MAX_SAMPLES - 1; i++) {
+      const a = i * 2;
+      index.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], i * 6);
+    }
+    this.geo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.geo.setAttribute(
+      'uv',
+      new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.geo.setAttribute(
+      'aDepth',
+      new THREE.BufferAttribute(this.depth, 1).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.geo.setIndex(new THREE.BufferAttribute(index, 1));
+    this.geo.setDrawRange(0, 0);
+    this.ribbon = new THREE.Mesh(this.geo, this.material);
+    this.ribbon.frustumCulled = false;
+    this.ribbon.renderOrder = 2;
+    this.group.add(this.ribbon);
+
+    const capIndex: number[] = [];
+    for (let k = 0; k < CAP_SEGMENTS; k++) capIndex.push(0, k + 1, k + 2);
+    this.capGeo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(this.capPos, 3).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.capGeo.setAttribute(
+      'uv',
+      new THREE.BufferAttribute(this.capUv, 2).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.capGeo.setAttribute(
+      'aDepth',
+      new THREE.BufferAttribute(this.capDepth, 1).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.capGeo.setIndex(capIndex);
+    this.capGeo.setDrawRange(0, 0);
+    this.cap = new THREE.Mesh(this.capGeo, this.material);
+    this.cap.frustumCulled = false;
+    this.cap.renderOrder = 2;
+    this.group.add(this.cap);
+
+    const exitGeo = new THREE.BufferGeometry();
+    const ep = new THREE.BufferAttribute(new Float32Array(12), 3);
+    const ed = new THREE.BufferAttribute(new Float32Array(4), 1);
+    exitGeo.setAttribute('position', ep);
+    exitGeo.setAttribute(
+      'uv',
+      new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2),
+    );
+    exitGeo.setAttribute('aDepth', ed);
+    exitGeo.setIndex([0, 2, 1, 1, 2, 3]);
+    this.exitAttrs = { pos: ep, depth: ed };
+    this.exitQuad = new THREE.Mesh(exitGeo, this.material);
+    this.exitQuad.frustumCulled = false;
+    this.exitQuad.renderOrder = 2;
+    this.exitQuad.visible = false;
+    this.group.add(this.exitQuad);
+    this.group.add(this.buildFeeder(cfg));
+
+    const lockGeo = new THREE.BufferGeometry();
+    const lp = new THREE.BufferAttribute(new Float32Array(12), 3);
+    const ld = new THREE.BufferAttribute(new Float32Array(4), 1);
+    lockGeo.setAttribute('position', lp);
+    lockGeo.setAttribute(
+      'uv',
+      new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2),
+    );
+    lockGeo.setAttribute('aDepth', ld);
+    lockGeo.setIndex([0, 2, 1, 1, 2, 3]);
+    this.lockAttrs = { pos: lp, depth: ld };
+    this.lockQuad = new THREE.Mesh(lockGeo, this.material);
+    this.lockQuad.frustumCulled = false;
+    this.lockQuad.renderOrder = 2;
+    this.group.add(this.lockQuad);
+  }
+
+  update(cfg: Config, time: number): void {
+    const u = this.material.uniforms;
+    (u.uColor?.value as THREE.Color).set(cfg.look.waterColor);
+    (u.uOpacity as { value: number }).value = cfg.look.waterOpacity;
+    (u.uTime as { value: number }).value = time;
+
+    this.updateLockWater(cfg);
+    const prof = this.game.profile();
+    const water = this.game.water;
+    if (!prof || water.state === 'closed') {
+      this.geo.setDrawRange(0, 0);
+      this.capGeo.setDrawRange(0, 0);
+      this.exitQuad.visible = false;
+      this.surfaceY = [];
+      return;
+    }
+    this.updateExit(prof, cfg);
+    const samples = prof.samples;
+    const count = Math.min(prof.wetCount, Math.floor(water.fill) + 2, MAX_SAMPLES);
+    const hw = cfg.canal.width / 2;
+    const walls = this.game.wallMask();
+    const stoneFrom = prof.connected ? samples.length - this.game.map.outflow.length : Infinity;
+    this.surfaceY = new Array<number>(count);
+    let v = 0;
+    for (let i = 0; i < count; i++) {
+      const p = samples[i] as { x: number; z: number };
+      const a = samples[Math.max(0, i - 1)] as { x: number; z: number };
+      const b = samples[Math.min(count - 1, i + 1)] as { x: number; z: number };
+      let tx = b.x - a.x;
+      let tz = b.z - a.z;
+      const len = Math.hypot(tx, tz) || 1;
+      tx /= len;
+      tz /= len;
+      const nx = -tz;
+      const nz = tx;
+      const d = prof.depth[i] as number;
+      const half = hw + d * cfg.canal.bankRun * 0.95;
+      // Where a retaining wall stands, the water stops at its face instead of floating past it.
+      let bits = walls.get(i) ?? 0;
+      // The outflow canal is lined in stone on both banks, so the water stops at the stone.
+      if (i >= stoneFrom) bits |= 3;
+      const wallHalf = wallOffset(cfg.canal) - 0.08;
+      const halfLeft = bits & 1 ? Math.min(half, wallHalf) : half;
+      const halfRight = bits & 2 ? Math.min(half, wallHalf) : half;
+      const y = (prof.bed[i] as number) + d + 0.02;
+      this.surfaceY[i] = y;
+      const o = i * 6;
+      this.pos[o] = p.x + nx * halfLeft;
+      this.pos[o + 1] = y;
+      this.pos[o + 2] = p.z + nz * halfLeft;
+      this.pos[o + 3] = p.x - nx * halfRight;
+      this.pos[o + 4] = y;
+      this.pos[o + 5] = p.z - nz * halfRight;
+      if (i > 0) v += Math.hypot(p.x - a.x, p.z - a.z);
+      this.uv[i * 4] = 0;
+      this.uv[i * 4 + 1] = v;
+      this.uv[i * 4 + 2] = 1;
+      this.uv[i * 4 + 3] = v;
+      this.depth[i * 2] = d;
+      this.depth[i * 2 + 1] = d;
+    }
+    this.geo.setDrawRange(0, Math.max(0, count - 1) * 6);
+    for (const name of ['position', 'uv', 'aDepth']) {
+      (this.geo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
+    }
+
+    this.updateCap(samples, prof, count, cfg);
+  }
+
+  /** The lock chamber always holds water, at the lock's level. */
+  private updateLockWater(cfg: Config): void {
+    const lock = this.game.map.lock;
+    const y = this.game.map.H + 0.02;
+    const fx = lock.dir.x;
+    const fz = lock.dir.z;
+    const sx = fz;
+    const sz = -fx;
+    const hl = LOCK_WATER_END;
+    const hwid = 1.65;
+    const corners: Array<[number, number]> = [
+      [-hl, -hwid],
+      [-hl, hwid],
+      [hl, -hwid],
+      [hl, hwid],
+    ];
+    corners.forEach(([f, side], i) => {
+      this.lockAttrs.pos.setXYZ(
+        i,
+        lock.pos.x + fx * f + sx * side,
+        y,
+        lock.pos.z + fz * f + sz * side,
+      );
+      this.lockAttrs.depth.setX(i, cfg.canal.depth);
+    });
+    this.lockAttrs.pos.needsUpdate = true;
+    this.lockAttrs.depth.needsUpdate = true;
+    this.lockQuad.visible = true;
+  }
+
+  /** Water between the gates and the dug canal, so there is no dry gap when the weir opens. */
+  private updateExit(prof: { bed: number[]; depth: Float32Array }, cfg: Config): void {
+    const lock = this.game.map.lock;
+    const d0 = prof.depth[0] as number;
+    const half = cfg.canal.width / 2 + d0 * cfg.canal.bankRun * 0.95;
+    const y = (prof.bed[0] as number) + d0 + 0.02;
+    const fx = lock.dir.x;
+    const fz = lock.dir.z;
+    const sx = fz;
+    const sz = -fx;
+    const corners: Array<[number, number]> = [
+      [LOCK_WATER_END, -half],
+      [LOCK_WATER_END, half],
+      [EXIT_WATER_END, -half],
+      [EXIT_WATER_END, half],
+    ];
+    corners.forEach(([f, side], i) => {
+      this.exitAttrs.pos.setXYZ(
+        i,
+        lock.pos.x + fx * f + sx * side,
+        y,
+        lock.pos.z + fz * f + sz * side,
+      );
+      this.exitAttrs.depth.setX(i, d0);
+    });
+    this.exitAttrs.pos.needsUpdate = true;
+    this.exitAttrs.depth.needsUpdate = true;
+    this.exitQuad.visible = true;
+  }
+
+  /** The supply canal from the map edge to the lock. It is always full and its ripples flow toward the lock. */
+  private buildFeeder(cfg: Config): THREE.Mesh {
+    const pts = this.game.map.feeder;
+    const n = pts.length;
+    const d = cfg.canal.depth;
+    // The supply canal is lined in stone, so the water stops at the stone's face.
+    const half = Math.min(
+      cfg.canal.width / 2 + d * cfg.canal.bankRun * 0.95,
+      wallOffset(cfg.canal) - 0.08,
+    );
+    const y = this.game.map.H + 0.02;
+    const pos = new Float32Array(n * 2 * 3);
+    const uv = new Float32Array(n * 2 * 2);
+    const depth = new Float32Array(n * 2).fill(d);
+    const index: number[] = [];
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i] as { x: number; z: number };
+      const a = pts[Math.max(0, i - 1)] as { x: number; z: number };
+      const b = pts[Math.min(n - 1, i + 1)] as { x: number; z: number };
+      let tx = b.x - a.x;
+      let tz = b.z - a.z;
+      const len = Math.hypot(tx, tz) || 1;
+      tx /= len;
+      tz /= len;
+      const nx = -tz;
+      const nz = tx;
+      pos.set([p.x + nx * half, y, p.z + nz * half, p.x - nx * half, y, p.z - nz * half], i * 6);
+      if (i > 0) v += Math.hypot(p.x - a.x, p.z - a.z);
+      uv.set([0, v, 1, v], i * 4);
+      if (i < n - 1) index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
+    geo.setIndex(index);
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 2;
+    return mesh;
+  }
+
+  private updateCap(
+    samples: ReadonlyArray<{ x: number; z: number }>,
+    prof: { bed: number[]; depth: Float32Array; connected: boolean },
+    count: number,
+    cfg: Config,
+  ): void {
+    // No cap once the water has run off the end of the outflow canal at the map edge.
+    if (count < 2 || (prof.connected && count >= prof.bed.length)) {
+      this.capGeo.setDrawRange(0, 0);
+      return;
+    }
+    const i = count - 1;
+    const p = samples[i] as { x: number; z: number };
+    const a = samples[i - 1] as { x: number; z: number };
+    let tx = p.x - a.x;
+    let tz = p.z - a.z;
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    const nx = -tz;
+    const nz = tx;
+    const d = prof.depth[i] as number;
+    const half = cfg.canal.width / 2 + d * cfg.canal.bankRun * 0.95;
+    const y = (prof.bed[i] as number) + d + 0.02;
+    const v = this.uv[i * 4 + 1] as number;
+    this.capPos.set([p.x, y, p.z], 0);
+    this.capUv.set([0.5, v], 0);
+    this.capDepth[0] = d;
+    for (let k = 0; k <= CAP_SEGMENTS; k++) {
+      const phi = (Math.PI * k) / CAP_SEGMENTS;
+      const dx = nx * Math.cos(phi) + tx * Math.sin(phi);
+      const dz = nz * Math.cos(phi) + tz * Math.sin(phi);
+      this.capPos.set([p.x + dx * half, y, p.z + dz * half], (k + 1) * 3);
+      this.capUv.set([0, v], (k + 1) * 2);
+      this.capDepth[k + 1] = d;
+    }
+    this.capGeo.setDrawRange(0, CAP_SEGMENTS * 3);
+    for (const name of ['position', 'uv', 'aDepth']) {
+      (this.capGeo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
+    }
+  }
+
+  dispose(): void {
+    this.capGeo.dispose();
+    this.geo.dispose();
+    this.lockQuad.geometry.dispose();
+    this.material.dispose();
+  }
+}

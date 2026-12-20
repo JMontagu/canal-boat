@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Canal Boat (alpha sandbox)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f1dfc2;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      #fps {
+        position: fixed;
+        right: 12px;
+        top: 10px;
+        font-size: 12px;
+        color: #4a4332;
+        opacity: 0.75;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      #banner {
+        position: fixed;
+        left: 50%;
+        top: 9%;
+        transform: translate(-50%, -8px);
+        padding: 14px 34px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-style: italic;
+        font-size: 26px;
+        letter-spacing: 0.02em;
+        color: #2b2015;
+        background: rgba(241, 228, 194, 0.92);
+        border: 1px solid #8a6f46;
+        border-radius: 3px;
+        box-shadow: 0 2px 14px rgba(43, 32, 21, 0.25);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 1.4s ease,
+          transform 1.4s ease;
+      }
+      #banner.shown {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      #hint {
+        position: fixed;
+        left: 14px;
+        bottom: 12px;
+        font-size: 13px;
+        color: #4a4332;
+        opacity: 0.8;
+        pointer-events: none;
+        transition: opacity 1.5s;
+      }
+      #hint.gone {
+        opacity: 0;
+      }
+      #panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 290px;
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: 14px 16px 24px;
+        background: rgba(34, 32, 26, 0.88);
+        color: #eee6d4;
+        font-size: 12.5px;
+        backdrop-filter: blur(6px);
+      }
+      #panel[hidden] {
+        display: none;
+      }
+      #panel h1 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      #panel .help {
+        margin: 0 0 10px;
+        line-height: 1.45;
+        color: #cfc6b0;
+      }
+      #panel .buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      #panel button {
+        padding: 6px 8px;
+        border: 1px solid #6b634f;
+        background: #3a362b;
+        color: inherit;
+        border-radius: 4px;
+        cursor: pointer;
+        font: inherit;
+      }
+      #panel button:hover {
+        background: #4a4536;
+      }
+      #panel .toast {
+        min-height: 16px;
+        color: #a9d39a;
+        margin-bottom: 4px;
+      }
+      #panel details {
+        border-top: 1px solid #4a4536;
+        padding: 6px 0;
+      }
+      #panel summary {
+        cursor: pointer;
+        font-weight: 600;
+        padding: 3px 0;
+      }
+      #panel label {
+        display: grid;
+        grid-template-columns: 1fr 96px 38px;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 0;
+      }
+      #panel label input[type='color'] {
+        grid-column: span 2;
+        width: 100%;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+      #panel label select {
+        grid-column: span 2;
+        background: #3a362b;
+        color: inherit;
+        border: 1px solid #6b634f;
+        border-radius: 4px;
+        padding: 3px;
+        font: inherit;
+      }
+      #panel label input[type='checkbox'] {
+        justify-self: end;
+        grid-column: span 2;
+      }
+      #panel output {
+        text-align: right;
+        color: #cfc6b0;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="fps"></div>
+    <div id="banner">The canal is open.</div>
+    <div id="hint">
+      Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to
+      open or reset the water. Z undoes. Press ` for tuning.
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

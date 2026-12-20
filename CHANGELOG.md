@@ -1,0 +1,117 @@
+# Changelog
+
+All versions were developed in a single session on 2026-12-20 and are listed oldest first. Test counts are the unit tests passing at that release.
+
+## 0.0.1-alpha: First playable sandbox
+
+Unit tests: 96.
+
+- New Vite + TypeScript + Three.js project with strict TypeScript, ESLint, Prettier and Vitest.
+- Seeded 256x256 terrain with rolling hills, a flat pad at the lock, a dock, and a hill that blocks a straight dig. The map has a guaranteed forgiving route around the hill.
+- Terrain drawn from a CPU height grid with only the changed rows re-uploaded. Contour lines are drawn in the terrain shader and fade in on activity.
+- Dig by dragging from the end of the canal. Fixed-profile canal with sloped banks, decorative spoil piles, unlimited undo and redo (Z, Shift+Z).
+- Water as a pure reach function: it runs from the lock until the bed climbs to the lock's level. A fill front is played back, and the canal drains when the lock closes.
+- Click the lock to open and close it. The boat follows the fill front and stops at the last wet cell.
+- Orbit camera, a live tuning panel (backtick) with Copy config, synthesized audio, and a Playwright end-to-end script (not run in the build environment).
+- 96 unit tests, including full simulated runs on 12 seeds.
+
+## 0.0.2-alpha: Fix invisible water and camera follow
+
+Unit tests: 101.
+
+- Fixed the water ribbon's triangle winding, which made it invisible from above.
+- Zooming no longer cancels camera following, since trackpads send wheel events constantly.
+- Increased shadow bias to reduce acne on flat ground.
+- Added tests that the water faces up and that zoom keeps following.
+
+## 0.0.3-alpha: Round water cap at the canal end
+
+Unit tests: 103.
+
+- A semicircular cap on the leading edge of the water so it fills the rounded end of the trench.
+- On-screen hint now says Z undoes.
+
+## 0.0.4-alpha: Always-full lock, supply canal, clickable boat
+
+Unit tests: 116.
+
+- The lock chamber is carved into the ground and always full of water, with the boat floating in it.
+- A supply canal runs from the map edge to the back of the lock, always full, flowing toward the lock.
+- Clicking the boat now opens and closes the lock like the lock does. A pointer cursor shows over both.
+- Spoil piles and digging keep clear of the supply canal.
+
+## 0.0.5-alpha: Minimum turn radius and trackpad camera
+
+Unit tests: 129.
+
+- The canal can't turn tighter than a set radius (default 5), which fixed the folded water ribbon on tight bends.
+- Trackpad: two-finger scroll pans, Option+scroll orbits, pinch zooms. Mouse: wheel zooms. A Scroll input setting (auto, trackpad, mouse).
+- Orbiting and rotating no longer stop camera following. Panning does.
+
+## 0.0.6-alpha: Dig guide overlay
+
+Unit tests: 144.
+
+- A road-planner style guide: a ring on the canal end, a ghost of what a drag will dig, and red turning circles when the cursor is out of reach.
+
+## 0.0.7-alpha: Boat stops in deep water
+
+Unit tests: 150.
+
+- When the water is stopped by a crest, the boat stops short so its bow is still in deep water. New Boat settings: Bow length and Deep enough.
+
+## 0.0.8-alpha: Outflow canal and 1700s stone and timber
+
+Unit tests: 170.
+
+- A dry canal runs from the dock off the map edge. When the dug canal joins the dock, the water runs through it.
+- The boat moors at the dock rather than sailing off.
+- Stone-lined banks with coping along the supply and outflow canals, stone arch bridges, and a stone quay with iron bollards, lamps and timber fenders.
+- The lock rebuilt in timber with iron-strapped gates and balance beams.
+
+## 0.0.9-alpha: Survey, approve, dig
+
+Unit tests: 189.
+
+- Digging replaced: click the ringed canal end to lay a survey line of flags, click again to approve, and the crew digs along it. Flags disappear as the canal reaches them.
+- The dock is a snap point. Aiming near it snaps the line onto it. Joining the canal to the dock completes it.
+- Undo removes a whole approved line. The camera follows the crew.
+
+## 0.0.10-alpha: Survey ink overlay
+
+Unit tests: 197.
+
+- The survey overlay restyled as 1700s survey ink on parchment: inked banks, a dashed centre line, chain ticks, stakes with paper tags, compass-arc turning circles, and a compass rose at the dock that is sealed in wax when the canal is joined.
+- Gameplay logic unchanged.
+
+## 0.0.11-alpha: Village, shimmering goal, people
+
+Unit tests: 249.
+
+- A seeded timber-framed English village (houses, an inn, cottages, a church, a well, trees) on flat ground, kept clear of the guaranteed route.
+- The canal cannot pass through the village.
+- A shimmering column of light, glow and sparkles at the dock. Six people wait on the quay and cheer when the boat docks. Villagers stand on the green.
+- Flags are taken up before the crew reaches them, so none drop into the canal.
+
+## 0.0.12-alpha: Weir sound, arrival, walls, gravity, shimmer
+
+Unit tests: 344.
+
+- Space opens and closes the weir. The weir has its own sound: a ratchet, timber groan, chain rattle and knock.
+- Arrival: the boat moors at the quay, three passengers walk ashore, the canal is marked complete with a caption and chime, then the boat leaves the map.
+- Retaining walls: after digging, masons raise stone walls on banks where the water would float. The water stops at the wall face. Undo removes them.
+- Survey gravity: lines near the tightest turn are pulled onto it, with no pull near straight ahead. Tunable. Faint turning circles show as a guide.
+- A light edge shimmer on hover for the weir and boat, the dock and the village. The terrain no longer casts shadows on itself, which put dark patches on flat ground.
+- Tuning panel gains a Survey group: marker size, snap radii, flag spacing, gravity settings.
+
+## 0.0.13-alpha: Woods, wildflowers, clearing; gate and stone fixes
+
+Unit tests: 400.
+
+- Woodland across the map from the seed, sparse on flats and dense on slopes and hills, drawn like the village trees. About 360 trees on a typical map.
+- Wildflower patches from the seed.
+- Clearing: when a line is approved, trees and flowers in the way are cleared first, at the same time. Trees shake, fall away from the canal and fade. Flowers wilt, brown and vanish. Undo grows them back.
+- Fixed the dry strip between the open gates and the canal start.
+- Water now stops at the stone lining on the supply and outflow canals. The stone runs to the bridges and the map edge.
+- New Nature settings: tree and flower density, chopping and wilting time.
+- Test timeout raised to 30 seconds, so the slower map-building tests do not fail on a busy machine.

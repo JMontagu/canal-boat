@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
+import { Heightmap } from '../src/core/heightmap';
+import { CameraRig } from '../src/view/cameraRig';
+
+function rig(): CameraRig {
+  const hm = new Heightmap(65, 1);
+  hm.original.fill(5);
+  hm.surface.fill(5);
+  return new CameraRig(hm, cloneConfig(DEFAULT_CONFIG), 1.5);
+}
+
+describe('CameraRig', () => {
+  it('never lets the camera go below the horizon', () => {
+    const r = rig();
+    r.orbit(0, -100000);
+    expect(r.polar).toBeLessThan(Math.PI / 2);
+    expect(r.camera.position.y).toBeGreaterThan(r.target.y);
+    r.orbit(0, 100000);
+    expect(r.polar).toBeGreaterThan(0);
+  });
+
+  it('keeps the zoom distance within the configured limits', () => {
+    const r = rig();
+    r.zoom(-50);
+    expect(r.distance).toBe(DEFAULT_CONFIG.camera.minZoom);
+    r.zoom(50);
+    expect(r.distance).toBe(DEFAULT_CONFIG.camera.maxZoom);
+  });
+
+  it('keeps the target inside the map', () => {
+    const r = rig();
+    r.move(1000, 1000);
+    expect(Math.abs(r.target.x)).toBeLessThanOrEqual(32 - 4);
+    expect(Math.abs(r.target.z)).toBeLessThanOrEqual(32 - 4);
+  });
+
+  it('panning moves the target and cancels following', () => {
+    const r = rig();
+    r.startFollowing();
+    const x = r.target.x;
+    r.pan(40, 0);
+    expect(r.following).toBe(false);
+    expect(r.target.x).not.toBe(x);
+  });
+
+  it('keyboard movement follows the view direction', () => {
+    const r = rig();
+    r.azimuth = 0;
+    r.target.set(0, 5, 0);
+    r.move(0, 3);
+    expect(r.target.z).toBeCloseTo(-3);
+    expect(r.target.x).toBeCloseTo(0);
+  });
+
+  it('drifts toward the follow target while following', () => {
+    const r = rig();
+    r.target.set(0, 5, 0);
+    r.follow({ x: 10, z: 0 });
+    r.startFollowing();
+    for (let i = 0; i < 120; i++) r.update(1 / 60);
+    expect(r.target.x).toBeGreaterThan(8);
+  });
+});
+
+describe('CameraRig following', () => {
+  it('keeps following while the player zooms, and keeps the zoom they chose', () => {
+    const r = rig();
+    r.target.set(0, 5, 0);
+    r.follow({ x: 10, z: 0 });
+    r.startFollowing();
+    r.zoom(-0.3);
+    r.zoom(-0.3);
+    expect(r.following).toBe(true);
+    for (let i = 0; i < 600; i++) r.update(1 / 60);
+    expect(r.target.x).toBeGreaterThan(9);
+    expect(r.distance).toBeLessThan(34);
+  });
+
+  it('keeps following while the player orbits or rotates, so they can look around the boat', () => {
+    const r = rig();
+    r.startFollowing();
+    r.orbit(5, 3);
+    r.rotate(0.1);
+    expect(r.following).toBe(true);
+  });
+
+  it('stops following when the player pans or moves the camera', () => {
+    const r = rig();
+    r.startFollowing();
+    r.pan(5, 0);
+    expect(r.following).toBe(false);
+    r.startFollowing();
+    r.move(1, 0);
+    expect(r.following).toBe(false);
+  });
+});

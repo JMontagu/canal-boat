@@ -1,0 +1,207 @@
+/** Every tunable value lives here. The tuning panel reads and writes this object. */
+export interface Config {
+  canal: {
+    width: number;
+    depth: number;
+    bankRun: number;
+    spoilClearance: number;
+    /** Tightest turn the canal can make, measured at the centreline. */
+    minRadius: number;
+    /** How fast the crew digs along an approved survey line, in units per second. */
+    digSpeed: number;
+    /** How fast the retaining walls are built along the canal, in units per second. */
+    wallSpeed: number;
+    /** How long each stretch of wall takes to rise, in seconds. */
+    wallRise: number;
+    /** A bank counts as floating water when the ground is this far below the water's edge. */
+    wallTolerance: number;
+  };
+  water: { frontSpeed: number; drainTime: number; dryThreshold: number };
+  boat: {
+    speed: number;
+    delay: number;
+    /** How far the bow extends ahead of the boat's centre. The boat stops this far short. */
+    bowClearance: number;
+    /** Water this deep, as a fraction of the canal depth, is deep enough for the bow. */
+    minDepth: number;
+    /** How long the boat stays moored at the dock while the passengers get off, in seconds. */
+    unloadTime: number;
+  };
+  survey: {
+    /** Size of the survey stakes, tags and rings, as a multiple. */
+    markerSize: number;
+    /** How close the cursor must be to the canal end to pick it up. */
+    endSnap: number;
+    /** How close the cursor must be to the dock to snap the survey onto it. */
+    dockSnap: number;
+    /** Distance between flags along the line. */
+    flagSpacing: number;
+    /** How strongly a line near the tightest turn is pulled onto it, from 0 to 1. */
+    gravity: number;
+    /** How close to the tightest turn a line must be for gravity to act, as a share of it. */
+    gravityRange: number;
+    /** Within this many degrees of straight ahead there is no gravity. */
+    deadAngle: number;
+    /** Draw the turning circles faintly while surveying, as a guide to the gravity. */
+    showGuides: boolean;
+  };
+  contours: {
+    interval: number;
+    opacity: number;
+    fadeIn: number;
+    hold: number;
+    fadeOut: number;
+    alwaysOn: boolean;
+  };
+  look: {
+    sunAzimuth: number;
+    sunElevation: number;
+    fogDensity: number;
+    shadowSoftness: number;
+    grassLow: string;
+    grassHigh: string;
+    soil: string;
+    waterColor: string;
+    waterOpacity: number;
+  };
+  camera: {
+    orbitSpeed: number;
+    panSpeed: number;
+    zoomSpeed: number;
+    minZoom: number;
+    maxZoom: number;
+    /** How scroll wheel and trackpad scroll events are read: auto, trackpad or mouse. */
+    inputMode: string;
+  };
+  nature: {
+    /** Trees across the map. Steep slopes and hills get more. 0 is none. Applies on a new map. */
+    treeDensity: number;
+    /** Patches of wildflowers across the map. 0 is none. Applies on a new map. */
+    flowerDensity: number;
+    /** How long a tree takes to be chopped down and cleared, in seconds. */
+    chopTime: number;
+    /** How long a flower takes to wilt, brown and vanish, in seconds. */
+    wiltTime: number;
+  };
+  map: { seed: number; wireframe: boolean; showFps: boolean };
+}
+
+export const DEFAULT_CONFIG: Config = {
+  canal: {
+    width: 3,
+    depth: 1,
+    bankRun: 1,
+    spoilClearance: 3,
+    minRadius: 5,
+    digSpeed: 10,
+    wallSpeed: 14,
+    wallRise: 0.7,
+    wallTolerance: 0.15,
+  },
+  water: { frontSpeed: 6, drainTime: 4, dryThreshold: 0.05 },
+  boat: { speed: 3.5, delay: 3, bowClearance: 1.8, minDepth: 0.6, unloadTime: 3.5 },
+  survey: {
+    markerSize: 1,
+    endSnap: 3,
+    dockSnap: 4,
+    flagSpacing: 2,
+    gravity: 0.85,
+    gravityRange: 0.3,
+    deadAngle: 4,
+    showGuides: true,
+  },
+  contours: { interval: 0.5, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
+  look: {
+    sunAzimuth: 40,
+    sunElevation: 38,
+    fogDensity: 0.011,
+    shadowSoftness: 3,
+    grassLow: '#6f9f55',
+    grassHigh: '#c2b46c',
+    soil: '#8a6a4a',
+    waterColor: '#4d9fb5',
+    waterOpacity: 0.72,
+  },
+  camera: {
+    orbitSpeed: 0.005,
+    panSpeed: 1,
+    zoomSpeed: 1,
+    minZoom: 8,
+    maxZoom: 150,
+    inputMode: 'auto',
+  },
+  nature: { treeDensity: 1, flowerDensity: 1, chopTime: 2.8, wiltTime: 2 },
+  map: { seed: 7, wireframe: false, showFps: true },
+};
+
+export function cloneConfig(c: Config): Config {
+  return JSON.parse(JSON.stringify(c)) as Config;
+}
+
+type Json = Record<string, unknown>;
+
+/** Copy known keys of `src` onto `dst`, keeping only values of the same type as the defaults. */
+export function mergeConfig(dst: Config, src: unknown): void {
+  if (typeof src !== 'object' || src === null) return;
+  const walk = (d: Json, s: Json): void => {
+    for (const key of Object.keys(d)) {
+      const dv = d[key];
+      const sv = s[key];
+      if (typeof dv === 'object' && dv !== null) {
+        if (typeof sv === 'object' && sv !== null) walk(dv as Json, sv as Json);
+      } else if (typeof sv === typeof dv) {
+        d[key] = sv;
+      }
+    }
+  };
+  walk(dst as unknown as Json, src as Json);
+}
+
+export class ConfigStore {
+  readonly value: Config = cloneConfig(DEFAULT_CONFIG);
+  private listeners: Array<() => void> = [];
+
+  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null = null) {
+    if (storage) {
+      try {
+        const raw = storage.getItem(ConfigStore.KEY);
+        if (raw) mergeConfig(this.value, JSON.parse(raw));
+      } catch {
+        /* ignore corrupt or unavailable storage */
+      }
+    }
+  }
+
+  static readonly KEY = 'canal-boat-alpha-config';
+
+  onChange(fn: () => void): void {
+    this.listeners.push(fn);
+  }
+
+  set(group: keyof Config, key: string, value: number | string | boolean): void {
+    const g = this.value[group] as unknown as Record<string, unknown>;
+    if (typeof g[key] !== typeof value) return;
+    g[key] = value;
+    this.persist();
+    for (const l of this.listeners) l();
+  }
+
+  reset(): void {
+    const fresh = cloneConfig(DEFAULT_CONFIG);
+    Object.assign(this.value, fresh);
+    this.persist();
+    for (const l of this.listeners) l();
+  }
+
+  toJSON(): string {
+    return JSON.stringify(this.value, null, 2);
+  }
+
+  private persist(): void {
+    try {
+      this.storage?.setItem(ConfigStore.KEY, JSON.stringify(this.value));
+    } catch {
+      /* ignore */
+    }
+  }
+}

@@ -1,0 +1,255 @@
+import type { Config, ConfigStore } from '../core/config';
+
+export interface Control {
+  group: keyof Config;
+  key: string;
+  label: string;
+  kind: 'range' | 'color' | 'bool' | 'select';
+  options?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+const r = (
+  group: keyof Config,
+  key: string,
+  label: string,
+  min: number,
+  max: number,
+  step: number,
+): Control => ({
+  group,
+  key,
+  label,
+  kind: 'range',
+  min,
+  max,
+  step,
+});
+const c = (group: keyof Config, key: string, label: string): Control => ({
+  group,
+  key,
+  label,
+  kind: 'color',
+});
+const b = (group: keyof Config, key: string, label: string): Control => ({
+  group,
+  key,
+  label,
+  kind: 'bool',
+});
+const sel = (group: keyof Config, key: string, label: string, options: string[]): Control => ({
+  group,
+  key,
+  label,
+  kind: 'select',
+  options,
+});
+
+export const GROUP_TITLES: Record<keyof Config, string> = {
+  canal: 'Canal',
+  water: 'Water',
+  boat: 'Boat',
+  survey: 'Survey',
+  contours: 'Contours',
+  look: 'Look',
+  nature: 'Nature',
+  camera: 'Camera',
+  map: 'Map',
+};
+
+/** Every tunable value, grouped for the panel. */
+export const PANEL_SCHEMA: Control[] = [
+  r('canal', 'width', 'Bed width', 1.5, 6, 0.1),
+  r('canal', 'depth', 'Depth', 0.4, 2, 0.05),
+  r('canal', 'bankRun', 'Bank slope (run per rise)', 0.3, 3, 0.05),
+  r('canal', 'spoilClearance', 'Spoil clearance', 0.5, 8, 0.1),
+  r('canal', 'minRadius', 'Tightest turn (radius)', 2.5, 15, 0.5),
+  r('canal', 'digSpeed', 'Digging speed', 1, 60, 1),
+  r('canal', 'wallSpeed', 'Wall building speed', 2, 80, 1),
+  r('canal', 'wallRise', 'Wall rise time (s)', 0.1, 3, 0.1),
+  r('canal', 'wallTolerance', 'Floating water tolerance', 0.02, 0.6, 0.01),
+  r('water', 'frontSpeed', 'Fill-front speed', 1, 30, 0.5),
+  r('water', 'drainTime', 'Drain time (s)', 0.5, 15, 0.5),
+  r('water', 'dryThreshold', 'Dryness threshold', 0, 0.5, 0.01),
+  r('boat', 'speed', 'Speed', 0.5, 12, 0.1),
+  r('boat', 'delay', 'Delay behind front', 0, 10, 0.1),
+  r('boat', 'bowClearance', 'Bow length (stops short)', 0, 4, 0.1),
+  r('boat', 'minDepth', 'Deep enough (fraction)', 0.1, 1, 0.05),
+  r('boat', 'unloadTime', 'Unloading time (s)', 0, 10, 0.5),
+  r('survey', 'markerSize', 'Marker size', 0.5, 2.5, 0.05),
+  r('survey', 'endSnap', 'Canal end snap radius', 1, 8, 0.5),
+  r('survey', 'dockSnap', 'Dock snap radius', 1, 10, 0.5),
+  r('survey', 'flagSpacing', 'Flag spacing', 1, 6, 0.5),
+  r('survey', 'gravity', 'Gravity strength', 0, 1, 0.05),
+  r('survey', 'gravityRange', 'Gravity range', 0, 0.6, 0.05),
+  r('survey', 'deadAngle', 'No-gravity angle (deg)', 0, 15, 0.5),
+  b('survey', 'showGuides', 'Show turning circles'),
+  r('contours', 'interval', 'Interval', 0.1, 2, 0.05),
+  r('contours', 'opacity', 'Opacity', 0, 1, 0.01),
+  r('contours', 'fadeIn', 'Fade-in (s)', 0.05, 2, 0.05),
+  r('contours', 'hold', 'Hold (s)', 0, 15, 0.5),
+  r('contours', 'fadeOut', 'Fade-out (s)', 0.1, 6, 0.1),
+  b('contours', 'alwaysOn', 'Always on'),
+  r('look', 'sunAzimuth', 'Sun direction', 0, 360, 1),
+  r('look', 'sunElevation', 'Sun height', 8, 80, 1),
+  r('look', 'fogDensity', 'Fog density', 0, 0.04, 0.001),
+  r('look', 'shadowSoftness', 'Shadow softness', 0, 8, 0.1),
+  c('look', 'grassLow', 'Low grass'),
+  c('look', 'grassHigh', 'High grass'),
+  c('look', 'soil', 'Soil'),
+  c('look', 'waterColor', 'Water colour'),
+  r('look', 'waterOpacity', 'Water opacity', 0.2, 1, 0.01),
+  sel('camera', 'inputMode', 'Scroll input', ['auto', 'trackpad', 'mouse']),
+  r('camera', 'orbitSpeed', 'Orbit speed', 0.001, 0.015, 0.0005),
+  r('camera', 'panSpeed', 'Pan speed', 0.2, 4, 0.1),
+  r('camera', 'zoomSpeed', 'Zoom speed', 0.2, 4, 0.1),
+  r('camera', 'minZoom', 'Closest zoom', 3, 40, 1),
+  r('camera', 'maxZoom', 'Farthest zoom', 60, 250, 5),
+  r('nature', 'treeDensity', 'Tree density (new map)', 0, 3, 0.1),
+  r('nature', 'flowerDensity', 'Wildflower density (new map)', 0, 3, 0.1),
+  r('nature', 'chopTime', 'Tree chopping time (s)', 0.8, 8, 0.1),
+  r('nature', 'wiltTime', 'Flower wilting time (s)', 0.5, 6, 0.1),
+  r('map', 'seed', 'Seed', 1, 99, 1),
+  b('map', 'wireframe', 'Wireframe'),
+  b('map', 'showFps', 'Show FPS'),
+];
+
+export interface PanelActions {
+  regenerate: () => void;
+  randomSeed: () => void;
+  copyConfig: () => void;
+  reset: () => void;
+}
+
+/** A live tuning panel. Opens with the backtick key. */
+export class TuningPanel {
+  readonly el: HTMLElement;
+  private inputs: Array<{ ctl: Control; input: HTMLInputElement; out?: HTMLElement }> = [];
+  private selects: Array<{ ctl: Control; sl: HTMLSelectElement }> = [];
+  private toast: HTMLElement;
+
+  constructor(
+    parent: HTMLElement,
+    private readonly store: ConfigStore,
+    actions: PanelActions,
+  ) {
+    this.el = document.createElement('aside');
+    this.el.id = 'panel';
+    this.el.hidden = true;
+    const title = document.createElement('h1');
+    title.textContent = 'Tuning';
+    this.el.append(title);
+    const help = document.createElement('p');
+    help.className = 'help';
+    help.textContent =
+      'Click the ringed canal end to lay a survey line of flags toward the cursor, then click again to approve it and watch the canal being dug. Red ink circles show the tightest turn, so a red mark under the cursor means out of reach. Aim at the compass rose at the dock to finish the canal, and it is sealed in wax when joined. Right-click or Esc cancels a survey. Click the lock or the boat, or press Space, to open or close the weir, which also resets the canal. Right-drag orbits, Shift + right-drag pans, wheel zooms. Arrows pan, Q and E rotate. Z undoes, Shift + Z redoes.';
+    this.el.append(help);
+
+    const buttons = document.createElement('div');
+    buttons.className = 'buttons';
+    for (const [label, fn] of [
+      ['Regenerate map', actions.regenerate],
+      ['Random seed', actions.randomSeed],
+      ['Copy config', actions.copyConfig],
+      ['Reset', actions.reset],
+    ] as Array<[string, () => void]>) {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.addEventListener('click', fn);
+      buttons.append(btn);
+    }
+    this.el.append(buttons);
+    this.toast = document.createElement('div');
+    this.toast.className = 'toast';
+    this.el.append(this.toast);
+
+    let current: keyof Config | null = null;
+    let section: HTMLElement | null = null;
+    for (const ctl of PANEL_SCHEMA) {
+      if (ctl.group !== current) {
+        current = ctl.group;
+        const det = document.createElement('details');
+        det.open = ['canal', 'water', 'contours'].includes(ctl.group);
+        const sum = document.createElement('summary');
+        sum.textContent = GROUP_TITLES[ctl.group];
+        det.append(sum);
+        this.el.append(det);
+        section = det;
+      }
+      section?.append(this.row(ctl));
+    }
+    parent.append(this.el);
+    this.refresh();
+  }
+
+  toggle(force?: boolean): void {
+    this.el.hidden = force === undefined ? !this.el.hidden : !force;
+  }
+
+  get visible(): boolean {
+    return !this.el.hidden;
+  }
+
+  /** Re-read every value from the config, e.g. after a reset. */
+  refresh(): void {
+    for (const { ctl, sl } of this.selects) {
+      sl.value = String(
+        (this.store.value[ctl.group] as unknown as Record<string, string>)[ctl.key],
+      );
+    }
+    for (const { ctl, input, out } of this.inputs) {
+      const v = (
+        this.store.value[ctl.group] as unknown as Record<string, number | string | boolean>
+      )[ctl.key];
+      if (ctl.kind === 'bool') input.checked = v === true;
+      else input.value = String(v);
+      if (out) out.textContent = String(v);
+    }
+  }
+
+  flash(message: string): void {
+    this.toast.textContent = message;
+    window.setTimeout(() => {
+      if (this.toast.textContent === message) this.toast.textContent = '';
+    }, 2500);
+  }
+
+  private row(ctl: Control): HTMLElement {
+    const label = document.createElement('label');
+    const name = document.createElement('span');
+    name.textContent = ctl.label;
+    const input = document.createElement('input');
+    let out: HTMLElement | undefined;
+    if (ctl.kind === 'range') {
+      input.type = 'range';
+      input.min = String(ctl.min);
+      input.max = String(ctl.max);
+      input.step = String(ctl.step);
+      out = document.createElement('output');
+      input.addEventListener('input', () => {
+        const n = Number(input.value);
+        this.store.set(ctl.group, ctl.key, n);
+        if (out) out.textContent = String(n);
+      });
+    } else if (ctl.kind === 'select') {
+      const sl = document.createElement('select');
+      for (const o of ctl.options ?? []) sl.add(new Option(o, o));
+      sl.addEventListener('change', () => this.store.set(ctl.group, ctl.key, sl.value));
+      label.append(name, sl);
+      this.selects.push({ ctl, sl });
+      return label;
+    } else if (ctl.kind === 'color') {
+      input.type = 'color';
+      input.addEventListener('input', () => this.store.set(ctl.group, ctl.key, input.value));
+    } else {
+      input.type = 'checkbox';
+      input.addEventListener('change', () => this.store.set(ctl.group, ctl.key, input.checked));
+    }
+    label.append(name, input);
+    if (out) label.append(out);
+    this.inputs.push({ ctl, input, out });
+    return label;
+  }
+}
