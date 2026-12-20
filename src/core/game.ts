@@ -8,7 +8,7 @@ import { DigCrew } from './digCrew';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { OUTFLOW_CONNECT, type MapData } from './mapgen';
-import { wallWorks, type WallSeg } from './retaining';
+import { WallMask, wallWorks, type WallSeg } from './retaining';
 import {
   FLAG_CLEAR_AHEAD,
   flagsAlong,
@@ -80,8 +80,7 @@ export class Game implements ChangeTarget {
   time = 0;
   /** The canal is complete: the boat has reached the dock. */
   completed = false;
-  private maskCount = -1;
-  private mask = new Map<number, number>();
+  private readonly mask = new WallMask();
 
   constructor(
     readonly map: MapData,
@@ -158,17 +157,7 @@ export class Game implements ChangeTarget {
    * right. Walls still waiting to start are left out.
    */
   wallMask(): Map<number, number> {
-    const key =
-      this.walls.length * 1000 + (this.phase === 'building' ? Math.floor(this.time * 20) : 0);
-    if (key === this.maskCount) return this.mask;
-    this.maskCount = key;
-    this.mask = new Map();
-    for (const w of this.walls) {
-      if (w.t0 > this.time) continue;
-      const bit = w.side === 1 ? 1 : 2;
-      for (const i of [w.i, w.i + 1]) this.mask.set(i, (this.mask.get(i) ?? 0) | bit);
-    }
-    return this.mask;
+    return this.mask.of(this.walls, this.time, this.phase === 'building');
   }
 
   /** Is `p` close enough to the canal end to pick it up? */

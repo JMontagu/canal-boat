@@ -156,3 +156,27 @@ export const wallWorks: Planner = (line) => {
     },
   };
 };
+
+/**
+ * Which banks have a retaining wall at each canal sample: bit 1 for the left, bit 2 for the right.
+ * Walls still waiting to start are left out. The mask is kept and rebuilt only when the walls
+ * change, or a few times a second while they are rising.
+ */
+export class WallMask {
+  private key = -1;
+  private mask = new Map<number, number>();
+
+  /** The mask of `walls` at `time`. `rising` while the masons are building. */
+  of(walls: readonly WallSeg[], time: number, rising: boolean): Map<number, number> {
+    const key = walls.length * 1000 + (rising ? Math.floor(time * 20) : 0);
+    if (key === this.key) return this.mask;
+    this.key = key;
+    this.mask = new Map();
+    for (const w of walls) {
+      if (w.t0 > time) continue;
+      const bit = w.side === 1 ? 1 : 2;
+      for (const i of [w.i, w.i + 1]) this.mask.set(i, (this.mask.get(i) ?? 0) | bit);
+    }
+    return this.mask;
+  }
+}
