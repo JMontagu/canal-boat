@@ -82,8 +82,9 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
 ## Tuning
 
 `look.sunAzimuth`, `sunElevation`, `fogDensity`, `shadowSoftness`, `grassLow`, `grassHigh`,
-`soil`, `waterColor`, `waterOpacity`; `contours.interval` (1), `opacity`, `fadeIn`, `hold`, `fadeOut`,
-`alwaysOn`; `map.wireframe`, `showFps`.
+`soil`, `waterColor`, `waterOpacity`, `pathColor` (the village path's worn earth);
+`contours.interval` (1), `opacity`, `fadeIn`, `hold`, `fadeOut`, `alwaysOn`; `map.wireframe`,
+`showFps`.
 
 ## Out of scope
 

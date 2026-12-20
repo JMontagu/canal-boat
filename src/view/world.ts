@@ -70,6 +70,8 @@ export class World {
   private readonly shimmers: Record<HoverTarget, HoverShimmer>;
   private hover: HoverTarget | null = null;
   private boatShift = 0;
+  /** The width the village path was last painted at. */
+  private pathWidth = -1;
   private lastTime = 0;
 
   constructor(
@@ -79,6 +81,7 @@ export class World {
   ) {
     const { map } = game;
     this.terrain = new TerrainMesh(map.hm);
+    this.paintPath();
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
     const stonework = this.buildStonework(game, cfg);
     this.quay = stonework.quay;
@@ -110,6 +113,12 @@ export class World {
     };
     scene.add(this.group);
     this.placeBoat(0, 0);
+  }
+
+  /** Paint the village path into the ground at the configured width. */
+  private paintPath(): void {
+    this.pathWidth = this.cfg.path.width;
+    this.terrain.setPath(this.game.map.path?.points ?? [], this.pathWidth);
   }
 
   /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */
@@ -147,6 +156,7 @@ export class World {
     this.lastTime = time;
     this.terrain.sync();
     this.terrain.applyConfig(this.cfg, contourAlpha);
+    if (this.cfg.path.width !== this.pathWidth) this.paintPath();
     this.lock.update(dt);
     const phase = this.game.boat.phase;
     const cheering = phase === 'moored' || phase === 'departing';

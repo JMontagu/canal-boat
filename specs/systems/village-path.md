@@ -3,13 +3,12 @@ id: village-path
 title: Village path
 status: agreed
 owner:
-updated: 2026-12-20
+updated: 2026-12-21
 baseline: 0.0.13-alpha
-# Proposed: src/core/villagePath.ts, src/core/mapgen.ts, src/core/game.ts,
-# src/view/villagePath.ts, src/view/masonry.ts
-code: []
-# Proposed: tests/villagePath.test.ts, tests/game.test.ts, tests/masonry.test.ts
-tests: []
+# Bridges, re-routing and the survey preview will add src/core/game.ts, src/view/masonry.ts and
+# src/view/surveyGuide.ts, with tests in tests/game.test.ts and tests/surveyGuide.test.ts.
+code: [src/core/villagePath.ts, src/core/mapgen.ts, src/view/terrainMesh.ts, src/view/world.ts]
+tests: [tests/villagePath.test.ts, tests/mapgen.test.ts]
 ---
 
 # Village path
@@ -32,16 +31,29 @@ lived in, and gives the player's line a consequence they can see.
 - **Laid out like a 1700s path:** it follows the contours. It prefers to keep level along a
   hillside, winds round hills instead of going over them, and only climbs where it has to, never
   steeper than a maximum gradient. It is not straight and has no sharp corners; its bends are
-  gentle and irregular, like a path worn by feet and carts.
+  gentle and irregular, like a path worn by feet and carts. It never crosses itself.
+- **In the village** it is a street: between the buildings and round the green it may turn as
+  tightly as it needs to. It joins the ring path round the green at one point and leaves it at
+  another, at least 30 degrees round from the first.
+- **How it is laid out:** from each crossing (below), a search finds the cheapest way to a map edge
+  and to the green, made only of short straights and arcs at the minimum radius. Climbing costs
+  more, the further the steeper; ground beside the canal's likely line costs more, so the path
+  keeps off the valley floor except to cross it; seeded noise makes it meander. A move steeper
+  than the maximum gradient, or onto ground that is off limits (the lock, the dock and quay, the
+  supply and outflow canals, the buildings), is never made. If no way is found within the
+  gradient, more is allowed, a step at a time.
 - **Crossing where the canal will go:** near the canal's start (the lock, A) and near its end (the
   dock, B), the path crosses the flat valley floor at right angles to where the canal will likely
-  go (the guaranteed route). On a new map there is no bridge at either place: the path crosses open
-  ground, and gets a bridge when the player's canal is dug through it, like any other crossing. The
-  path never uses the arch bridges on the supply and outflow canals.
+  go (the guaranteed route). Each crossing is where the valley, sides and all, is gentlest across,
+  10 to 30 units from the route's start and 14 to 32 from its end. The path runs dead straight
+  for 3 units either side of the route there. On a new map there is no bridge at either place: the
+  path crosses open ground, and gets a bridge when the player's canal is dug through it, like any
+  other crossing. The path never uses the arch bridges on the supply and outflow canals.
 - The path keeps clear of the lock, the dock, the quay and the buildings. It runs through woods and
   wildflowers on a cleared strip, so trees never stand on it.
-- It is drawn as a worn earth track a little wider than a person, slightly sunk into the grass, and
-  sits on the terrain like the canal and the contours do.
+- It is drawn as a worn earth track a little wider than a person, ragged at the edges where the
+  grass grows back, slightly sunk into the ground (5 cm), and painted into the terrain like the
+  contours, so it follows every rise and fall. Where the canal is dug, the cut shows instead.
 
 ### When the canal crosses the path
 
@@ -82,21 +94,27 @@ lived in, and gives the player's line a consequence they can see.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The path is the same for a seed and differs between seeds. (check: unit test)
+- [ ] AC-1: The path is the same for a seed and differs between seeds. (check:
+      `tests/villagePath.test.ts` › "is the same for a seed and differs between seeds")
 - [ ] AC-2: The path runs from one map edge, through the village green, to a different map edge,
-      never starting and ending on the same edge. (check: unit test on many seeds)
-- [ ] AC-3: The path follows the contours: no stretch is steeper than the maximum gradient, and it
-      climbs less overall than a straight line between the same points. (check: unit test on many
-      seeds)
-- [ ] AC-4: The path has no sharp corners: no bend is tighter than the minimum radius. (check: unit
-      test)
+      never starting and ending on the same edge. (check: `tests/villagePath.test.ts` › "seed N:
+      runs edge to a different edge through the village green", seeds 1 to 12)
+- [ ] AC-3: The path follows the contours: no 4-unit stretch is steeper than the maximum gradient
+      (within 5 percent, where a stretch straddles two moves), and on average it climbs well under
+      it. (check: `tests/villagePath.test.ts` › "seed N: follows the contours…")
+- [ ] AC-4: The path has no sharp corners: outside the village street, no bend is tighter than
+      the minimum radius, and it never crosses itself. (check: `tests/villagePath.test.ts` › "seed
+      N: has no sharp corners outside the village street, and no loops")
 - [ ] AC-5: On a new map, the path crosses the guaranteed route near the lock and near the dock,
-      on the flat valley floor, within a tolerance of a right angle, with no bridge yet. It never
-      crosses the supply or outflow canal. (check: unit test on many seeds)
+      on the flat valley floor, within 8 degrees of a right angle, with no bridge yet. It never
+      crosses the supply or outflow canal. (check: `tests/villagePath.test.ts` › "seed N: crosses
+      the likely canal line square, near the lock and the dock")
 - [ ] AC-6: The path keeps clear of the lock, the dock, the quay and every building, and no tree
-      stands on it. (check: unit test on many seeds)
+      or wildflower stands on it. (check: `tests/villagePath.test.ts` › "seed N: keeps clear of
+      the lock, the dock, the buildings and every tree")
 - [ ] AC-7: The path never blocks the guaranteed route: on every tested seed, the route still fills
-      to the dock. (check: the existing full-run seeds in `tests/mapgen.test.ts`)
+      to the dock. (check: `tests/mapgen.test.ts` › "seed N: the route fills to the dock and a
+      straight dig stalls", with the path on)
 - [ ] AC-8: A canal line that cuts across the path gets exactly one bridge there, at right angles
       to the canal, built by the masons after the line is dug, with digging, the lock and undo
       blocked until it is built. (check: unit test)
@@ -115,17 +133,20 @@ lived in, and gives the player's line a consequence they can see.
 
 ## Tuning
 
-Proposed values, to go in `src/core/config.ts` under a new `path` group:
+In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning panel:
 
-- `path.width`: width of the worn track (about 1.6 units).
-- `path.maxGrade`: steepest gradient the path will take (about 1 in 8).
-- `path.minRadius`: tightest bend (about 6 units).
-- `path.wander`: how much the path meanders on level ground (0 is the smoothest contour line).
-- `path.towpathOffset`: distance from the water's edge when it runs alongside the canal.
-- `path.bridgeAngle`: how far from a right angle a crossing may be.
-- `path.enabled`: turn the path off, for testing other systems.
-- Bridges are built at the retaining walls' speed and rise time (`walls.*`), so they need no
-  speed of their own.
+- `path.enabled` (on): turn the path off, for testing other systems. New map.
+- `path.width` (1.6): width of the worn track. Applies at once.
+- `path.maxGrade` (0.167, 1 in 6): steepest gradient the path will take. New map.
+- `path.minRadius` (6): tightest bend outside the village street. New map.
+- `path.wander` (0.5): how much the path meanders; 0 is the cheapest line. New map.
+- `path.towpathOffset` (1.2): gap from the water's edge where a re-routed path runs alongside the
+  canal.
+- `look.pathColor`: the worn earth's colour.
+- Bridges are built at the retaining walls' speed and rise time (`canal.wallSpeed`,
+  `canal.wallRise`), so they need no speed of their own.
+
+The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 
 The bridge's size stays as it is for the supply and outflow bridges (`BRIDGE` in
 `src/view/masonry.ts`), moved into config so the core can use its width.
@@ -153,6 +174,11 @@ The bridge's size stays as it is for the supply and outflow bridges (`BRIDGE` in
 - 2026-12-20: The path on the village green is this path.
 - 2026-12-20: Map generation does not check how the guaranteed route crosses the path. Any
   crossing is fine, because it can always be bridged.
+- 2026-12-21: The maximum gradient is 1 in 6, not the 1 in 8 first proposed. The map rises about
+  5 units toward every edge, and at 1 in 8 the only way out was a long climbing loop. 1 in 6 is a
+  usual limit for an old foot or packhorse track.
+- 2026-12-21: In the village the path is a street and may turn tightly between the buildings and
+  round the green; the minimum radius applies outside it.
 
 ## Open questions
 

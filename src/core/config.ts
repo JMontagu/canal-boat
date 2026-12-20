@@ -63,6 +63,8 @@ export interface Config {
     soil: string;
     waterColor: string;
     waterOpacity: number;
+    /** The worn earth of the village path. */
+    pathColor: string;
   };
   camera: {
     orbitSpeed: number;
@@ -82,6 +84,20 @@ export interface Config {
     chopTime: number;
     /** How long a flower takes to wilt, brown and vanish, in seconds. */
     wiltTime: number;
+  };
+  path: {
+    /** Draw the village path and build bridges where the canal crosses it. Applies on a new map. */
+    enabled: boolean;
+    /** Width of the worn track. */
+    width: number;
+    /** Steepest gradient the path will take, as a rise over a run. Applies on a new map. */
+    maxGrade: number;
+    /** Tightest bend in the path, measured at its centreline. Applies on a new map. */
+    minRadius: number;
+    /** How much the path meanders on level ground. 0 is the smoothest line. Applies on a new map. */
+    wander: number;
+    /** Gap between the water's edge and a stretch of path re-routed to run beside the canal. */
+    towpathOffset: number;
   };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
@@ -121,6 +137,7 @@ export const DEFAULT_CONFIG: Config = {
     soil: '#8a6a4a',
     waterColor: '#4d9fb5',
     waterOpacity: 0.72,
+    pathColor: '#a48a66',
   },
   camera: {
     orbitSpeed: 0.005,
@@ -131,6 +148,14 @@ export const DEFAULT_CONFIG: Config = {
     inputMode: 'auto',
   },
   nature: { treeDensity: 1, flowerDensity: 1, chopTime: 2.8, wiltTime: 2 },
+  path: {
+    enabled: true,
+    width: 1.6,
+    maxGrade: 0.167,
+    minRadius: 6,
+    wander: 0.5,
+    towpathOffset: 1.2,
+  },
   map: { seed: 7, wireframe: false, showFps: true },
 };
 

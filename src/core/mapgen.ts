@@ -1,6 +1,8 @@
 import { Heightmap, GRID_N, GRID_SPACING, type Pt } from './heightmap';
 import { createNoise2D, fbm, lerp, mulberry32, smoothstep } from './noise';
+import { DEFAULT_CONFIG, type Config } from './config';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from './nature';
+import { layVillagePath, type VillagePath } from './villagePath';
 
 /** Water level at the lock, and the height of the flat pads. */
 export const LOCK_LEVEL = 6;
@@ -73,6 +75,8 @@ export interface MapData {
   trees: TreeSpec[];
   /** Wildflowers, in patches. */
   flowers: Flower[];
+  /** The old path from map edge to map edge through the village, or null when it is turned off. */
+  path: VillagePath | null;
 }
 
 export interface MapOptions {
@@ -80,6 +84,8 @@ export interface MapOptions {
   treeDensity?: number;
   /** Wildflower density, 1 by default. 0 grows none. */
   flowerDensity?: number;
+  /** The village path settings; the defaults when left out. */
+  path?: Config['path'];
 }
 
 function bezier(a: Pt, c: Pt, b: Pt, t: number): Pt {
@@ -200,6 +206,9 @@ interface NatureContext {
   outflowLine: Pt[];
   village: Village;
   H: number;
+  /** The village path, which trees and flowers keep off. */
+  path: Pt[];
+  pathClear: number;
 }
 
 /** How steep the ground is at a point, as a rise over a run. */
@@ -223,6 +232,7 @@ function openGround(
   if (Math.hypot(x - c.B.x, z - c.B.z) < near + 2) return false;
   if (distToPolyline(p, c.feederLine) < near - 5) return false;
   if (distToPolyline(p, c.outflowLine) < near - 5) return false;
+  if (c.path.length > 1 && distToPolyline(p, c.path) < c.pathClear) return false;
   return (
     Math.hypot(x - c.village.center.x, z - c.village.center.z) > c.village.flatRadius + village
   );
@@ -283,16 +293,24 @@ function growFlowers(hm: Heightmap, seed: number, density: number, ctx: NatureCo
     const accent = Math.floor(rand() * FLOWER_COLORS.length);
     const radius = 1 + rand() * 1.2;
     const count = 7 + Math.floor(rand() * 9);
+    // The whole patch keeps off the path, not just its middle.
+    if (
+      ctx.path.length > 1 &&
+      distToPolyline({ x: cx, z: cz }, ctx.path) < ctx.pathClear + radius
+    ) {
+      continue;
+    }
     for (let k = 0; k < count; k++) {
       const a = rand() * Math.PI * 2;
       const r = radius * Math.sqrt(rand());
-      out.push({
+      const f = {
         x: cx + Math.cos(a) * r,
         z: cz + Math.sin(a) * r,
         seed: Math.floor(rand() * 1e6),
         color: rand() < 0.7 ? main : accent,
         patch: patches,
-      });
+      };
+      out.push(f);
     }
     patches++;
   }
@@ -422,7 +440,31 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
   }
   hm.surface.set(hm.original);
 
-  const natureCtx: NatureContext = { A, B, feederLine, outflowLine, village, H };
+  const pathCfg = opts.path ?? DEFAULT_CONFIG.path;
+  const keptRoute = route.filter((p) => Math.hypot(p.x - A.x, p.z - A.z) > 8);
+  const path = pathCfg.enabled
+    ? layVillagePath(
+        { hm, A, B, route: keptRoute, feederLine, outflowLine, village },
+        pathCfg,
+        seed,
+      )
+    : null;
+  const pathPts = path?.points ?? [];
+  const pathClear = pathCfg.width / 2 + 1;
+  // The village's own trees keep off the path too.
+  if (pathPts.length > 1) {
+    village.trees = village.trees.filter((t) => distToPolyline(t, pathPts) >= pathClear);
+  }
+  const natureCtx: NatureContext = {
+    A,
+    B,
+    feederLine,
+    outflowLine,
+    village,
+    H,
+    path: pathPts,
+    pathClear,
+  };
   const lenB = Math.hypot(B.x - C.x, B.z - C.z);
   const dockDir = { x: (B.x - C.x) / lenB, z: (B.z - C.z) / lenB };
   const stub: Pt[] = [];
@@ -440,7 +482,7 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
     feeder,
     chamber,
     outflow,
-    route: route.filter((p) => Math.hypot(p.x - A.x, p.z - A.z) > 8),
+    route: keptRoute,
     hill: mid,
     village,
     trees: [
@@ -448,5 +490,6 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
       ...growWoodland(hm, seed, opts.treeDensity ?? 1, natureCtx),
     ],
     flowers: growFlowers(hm, seed, opts.flowerDensity ?? 1, natureCtx),
+    path,
   };
 }

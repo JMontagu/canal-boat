@@ -5,8 +5,8 @@ import { GRID_N } from '../src/core/heightmap';
 import { generateMap, type MapData } from '../src/core/mapgen';
 
 /**
- * A game on a seeded map. Woodland and wildflowers are off unless a test asks for them with
- * `tweak`, so a canal dug in a test does not have to clear its way first.
+ * A game on a seeded map. Woodland, wildflowers and the village path are off unless a test asks
+ * for them with `tweak`, so a canal dug in a test does not have to clear its way first.
  */
 export function makeGame(
   seed = 7,
@@ -15,10 +15,12 @@ export function makeGame(
   const cfg = cloneConfig(DEFAULT_CONFIG);
   cfg.nature.treeDensity = 0;
   cfg.nature.flowerDensity = 0;
+  cfg.path.enabled = false;
   tweak?.(cfg);
   const map = generateMap(seed, GRID_N, {
     treeDensity: cfg.nature.treeDensity,
     flowerDensity: cfg.nature.flowerDensity,
+    path: cfg.path,
   });
   return { game: new Game(map, cfg), cfg, map };
 }
