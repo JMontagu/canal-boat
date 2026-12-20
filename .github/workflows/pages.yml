@@ -5,6 +5,7 @@ on:
     branches: [main]
     # Only rebuild and deploy when something that ends up in the built game changes.
     # Specs, docs, tests and release notes don't affect dist/; use "Run workflow" to deploy manually.
+    # Tests run on every push and PR in ci.yml; the check below still gates each deploy.
     paths:
       - 'src/**'
       - 'index.html'
