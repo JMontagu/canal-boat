@@ -1,3 +1,4 @@
+import type { Activity } from './activity';
 import { Boat } from './boat';
 import type { Config } from './config';
 import { dist } from './geometry';
@@ -21,6 +22,21 @@ interface Snapshot {
   boatReach: number;
 }
 
+/** A point along the canal the water runs in, from the lock outward. */
+export interface TrackPoint {
+  pt: Pt;
+  dir: Pt;
+  /** Index of the sample at or before this point, -1 inside the lock. */
+  sample: number;
+  /** Fraction of the way to the next sample. */
+  t: number;
+}
+
+export interface LockRunEvents {
+  /** The boat has reached the dock: the canal is complete. */
+  onDocked?: () => void;
+}
+
 /** Bed height and drawn water depth for each sample, for the views. */
 export interface WaterProfile {
   samples: Pt[];
@@ -35,8 +51,11 @@ export interface WaterProfile {
  * One run of the water and the boat: the lock opens, the water fills the canal as far as it can,
  * the boat follows the fill front and, if the canal reaches the dock, moors there and sails off
  * the map. When the lock closes the water drains and the boat fades back to the lock.
+ *
+ * As an activity it runs for the whole game and is never done: even with the lock closed the boat
+ * still fades back to it. The camera follows the boat, or the water front, while there is water.
  */
-export class LockRun {
+export class LockRun implements Activity {
   readonly water = new WaterPlayback();
   readonly boat = new Boat();
   private snap: Snapshot | null = null;
@@ -44,7 +63,19 @@ export class LockRun {
   constructor(
     private readonly map: Pick<MapData, 'hm' | 'H' | 'lock' | 'outflow'>,
     private readonly cfg: Config,
+    private readonly events: LockRunEvents = {},
   ) {}
+
+  /** Editing is blocked while there is water in the canal. */
+  get blocksEditing(): boolean {
+    return this.water.blocksEditing;
+  }
+
+  /** The boat once it is under way, else the water front; nothing while the lock is closed. */
+  focus(_time: number): Pt | null {
+    if (this.water.state === 'closed') return null;
+    return this.pointAt(this.boat.s > 0.5 ? this.boat.s : this.frontDist).pt;
+  }
 
   /**
    * Open the lock on the canal `dug`, which joins the outflow canal at the dock when `connected`.
@@ -87,8 +118,17 @@ export class LockRun {
     return this.water.close();
   }
 
+  /**
+   * Advance the water and the boat, telling `onDocked` on the frame the boat reaches the dock.
+   * Never done, so always false.
+   */
+  update(dt: number, _time = 0): boolean {
+    if (this.step(dt)) this.events.onDocked?.();
+    return false;
+  }
+
   /** Advance the water and the boat. True on the frame the boat reaches the dock. */
-  update(dt: number): boolean {
+  private step(dt: number): boolean {
     const cfg = this.cfg;
     this.water.update(dt, cfg.water.frontSpeed / SAMPLE_SPACING, cfg.water.drainTime);
     const snap = this.snap;
@@ -138,6 +178,32 @@ export class LockRun {
       depth,
       wetCount: snap.wetCount,
       dist: snap.dist,
+    };
+  }
+
+  /** The point `s` along the canal from the lock, and the canal's way there. */
+  pointAt(s: number): TrackPoint {
+    const { lock } = this.map;
+    const prof = this.profile();
+    const samples = prof?.samples ?? [];
+    const lockPt = lock.pos;
+    if (!prof || s <= 0 || samples.length === 0) {
+      return { pt: lockPt, dir: lock.dir, sample: -1, t: 0 };
+    }
+    const cum = [0, ...prof.dist];
+    const pts: Pt[] = [lockPt, ...samples];
+    let j = 0;
+    while (j < cum.length - 2 && (cum[j + 1] as number) < s) j++;
+    const a = pts[j] as Pt;
+    const b = pts[j + 1] as Pt;
+    const span = (cum[j + 1] as number) - (cum[j] as number) || 1;
+    const t = Math.min(1, Math.max(0, (s - (cum[j] as number)) / span));
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return {
+      pt: { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t },
+      dir: { x: (b.x - a.x) / len, z: (b.z - a.z) / len },
+      sample: j - 1,
+      t,
     };
   }
 

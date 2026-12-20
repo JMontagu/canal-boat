@@ -75,7 +75,7 @@ describe('line job, without the game loop', () => {
       0,
     );
     expect(job.phase).toBe('clearing');
-    expect(job.head(0)).not.toBeNull();
+    expect(job.focus(0)).not.toBeNull();
     expect(job.flagLine.from).toBe(0);
     expect(run(job)).toEqual(['clearing', 'digging']);
     expect(events).toEqual(['clear 1 trees', 'cleared']);

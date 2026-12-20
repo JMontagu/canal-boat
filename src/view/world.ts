@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
+import type { TrackPoint } from '../core/lockRun';
 import { SAMPLE_SPACING } from '../core/mapgen';
 import { createArchBridge, createQuay, createStoneBanks } from './masonry';
 import {
@@ -21,15 +22,6 @@ import { FlowerField } from './flowers';
 import { TreeField } from './trees';
 import { createVillage } from './village';
 import { CanalWater } from './waterMesh';
-
-export interface TrackPoint {
-  pt: Pt;
-  dir: Pt;
-  /** Index of the sample at or before this point, -1 inside the lock. */
-  sample: number;
-  /** Fraction of the way to the next sample. */
-  t: number;
-}
 
 /** The things the player can point at: the weir (and the boat), the dock and the village. */
 export type HoverTarget = 'lock' | 'dock' | 'village';
@@ -237,28 +229,7 @@ export class World {
 
   /** A point `s` units along the track: the lock centre, then each canal sample. */
   pointAt(s: number): TrackPoint {
-    const { map } = this.game.site;
-    const prof = this.game.lockRun.profile();
-    const samples = prof?.samples ?? [];
-    const lockPt = map.lock.pos;
-    if (!prof || s <= 0 || samples.length === 0) {
-      return { pt: lockPt, dir: map.lock.dir, sample: -1, t: 0 };
-    }
-    const cum = [0, ...prof.dist];
-    const pts: Pt[] = [lockPt, ...samples];
-    let j = 0;
-    while (j < cum.length - 2 && (cum[j + 1] as number) < s) j++;
-    const a = pts[j] as Pt;
-    const b = pts[j + 1] as Pt;
-    const span = (cum[j + 1] as number) - (cum[j] as number) || 1;
-    const t = Math.min(1, Math.max(0, (s - (cum[j] as number)) / span));
-    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    return {
-      pt: { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t },
-      dir: { x: (b.x - a.x) / len, z: (b.z - a.z) / len },
-      sample: j - 1,
-      t,
-    };
+    return this.game.lockRun.pointAt(s);
   }
 
   dispose(): void {

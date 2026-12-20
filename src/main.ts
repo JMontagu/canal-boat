@@ -477,15 +477,9 @@ function frame(now: number): void {
   if (held.size > 0) fade.poke();
 
   for (let i = 0; i < steps.count; i++) game.update(steps.dt);
-  if (
-    (game.phase === 'clearing' || game.phase === 'digging' || game.phase === 'building') &&
-    game.head
-  ) {
-    rig.follow(game.head);
-  } else if (game.lockRun.water.state !== 'closed') {
-    const s = game.lockRun.boat.s > 0.5 ? game.lockRun.boat.s : game.lockRun.frontDist;
-    rig.follow(world.pointAt(s).pt);
-  }
+  // The camera follows whatever is under way: the work on a line, or the boat and the water.
+  const focus = game.focus;
+  if (focus) rig.follow(focus);
   rig.update(dt);
   const alpha = fade.update(dt, cfg.contours);
   world.update(dt, time, alpha);

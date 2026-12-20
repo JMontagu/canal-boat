@@ -1,3 +1,4 @@
+import type { Activity } from './activity';
 import { History, type Pile } from './canal';
 import type { Change } from './changes';
 import type { Config } from './config';
@@ -23,8 +24,6 @@ export interface GameEvents extends JobEvents {
   onSurveyCancel?: () => void;
   /** The player approved a survey line and the digging begins. */
   onDigStart?: () => void;
-  /** The whole job, digging and the masons' works, is done. */
-  onDigDone?: () => void;
   /** The boat has reached the dock: the canal is complete. */
   onComplete?: () => void;
   /** The player tried to approve a line that cannot be dug. */
@@ -51,8 +50,11 @@ export class Game {
   private surveying = false;
   private readonly surveyor: Surveyor;
   private readonly pathPreview: PathPreview;
-  /** The approved line being worked, from clearing to the masons' last stone. */
-  private job: LineJob | null = null;
+  /**
+   * What runs over time, stepped in this order: the water and the boat, always, then the approved
+   * line being worked, from clearing to the masons' last stone, if there is one.
+   */
+  private readonly running: Activity[];
 
   constructor(
     map: MapData,
@@ -60,7 +62,13 @@ export class Game {
     readonly events: GameEvents = {},
   ) {
     this.site = new Site(map, cfg);
-    this.lockRun = new LockRun(map, cfg);
+    this.lockRun = new LockRun(map, cfg, {
+      onDocked: () => {
+        this.completed = true;
+        this.events.onComplete?.();
+      },
+    });
+    this.running = [this.lockRun];
     this.surveyor = new Surveyor(cfg, this.site.dockPoint, (t, steps, gravity) =>
       this.plan(t, steps, gravity),
     );
@@ -72,6 +80,11 @@ export class Game {
     return this.surveying ? 'surveying' : 'idle';
   }
 
+  /** The approved line being worked, if any. */
+  private get job(): LineJob | null {
+    return (this.running.find((a) => a instanceof LineJob) as LineJob | undefined) ?? null;
+  }
+
   /** The crew or the masons are at work on a line. */
   get working(): boolean {
     return this.job !== null;
@@ -79,7 +92,7 @@ export class Game {
 
   /** Editing is blocked while water is in the canal or a line is being worked. */
   get blocked(): boolean {
-    return this.lockRun.water.blocksEditing || this.working;
+    return this.running.some((a) => a.blocksEditing);
   }
 
   /** The current survey plan while surveying, otherwise null. */
@@ -95,9 +108,16 @@ export class Game {
     return this.pathPreview.of(this.survey?.points ?? null, this.time);
   }
 
-  /** The point where the work is: clearing, digging, or building. */
-  get head(): Pt | null {
-    return this.job?.head(this.time) ?? this.site.path.end;
+  /**
+   * Where the camera should look: the work on a line (clearing, digging or building), or the boat
+   * or the water front while there is water. Null when nothing is happening.
+   */
+  get focus(): Pt | null {
+    for (const a of this.running) {
+      const at = a.focus(this.time);
+      if (at) return at;
+    }
+    return null;
   }
 
   /** Is `p` close enough to the canal end to pick it up? */
@@ -147,7 +167,7 @@ export class Game {
       return false;
     }
     this.surveying = false;
-    this.job = new LineJob(points, this.site, this.cfg, this.events, this.time);
+    this.running.push(new LineJob(points, this.site, this.cfg, this.events, this.time));
     this.events.onDigStart?.();
     return true;
   }
@@ -208,16 +228,12 @@ export class Game {
 
   update(dt: number): void {
     this.time += dt;
-    if (this.lockRun.update(dt)) {
-      this.completed = true;
-      this.events.onComplete?.();
-    }
-    const job = this.job;
-    if (job && job.update(dt, this.time)) {
-      this.job = null;
-      const changes = job.changes();
+    for (const a of [...this.running]) {
+      if (!a.update(dt, this.time)) continue;
+      // Done: drop it, and record what it changed as one undo step.
+      this.running.splice(this.running.indexOf(a), 1);
+      const changes = a.changes?.();
       if (changes) this.history.push({ changes });
-      this.events.onDigDone?.();
     }
   }
 
