@@ -52,6 +52,29 @@ npm run e2e        # Playwright: plays a full run and saves screenshots to e2e/s
 
 First time only: `npx playwright install chromium`.
 
+## QA playthrough
+
+```
+npm run qa          # plays seed 7 with real mouse and keyboard input, then writes the QA report
+npm run qa:judge    # optional: adds an AI review of the screenshots against the specs
+```
+
+The playthrough hovers and clicks the canal end, aims and approves survey lines, aims one into the
+village and right-clicks to cancel it, surveys the last stretch into the dock, clicks the lock, and
+zooms, pans and orbits the camera. Only the middle of the route is fast-forwarded through the test
+hook. Before every action it saves a screenshot and the game state, and it checks the result.
+
+The report is `qa-out/report.html` (self-contained, with every screenshot) and `qa-out/report.md`.
+If `qa-out/base` holds a run of another commit (`QA_APP_DIR=<checkout> QA_OUT=qa-out/base npm run
+qa:play`), the report shows both side by side.
+
+The AI judge needs Anthropic API credentials (`ant auth login`, or `ANTHROPIC_API_KEY`). `QA_MODEL`
+picks the model: `claude-opus-5-5` (default), `claude-sonnet-5-5` or `claude-haiku-5-5`.
+
+On a pull request that touches the game, CI plays this change and the base branch and posts the
+report as a comment. Add the `qa-judge` label to include the AI review; it needs the
+`ANTHROPIC_API_KEY` repository secret, and the `QA_MODEL` repository variable picks the model.
+
 ## Layout
 
 - `src/core` has all game rules and no rendering: map generation, canal digging, water reach, boat, undo.

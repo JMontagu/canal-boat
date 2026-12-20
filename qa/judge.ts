@@ -1,41 +1,30 @@
-// QA judge: reviews a playthrough (qa-out/head) with Claude, against the specs and, when present,
-// a baseline playthrough of the base branch (qa-out/base), and writes QA notes for review.
+// QA judge (optional): reviews a playthrough (qa-out/head) with Claude, against the specs and,
+// when present, a baseline playthrough of the base branch (qa-out/base). It writes findings to
+// qa-out/qa-findings.json, which report.ts folds into the QA report.
 //
-//   node qa/judge.ts
+//   npm run qa:judge
 //
 // Environment:
-//   ANTHROPIC_API_KEY  or an `ant auth login` profile. Without credentials, the notes cover only
-//                      the automated checks.
+//   ANTHROPIC_API_KEY  or an `ant auth login` profile.
+//   QA_MODEL           claude-opus-5-5 (default), claude-sonnet-5-5 or claude-haiku-5-5.
 //   QA_BASE_REF        git ref of the base branch, to include the diff under review.
-//   QA_ARTIFACT_URL    link to the uploaded screenshots, shown in the notes.
-//   QA_SKIP_JUDGE      set to write notes from the automated checks only, without calling Claude.
-// Output: qa-out/qa-notes.md and qa-out/qa-findings.json.
 
 import Anthropic from '@anthropic-ai/sdk';
+import type { BetaMessageStreamParams } from '@anthropic-ai/sdk/resources/beta/messages';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { RunRecord, StepRecord } from './types.ts';
+import type { Judgement, Review, RunRecord, StepRecord } from './types.ts';
 
-const MODEL = 'claude-opus-5-5';
+const MODEL = process.env.QA_MODEL ?? 'claude-opus-5-5';
+/** Dollars per million input and output tokens, for the cost line in the report. */
+const PRICES: Record<string, [number, number]> = {
+  'claude-opus-5-5': [4, 20],
+  'claude-sonnet-5-5': [2, 10],
+  'claude-haiku-5-5': [0.1, 0.5],
+};
 const OUT = 'qa-out';
 const GAME_PATHS = ['src', 'index.html', 'vite.config.ts', 'package.json', 'tsconfig.json'];
-
-type Finding = {
-  kind: 'failure' | 'regression' | 'improvement';
-  severity: 'high' | 'medium' | 'low';
-  title: string;
-  steps: number[];
-  evidence: string;
-  suggestion: string;
-};
-type StepNote = { step: number; asExpected: boolean; note: string };
-type Review = {
-  verdict: 'looks good' | 'needs attention' | 'broken';
-  summary: string;
-  findings: Finding[];
-  stepNotes: StepNote[];
-};
 
 const reviewSchema = {
   type: 'object',
@@ -194,13 +183,11 @@ function buildContent(head: RunRecord, base: RunRecord | null, diff: string | nu
   return content;
 }
 
-async function review(head: RunRecord, base: RunRecord | null) {
+async function review(head: RunRecord, base: RunRecord | null): Promise<Judgement> {
   const client = new Anthropic();
-  const stream = client.beta.messages.stream({
+  const params: BetaMessageStreamParams = {
     model: MODEL,
     max_tokens: 64000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     thinking: { type: 'adaptive' },
     output_config: {
       effort: 'high',
@@ -208,8 +195,13 @@ async function review(head: RunRecord, base: RunRecord | null) {
     },
     system: `${INSTRUCTIONS}\n\n<specs>\n${specsText()}\n</specs>`,
     messages: [{ role: 'user', content: buildContent(head, base, diffText()) }],
-  });
-  const message = await stream.finalMessage();
+  };
+  // Opus and Sonnet can hand a declined request to a fallback model; Haiku has no fallback.
+  if (!MODEL.startsWith('claude-haiku')) {
+    params.betas = ['server-side-fallback-2026-07-01'];
+    params.fallbacks = 'default';
+  }
+  const message = await client.beta.messages.stream(params).finalMessage();
   if (message.stop_reason === 'refusal') {
     throw new Error(`The judge declined: ${JSON.stringify(message.stop_details)}`);
   }
@@ -221,82 +213,14 @@ async function review(head: RunRecord, base: RunRecord | null) {
     .map((b) => b.text)
     .join('');
   const u = message.usage;
-  const cost = (u.input_tokens * 4 + u.output_tokens * 20) / 1e6;
+  const [pin, pout] = PRICES[message.model] ?? PRICES[MODEL] ?? [0, 0];
   return {
     review: JSON.parse(json) as Review,
-    usage: `${message.model}, ${u.input_tokens} input and ${u.output_tokens} output tokens, about $${cost.toFixed(2)}`,
+    model: message.model,
+    inputTokens: u.input_tokens,
+    outputTokens: u.output_tokens,
+    costUsd: (u.input_tokens * pin + u.output_tokens * pout) / 1e6,
   };
-}
-
-const KINDS: [Finding['kind'], string][] = [
-  ['failure', 'Failures'],
-  ['regression', 'Regressions'],
-  ['improvement', 'Possible improvements'],
-];
-const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 };
-const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
-
-function notes(head: RunRecord, base: RunRecord | null, r: Review | null, footer: string): string {
-  const failed = head.steps.flatMap((s) => s.checks.filter((c) => !c.ok));
-  const errors = head.loadErrors.length + head.steps.reduce((n, s) => n + s.errors.length, 0);
-  const out: string[] = ['<!-- canal-boat-qa -->', '## QA notes: seed 7 playthrough', ''];
-
-  const verdict = r?.verdict ?? (failed.length || errors ? 'needs attention' : 'checks passed');
-  out.push(
-    `**Verdict: ${verdict}** · commit \`${head.commit}\`` +
-      (base ? ` against base \`${base.commit}\`` : ', no baseline run') +
-      ` · ${head.steps.length} steps · ${failed.length} failed checks · ${errors} console errors`,
-    '',
-  );
-  if (r) out.push(r.summary, '');
-  else out.push('_The judge did not run, so these notes cover only the automated checks._', '');
-
-  if (r) {
-    for (const [kind, heading] of KINDS) {
-      const list = r.findings
-        .filter((f) => f.kind === kind)
-        .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-      if (!list.length) continue;
-      out.push(`### ${heading}`, '');
-      for (const f of list) {
-        const where = f.steps.length ? ` (step ${f.steps.join(', ')})` : '';
-        out.push(`- **${f.title}**: ${f.severity}${where}`);
-        out.push(`  - Evidence: ${f.evidence}`);
-        if (f.suggestion) out.push(`  - Suggestion: ${f.suggestion}`);
-      }
-      out.push('');
-    }
-    if (!r.findings.length) out.push('No findings.', '');
-  }
-
-  out.push('<details><summary>Step by step</summary>', '');
-  out.push('| # | Step | Action | Checks | Judge |', '|---|---|---|---|---|');
-  for (const s of head.steps) {
-    const bad = s.checks.filter((c) => !c.ok);
-    const checks = bad.length
-      ? `❌ ${bad.map((c) => `${c.name} (${c.detail})`).join('; ')}`
-      : s.checks.length
-        ? '✅'
-        : '-';
-    const errs = s.errors.length ? ` ⚠️ ${s.errors.length} errors` : '';
-    const note = r?.stepNotes.find((n) => n.step === s.index);
-    const judged = note ? `${note.asExpected ? '✅' : '❌'} ${note.note}` : '';
-    out.push(
-      `| ${s.index} | ${cell(s.title)} | ${cell(s.action)} | ${cell(checks + errs)} | ${cell(judged)} |`,
-    );
-  }
-  out.push('', '</details>', '');
-
-  const allErrors = [
-    ...head.loadErrors.map((e) => `load: ${e}`),
-    ...head.steps.flatMap((s) => s.errors.map((e) => `step ${s.index}: ${e}`)),
-  ];
-  if (allErrors.length) {
-    out.push('<details><summary>Console errors</summary>', '', '```');
-    out.push(...allErrors, '```', '', '</details>', '');
-  }
-  out.push(`<sub>${footer}</sub>`, '');
-  return out.join('\n');
 }
 
 const head = readRun('head');
@@ -304,36 +228,24 @@ if (!head) {
   console.error(`No ${OUT}/head/run.json: run the playthrough first (npm run qa:play).`);
   process.exit(1);
 }
-const base = readRun('base');
-
-let result: { review: Review; usage: string } | null = null;
-let footer: string;
-if (process.env.QA_SKIP_JUDGE) {
-  footer = 'Judge skipped: no ANTHROPIC_API_KEY secret is set for this repository.';
-} else {
-  try {
-    result = await review(head, base);
-    footer = `Judged by ${result.usage}. These are an AI tester's notes: check them against the screenshots before acting.`;
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) {
-      footer = 'Judge skipped: the Anthropic credentials were rejected.';
-    } else if (e instanceof Anthropic.RateLimitError) {
-      footer = 'Judge skipped: rate limited by the Anthropic API.';
-    } else if (e instanceof Anthropic.APIError) {
-      footer = `Judge failed: API error ${e.status}: ${e.message}`;
-    } else {
-      footer = `Judge failed: ${(e as Error).message}`;
-    }
-    process.exitCode = 1;
-    console.error(footer);
+const out = path.join(OUT, 'qa-findings.json');
+fs.rmSync(out, { force: true });
+try {
+  const j = await review(head, readRun('base'));
+  fs.writeFileSync(out, JSON.stringify(j, null, 2));
+  console.log(
+    `Judged by ${j.model}: ${j.review.findings.length} findings, ` +
+      `${j.inputTokens} input and ${j.outputTokens} output tokens, about $${j.costUsd.toFixed(2)}.`,
+  );
+} catch (e) {
+  if (e instanceof Anthropic.AuthenticationError) {
+    console.error('Judge skipped: the Anthropic credentials were rejected.');
+  } else if (e instanceof Anthropic.RateLimitError) {
+    console.error('Judge skipped: rate limited by the Anthropic API.');
+  } else if (e instanceof Anthropic.APIError) {
+    console.error(`Judge failed: API error ${e.status}: ${e.message}`);
+  } else {
+    console.error(`Judge failed: ${(e as Error).message}`);
   }
+  process.exitCode = 1;
 }
-const link = process.env.QA_ARTIFACT_URL;
-if (link) footer += ` [Screenshots](${link}).`;
-
-fs.writeFileSync(path.join(OUT, 'qa-notes.md'), notes(head, base, result?.review ?? null, footer));
-fs.writeFileSync(
-  path.join(OUT, 'qa-findings.json'),
-  JSON.stringify(result?.review ?? null, null, 2),
-);
-console.log(`Wrote ${OUT}/qa-notes.md`);

@@ -15,8 +15,9 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "e2e": "playwright test",
     "qa:play": "playwright test -c qa",
-    "qa:judge": "node qa/judge.ts",
-    "qa": "npm run qa:play; npm run qa:judge"
+    "qa:judge": "node qa/judge.ts; node qa/report.ts",
+    "qa": "npm run qa:play; npm run qa:report",
+    "qa:report": "node qa/report.ts"
   },
   "engines": {
     "node": ">=20"

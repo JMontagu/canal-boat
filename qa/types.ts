@@ -36,9 +36,41 @@ export type RunRecord = {
   loadErrors: string[];
 };
 
+// Shape of qa-out/qa-findings.json, written by the optional judge (judge.ts).
+
+export type Finding = {
+  kind: 'failure' | 'regression' | 'improvement';
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  steps: number[];
+  evidence: string;
+  suggestion: string;
+};
+export type StepNote = { step: number; asExpected: boolean; note: string };
+export type Review = {
+  verdict: 'looks good' | 'needs attention' | 'broken';
+  summary: string;
+  findings: Finding[];
+  stepNotes: StepNote[];
+};
+export type Judgement = {
+  review: Review;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+};
+
 // The game's test hook (src/main.ts), as the playthrough sees it from outside the app.
 declare global {
   interface Window {
-    __canalBoat?: { state: () => GameState };
+    __canalBoat?: {
+      state: () => GameState;
+      toScreen?: (
+        x: number,
+        z: number,
+        lift?: number,
+      ) => { x: number; y: number; onScreen: boolean };
+    };
   }
 }
