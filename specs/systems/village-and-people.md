@@ -5,8 +5,22 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/mapgen.ts, src/view/village.ts, src/view/people.ts, src/view/world.ts, src/view/masonry.ts]
-tests: [tests/mapgen.test.ts, tests/village.test.ts, tests/people.test.ts, tests/world.test.ts, tests/masonry.test.ts]
+code:
+  [
+    src/core/mapgen.ts,
+    src/view/village.ts,
+    src/view/people.ts,
+    src/view/world.ts,
+    src/view/masonry.ts,
+  ]
+tests:
+  [
+    tests/mapgen.test.ts,
+    tests/village.test.ts,
+    tests/people.test.ts,
+    tests/world.test.ts,
+    tests/masonry.test.ts,
+  ]
 ---
 
 # Village and people

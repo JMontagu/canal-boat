@@ -5,8 +5,24 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/view/materials.ts, src/view/terrainMesh.ts, src/view/sky.ts, src/view/shimmer.ts, src/view/inkTextures.ts, src/view/goal.ts, src/core/contourFade.ts]
-tests: [tests/contourFade.test.ts, tests/shimmer.test.ts, tests/goal.test.ts, tests/masonry.test.ts, tests/surveyGuide.test.ts]
+code:
+  [
+    src/view/materials.ts,
+    src/view/terrainMesh.ts,
+    src/view/sky.ts,
+    src/view/shimmer.ts,
+    src/view/inkTextures.ts,
+    src/view/goal.ts,
+    src/core/contourFade.ts,
+  ]
+tests:
+  [
+    tests/contourFade.test.ts,
+    tests/shimmer.test.ts,
+    tests/goal.test.ts,
+    tests/masonry.test.ts,
+    tests/surveyGuide.test.ts,
+  ]
 ---
 
 # Look and feel

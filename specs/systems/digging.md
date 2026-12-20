@@ -5,7 +5,14 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/canal.ts, src/core/game.ts, src/view/dust.ts, src/view/people.ts, src/view/terrainMesh.ts]
+code:
+  [
+    src/core/canal.ts,
+    src/core/game.ts,
+    src/view/dust.ts,
+    src/view/people.ts,
+    src/view/terrainMesh.ts,
+  ]
 tests: [tests/canal.test.ts, tests/game.test.ts]
 ---
 
@@ -24,7 +31,7 @@ and the canal's slope follows the land they chose to cross.
   drops into the canal, then the game returns to idle (or goes on to the masons; see
   [retaining-walls](retaining-walls.md)).
 - **Profile:** a fixed-width channel with a flat bed across half the width and sloped banks up to
-  the ground. The bed sits a fixed depth below the *original* ground, so the canal follows the
+  the ground. The bed sits a fixed depth below the _original_ ground, so the canal follows the
   land's slope at a constant depth. Digging never raises the ground and is idempotent.
 - **Spoil piles** are decorative bumps at a fixed clearance beside the canal, kept off the feeder
   canal and the houses. They do not affect water or digging.

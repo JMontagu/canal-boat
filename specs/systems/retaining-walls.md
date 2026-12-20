@@ -6,7 +6,8 @@ owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
 code: [src/core/retaining.ts, src/core/game.ts, src/view/retainingWalls.ts, src/view/masonry.ts]
-tests: [tests/retaining.test.ts, tests/retainingWalls.test.ts, tests/game.test.ts, tests/masonry.test.ts]
+tests:
+  [tests/retaining.test.ts, tests/retainingWalls.test.ts, tests/game.test.ts, tests/masonry.test.ts]
 ---
 
 # Retaining walls

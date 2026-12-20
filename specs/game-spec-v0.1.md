@@ -177,10 +177,10 @@ far as the level allows and stops at a crest.
 
 ## 8. Levels and progression
 
-| Level | New concept                                    | Terrain                                                                         | Notes                                                       |
-| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 1     | Dig A to B, the lock and the boat’s journey    | Dead flat with no obstacles, so every route is level and fills [Assumption]     | No failure mode                                             |
-| 2     | Contour ink and the crest rule                 | Rolling hills, with one contour-following route at or below the lock’s level   | A straight dig over a crest stalls the water. Last level in v1 |
+| Level | New concept                                 | Terrain                                                                      | Notes                                                          |
+| ----- | ------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1     | Dig A to B, the lock and the boat’s journey | Dead flat with no obstacles, so every route is level and fills [Assumption]  | No failure mode                                                |
+| 2     | Contour ink and the crest rule              | Rolling hills, with one contour-following route at or below the lock’s level | A straight dig over a crest stalls the water. Last level in v1 |
 
 Each level is a data file: seed, terrain parameters, positions of A and B, the guaranteed low
 route, the pre-dug stub, and the contour interval and ink opacity.

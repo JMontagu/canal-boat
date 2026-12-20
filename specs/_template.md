@@ -4,8 +4,8 @@ title: <Title>
 status: stub
 owner: <name>
 updated: <YYYY-MM-DD>
-code: []        # e.g. [src/core/water.ts, src/view/waterMesh.ts]
-tests: []       # e.g. [tests/water.test.ts]
+code: [] # e.g. [src/core/water.ts, src/view/waterMesh.ts]
+tests: [] # e.g. [tests/water.test.ts]
 ---
 
 # <Title>

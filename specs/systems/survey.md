@@ -5,7 +5,14 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/game.ts, src/core/steering.ts, src/view/surveyGuide.ts, src/view/guideState.ts, src/view/inkTextures.ts]
+code:
+  [
+    src/core/game.ts,
+    src/core/steering.ts,
+    src/view/surveyGuide.ts,
+    src/view/guideState.ts,
+    src/view/inkTextures.ts,
+  ]
 tests: [tests/game.test.ts, tests/steering.test.ts, tests/surveyGuide.test.ts]
 ---
 

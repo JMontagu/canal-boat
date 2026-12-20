@@ -34,13 +34,13 @@ affects.
 
 Each spec has a `status` in its front matter:
 
-| Status     | Meaning                                                   |
-| ---------- | --------------------------------------------------------- |
-| `stub`     | Placeholder; headings only.                               |
-| `draft`    | Being written; may change.                                |
-| `agreed`   | Ready to build against.                                   |
-| `built`    | Shipped; every acceptance criterion has a passing test.   |
-| `replaced` | No longer current; `replaced_by` names the spec that is.  |
+| Status     | Meaning                                                  |
+| ---------- | -------------------------------------------------------- |
+| `stub`     | Placeholder; headings only.                              |
+| `draft`    | Being written; may change.                               |
+| `agreed`   | Ready to build against.                                  |
+| `built`    | Shipped; every acceptance criterion has a passing test.  |
+| `replaced` | No longer current; `replaced_by` names the spec that is. |
 
 ## Acceptance criteria
 
@@ -54,27 +54,27 @@ Each spec has a `status` in its front matter:
 
 ### Game
 
-| Spec                                    | Status |
-| --------------------------------------- | ------ |
-| [Game spec v0.1](game-spec-v0.1.md)     | draft  |
+| Spec                                | Status |
+| ----------------------------------- | ------ |
+| [Game spec v0.1](game-spec-v0.1.md) | draft  |
 
 ### Systems
 
-| Spec                                                      | Status |
-| --------------------------------------------------------- | ------ |
-| [map-generation](systems/map-generation.md)               | draft  |
-| [survey](systems/survey.md)                               | draft  |
-| [nature-and-clearing](systems/nature-and-clearing.md)     | draft  |
-| [digging](systems/digging.md)                             | draft  |
-| [retaining-walls](systems/retaining-walls.md)             | draft  |
-| [water-and-lock](systems/water-and-lock.md)               | draft  |
-| [boat-and-completion](systems/boat-and-completion.md)     | draft  |
-| [undo-redo](systems/undo-redo.md)                         | draft  |
-| [camera-and-controls](systems/camera-and-controls.md)     | draft  |
-| [village-and-people](systems/village-and-people.md)       | draft  |
-| [audio](systems/audio.md)                                 | draft  |
-| [tuning-panel](systems/tuning-panel.md)                   | draft  |
-| [look-and-feel](systems/look-and-feel.md)                 | draft  |
+| Spec                                                  | Status |
+| ----------------------------------------------------- | ------ |
+| [map-generation](systems/map-generation.md)           | draft  |
+| [survey](systems/survey.md)                           | draft  |
+| [nature-and-clearing](systems/nature-and-clearing.md) | draft  |
+| [digging](systems/digging.md)                         | draft  |
+| [retaining-walls](systems/retaining-walls.md)         | draft  |
+| [water-and-lock](systems/water-and-lock.md)           | draft  |
+| [boat-and-completion](systems/boat-and-completion.md) | draft  |
+| [undo-redo](systems/undo-redo.md)                     | draft  |
+| [camera-and-controls](systems/camera-and-controls.md) | draft  |
+| [village-and-people](systems/village-and-people.md)   | draft  |
+| [audio](systems/audio.md)                             | draft  |
+| [tuning-panel](systems/tuning-panel.md)               | draft  |
+| [look-and-feel](systems/look-and-feel.md)             | draft  |
 
 ### Builds
 

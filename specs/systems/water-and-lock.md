@@ -5,7 +5,14 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/water.ts, src/core/game.ts, src/view/waterMesh.ts, src/view/structures.ts, src/view/masonry.ts]
+code:
+  [
+    src/core/water.ts,
+    src/core/game.ts,
+    src/view/waterMesh.ts,
+    src/view/structures.ts,
+    src/view/masonry.ts,
+  ]
 tests: [tests/water.test.ts, tests/waterMesh.test.ts, tests/game.test.ts, tests/masonry.test.ts]
 ---
 

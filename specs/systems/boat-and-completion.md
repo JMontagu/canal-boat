@@ -5,8 +5,23 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/boat.ts, src/core/water.ts, src/core/game.ts, src/view/world.ts, src/view/goal.ts, src/view/people.ts]
-tests: [tests/boat.test.ts, tests/water.test.ts, tests/game.test.ts, tests/world.test.ts, tests/goal.test.ts]
+code:
+  [
+    src/core/boat.ts,
+    src/core/water.ts,
+    src/core/game.ts,
+    src/view/world.ts,
+    src/view/goal.ts,
+    src/view/people.ts,
+  ]
+tests:
+  [
+    tests/boat.test.ts,
+    tests/water.test.ts,
+    tests/game.test.ts,
+    tests/world.test.ts,
+    tests/goal.test.ts,
+  ]
 ---
 
 # Boat and completion

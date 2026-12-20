@@ -5,8 +5,16 @@ status: draft
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
-code: [src/core/nature.ts, src/core/mapgen.ts, src/core/game.ts, src/view/trees.ts, src/view/flowers.ts]
-tests: [tests/nature.test.ts, tests/trees.test.ts, tests/flowers.test.ts, tests/game.test.ts, tests/mapgen.test.ts]
+code:
+  [src/core/nature.ts, src/core/mapgen.ts, src/core/game.ts, src/view/trees.ts, src/view/flowers.ts]
+tests:
+  [
+    tests/nature.test.ts,
+    tests/trees.test.ts,
+    tests/flowers.test.ts,
+    tests/game.test.ts,
+    tests/mapgen.test.ts,
+  ]
 ---
 
 # Nature and clearing
