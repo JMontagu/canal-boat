@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DOCK_SNAP_RADIUS, END_SNAP_RADIUS, FLAG_EVERY } from '../src/core/game';
+import { DOCK_SNAP_RADIUS, END_SNAP_RADIUS, FLAG_EVERY } from '../src/core/routePlanner';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { GRID_N } from '../src/core/heightmap';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { END_SNAP_RADIUS } from '../src/core/game';
+import { END_SNAP_RADIUS } from '../src/core/routePlanner';
 import { guideStateFor } from '../src/view/guideState';
 import { HOVER_LINE, INK, SurveyGuide } from '../src/view/surveyGuide';
 import { dig, finishDig, makeGame } from './helpers';

@@ -12,45 +12,28 @@ import {
 import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
-import { OUTFLOW_CONNECT, SAMPLE_SPACING, STUB_START, type MapData } from './mapgen';
+import { OUTFLOW_CONNECT, SAMPLE_SPACING, type MapData } from './mapgen';
 import { clearDelay, findClearing } from './nature';
 import { wallWorks, type WallSeg } from './retaining';
-import { arcStep, gravityFor, steerStep, turnCircles } from './steering';
+import {
+  canDig,
+  FLAG_CLEAR_AHEAD,
+  flagsAlong,
+  noPlan,
+  planRoute,
+  snapToDock,
+  type DigPlan,
+  type RouteContext,
+} from './routePlanner';
 import { boatStopDistance, computeReach, waterProfile, WaterPlayback } from './water';
 
-const MAX_SAMPLES = 900;
 const PILE_EVERY = 3;
-/** The cursor must be this close to the canal end to pick it up and start a survey. */
-export const END_SNAP_RADIUS = 3;
-/** A survey line snaps onto the dock when the cursor is this close to it. */
-export const DOCK_SNAP_RADIUS = 4;
-/** One flag is planted for every this many canal samples (2 units apart). */
-export const FLAG_EVERY = 4;
-/**
- * Flags this many samples ahead of the crew are taken up before it reaches them, so a flag never
- * drops into the canal. 10 samples is 5 units, further than the canal's banks reach.
- */
-export const FLAG_CLEAR_AHEAD = 10;
-
 /**
  * idle: nothing planned. surveying: a line of flags follows the cursor. digging: the crew is at
  * work. building: the masons are raising retaining walls where the water would float.
  * clearing: trees are being chopped and flowers wilt to clear the way, before the digging starts.
  */
 export type Phase = 'idle' | 'surveying' | 'clearing' | 'digging' | 'building';
-
-export interface DigPlan {
-  /** none: digging is not possible now. ok: the target is reachable. tooTight: out of reach for the turn radius. blocked: something is in the way. */
-  status: 'none' | 'ok' | 'tooTight' | 'blocked';
-  /** Samples the canal would dig, in order. */
-  points: Pt[];
-  origin: Pt;
-  target: Pt;
-  circles: { left: Pt; right: Pt; heading: Pt } | null;
-  blockedAt: Pt | null;
-  /** How hard survey gravity is pulling the line onto the tightest turn, from 0 to 1. */
-  pull: number;
-}
 
 export interface GameEvents {
   onDig?: (p: Pt) => void;
@@ -230,8 +213,7 @@ export class Game implements ChangeTarget {
 
   /** The target a survey aims at: the dock's snap point when the cursor is near it. */
   snapTarget(cursor: Pt): Pt {
-    const d = this.dockPoint;
-    return dist(cursor, d) <= this.cfg.survey.dockSnap ? { x: d.x, z: d.z } : cursor;
+    return snapToDock(cursor, this.dockPoint, this.cfg.survey.dockSnap);
   }
 
   /** Pick up the canal end and begin laying a survey line. */
@@ -304,17 +286,12 @@ export class Game implements ChangeTarget {
     } else if (this.phase === 'surveying' && this.surveyPlan) {
       pts = this.surveyPlan.points;
     }
-    const every = Math.max(1, Math.round(this.cfg.survey.flagSpacing / SAMPLE_SPACING));
-    const out: Pt[] = [];
-    for (let i = from; i < pts.length; i++) {
-      if (i % every === every - 1 || i === pts.length - 1) out.push(pts[i] as Pt);
-    }
-    return out;
+    return flagsAlong(pts, from, this.cfg.survey.flagSpacing);
   }
 
   private digNext(job: DigJob): boolean {
     const c = job.points[job.next] as Pt;
-    if (!this.canDig(c)) return false;
+    if (!canDig(this.route, c)) return false;
     const last = this.path.end as Pt;
     carveSample(this.hm, c, this.cfg.canal, (idx, before) => {
       if (!job.cells.has(idx)) job.cells.set(idx, before);
@@ -644,110 +621,18 @@ export class Game implements ChangeTarget {
     return a + (b - a) * (f - i);
   }
 
-  /**
-   * What the crew would dig from the canal end toward `target`, without digging it. `status` says
-   * why it stops early: the target is out of reach for the turn radius, or the way is blocked.
-   */
-  plan(target: Pt, maxSteps = 500, useGravity = true): DigPlan {
-    const n = this.path.length;
-    const last = this.path.samples[n - 1];
-    const prev = this.path.samples[n - 2];
-    const R = this.cfg.canal.minRadius;
-    if (!last || !prev || this.blocked) {
-      const origin = last ?? this.map.lock.pos;
-      return {
-        status: 'none',
-        points: [],
-        origin,
-        target,
-        circles: null,
-        blockedAt: null,
-        pull: 0,
-      };
-    }
-    const circles = turnCircles(last, prev, R);
-    const points: Pt[] = [];
-    const done = (
-      status: DigPlan['status'],
-      pull: number,
-      blockedAt: Pt | null = null,
-    ): DigPlan => ({
-      status,
-      points,
-      origin: last,
-      target,
-      circles,
-      blockedAt,
-      pull,
-    });
-
-    // Survey gravity: a target near the tightest turn is reached by following that arc.
-    const sv = this.cfg.survey;
-    const gravity =
-      useGravity && steerStep(last, prev, target, R, SAMPLE_SPACING)
-        ? gravityFor(last, prev, target, R, {
-            strength: sv.gravity,
-            range: sv.gravityRange,
-            deadAngle: (sv.deadAngle * Math.PI) / 180,
-          })
-        : null;
-    if (gravity) {
-      let l = last;
-      let pv = prev;
-      let best = dist(target, l);
-      for (let i = 0; i < maxSteps; i++) {
-        if (best < SAMPLE_SPACING) break;
-        const c = arcStep(l, pv, gravity.curvature, SAMPLE_SPACING);
-        if (!this.canDig(c, points)) return done('blocked', gravity.pull, c);
-        const d = dist(target, c);
-        // Stop at the point of the arc closest to the cursor.
-        if (d > best && points.length > 0) break;
-        points.push(c);
-        pv = l;
-        l = c;
-        best = d;
-      }
-      return done('ok', gravity.pull);
-    }
-
-    let l = last;
-    let pv = prev;
-    for (let i = 0; i < maxSteps; i++) {
-      if (dist(target, l) < SAMPLE_SPACING) return done('ok', 0);
-      const c = steerStep(l, pv, target, R, SAMPLE_SPACING);
-      if (!c) return done('tooTight', 0);
-      if (!this.canDig(c, points)) return done('blocked', 0, c);
-      points.push(c);
-      pv = l;
-      l = c;
-    }
-    return done('tooTight', 0);
+  /** What the route planner plans against: the canal so far, the map and the settings. */
+  private get route(): RouteContext {
+    return { samples: this.path.samples, map: this.map, cfg: this.cfg };
   }
 
-  /** `extra` are samples planned after the current end, which count as part of the canal. */
-  private canDig(c: Pt, extra: Pt[] = []): boolean {
-    const n = this.path.length + extra.length;
-    if (!this.hm.inside(c) || n >= MAX_SAMPLES) return false;
-    if (dist(c, this.map.lock.pos) < STUB_START - 0.2) return false;
-    // A new sample must keep clear of the canal already dug. Recent samples get a smaller
-    // clearance so gentle turns work, but doubling back on yourself does not.
-    const limit = this.cfg.canal.width * 0.9;
-    for (const f of this.map.feeder) if (dist(f, c) < limit) return false;
-    // Houses, and the church, are in the way: the canal keeps a bank's width clear of them.
-    const bank = this.cfg.canal.width / 2 + this.cfg.canal.depth * this.cfg.canal.bankRun + 0.4;
-    for (const h of this.map.village.houses) if (dist(h, c) < h.radius + bank) return false;
-    // The outflow canal is off limits except at its mouth, where the dug canal joins it.
-    for (let i = 6; i < this.map.outflow.length; i++) {
-      if (dist(this.map.outflow[i] as Pt, c) < limit) return false;
-    }
-    for (let i = 0; i < n; i++) {
-      const back = n - 1 - i;
-      const q =
-        i < this.path.length ? (this.path.samples[i] as Pt) : (extra[i - this.path.length] as Pt);
-      const need = back < 7 ? Math.min(limit, (back + 1) * SAMPLE_SPACING * 0.5) : limit;
-      if (dist(q, c) < need) return false;
-    }
-    return true;
+  /**
+   * What the crew would dig from the canal end toward `target`, without digging it. Nothing while
+   * editing is blocked.
+   */
+  plan(target: Pt, maxSteps = 500, useGravity = true): DigPlan {
+    if (this.blocked) return noPlan(this.path.end ?? this.map.lock.pos, target);
+    return planRoute(this.route, target, maxSteps, useGravity);
   }
 
   private addPile(st: DigJob, at: Pt, prev: Pt): void {
