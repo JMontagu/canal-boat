@@ -1,10 +1,19 @@
 import { Boat } from './boat';
-import { applyCells, CanalPath, carveSample, History, type Pile } from './canal';
+import { BuildQueue, type Planner } from './buildQueue';
+import { CanalPath, carveSample, History, type Pile } from './canal';
+import {
+  clearedNature,
+  cutCells,
+  dugSamples,
+  spoilPiles,
+  type Change,
+  type ChangeTarget,
+} from './changes';
 import type { Config } from './config';
 import type { Pt } from './heightmap';
 import { OUTFLOW_CONNECT, SAMPLE_SPACING, STUB_START, type MapData } from './mapgen';
 import { clearDelay, findClearing } from './nature';
-import { planWalls, type WallSeg } from './retaining';
+import { wallWorks, type WallSeg } from './retaining';
 import { arcStep, gravityFor, steerStep, turnCircles } from './steering';
 import { boatStopDistance, computeReach, waterProfile, WaterPlayback } from './water';
 
@@ -96,7 +105,7 @@ interface Snapshot {
 const dist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** All game rules, with no rendering. The view reads this state each frame. */
-export class Game {
+export class Game implements ChangeTarget {
   readonly path = new CanalPath();
   readonly history = new History();
   readonly piles: Pile[] = [];
@@ -113,7 +122,11 @@ export class Game {
   readonly treeFall: Array<[number, number]>;
   readonly flowerState: Uint8Array;
   readonly flowerT0: Float64Array;
-  private build: { job: DigJob; walls: WallSeg[]; endTime: number } | null = null;
+  /** The masons, and the works they build after each line: retaining walls. */
+  private readonly masons = new BuildQueue();
+  private readonly planners: Planner[] = [wallWorks];
+  /** The dug line the masons are building for, and the changes their works made. */
+  private building: { job: DigJob; changes: Change[] } | null = null;
   /** Retaining walls standing or being built, in order along the canal. */
   readonly walls: WallSeg[] = [];
   /** Seconds of play, which times the walls rising. */
@@ -175,10 +188,9 @@ export class Game {
   /** The point where the crew is working: digging, or building walls. */
   get head(): Pt | null {
     if (this.phase === 'clearing' && this.clearing) return this.clearing.focus;
-    if (this.phase === 'building' && this.build) {
-      let seg = this.build.walls[0];
-      for (const w of this.build.walls) if (w.t0 <= this.time) seg = w;
-      if (seg) return this.path.samples[seg.i] ?? this.path.end;
+    if (this.phase === 'building' && this.building) {
+      const at = this.masons.current(this.time);
+      if (at) return this.path.samples[at.i] ?? this.path.end;
     }
     return this.path.end;
   }
@@ -388,7 +400,8 @@ export class Game {
     this.events.onClearDone?.();
   }
 
-  private commit(job: DigJob, walls: WallSeg[]): void {
+  /** Record the line as one undo step: what the crew did, then what the masons built. */
+  private commit(job: DigJob, built: Change[]): void {
     if (job.samples.length === 0) return;
     const cells = Int32Array.from(job.cells.keys());
     const before = new Float32Array(cells.length);
@@ -398,17 +411,17 @@ export class Game {
       after[i] = this.hm.surface[idx] as number;
     });
     this.history.push({
-      cells,
-      before,
-      after,
-      samples: job.samples,
-      piles: job.piles,
-      walls,
-      cleared: job.cleared,
+      changes: [
+        cutCells(cells, before, after),
+        dugSamples(job.samples),
+        spoilPiles(job.piles),
+        clearedNature(job.cleared),
+        ...built,
+      ],
     });
   }
 
-  /** The crew has finished digging. Masons then raise walls wherever the water would float. */
+  /** The crew has finished digging. The masons then build whatever works the line needs. */
   private finishDigging(): void {
     const job = this.job;
     this.job = null;
@@ -418,31 +431,39 @@ export class Game {
     }
     const to = this.path.length;
     const from = to - job.samples.length;
-    const planned =
+    const built =
       job.samples.length > 0
-        ? planWalls(this.hm, this.path.samples, from, to, this.cfg, this.map.H)
-        : [];
-    if (planned.length === 0) {
+        ? this.masons.start(
+            this.planners,
+            {
+              hm: this.hm,
+              samples: this.path.samples,
+              from,
+              to,
+              cfg: this.cfg,
+              H: this.map.H,
+              target: this,
+            },
+            this.time,
+          )
+        : null;
+    if (!built) {
       this.commit(job, []);
       this.phase = 'idle';
       this.events.onDigDone?.();
       return;
     }
-    const step = SAMPLE_SPACING / Math.max(0.1, this.cfg.canal.wallSpeed);
-    const first = (planned[0] as { i: number }).i;
-    const walls: WallSeg[] = planned.map((w) => ({ ...w, t0: this.time + (w.i - first) * step }));
-    this.walls.push(...walls);
-    const endTime = Math.max(...walls.map((w) => w.t0)) + Math.max(0.05, this.cfg.canal.wallRise);
-    this.build = { job, walls, endTime };
+    this.building = { job, changes: built };
     this.phase = 'building';
     this.events.onBuildStart?.();
   }
 
   private finishBuilding(): void {
-    const b = this.build;
-    this.build = null;
+    const b = this.building;
+    this.building = null;
+    this.masons.clear();
     this.phase = 'idle';
-    if (b) this.commit(b.job, b.walls);
+    if (b) this.commit(b.job, b.changes);
     this.events.onDigDone?.();
   }
 
@@ -454,13 +475,7 @@ export class Game {
     }
     const e = this.history.popUndo();
     if (!e) return false;
-    applyCells(this.hm, e.cells, e.before);
-    this.path.popMany(e.samples.length);
-    this.piles.length -= e.piles.length;
-    this.walls.length -= e.walls?.length ?? 0;
-    // The trees and flowers cleared for the line grow back with it undone.
-    for (const i of e.cleared?.trees ?? []) this.treeState[i] = 0;
-    for (const i of e.cleared?.flowers ?? []) this.flowerState[i] = 0;
+    for (let i = e.changes.length - 1; i >= 0; i--) (e.changes[i] as Change).revert(this);
     return true;
   }
 
@@ -472,13 +487,7 @@ export class Game {
     }
     const e = this.history.popRedo();
     if (!e) return false;
-    applyCells(this.hm, e.cells, e.after);
-    for (const s of e.samples) this.path.push(s);
-    for (const pile of e.piles) this.piles.push(pile);
-    // Walls of a redone line stand at once.
-    for (const w of e.walls ?? []) this.walls.push({ ...w, t0: -Infinity });
-    for (const i of e.cleared?.trees ?? []) this.treeState[i] = 2;
-    for (const i of e.cleared?.flowers ?? []) this.flowerState[i] = 2;
+    for (const c of e.changes) c.apply(this);
     return true;
   }
 
@@ -534,7 +543,7 @@ export class Game {
     this.time += dt;
     this.water.update(dt, this.cfg.water.frontSpeed / SAMPLE_SPACING, this.cfg.water.drainTime);
     if (this.clearing && this.time >= this.clearing.endTime) this.finishClearing();
-    if (this.build && this.time >= this.build.endTime) this.finishBuilding();
+    if (this.building && this.masons.done(this.time)) this.finishBuilding();
     const job = this.job;
     // The crew does not start until the trees and flowers in the way have been cleared.
     if (job && this.phase === 'digging') {

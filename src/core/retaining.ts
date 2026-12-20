@@ -1,3 +1,5 @@
+import type { Planner } from './buildQueue';
+import { builtWalls } from './changes';
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
 import { cellDepth } from './water';
@@ -140,3 +142,17 @@ export function planWalls(
   out.sort((x, y) => x.i - y.i || y.side - x.side);
   return out;
 }
+
+/** The masons' retaining walls for a dug line, wherever the water would float. */
+export const wallWorks: Planner = (line) => {
+  const planned = planWalls(line.hm, line.samples, line.from, line.to, line.cfg, line.H);
+  if (planned.length === 0) return null;
+  const walls: WallSeg[] = planned.map((w) => ({ ...w, t0: 0 }));
+  return {
+    items: walls,
+    place: () => {
+      line.target.walls.push(...walls);
+      return builtWalls(walls);
+    },
+  };
+};

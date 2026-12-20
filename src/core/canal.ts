@@ -1,6 +1,6 @@
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
-import type { WallSeg } from './retaining';
+import type { Change } from './changes';
 
 export type CanalCfg = Config['canal'];
 
@@ -68,19 +68,12 @@ export class CanalPath {
   }
 }
 
+/** One undo step: the changes one surveyed line made, each able to apply and revert itself. */
 export interface HistoryEntry {
-  cells: Int32Array;
-  before: Float32Array;
-  after: Float32Array;
-  samples: Pt[];
-  piles: Pile[];
-  /** Retaining walls built for this line. */
-  walls?: WallSeg[];
-  /** Trees and flowers cleared to make way for this line, by index. */
-  cleared?: { trees: number[]; flowers: number[] };
+  changes: Change[];
 }
 
-/** Unlimited undo and redo, stored as changes to the touched cells only. */
+/** Unlimited undo and redo. Each step is a list of changes, so it stores only what changed. */
 export class History {
   private undoStack: HistoryEntry[] = [];
   private redoStack: HistoryEntry[] = [];
