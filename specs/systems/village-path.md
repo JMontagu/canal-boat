@@ -1,7 +1,7 @@
 ---
 id: village-path
 title: Village path
-status: draft
+status: agreed
 owner:
 updated: 2026-12-20
 baseline: 0.0.13-alpha
@@ -151,8 +151,9 @@ The bridge's size stays as it is for the supply and outflow bridges (`BRIDGE` in
 - 2026-12-20: The survey shows each bridge, and any re-routed path, as an inked paper cut-out laid
   on the ground, as a 1780s surveyor would draw it.
 - 2026-12-20: The path on the village green is this path.
+- 2026-12-20: Map generation does not check how the guaranteed route crosses the path. Any
+  crossing is fine, because it can always be bridged.
 
 ## Open questions
 
-- **Map generation:** must the guaranteed route be checked to cross the path cleanly (for example,
-  not run along it for a long stretch), or is any crossing fine because it can always be bridged?
+- None.
