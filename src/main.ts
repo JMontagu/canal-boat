@@ -100,8 +100,6 @@ function build(): void {
       audio.weirGate(open);
       fade.poke();
       banner.classList.toggle('shown', false);
-      if (open) rig.startFollowing();
-      else rig.following = false;
     },
     onBlocked: () => {
       world.lock.nudge();
@@ -116,21 +114,16 @@ function build(): void {
     onDigStart: () => {
       audio.tap(440);
       digAccum = 0;
-      rig.startFollowing();
       fade.poke();
     },
     onClearStart: ({ trees, flowers }) => {
       // Trees and flowers are cleared at the same moment, each with its own sound.
       if (trees > 0) audio.chop();
       if (flowers > 0) audio.rustle();
-      rig.startFollowing();
       fade.poke();
     },
     onBuildStart: () => audio.chisel(),
-    onDigDone: () => {
-      if (!game.lockRun.water.isOpen) rig.following = false;
-      audio.tap(760);
-    },
+    onDigDone: () => audio.tap(760),
     onComplete: () => {
       audio.chime();
       banner.classList.add('shown');
@@ -477,9 +470,9 @@ function frame(now: number): void {
   if (held.size > 0) fade.poke();
 
   for (let i = 0; i < steps.count; i++) game.update(steps.dt);
-  // The camera follows whatever is under way: the work on a line, or the boat and the water.
-  const focus = game.focus;
-  if (focus) rig.follow(focus);
+  // The camera follows whatever is under way, the work on a line or the boat and the water, from
+  // when it starts until it is over.
+  rig.track(game.focus);
   rig.update(dt);
   const alpha = fade.update(dt, cfg.contours);
   world.update(dt, time, alpha);

@@ -37,7 +37,7 @@ describe('CameraRig', () => {
 
   it('panning moves the target and cancels following', () => {
     const r = rig();
-    r.startFollowing();
+    r.track({ x: 10, z: 0 });
     const x = r.target.x;
     r.pan(40, 0);
     expect(r.following).toBe(false);
@@ -56,8 +56,7 @@ describe('CameraRig', () => {
   it('drifts toward the follow target while following', () => {
     const r = rig();
     r.target.set(0, 5, 0);
-    r.follow({ x: 10, z: 0 });
-    r.startFollowing();
+    r.track({ x: 10, z: 0 });
     for (let i = 0; i < 120; i++) r.update(1 / 60);
     expect(r.target.x).toBeGreaterThan(8);
   });
@@ -67,8 +66,7 @@ describe('CameraRig following', () => {
   it('keeps following while the player zooms, and keeps the zoom they chose', () => {
     const r = rig();
     r.target.set(0, 5, 0);
-    r.follow({ x: 10, z: 0 });
-    r.startFollowing();
+    r.track({ x: 10, z: 0 });
     r.zoom(-0.3);
     r.zoom(-0.3);
     expect(r.following).toBe(true);
@@ -79,19 +77,37 @@ describe('CameraRig following', () => {
 
   it('keeps following while the player orbits or rotates, so they can look around the boat', () => {
     const r = rig();
-    r.startFollowing();
+    r.track({ x: 10, z: 0 });
     r.orbit(5, 3);
     r.rotate(0.1);
     expect(r.following).toBe(true);
   });
 
-  it('stops following when the player pans or moves the camera', () => {
+  it('stops following when the player pans or moves the camera, until something new starts', () => {
     const r = rig();
-    r.startFollowing();
+    r.track({ x: 10, z: 0 });
     r.pan(5, 0);
     expect(r.following).toBe(false);
-    r.startFollowing();
+    // Still the same work going on: the player's view stands.
+    r.track({ x: 11, z: 0 });
+    expect(r.following).toBe(false);
+    r.track(null);
+    r.track({ x: 10, z: 0 });
     r.move(1, 0);
     expect(r.following).toBe(false);
+  });
+
+  it('starts following when something starts, and stops when it is over', () => {
+    const r = rig();
+    r.track(null);
+    expect(r.following).toBe(false);
+    r.track({ x: 10, z: 0 });
+    expect(r.following).toBe(true);
+    r.track({ x: 12, z: 0 });
+    expect(r.following).toBe(true);
+    r.track(null);
+    expect(r.following).toBe(false);
+    r.track({ x: -5, z: 3 });
+    expect(r.following).toBe(true);
   });
 });

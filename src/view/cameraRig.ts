@@ -15,7 +15,7 @@ export class CameraRig {
   polar = 1.0;
   distance = 70;
   readonly target = new THREE.Vector3(-20, 6, 0);
-  /** While true the camera drifts to follow the water front or the boat. */
+  /** While true the camera drifts after what it tracks: the work, the water front or the boat. */
   following = false;
   private followTarget: Pt | null = null;
   private followDistance = 34;
@@ -77,12 +77,14 @@ export class CameraRig {
     this.apply();
   }
 
-  follow(p: Pt | null): void {
+  /**
+   * Track `p`, where something is happening, or null for nothing. Following starts when something
+   * appears to track and stops when it goes. Panning breaks it off until the next thing appears.
+   */
+  track(p: Pt | null): void {
+    if (!p) this.following = false;
+    else if (!this.followTarget) this.following = true;
     this.followTarget = p;
-  }
-
-  startFollowing(): void {
-    this.following = true;
   }
 
   update(dt: number): void {
