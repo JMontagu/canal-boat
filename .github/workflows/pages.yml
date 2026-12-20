@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: https://jademontagu.com/gh/canal-boat/
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
