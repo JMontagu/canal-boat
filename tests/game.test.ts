@@ -19,14 +19,14 @@ describe('Game: surveying', () => {
   it('starts idle with the dry stub already in the path', () => {
     const { game } = makeGame();
     expect(game.phase).toBe('idle');
-    expect(game.path.length).toBe(STUB_SAMPLES);
-    expect(game.piles).toHaveLength(0);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.piles).toHaveLength(0);
     expect(game.flags()).toHaveLength(0);
   });
 
   it('only picks up the canal end when the cursor is on it', () => {
     const { game, map } = makeGame();
-    const end = game.path.end as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
     expect(game.nearEnd(end)).toBe(true);
     expect(game.nearEnd({ x: end.x + END_SNAP_RADIUS + 0.5, z: end.z })).toBe(false);
     expect(game.beginSurvey(map.dock.pos)).toBe(false);
@@ -37,8 +37,8 @@ describe('Game: surveying', () => {
 
   it('plants a flag every two units along the survey line, with the last at the target', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     game.beginSurvey(end);
     const target = { x: end.x + h.x * 20, z: end.z + h.z * 20 };
     const plan = game.updateSurvey(target);
@@ -57,14 +57,14 @@ describe('Game: surveying', () => {
 
   it('digs nothing until the line is approved, and cancelling leaves the canal alone', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
-    const surface = new Float32Array(game.hm.surface);
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
+    const surface = new Float32Array(game.site.hm.surface);
     game.beginSurvey(end);
     game.updateSurvey({ x: end.x + h.x * 15, z: end.z + h.z * 15 });
     for (let i = 0; i < 50; i++) game.update(0.1);
-    expect(game.path.length).toBe(STUB_SAMPLES);
-    expect(Array.from(game.hm.surface)).toEqual(Array.from(surface));
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
+    expect(Array.from(game.site.hm.surface)).toEqual(Array.from(surface));
     expect(game.cancelSurvey()).toBe(true);
     expect(game.phase).toBe('idle');
     expect(game.flags()).toHaveLength(0);
@@ -75,8 +75,8 @@ describe('Game: surveying', () => {
     const invalid = vi.fn();
     const { game } = makeGame(7);
     (game.events as { onInvalid?: () => void }).onInvalid = invalid;
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     game.beginSurvey(end);
     game.updateSurvey({ x: end.x - h.x * 6, z: end.z - h.z * 6 });
     expect(game.survey?.status).toBe('tooTight');
@@ -94,24 +94,24 @@ describe('Game: surveying', () => {
     (game.events as { onBlocked?: () => void }).onBlocked = blocked;
     dig(game, map.route.slice(0, 12));
     game.toggleLock();
-    expect(game.beginSurvey(game.path.end as { x: number; z: number })).toBe(false);
+    expect(game.beginSurvey(game.site.path.end as { x: number; z: number })).toBe(false);
     expect(blocked).toHaveBeenCalled();
     expect(game.phase).toBe('idle');
   });
 
   it('snaps the survey target onto the dock when the cursor is near it', () => {
     const { game, map } = makeGame(7);
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     const near = { x: map.dock.pos.x + DOCK_SNAP_RADIUS - 0.5, z: map.dock.pos.z };
-    expect(game.snapTarget(near)).toEqual(game.dockPoint);
-    expect(game.updateSurvey(near)?.target).toEqual(game.dockPoint);
+    expect(game.snapTarget(near)).toEqual(game.site.dockPoint);
+    expect(game.updateSurvey(near)?.target).toEqual(game.site.dockPoint);
     const far = { x: map.dock.pos.x + DOCK_SNAP_RADIUS + 1, z: map.dock.pos.z };
     expect(game.snapTarget(far)).toEqual(far);
   });
 
   it('surveying is only possible from the canal end, never across the lock', () => {
     const { game, map } = makeGame(7);
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     const plan = game.updateSurvey(map.lock.pos);
     expect(plan?.status).not.toBe('ok');
     expect(game.approveSurvey()).toBe(false);
@@ -124,8 +124,8 @@ describe('Game: digging the approved line', () => {
     ahead = 18,
   ): ReturnType<typeof makeGame> & { target: { x: number; z: number } } {
     const g = makeGame(seed);
-    const end = g.game.path.end as { x: number; z: number };
-    const h = g.game.map.lock.dir;
+    const end = g.game.site.path.end as { x: number; z: number };
+    const h = g.game.site.map.lock.dir;
     const target = { x: end.x + h.x * ahead, z: end.z + h.z * ahead };
     g.game.beginSurvey(end);
     g.game.updateSurvey(target);
@@ -137,11 +137,11 @@ describe('Game: digging the approved line', () => {
     const planned = game.survey?.points ?? [];
     expect(game.approveSurvey()).toBe(true);
     expect(game.phase).toBe('digging');
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
     game.update(1);
-    const added = game.path.length - STUB_SAMPLES;
+    const added = game.site.path.length - STUB_SAMPLES;
     expect(added).toBe(Math.floor(cfg.canal.digSpeed / 0.5));
-    expect(game.path.samples[STUB_SAMPLES]).toEqual(planned[0]);
+    expect(game.site.path.samples[STUB_SAMPLES]).toEqual(planned[0]);
   });
 
   it('digs exactly the surveyed line and then returns to idle', () => {
@@ -150,9 +150,11 @@ describe('Game: digging the approved line', () => {
     game.approveSurvey();
     finishDig(game);
     expect(game.phase).toBe('idle');
-    expect(game.path.samples.slice(STUB_SAMPLES)).toEqual(planned);
+    expect(game.site.path.samples.slice(STUB_SAMPLES)).toEqual(planned);
     const mid = planned[Math.floor(planned.length / 2)] as { x: number; z: number };
-    expect(game.hm.groundAt(mid.x, mid.z) - game.hm.surfaceAt(mid.x, mid.z)).toBeGreaterThan(0.9);
+    expect(
+      game.site.hm.groundAt(mid.x, mid.z) - game.site.hm.surfaceAt(mid.x, mid.z),
+    ).toBeGreaterThan(0.9);
   });
 
   it('removes flags as the canal reaches them', () => {
@@ -176,7 +178,7 @@ describe('Game: digging the approved line', () => {
     const { game, cfg } = approved(7, 30);
     game.approveSurvey();
     game.update(0.5);
-    expect(game.path.length - STUB_SAMPLES).toBeLessThanOrEqual(
+    expect(game.site.path.length - STUB_SAMPLES).toBeLessThanOrEqual(
       Math.ceil((cfg.canal.digSpeed * 0.5) / 0.5),
     );
   });
@@ -187,8 +189,8 @@ describe('Game: digging the approved line', () => {
       const g = makeGame(7, (c) => {
         c.canal.digSpeed = 40;
       });
-      const end = g.game.path.end as { x: number; z: number };
-      const h = g.game.map.lock.dir;
+      const end = g.game.site.path.end as { x: number; z: number };
+      const h = g.game.site.map.lock.dir;
       g.game.beginSurvey(end);
       g.game.updateSurvey({ x: end.x + h.x * 18, z: end.z + h.z * 18 });
       return g;
@@ -197,7 +199,7 @@ describe('Game: digging the approved line', () => {
     fast.game.approveSurvey();
     slow.game.update(0.5);
     fast.game.update(0.5);
-    expect(fast.game.path.length).toBeGreaterThan(slow.game.path.length);
+    expect(fast.game.site.path.length).toBeGreaterThan(slow.game.site.path.length);
   });
 
   it('blocks the lock, undo, redo and a new survey while the crew digs', () => {
@@ -210,9 +212,9 @@ describe('Game: digging the approved line', () => {
     expect(game.toggleLock()).toBe('ignored');
     expect(game.undo()).toBe(false);
     expect(game.redo()).toBe(false);
-    expect(game.beginSurvey(game.path.end as { x: number; z: number })).toBe(false);
+    expect(game.beginSurvey(game.site.path.end as { x: number; z: number })).toBe(false);
     expect(blocked).toHaveBeenCalled();
-    expect(game.water.state).toBe('closed');
+    expect(game.lockRun.water.state).toBe('closed');
   });
 
   it('fires the dig events', () => {
@@ -225,16 +227,16 @@ describe('Game: digging the approved line', () => {
     expect(start).toHaveBeenCalledTimes(1);
     finishDig(game);
     expect(done).toHaveBeenCalledTimes(1);
-    expect(dug.mock.calls.length).toBe(game.path.length - STUB_SAMPLES);
+    expect(dug.mock.calls.length).toBe(game.site.path.length - STUB_SAMPLES);
   });
 
   it('leaves decorative spoil piles at the clearance beside the canal', () => {
     const { game, cfg, map } = makeGame(7);
     dig(game, map.route.slice(0, 24));
-    expect(game.piles.length).toBeGreaterThan(2);
+    expect(game.site.piles.length).toBeGreaterThan(2);
     const min = cfg.canal.width / 2 + cfg.canal.spoilClearance;
-    for (const p of game.piles) {
-      const d = Math.min(...game.path.samples.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
+    for (const p of game.site.piles) {
+      const d = Math.min(...game.site.path.samples.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
       expect(d).toBeGreaterThan(min);
     }
   });
@@ -243,42 +245,42 @@ describe('Game: digging the approved line', () => {
     const { game, map } = makeGame(7);
     for (const i of [8, 20, 34])
       expect(surveyDig(game, map.route[i] as { x: number; z: number })).toBe('ok');
-    expect(game.path.length).toBeGreaterThan(STUB_SAMPLES + 50);
+    expect(game.site.path.length).toBeGreaterThan(STUB_SAMPLES + 50);
     expect(game.history.size).toBe(3);
   });
 
   it('opening the lock while surveying cancels the survey', () => {
     const { game } = makeGame(7);
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     game.toggleLock();
     expect(game.phase).toBe('idle');
-    expect(game.water.state).toBe('filling');
+    expect(game.lockRun.water.state).toBe('filling');
   });
 });
 
 describe('Game: undo and redo', () => {
   it('undoes a whole surveyed line at once, restoring terrain, path and piles exactly', () => {
     const { game, map } = makeGame();
-    const before = new Float32Array(game.hm.surface);
+    const before = new Float32Array(game.site.hm.surface);
     surveyDig(game, map.route[10] as { x: number; z: number });
-    expect(game.path.length).toBeGreaterThan(STUB_SAMPLES + 10);
+    expect(game.site.path.length).toBeGreaterThan(STUB_SAMPLES + 10);
     expect(game.undo()).toBe(true);
-    expect(game.path.length).toBe(STUB_SAMPLES);
-    expect(game.piles).toHaveLength(0);
-    expect(Array.from(game.hm.surface)).toEqual(Array.from(before));
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.piles).toHaveLength(0);
+    expect(Array.from(game.site.hm.surface)).toEqual(Array.from(before));
   });
 
   it('redo puts the line back', () => {
     const { game, map } = makeGame();
     surveyDig(game, map.route[12] as { x: number; z: number });
-    const dug = new Float32Array(game.hm.surface);
-    const len = game.path.length;
-    const piles = game.piles.length;
+    const dug = new Float32Array(game.site.hm.surface);
+    const len = game.site.path.length;
+    const piles = game.site.piles.length;
     game.undo();
     expect(game.redo()).toBe(true);
-    expect(game.path.length).toBe(len);
-    expect(game.piles).toHaveLength(piles);
-    expect(Array.from(game.hm.surface)).toEqual(Array.from(dug));
+    expect(game.site.path.length).toBe(len);
+    expect(game.site.piles).toHaveLength(piles);
+    expect(Array.from(game.site.hm.surface)).toEqual(Array.from(dug));
   });
 
   it('steps back through every approved line, with no limit', () => {
@@ -287,7 +289,7 @@ describe('Game: undo and redo', () => {
     let n = 0;
     while (game.undo()) n++;
     expect(n).toBe(4);
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
     expect(game.undo()).toBe(false);
   });
 
@@ -302,10 +304,10 @@ describe('Game: undo and redo', () => {
   it('undo cancels a survey in progress', () => {
     const { game, map } = makeGame();
     surveyDig(game, map.route[10] as { x: number; z: number });
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     game.undo();
     expect(game.phase).toBe('idle');
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
   });
 });
 
@@ -317,7 +319,7 @@ describe('Game: the lock', () => {
     dig(game, map.route.slice(0, 10));
     expect(game.toggleLock()).toBe('opened');
     expect(game.blocked).toBe(true);
-    const end = game.path.end as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
     expect(game.beginSurvey(end)).toBe(false);
     expect(game.undo()).toBe(false);
     expect(game.redo()).toBe(false);
@@ -334,12 +336,12 @@ describe('Game: the lock', () => {
     dig(game, map.route.slice(0, 20));
     game.toggleLock();
     for (let i = 0; i < 200; i++) game.update(1 / 30);
-    expect(game.boat.s).toBeGreaterThan(0);
+    expect(game.lockRun.boat.s).toBeGreaterThan(0);
     game.toggleLock();
     for (let i = 0; i < 300; i++) game.update(1 / 30);
-    expect(game.boat.s).toBe(0);
-    expect(game.water.state).toBe('closed');
-    expect(game.profile()).toBeNull();
+    expect(game.lockRun.boat.s).toBe(0);
+    expect(game.lockRun.water.state).toBe('closed');
+    expect(game.lockRun.profile()).toBeNull();
   });
 });
 
@@ -348,12 +350,12 @@ describe('Game: end to end', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
     expect(game.toggleLock()).toBe('opened');
-    expect(game.profile()?.connected).toBe(true);
-    expect(game.water.wetCount).toBe(game.profile()?.bed.length);
+    expect(game.lockRun.profile()?.connected).toBe(true);
+    expect(game.lockRun.water.wetCount).toBe(game.lockRun.profile()?.bed.length);
     settle(game);
-    expect(game.water.state).toBe('full');
-    expect(game.docked).toBe(true);
-    const prof = game.profile();
+    expect(game.lockRun.water.state).toBe('full');
+    expect(game.lockRun.docked).toBe(true);
+    const prof = game.lockRun.profile();
     expect(prof?.depth.every((d) => d > 0.2)).toBe(true);
   });
 
@@ -361,17 +363,17 @@ describe('Game: end to end', () => {
     const { game } = makeGame(7);
     dig(game, straightLine(game));
     game.toggleLock();
-    const wet = game.water.wetCount;
-    expect(wet).toBeLessThan(game.path.length);
+    const wet = game.lockRun.water.wetCount;
+    expect(wet).toBeLessThan(game.site.path.length);
     settle(game);
-    expect(game.docked).toBe(false);
-    const prof = game.profile();
+    expect(game.lockRun.docked).toBe(false);
+    const prof = game.lockRun.profile();
     expect(prof?.depth[wet - 1]).toBeGreaterThan(0);
     expect(prof?.depth[wet]).toBe(0);
     const reach = (prof?.dist[wet - 1] as number) ?? 0;
     // The boat sits well back from the last wet sample, so its bow is still in deep water.
-    expect(game.boat.s).toBeLessThan(reach - 1);
-    expect(game.boat.s).toBeGreaterThan(10);
+    expect(game.lockRun.boat.s).toBeLessThan(reach - 1);
+    expect(game.lockRun.boat.s).toBeGreaterThan(10);
   });
 
   it('keeps the whole boat in deep water when the water is stopped by a crest', () => {
@@ -380,12 +382,12 @@ describe('Game: end to end', () => {
       dig(game, straightLine(game));
       game.toggleLock();
       settle(game);
-      const prof = game.profile();
+      const prof = game.lockRun.profile();
       if (!prof) throw new Error('no profile');
-      const bow = game.boat.s + cfg.boat.bowClearance;
+      const bow = game.lockRun.boat.s + cfg.boat.bowClearance;
       const i = prof.dist.findIndex((d) => d >= bow - 1e-6);
       expect(i).toBeGreaterThan(-1);
-      expect(i).toBeLessThan(game.water.wetCount);
+      expect(i).toBeLessThan(game.lockRun.water.wetCount);
       expect(prof.depth[i] as number).toBeGreaterThanOrEqual(
         cfg.boat.minDepth * cfg.canal.depth - 1e-6,
       );
@@ -397,8 +399,8 @@ describe('Game: end to end', () => {
     dig(game, map.route);
     game.toggleLock();
     settle(game);
-    const prof = game.profile();
-    expect(game.boat.s).toBeCloseTo(prof?.dist[game.path.length - 1] as number, 5);
+    const prof = game.lockRun.profile();
+    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[game.site.path.length - 1] as number, 5);
   });
 
   it('after a stalled run the player can undo the bad dig and succeed', () => {
@@ -409,11 +411,11 @@ describe('Game: end to end', () => {
     game.toggleLock();
     for (let i = 0; i < 400; i++) game.update(1 / 30);
     while (game.undo());
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
     dig(game, map.route);
     game.toggleLock();
     settle(game);
-    expect(game.docked).toBe(true);
+    expect(game.lockRun.docked).toBe(true);
   });
 });
 
@@ -421,8 +423,8 @@ describe('Game: the supply canal and lock chamber', () => {
   it('carves the lock chamber and feeder canal into the ground at the start', () => {
     const { game, map, cfg } = makeGame(7);
     const bed = map.H - cfg.canal.depth;
-    expect(game.hm.surfaceAt(map.lock.pos.x, map.lock.pos.z)).toBeCloseTo(bed, 2);
-    for (const p of map.feeder) expect(game.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
+    expect(game.site.hm.surfaceAt(map.lock.pos.x, map.lock.pos.z)).toBeCloseTo(bed, 2);
+    for (const p of map.feeder) expect(game.site.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
   });
 
   it('keeps the feeder canal when everything is undone', () => {
@@ -430,14 +432,14 @@ describe('Game: the supply canal and lock chamber', () => {
     dig(game, map.route);
     while (game.undo());
     const bed = map.H - cfg.canal.depth;
-    for (const p of map.feeder) expect(game.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
+    for (const p of map.feeder) expect(game.site.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
   });
 
   it('keeps spoil piles away from the feeder canal', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const { game, map } = makeGame(seed);
       dig(game, map.route);
-      for (const p of game.piles) {
+      for (const p of game.site.piles) {
         for (const f of map.feeder)
           expect(Math.hypot(f.x - p.x, f.z - p.z)).toBeGreaterThanOrEqual(4);
       }
@@ -447,8 +449,8 @@ describe('Game: the supply canal and lock chamber', () => {
   it('does not put the supply canal into the dug path or the water reach', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
-    expect(game.path.length).toBeGreaterThan(STUB_SAMPLES);
-    for (const s of game.path.samples) {
+    expect(game.site.path.length).toBeGreaterThan(STUB_SAMPLES);
+    for (const s of game.site.path.samples) {
       for (const f of map.feeder) expect(Math.hypot(f.x - s.x, f.z - s.z)).toBeGreaterThan(2);
     }
   });
@@ -474,8 +476,8 @@ describe('Game: minimum turn radius', () => {
   /** Survey and dig a series of aim points, each relative to the canal end at the time. */
   function digAims(game: ReturnType<typeof makeGame>['game'], aims: Array<[number, number]>): void {
     for (const [ahead, side] of aims) {
-      const end = game.path.end as { x: number; z: number };
-      const prev = game.path.samples[game.path.length - 2] as { x: number; z: number };
+      const end = game.site.path.end as { x: number; z: number };
+      const prev = game.site.path.samples[game.site.path.length - 2] as { x: number; z: number };
       const hl = Math.hypot(end.x - prev.x, end.z - prev.z);
       const h = { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl };
       const left = { x: -h.z, z: h.x };
@@ -495,15 +497,15 @@ describe('Game: minimum turn radius', () => {
         [14, -6],
       ]);
       const max = 0.5 / cfg.canal.minRadius;
-      expect(game.path.length).toBeGreaterThan(STUB_SAMPLES + 20);
-      for (const a of turnAngles(game.path.samples)) expect(a).toBeLessThanOrEqual(max + 1e-6);
+      expect(game.site.path.length).toBeGreaterThan(STUB_SAMPLES + 20);
+      for (const a of turnAngles(game.site.path.samples)) expect(a).toBeLessThanOrEqual(max + 1e-6);
     }
   });
 
   it('will not survey toward a point inside the turning circle or behind the canal end', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     const left = { x: -h.z, z: h.x };
     game.beginSurvey(end);
     expect(game.updateSurvey({ x: end.x + left.x * 3, z: end.z + left.z * 3 })?.status).toBe(
@@ -512,7 +514,7 @@ describe('Game: minimum turn radius', () => {
     expect(game.approveSurvey()).toBe(false);
     expect(game.updateSurvey({ x: end.x - h.x * 6, z: end.z - h.z * 6 })?.status).toBe('tooTight');
     expect(game.approveSurvey()).toBe(false);
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
   });
 
   it('turns a wider arc when the radius setting is larger', () => {
@@ -521,7 +523,7 @@ describe('Game: minimum turn radius', () => {
         c.canal.minRadius = radius;
       });
       digAims(game, [[14, 14]]);
-      return Math.max(...turnAngles(game.path.samples));
+      return Math.max(...turnAngles(game.site.path.samples));
     };
     expect(turn(10)).toBeLessThan(turn(4));
   });
@@ -530,10 +532,10 @@ describe('Game: minimum turn radius', () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { game, map } = makeGame(seed);
       dig(game, map.route);
-      expect(game.connectedToDock).toBe(true);
+      expect(game.site.connectedToDock).toBe(true);
       game.toggleLock();
       settle(game);
-      expect(game.docked).toBe(true);
+      expect(game.lockRun.docked).toBe(true);
     }
   });
 });
@@ -541,16 +543,16 @@ describe('Game: minimum turn radius', () => {
 describe('Game: dig plan', () => {
   it('shows exactly what the crew then digs when the target is reachable', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     const left = { x: -h.z, z: h.x };
     const target = { x: end.x + h.x * 18 + left.x * 6, z: end.z + h.z * 18 + left.z * 6 };
     const plan = game.plan(target);
     expect(plan.status).toBe('ok');
     expect(plan.points.length).toBeGreaterThan(20);
-    const before = game.path.length;
+    const before = game.site.path.length;
     expect(surveyDig(game, target)).toBe('ok');
-    const dug = game.path.samples.slice(before);
+    const dug = game.site.path.samples.slice(before);
     expect(dug).toHaveLength(plan.points.length);
     dug.forEach((p, i) => {
       expect(p.x).toBeCloseTo((plan.points[i] as { x: number }).x, 9);
@@ -560,18 +562,18 @@ describe('Game: dig plan', () => {
 
   it('does not change the game', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const surface = new Float32Array(game.hm.surface);
+    const end = game.site.path.end as { x: number; z: number };
+    const surface = new Float32Array(game.site.hm.surface);
     game.plan({ x: end.x + 10, z: end.z + 4 });
-    expect(game.path.length).toBe(STUB_SAMPLES);
-    expect(Array.from(game.hm.surface)).toEqual(Array.from(surface));
-    expect(game.piles).toHaveLength(0);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
+    expect(Array.from(game.site.hm.surface)).toEqual(Array.from(surface));
+    expect(game.site.piles).toHaveLength(0);
   });
 
   it('reports out of reach, with the turning circles, for a target beside or behind the end', () => {
     const { game, cfg } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     const left = { x: -h.z, z: h.x };
     const beside = game.plan({ x: end.x + left.x * 3, z: end.z + left.z * 3 });
     expect(beside.status).toBe('tooTight');
@@ -585,13 +587,13 @@ describe('Game: dig plan', () => {
 
   it('reports blocked, and where, when the way runs off the map', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     const plan = game.plan({ x: end.x + h.x * 300, z: end.z + h.z * 300 });
     expect(plan.status).toBe('blocked');
     expect(plan.points.length).toBeGreaterThan(10);
     expect(plan.blockedAt).not.toBeNull();
-    expect(game.hm.inside(plan.blockedAt as { x: number; z: number })).toBe(false);
+    expect(game.site.hm.inside(plan.blockedAt as { x: number; z: number })).toBe(false);
   });
 
   it('reports nothing to plan while the lock is open', () => {
@@ -606,23 +608,23 @@ describe('Game: the outflow canal', () => {
   it('carves the dry outflow canal into the ground and keeps it through undo', () => {
     const { game, map, cfg } = makeGame(7);
     const bed = map.H - cfg.canal.depth;
-    for (const p of map.outflow) expect(game.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
+    for (const p of map.outflow) expect(game.site.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
     dig(game, map.route);
     while (game.undo());
-    for (const p of map.outflow) expect(game.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
+    for (const p of map.outflow) expect(game.site.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
   });
 
   it('fills the outflow canal to the map edge once the dug canal is joined to it', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
-    const prof = game.profile();
+    const prof = game.lockRun.profile();
     expect(prof?.connected).toBe(true);
-    expect(prof?.bed.length).toBe(game.path.length + map.outflow.length);
-    expect(game.water.wetCount).toBe(prof?.bed.length);
+    expect(prof?.bed.length).toBe(game.site.path.length + map.outflow.length);
+    expect(game.lockRun.water.wetCount).toBe(prof?.bed.length);
     settle(game);
-    expect(game.docked).toBe(true);
-    const after = game.profile();
+    expect(game.lockRun.docked).toBe(true);
+    const after = game.lockRun.profile();
     const last = after?.samples[after.samples.length - 1] as { x: number; z: number };
     expect(last).toEqual(map.outflow[map.outflow.length - 1]);
     expect(after?.depth[after.depth.length - 1]).toBeGreaterThan(0.9);
@@ -633,32 +635,32 @@ describe('Game: the outflow canal', () => {
     dig(game, map.route);
     game.toggleLock();
     settle(game);
-    const prof = game.profile();
-    const endDist = prof?.dist[game.path.length - 1] as number;
+    const prof = game.lockRun.profile();
+    const endDist = prof?.dist[game.site.path.length - 1] as number;
     const lastDist = prof?.dist[prof.dist.length - 1] as number;
-    expect(game.boat.s).toBeCloseTo(endDist, 5);
-    expect(game.boat.s).toBeLessThan(lastDist - 10);
+    expect(game.lockRun.boat.s).toBeCloseTo(endDist, 5);
+    expect(game.lockRun.boat.s).toBeLessThan(lastDist - 10);
   });
 
   it('leaves the outflow dry when the dug canal stops short of the dock', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route.slice(0, map.route.length - 6));
-    const end = game.path.end as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
     expect(Math.hypot(end.x - map.dock.pos.x, end.z - map.dock.pos.z)).toBeGreaterThan(2.5);
     game.toggleLock();
-    const prof = game.profile();
+    const prof = game.lockRun.profile();
     expect(prof?.connected).toBe(false);
-    expect(prof?.bed.length).toBe(game.path.length);
+    expect(prof?.bed.length).toBe(game.site.path.length);
     settle(game);
-    expect(game.docked).toBe(false);
+    expect(game.lockRun.docked).toBe(false);
   });
 
   it('does not let a survey run alongside or across the outflow canal', () => {
     const { game, map, cfg } = makeGame(7);
     dig(game, map.route);
-    expect(game.connectedToDock).toBe(true);
+    expect(game.site.connectedToDock).toBe(true);
     const target = map.outflow[24] as { x: number; z: number };
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     const plan = game.updateSurvey(target);
     expect(plan?.status).toBe('blocked');
     expect(game.approveSurvey()).toBe(false);
@@ -673,17 +675,17 @@ describe('Game: the outflow canal', () => {
   it('completes the canal when the survey is aimed at the dock and approved', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route.slice(0, map.route.length - 14));
-    expect(game.connectedToDock).toBe(false);
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    expect(game.site.connectedToDock).toBe(false);
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     const plan = game.updateSurvey({ x: map.dock.pos.x - 1.5, z: map.dock.pos.z - 1.2 });
-    expect(plan?.target).toEqual(game.dockPoint);
+    expect(plan?.target).toEqual(game.site.dockPoint);
     expect(plan?.status).toBe('ok');
     expect(game.approveSurvey()).toBe(true);
     finishDig(game);
-    expect(game.connectedToDock).toBe(true);
+    expect(game.site.connectedToDock).toBe(true);
     game.toggleLock();
     settle(game);
-    expect(game.docked).toBe(true);
+    expect(game.lockRun.docked).toBe(true);
   });
 });
 
@@ -692,7 +694,7 @@ describe('Game: the village and clearing flags', () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { game, map, cfg } = makeGame(seed);
       const v = map.village;
-      game.beginSurvey(game.path.end as { x: number; z: number });
+      game.beginSurvey(game.site.path.end as { x: number; z: number });
       const plan = game.updateSurvey(v.center);
       expect(plan?.status, `seed ${seed}`).toBe('blocked');
       const at = plan?.blockedAt as { x: number; z: number };
@@ -710,7 +712,7 @@ describe('Game: the village and clearing flags', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const { game, map } = makeGame(seed);
       dig(game, map.route);
-      expect(game.connectedToDock, `seed ${seed}`).toBe(true);
+      expect(game.site.connectedToDock, `seed ${seed}`).toBe(true);
     }
   }, 60_000);
 
@@ -718,7 +720,7 @@ describe('Game: the village and clearing flags', () => {
     for (const seed of [1, 2, 3]) {
       const { game, map } = makeGame(seed);
       dig(game, map.route);
-      for (const p of game.piles) {
+      for (const p of game.site.piles) {
         for (const h of map.village.houses) {
           expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThanOrEqual(h.radius + 1.5);
         }
@@ -728,8 +730,8 @@ describe('Game: the village and clearing flags', () => {
 
   it('takes each flag up well before the crew reaches it, so no flag drops into the canal', () => {
     const { game, cfg } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     game.beginSurvey(end);
     game.updateSurvey({ x: end.x + h.x * 26, z: end.z + h.z * 26 });
     const reach = cfg.canal.width / 2 + cfg.canal.depth * cfg.canal.bankRun;
@@ -746,8 +748,8 @@ describe('Game: the village and clearing flags', () => {
 
   it('shows flags from the start of the line while surveying, and none for the first stretch once digging begins', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     game.beginSurvey(end);
     game.updateSurvey({ x: end.x + h.x * 26, z: end.z + h.z * 26 });
     const planned = game.flags();
@@ -779,7 +781,7 @@ describe('Game: retaining walls', () => {
     }
     expect(phases).toEqual(['digging', 'building', 'idle']);
     expect(order).toEqual(['dig', 'build', 'done']);
-    expect(game.walls.length).toBeGreaterThan(20);
+    expect(game.site.walls.length).toBeGreaterThan(20);
     expect(game.history.size).toBe(history + 1);
   });
 
@@ -789,14 +791,14 @@ describe('Game: retaining walls', () => {
     surveyTo(game, 40);
     game.approveSurvey();
     finishDig(game);
-    for (const w of game.walls) {
-      const a = game.path.samples[w.i] as { x: number; z: number };
-      const b = game.path.samples[w.i + 1] as { x: number; z: number };
+    for (const w of game.site.walls) {
+      const a = game.site.path.samples[w.i] as { x: number; z: number };
+      const b = game.site.path.samples[w.i + 1] as { x: number; z: number };
       const len = Math.hypot(b.x - a.x, b.z - a.z);
       const n = { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
       const out = 3.2;
-      const wallSide = game.hm.groundAt(a.x + n.x * w.side * out, a.z + n.z * w.side * out);
-      const other = game.hm.groundAt(a.x - n.x * w.side * out, a.z - n.z * w.side * out);
+      const wallSide = game.site.hm.groundAt(a.x + n.x * w.side * out, a.z + n.z * w.side * out);
+      const other = game.site.hm.groundAt(a.x - n.x * w.side * out, a.z - n.z * w.side * out);
       expect(wallSide).toBeLessThan(other);
     }
   });
@@ -808,7 +810,7 @@ describe('Game: retaining walls', () => {
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('building');
-    const walls = game.walls;
+    const walls = game.site.walls;
     for (let k = 1; k < walls.length; k++) {
       expect((walls[k] as { t0: number }).t0).toBeGreaterThanOrEqual(
         (walls[k - 1] as { t0: number }).t0,
@@ -826,13 +828,15 @@ describe('Game: retaining walls', () => {
     surveyTo(game, 40);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
-    const first = game.walls[0] as { i: number };
-    const last = game.walls[game.walls.length - 1] as { i: number };
-    expect(game.wallMask().has(last.i)).toBe(false);
+    const first = game.site.walls[0] as { i: number };
+    const last = game.site.walls[game.site.walls.length - 1] as { i: number };
+    expect(game.site.wallMask(game.time, game.phase === 'building').has(last.i)).toBe(false);
     finishDig(game);
-    expect(game.wallMask().has(first.i)).toBe(true);
-    expect(game.wallMask().has(last.i)).toBe(true);
-    expect(game.wallMask().get(first.i)).toBeGreaterThan(0);
+    expect(game.site.wallMask(game.time, game.phase === 'building').has(first.i)).toBe(true);
+    expect(game.site.wallMask(game.time, game.phase === 'building').has(last.i)).toBe(true);
+    expect(game.site.wallMask(game.time, game.phase === 'building').get(first.i)).toBeGreaterThan(
+      0,
+    );
   });
 
   it('blocks digging, the lock and undo while the masons work', () => {
@@ -844,8 +848,8 @@ describe('Game: retaining walls', () => {
     expect(game.blocked).toBe(true);
     expect(game.toggleLock()).toBe('ignored');
     expect(game.undo()).toBe(false);
-    expect(game.beginSurvey(game.path.end as { x: number; z: number })).toBe(false);
-    expect(game.water.state).toBe('closed');
+    expect(game.beginSurvey(game.site.path.end as { x: number; z: number })).toBe(false);
+    expect(game.lockRun.water.state).toBe('closed');
   });
 
   it('keeps the camera on the masons: the head moves along the canal as walls are raised', () => {
@@ -868,24 +872,24 @@ describe('Game: retaining walls', () => {
     surveyTo(game, 40);
     game.approveSurvey();
     finishDig(game);
-    const count = game.walls.length;
+    const count = game.site.walls.length;
     expect(count).toBeGreaterThan(0);
     expect(game.undo()).toBe(true);
-    expect(game.walls).toHaveLength(0);
+    expect(game.site.walls).toHaveLength(0);
     expect(game.redo()).toBe(true);
-    expect(game.walls).toHaveLength(count);
-    expect(game.walls.every((w) => w.t0 === -Infinity)).toBe(true);
-    expect(game.wallMask().size).toBeGreaterThan(count);
+    expect(game.site.walls).toHaveLength(count);
+    expect(game.site.walls.every((w) => w.t0 === -Infinity)).toBe(true);
+    expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeGreaterThan(count);
   });
 
   it('builds nothing, and goes straight back to idle, on level ground', () => {
     const { game, map } = makeGame(7);
-    for (let ix = 0; ix < game.hm.n; ix++) {
-      for (let iz = 0; iz < game.hm.n; iz++) {
-        const i = game.hm.index(ix, iz);
-        if (game.hm.worldOf(ix) > -44 && game.hm.worldOf(ix) < -10) {
-          game.hm.original[i] = map.H;
-          game.hm.surface[i] = map.H;
+    for (let ix = 0; ix < game.site.hm.n; ix++) {
+      for (let iz = 0; iz < game.site.hm.n; iz++) {
+        const i = game.site.hm.index(ix, iz);
+        if (game.site.hm.worldOf(ix) > -44 && game.site.hm.worldOf(ix) < -10) {
+          game.site.hm.original[i] = map.H;
+          game.site.hm.surface[i] = map.H;
         }
       }
     }
@@ -896,7 +900,7 @@ describe('Game: retaining walls', () => {
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('idle');
     expect(built).not.toHaveBeenCalled();
-    expect(game.walls).toHaveLength(0);
+    expect(game.site.walls).toHaveLength(0);
   });
 
   it('builds faster when the wall speed is raised', () => {
@@ -927,7 +931,7 @@ describe('Game: retaining walls', () => {
       surveyTo(game, 40);
       game.approveSurvey();
       finishDig(game);
-      return game.walls.length;
+      return game.site.walls.length;
     };
     expect(count(0.05)).toBeGreaterThan(count(0.6));
   });
@@ -940,8 +944,8 @@ describe('Game: survey gravity', () => {
     r: number,
     angle: number,
   ): { x: number; z: number } {
-    const end = game.path.end as { x: number; z: number };
-    const prev = game.path.samples[game.path.length - 2] as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
+    const prev = game.site.path.samples[game.site.path.length - 2] as { x: number; z: number };
     const hl = Math.hypot(end.x - prev.x, end.z - prev.z);
     const h = { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl };
     const left = { x: -h.z, z: h.x };
@@ -956,7 +960,11 @@ describe('Game: survey gravity', () => {
     const plan = game.plan(onCircle(game, cfg.canal.minRadius, 1.2));
     expect(plan.status).toBe('ok');
     expect(plan.pull).toBeCloseTo(cfg.survey.gravity, 2);
-    const pts = [game.path.samples[game.path.length - 2], game.path.end, ...plan.points] as Array<{
+    const pts = [
+      game.site.path.samples[game.site.path.length - 2],
+      game.site.path.end,
+      ...plan.points,
+    ] as Array<{
       x: number;
       z: number;
     }>;
@@ -970,7 +978,11 @@ describe('Game: survey gravity', () => {
     const radius = cfg.canal.minRadius * 1.15;
     const plan = game.plan(onCircle(game, radius, 1.3));
     expect(plan.pull).toBeGreaterThan(0.2);
-    const pts = [game.path.samples[game.path.length - 2], game.path.end, ...plan.points] as Array<{
+    const pts = [
+      game.site.path.samples[game.site.path.length - 2],
+      game.site.path.end,
+      ...plan.points,
+    ] as Array<{
       x: number;
       z: number;
     }>;
@@ -990,8 +1002,8 @@ describe('Game: survey gravity', () => {
       });
       const plan = game.plan(onCircle(game, cfg.canal.minRadius * 1.15, 1.3));
       const pts = [
-        game.path.samples[game.path.length - 2],
-        game.path.end,
+        game.site.path.samples[game.site.path.length - 2],
+        game.site.path.end,
         ...plan.points,
       ] as Array<{
         x: number;
@@ -1016,8 +1028,8 @@ describe('Game: survey gravity', () => {
 
   it('leaves a line near straight ahead alone, so long straight lines stay straight', () => {
     const { game } = makeGame(7);
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     const left = { x: -h.z, z: h.x };
     for (const side of [0, 1.5, -2]) {
       const plan = game.plan({
@@ -1052,9 +1064,9 @@ describe('Game: survey gravity', () => {
   it('is never used on the way to the dock, where the line must land exactly on it', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route.slice(0, map.route.length - 14));
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     const plan = game.updateSurvey({ x: map.dock.pos.x - 1, z: map.dock.pos.z + 1 });
-    expect(plan?.target).toEqual(game.dockPoint);
+    expect(plan?.target).toEqual(game.site.dockPoint);
     expect(plan?.pull).toBe(0);
   });
 
@@ -1062,14 +1074,14 @@ describe('Game: survey gravity', () => {
     const { game, cfg } = makeGame(7);
     const target = onCircle(game, cfg.canal.minRadius * 1.1, 1.4);
     const plan = game.plan(target);
-    game.beginSurvey(game.path.end as { x: number; z: number });
+    game.beginSurvey(game.site.path.end as { x: number; z: number });
     game.updateSurvey(target);
-    const before = game.path.length;
+    const before = game.site.path.length;
     expect(game.approveSurvey()).toBe(true);
     finishDig(game);
-    const dug = game.path.samples.slice(before);
+    const dug = game.site.path.samples.slice(before);
     expect(dug).toHaveLength(plan.points.length);
-    for (const a of turnAngles(game.path.samples))
+    for (const a of turnAngles(game.site.path.samples))
       expect(a).toBeLessThanOrEqual(0.5 / cfg.canal.minRadius + 1e-6);
   });
 
@@ -1079,10 +1091,10 @@ describe('Game: survey gravity', () => {
       c.survey.dockSnap = 9;
       c.survey.flagSpacing = 4;
     });
-    const end = game.path.end as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
     expect(game.nearEnd({ x: end.x + 5, z: end.z })).toBe(true);
     expect(game.nearEnd({ x: end.x + 7, z: end.z })).toBe(false);
-    const d = game.dockPoint;
+    const d = game.site.dockPoint;
     expect(game.snapTarget({ x: d.x - 8, z: d.z })).toEqual(d);
     expect(game.snapTarget({ x: d.x - 10, z: d.z })).not.toEqual(d);
     const tight = makeGame(7, (c) => {
@@ -1105,33 +1117,33 @@ describe('Game: arriving at the dock', () => {
     expect(game.completed).toBe(false);
     let arrivedAt = -1;
     let departedAt = -1;
-    for (let i = 0; i < 6000 && game.boat.phase !== 'gone'; i++) {
+    for (let i = 0; i < 6000 && game.lockRun.boat.phase !== 'gone'; i++) {
       game.update(1 / 30);
-      if (arrivedAt < 0 && game.arrived) arrivedAt = i / 30;
-      if (departedAt < 0 && game.boat.phase === 'departing') departedAt = i / 30;
+      if (arrivedAt < 0 && game.lockRun.boat.arrived) arrivedAt = i / 30;
+      if (departedAt < 0 && game.lockRun.boat.phase === 'departing') departedAt = i / 30;
     }
     expect(complete).toHaveBeenCalledTimes(1);
     expect(game.completed).toBe(true);
     expect(arrivedAt).toBeGreaterThan(0);
     expect(departedAt - arrivedAt).toBeGreaterThan(3.3);
     expect(departedAt - arrivedAt).toBeLessThan(3.8);
-    const prof = game.profile();
-    expect(game.boat.s).toBeCloseTo(prof?.dist[prof.dist.length - 1] as number, 3);
-    expect(game.boat.alpha).toBe(0);
-    expect(game.docked).toBe(true);
+    const prof = game.lockRun.profile();
+    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[prof.dist.length - 1] as number, 3);
+    expect(game.lockRun.boat.alpha).toBe(0);
+    expect(game.lockRun.docked).toBe(true);
   });
 
   it('moors at the end of the dug canal while the passengers get off', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
-    while (game.boat.phase !== 'moored') game.update(1 / 30);
-    const prof = game.profile();
-    expect(game.boat.s).toBeCloseTo(prof?.dist[game.path.length - 1] as number, 3);
-    const s = game.boat.s;
+    while (game.lockRun.boat.phase !== 'moored') game.update(1 / 30);
+    const prof = game.lockRun.profile();
+    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[game.site.path.length - 1] as number, 3);
+    const s = game.lockRun.boat.s;
     for (let i = 0; i < 60; i++) game.update(1 / 30);
-    expect(game.boat.s).toBe(s);
-    expect(game.boat.unloadT).toBeGreaterThan(1.5);
+    expect(game.lockRun.boat.s).toBe(s);
+    expect(game.lockRun.boat.unloadT).toBeGreaterThan(1.5);
   });
 
   it('is not complete when the canal does not reach the dock, or the water stops short', () => {
@@ -1145,22 +1157,22 @@ describe('Game: arriving at the dock', () => {
     b.game.toggleLock();
     settle(b.game);
     expect(b.game.completed).toBe(false);
-    expect(b.game.arrived).toBe(false);
+    expect(b.game.lockRun.boat.arrived).toBe(false);
   });
 
   it('starts again when the lock is closed: not complete, and the boat is back in the lock', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
-    while (game.boat.phase !== 'gone') game.update(1 / 30);
+    while (game.lockRun.boat.phase !== 'gone') game.update(1 / 30);
     game.toggleLock();
     expect(game.completed).toBe(false);
     for (let i = 0; i < 400; i++) game.update(1 / 30);
-    expect(game.boat.s).toBe(0);
-    expect(game.boat.alpha).toBe(1);
-    expect(game.arrived).toBe(false);
+    expect(game.lockRun.boat.s).toBe(0);
+    expect(game.lockRun.boat.alpha).toBe(1);
+    expect(game.lockRun.boat.arrived).toBe(false);
     game.toggleLock();
-    while (!game.arrived) game.update(1 / 30);
+    while (!game.lockRun.boat.arrived) game.update(1 / 30);
     expect(game.completed).toBe(true);
   });
 });
@@ -1186,8 +1198,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
 
   /** A point beside the planned line, `offset` to its left, partway along. */
   function besideLine(game: Game, ahead: number, offset: number): { x: number; z: number } {
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     return {
       x: end.x + h.x * ahead + -h.z * offset,
       z: end.z + h.z * ahead + h.x * offset,
@@ -1195,8 +1207,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
   }
 
   function survey(game: Game, ahead = 24): void {
-    const end = game.path.end as { x: number; z: number };
-    const h = game.map.lock.dir;
+    const end = game.site.path.end as { x: number; z: number };
+    const h = game.site.map.lock.dir;
     game.beginSurvey(end);
     game.updateSurvey({ x: end.x + h.x * ahead, z: end.z + h.z * ahead });
   }
@@ -1233,21 +1245,21 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game);
     game.approveSurvey();
     expect(game.phase).toBe('clearing');
-    const before = game.path.length;
+    const before = game.site.path.length;
     const seen: string[] = [];
     while (game.phase !== 'idle') {
       game.update(0.05);
       if (seen[seen.length - 1] !== game.phase) seen.push(game.phase);
-      if (game.phase === 'clearing') expect(game.path.length).toBe(before);
+      if (game.phase === 'clearing') expect(game.site.path.length).toBe(before);
     }
     expect(seen.slice(0, 2)).toEqual(['clearing', 'digging']);
     expect(order.indexOf('clear 2/2')).toBeGreaterThanOrEqual(0);
     expect(order.indexOf('cleared')).toBeGreaterThan(order.indexOf('clear 2/2'));
     expect(order[order.length - 1]).toBe('done');
-    const trees = game.map.trees.length;
-    expect(Array.from(game.nature.treeState.slice(trees - 3))).toEqual([2, 2, 0]);
-    const flowers = game.map.flowers.length;
-    expect(Array.from(game.nature.flowerState.slice(flowers - 3))).toEqual([2, 2, 0]);
+    const trees = game.site.map.trees.length;
+    expect(Array.from(game.site.nature.treeState.slice(trees - 3))).toEqual([2, 2, 0]);
+    const flowers = game.site.map.flowers.length;
+    expect(Array.from(game.site.nature.flowerState.slice(flowers - 3))).toEqual([2, 2, 0]);
   });
 
   it('starts trees and flowers together, and digs only once the last of them has gone', () => {
@@ -1256,36 +1268,36 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game);
     const t = game.time;
     game.approveSurvey();
-    const ti = game.map.trees.length - 1;
-    const fi = game.map.flowers.length - 1;
-    expect(game.nature.treeT0[ti] as number).toBeGreaterThanOrEqual(t);
-    expect(game.nature.flowerT0[fi] as number).toBeGreaterThanOrEqual(t);
+    const ti = game.site.map.trees.length - 1;
+    const fi = game.site.map.flowers.length - 1;
+    expect(game.site.nature.treeT0[ti] as number).toBeGreaterThanOrEqual(t);
+    expect(game.site.nature.flowerT0[fi] as number).toBeGreaterThanOrEqual(t);
     expect(
-      Math.abs((game.nature.treeT0[ti] as number) - (game.nature.flowerT0[fi] as number)),
+      Math.abs((game.site.nature.treeT0[ti] as number) - (game.site.nature.flowerT0[fi] as number)),
     ).toBeLessThan(0.7);
     const end = Math.max(
-      (game.nature.treeT0[ti] as number) + cfg.nature.chopTime,
-      (game.nature.flowerT0[fi] as number) + cfg.nature.wiltTime,
+      (game.site.nature.treeT0[ti] as number) + cfg.nature.chopTime,
+      (game.site.nature.flowerT0[fi] as number) + cfg.nature.wiltTime,
     );
     while (game.time < end - 0.1) game.update(0.05);
     expect(game.phase).toBe('clearing');
-    expect(game.path.length).toBe(STUB_SAMPLES);
+    expect(game.site.path.length).toBe(STUB_SAMPLES);
     while (game.time < end + 0.1) game.update(0.05);
     expect(game.phase).toBe('digging');
   });
 
   it('clears what the banks will touch and nothing beyond, by the width of the canal', () => {
     const probe = makeGame(7).game;
-    const cfg = probe.map.hm && cloneConfig(DEFAULT_CONFIG);
+    const cfg = probe.site.map.hm && cloneConfig(DEFAULT_CONFIG);
     const reach = cfg.canal.width / 2 + cfg.canal.depth * cfg.canal.bankRun;
     const near = besideLine(probe, 14, reach + 0.3);
     const far = besideLine(probe, 14, reach + 1.0);
     const { game } = withNature([near, far], []);
     survey(game);
     game.approveSurvey();
-    const n = game.map.trees.length;
-    expect(game.nature.treeState[n - 2]).toBe(1);
-    expect(game.nature.treeState[n - 1]).toBe(0);
+    const n = game.site.map.trees.length;
+    expect(game.site.nature.treeState[n - 2]).toBe(1);
+    expect(game.site.nature.treeState[n - 1]).toBe(0);
   });
 
   it('has each chopped tree fall away from the canal', () => {
@@ -1295,12 +1307,12 @@ describe('Game: clearing trees and flowers before the digging', () => {
     const { game } = withNature([left, right], []);
     survey(game);
     game.approveSurvey();
-    const n = game.map.trees.length;
-    const [lx, lz] = game.nature.treeFall[n - 2] as [number, number];
-    const [rx, rz] = game.nature.treeFall[n - 1] as [number, number];
+    const n = game.site.map.trees.length;
+    const [lx, lz] = game.site.nature.treeFall[n - 2] as [number, number];
+    const [rx, rz] = game.site.nature.treeFall[n - 1] as [number, number];
     expect(Math.hypot(lx, lz)).toBeCloseTo(1);
     expect(Math.hypot(rx, rz)).toBeCloseTo(1);
-    const h = game.map.lock.dir;
+    const h = game.site.map.lock.dir;
     const side = (x: number, z: number): number => -h.z * x + h.x * z;
     expect(side(lx, lz)).toBeGreaterThan(0);
     expect(side(rx, rz)).toBeLessThan(0);
@@ -1317,7 +1329,7 @@ describe('Game: clearing trees and flowers before the digging', () => {
     expect(game.blocked).toBe(true);
     expect(game.toggleLock()).toBe('ignored');
     expect(game.undo()).toBe(false);
-    expect(game.beginSurvey(game.path.end as { x: number; z: number })).toBe(false);
+    expect(game.beginSurvey(game.site.path.end as { x: number; z: number })).toBe(false);
     expect(game.flags()).toHaveLength(planned);
     expect(game.head).toEqual({ x: spot.x, z: spot.z });
   });
@@ -1328,13 +1340,13 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game);
     game.approveSurvey();
     finishDig(game);
-    const t = game.map.trees.length - 1;
-    const f = game.map.flowers.length - 1;
-    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([2, 2]);
+    const t = game.site.map.trees.length - 1;
+    const f = game.site.map.flowers.length - 1;
+    expect([game.site.nature.treeState[t], game.site.nature.flowerState[f]]).toEqual([2, 2]);
     expect(game.undo()).toBe(true);
-    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([0, 0]);
+    expect([game.site.nature.treeState[t], game.site.nature.flowerState[f]]).toEqual([0, 0]);
     expect(game.redo()).toBe(true);
-    expect([game.nature.treeState[t], game.nature.flowerState[f]]).toEqual([2, 2]);
+    expect([game.site.nature.treeState[t], game.site.nature.flowerState[f]]).toEqual([2, 2]);
   });
 
   it('does not clear the same tree twice, and a line over cleared ground goes straight to digging', () => {
@@ -1343,10 +1355,10 @@ describe('Game: clearing trees and flowers before the digging', () => {
     survey(game, 12);
     game.approveSurvey();
     finishDig(game);
-    expect(game.nature.treeState[game.map.trees.length - 1]).toBe(2);
+    expect(game.site.nature.treeState[game.site.map.trees.length - 1]).toBe(2);
     expect(game.history.size).toBe(1);
     game.undo();
-    expect(game.nature.treeState[game.map.trees.length - 1]).toBe(0);
+    expect(game.site.nature.treeState[game.site.map.trees.length - 1]).toBe(0);
     game.redo();
     survey(game, 8);
     game.approveSurvey();
@@ -1383,10 +1395,10 @@ describe('Game: clearing trees and flowers before the digging', () => {
       });
       expect(map.trees.length).toBeGreaterThan(100);
       dig(game, map.route);
-      expect(game.connectedToDock, `seed ${seed}`).toBe(true);
+      expect(game.site.connectedToDock, `seed ${seed}`).toBe(true);
       game.toggleLock();
       settle(game);
-      expect(game.docked).toBe(true);
+      expect(game.lockRun.docked).toBe(true);
     }
   }, 120_000);
 });

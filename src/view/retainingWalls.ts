@@ -35,11 +35,12 @@ export class RetainingWalls {
   }
 
   update(cfg: Config): void {
-    const { walls, time, phase } = this.game;
+    const { time, phase } = this.game;
+    const walls = this.game.site.walls;
     const sig = `${walls.length}:${phase === 'building' ? Math.floor(time * 30) : 'still'}`;
     if (sig === this.signature) return;
     this.signature = sig;
-    const samples = this.game.path.samples;
+    const samples = this.game.site.path.samples;
     const w0 = wallOffset(cfg.canal);
     const lip = w0 - 0.06;
     const outer = w0 + 0.8;

@@ -176,8 +176,8 @@ export class CanalWater {
     (u.uTime as { value: number }).value = time;
 
     this.updateLockWater(cfg);
-    const prof = this.game.profile();
-    const water = this.game.water;
+    const prof = this.game.lockRun.profile();
+    const water = this.game.lockRun.water;
     if (!prof || water.state === 'closed') {
       this.geo.setDrawRange(0, 0);
       this.capGeo.setDrawRange(0, 0);
@@ -189,8 +189,10 @@ export class CanalWater {
     const samples = prof.samples;
     const count = Math.min(prof.wetCount, Math.floor(water.fill) + 2, MAX_SAMPLES);
     const hw = cfg.canal.width / 2;
-    const walls = this.game.wallMask();
-    const stoneFrom = prof.connected ? samples.length - this.game.map.outflow.length : Infinity;
+    const walls = this.game.site.wallMask(this.game.time, this.game.phase === 'building');
+    const stoneFrom = prof.connected
+      ? samples.length - this.game.site.map.outflow.length
+      : Infinity;
     this.surfaceY = new Array<number>(count);
     let v = 0;
     for (let i = 0; i < count; i++) {
@@ -240,8 +242,8 @@ export class CanalWater {
 
   /** The lock chamber always holds water, at the lock's level. */
   private updateLockWater(cfg: Config): void {
-    const lock = this.game.map.lock;
-    const y = this.game.map.H + 0.02;
+    const lock = this.game.site.map.lock;
+    const y = this.game.site.map.H + 0.02;
     const fx = lock.dir.x;
     const fz = lock.dir.z;
     const sx = fz;
@@ -270,7 +272,7 @@ export class CanalWater {
 
   /** Water between the gates and the dug canal, so there is no dry gap when the weir opens. */
   private updateExit(prof: { bed: number[]; depth: Float32Array }, cfg: Config): void {
-    const lock = this.game.map.lock;
+    const lock = this.game.site.map.lock;
     const d0 = prof.depth[0] as number;
     const half = cfg.canal.width / 2 + d0 * cfg.canal.bankRun * 0.95;
     const y = (prof.bed[0] as number) + d0 + 0.02;
@@ -300,7 +302,7 @@ export class CanalWater {
 
   /** The supply canal from the map edge to the lock. It is always full and its ripples flow toward the lock. */
   private buildFeeder(cfg: Config): THREE.Mesh {
-    const pts = this.game.map.feeder;
+    const pts = this.game.site.map.feeder;
     const n = pts.length;
     const d = cfg.canal.depth;
     // The supply canal is lined in stone, so the water stops at the stone's face.
@@ -308,7 +310,7 @@ export class CanalWater {
       cfg.canal.width / 2 + d * cfg.canal.bankRun * 0.95,
       wallOffset(cfg.canal) - 0.08,
     );
-    const y = this.game.map.H + 0.02;
+    const y = this.game.site.map.H + 0.02;
     const pos = new Float32Array(n * 2 * 3);
     const uv = new Float32Array(n * 2 * 2);
     const depth = new Float32Array(n * 2).fill(d);

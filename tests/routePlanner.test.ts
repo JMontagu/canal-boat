@@ -14,7 +14,7 @@ import { makeGame } from './helpers';
 /** The route context of a fresh seeded game: the stub canal beyond the lock. */
 const routeOf = (seed = 7): RouteContext => {
   const { game, map, cfg } = makeGame(seed);
-  return { samples: [...game.path.samples], map, cfg };
+  return { samples: [...game.site.path.samples], map, cfg };
 };
 
 describe('route planner, on its own', () => {

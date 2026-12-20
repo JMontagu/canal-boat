@@ -10,7 +10,7 @@ const noChange: Change = { apply: () => undefined, revert: () => undefined };
 function lineFor(): DugLine {
   const { game, map } = makeGame(7);
   const cfg = cloneConfig(DEFAULT_CONFIG);
-  return { hm: map.hm, samples: [], from: 0, to: 0, cfg, H: map.H, target: game };
+  return { hm: map.hm, samples: [], from: 0, to: 0, cfg, H: map.H, target: game.site };
 }
 
 /** A planner that builds at the given samples, and records that it placed them. */

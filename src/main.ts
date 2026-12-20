@@ -92,7 +92,7 @@ function build(): void {
         digAccum = 0;
         audio.dig();
       }
-      dust.spawn(p.x, game.hm.surfaceAt(p.x, p.z), p.z, 2);
+      dust.spawn(p.x, game.site.hm.surfaceAt(p.x, p.z), p.z, 2);
       fade.poke();
     },
     onLock: (open) => {
@@ -128,7 +128,7 @@ function build(): void {
     },
     onBuildStart: () => audio.chisel(),
     onDigDone: () => {
-      if (!game.water.isOpen) rig.following = false;
+      if (!game.lockRun.water.isOpen) rig.following = false;
       audio.tap(760);
     },
     onComplete: () => {
@@ -138,9 +138,9 @@ function build(): void {
     },
   });
   world = new World(scene, game, cfg);
-  guide = new SurveyGuide(game.hm);
+  guide = new SurveyGuide(game.site.hm);
   scene.add(guide.group);
-  rig = new CameraRig(game.hm, cfg, window.innerWidth / window.innerHeight);
+  rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;
   rig.target.set(pos.x + dir.x * 12, map.H, pos.z + dir.z * 12);
   rig.azimuth = Math.atan2(-dir.x, -dir.z);
@@ -191,7 +191,10 @@ function groundAt(e: { clientX: number; clientY: number }): Pt | null {
   setNdc(e);
   const origin = rig.camera.position;
   const d = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(rig.camera).sub(origin).normalize();
-  return game.hm.raycast({ x: origin.x, y: origin.y, z: origin.z }, { x: d.x, y: d.y, z: d.z });
+  return game.site.hm.raycast(
+    { x: origin.x, y: origin.y, z: origin.z },
+    { x: d.x, y: d.y, z: d.z },
+  );
 }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -345,7 +348,7 @@ declare global {
 }
 /** Run a full survey, approve and dig cycle toward `target`, with the digging done at once. */
 function surveyAndDig(target: Pt): boolean {
-  const end = game.path.end as Pt;
+  const end = game.site.path.end as Pt;
   if (!game.beginSurvey(end)) return false;
   const plan = game.updateSurvey(target);
   if (!plan || !game.approveSurvey()) {
@@ -365,29 +368,29 @@ function surveyAndDig(target: Pt): boolean {
 
 window.__canalBoat = {
   state: () => ({
-    pathLength: game.path.length,
+    pathLength: game.site.path.length,
     phase: game.phase,
-    lock: game.water.state,
-    wetCount: game.water.wetCount,
-    boatS: game.boat.s,
-    docked: game.docked,
-    connected: game.connectedToDock,
+    lock: game.lockRun.water.state,
+    wetCount: game.lockRun.water.wetCount,
+    boatS: game.lockRun.boat.s,
+    docked: game.lockRun.docked,
+    connected: game.site.connectedToDock,
     flags: game.flags().length,
-    piles: game.piles.length,
+    piles: game.site.piles.length,
   }),
   digRoute: (fraction = 1) => {
-    const route = game.map.route;
+    const route = game.site.map.route;
     const upTo = route.slice(0, Math.ceil(route.length * fraction));
     for (let i = 5; i < upTo.length; i += 6) surveyAndDig(upTo[i] as Pt);
     const last = upTo[upTo.length - 1] as Pt;
-    if (fraction >= 1) surveyAndDig(game.dockPoint);
+    if (fraction >= 1) surveyAndDig(game.site.dockPoint);
     else surveyAndDig(last);
   },
   digStraight: () => {
-    surveyAndDig(game.dockPoint);
+    surveyAndDig(game.site.dockPoint);
   },
   survey: (x, z) => {
-    if (game.phase === 'idle') game.beginSurvey(game.path.end as Pt);
+    if (game.phase === 'idle') game.beginSurvey(game.site.path.end as Pt);
     return game.updateSurvey({ x, z })?.status ?? 'none';
   },
   approve: () => game.approveSurvey(),
@@ -396,7 +399,7 @@ window.__canalBoat = {
     while (game.undo());
   },
   toScreen: (x, z, lift = 0) => {
-    const v = new THREE.Vector3(x, game.hm.surfaceAt(x, z) + lift, z).project(rig.camera);
+    const v = new THREE.Vector3(x, game.site.hm.surfaceAt(x, z) + lift, z).project(rig.camera);
     const r = canvas.getBoundingClientRect();
     const sx = r.left + ((v.x + 1) / 2) * r.width;
     const sy = r.top + ((1 - v.y) / 2) * r.height;
@@ -404,11 +407,11 @@ window.__canalBoat = {
     return { x: sx, y: sy, onScreen };
   },
   points: () => ({
-    end: game.path.end ?? null,
-    dock: game.dockPoint,
-    lock: game.map.lock.pos,
-    village: game.map.village.center,
-    route: game.map.route,
+    end: game.site.path.end ?? null,
+    dock: game.site.dockPoint,
+    lock: game.site.map.lock.pos,
+    village: game.site.map.village.center,
+    route: game.site.map.route,
   }),
 };
 
@@ -445,8 +448,8 @@ function frame(now: number): void {
     game.head
   ) {
     rig.follow(game.head);
-  } else if (game.water.state !== 'closed') {
-    const s = game.boat.s > 0.5 ? game.boat.s : game.frontDist;
+  } else if (game.lockRun.water.state !== 'closed') {
+    const s = game.lockRun.boat.s > 0.5 ? game.lockRun.boat.s : game.lockRun.frontDist;
     rig.follow(world.pointAt(s).pt);
   }
   rig.update(dt);
@@ -455,9 +458,9 @@ function frame(now: number): void {
   dust.update(dt);
   guide.update(guideStateFor(game, cursor), cfg, time);
   audio.setCanal(
-    game.water.state === 'filling',
-    game.water.state === 'full',
-    game.water.isOpen && game.boat.s > 0 && game.boat.alpha > 0.5,
+    game.lockRun.water.state === 'filling',
+    game.lockRun.water.state === 'full',
+    game.lockRun.water.isOpen && game.lockRun.boat.s > 0 && game.lockRun.boat.alpha > 0.5,
   );
   sky.position.copy(rig.camera.position);
   renderer.render(scene, rig.camera);

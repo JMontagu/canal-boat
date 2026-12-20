@@ -49,7 +49,7 @@ describe('CanalWater ribbon', () => {
     for (let i = 0; i < 400; i++) game.update(1 / 30);
     const w = new CanalWater(game, cfg);
     w.update(cfg, 1);
-    const prof = game.profile();
+    const prof = game.lockRun.profile();
     expect(w.surfaceY.length).toBeGreaterThan(100);
     w.surfaceY.forEach((y, i) => expect(y).toBeGreaterThanOrEqual((prof?.bed[i] as number) - 1e-6));
   });
@@ -69,8 +69,8 @@ describe('CanalWater end cap', () => {
     expect(geo.drawRange.count).toBe(12 * 3);
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const idx = geo.getIndex() as THREE.BufferAttribute;
-    const end = game.path.end as { x: number; z: number };
-    const before = game.path.samples[game.path.length - 2] as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
+    const before = game.site.path.samples[game.site.path.length - 2] as { x: number; z: number };
     expect(pos.getX(0)).toBeCloseTo(end.x);
     expect(pos.getZ(0)).toBeCloseTo(end.z);
     // Some of the cap lies beyond the last sample, in the direction the canal was heading.
@@ -154,15 +154,15 @@ describe('CanalWater on tight turns', () => {
   it('never folds the ribbon, even on the tightest turn the canal allows', () => {
     for (const seed of [1, 2, 3, 4]) {
       const { game, cfg } = makeGame(seed);
-      const h = game.map.lock.dir;
+      const h = game.site.map.lock.dir;
       const left = { x: -h.z, z: h.x };
       for (const [ahead, side] of [
         [10, 0],
         [11, 16],
         [15, -3],
       ] as Array<[number, number]>) {
-        const end = game.path.end as { x: number; z: number };
-        const prev = game.path.samples[game.path.length - 2] as { x: number; z: number };
+        const end = game.site.path.end as { x: number; z: number };
+        const prev = game.site.path.samples[game.site.path.length - 2] as { x: number; z: number };
         const hl = Math.hypot(end.x - prev.x, end.z - prev.z);
         const hh = { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl };
         const ll = { x: -hh.z, z: hh.x };
@@ -204,7 +204,7 @@ describe('Water running off the map edge', () => {
     w.update(cfg, 1);
     expect(w.cap.geometry.drawRange.count).toBe(0);
     const geo = (w.group.children[0] as THREE.Mesh).geometry;
-    const total = (game.profile()?.bed.length as number) - 1;
+    const total = (game.lockRun.profile()?.bed.length as number) - 1;
     expect(geo.drawRange.count).toBe(total * 6);
     expect(w.surfaceY.length).toBe(total + 1);
   });
@@ -217,7 +217,7 @@ describe('Water at retaining walls', () => {
     settle(game);
     const w = new CanalWater(game, cfg);
     w.update(cfg, 1);
-    const mask = game.wallMask();
+    const mask = game.site.wallMask(game.time, game.phase === 'building');
     const idx = Array.from(mask.keys()).filter((i) => i > 3 && i < 150);
     expect(idx.length).toBeGreaterThan(10);
     const pos = (w.group.children[0] as THREE.Mesh).geometry.getAttribute(
@@ -226,7 +226,7 @@ describe('Water at retaining walls', () => {
     const face = wallOffset(cfg.canal) - 0.08;
     let narrowed = 0;
     for (const i of idx) {
-      const p = game.path.samples[i] as { x: number; z: number };
+      const p = game.site.path.samples[i] as { x: number; z: number };
       const left = Math.hypot(pos.getX(i * 2) - p.x, pos.getZ(i * 2) - p.z);
       const right = Math.hypot(pos.getX(i * 2 + 1) - p.x, pos.getZ(i * 2 + 1) - p.z);
       const bits = mask.get(i) as number;
@@ -250,7 +250,9 @@ describe('Water at retaining walls', () => {
     surveyTo(game, 40);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
-    expect(game.wallMask().size).toBeLessThan(game.walls.length * 2);
+    expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeLessThan(
+      game.site.walls.length * 2,
+    );
   });
 });
 
@@ -286,7 +288,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
     expect(chamberEnd).toBeGreaterThanOrEqual(exitStart - 1e-6);
     expect(exitEnd).toBeGreaterThan(STUB_START + 0.2);
     // It is as wide as the canal there, and it fills with the canal.
-    const first = game.profile();
+    const first = game.lockRun.profile();
     expect(first?.depth[0]).toBeGreaterThan(0.9);
     const depth = w.exitQuad.geometry.getAttribute('aDepth') as THREE.BufferAttribute;
     expect(depth.getX(0)).toBeGreaterThan(0.9);
@@ -312,8 +314,8 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
     settle(game);
     const w = new CanalWater(game, cfg);
     w.update(cfg, 1);
-    const prof = game.profile();
-    const first = game.path.length;
+    const prof = game.lockRun.profile();
+    const first = game.site.path.length;
     const pos = (w.group.children[0] as THREE.Mesh).geometry.getAttribute(
       'position',
     ) as THREE.BufferAttribute;

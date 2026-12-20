@@ -214,12 +214,12 @@ describe('bridgeWorks in the game (village-path AC-8)', () => {
     it(`seed ${seed}: the route gets one bridge at each crossing, at right angles, and none in the water`, () => {
       const { game, map } = makeGame(seed, (c) => (c.path.enabled = true));
       dig(game, map.route);
-      const fp = game.footpath;
+      const fp = game.site.footpath;
       expect(fp.bridges).toHaveLength(2);
       for (const b of fp.bridges) {
         // Square to the canal: a bridge at the end of a line keeps the way the canal ran there,
         // within a degree or two of how the next line carries it on.
-        const t = tangentAt(game.path.samples, b.i);
+        const t = tangentAt(game.site.path.samples, b.i);
         expect(Math.abs(b.dir.x * t.x + b.dir.z * t.z)).toBeGreaterThan(Math.cos(Math.PI / 60));
         expectSquareOver(fp.points, b);
       }
@@ -227,7 +227,7 @@ describe('bridgeWorks in the game (village-path AC-8)', () => {
       for (const c of map.path!.crossings) {
         expect(Math.min(...fp.bridges.map((b) => dist(b.at, c.at)))).toBeLessThan(12);
       }
-      const samples = game.path.samples;
+      const samples = game.site.path.samples;
       for (const p of fp.points) {
         if (fp.bridges.some((b) => onDeckLine(p, b))) continue;
         expect(distToPolyline(p, samples)).toBeGreaterThan(CUT);
@@ -242,23 +242,23 @@ describe('bridgeWorks in the game (village-path AC-8)', () => {
     // Dig along the route a line at a time, watching for the masons to start on a bridge.
     let saw = false;
     for (let i = 5; i < map.route.length && !saw; i += 6) {
-      game.beginSurvey(game.path.end!);
+      game.beginSurvey(game.site.path.end!);
       game.updateSurvey(map.route[i]!);
       game.approveSurvey();
       for (let t = 0; t < 120 && game.phase !== 'idle'; t += 0.1) {
         if (game.phase === 'clearing' || game.phase === 'digging') {
-          expect(game.footpath.bridges).toHaveLength(0);
+          expect(game.site.footpath.bridges).toHaveLength(0);
         }
         game.update(0.1);
-        if (game.phase === 'building' && game.footpath.bridges.length > 0) {
+        if (game.phase === 'building' && game.site.footpath.bridges.length > 0) {
           saw = true;
           // The bridge is planned once the line is dug, and rises after the masons start.
-          const b = game.footpath.bridges[0]!;
+          const b = game.site.footpath.bridges[0]!;
           expect(b.t0).toBeGreaterThanOrEqual(game.time - 0.1);
           expect(game.blocked).toBe(true);
           expect(game.undo()).toBe(false);
           expect(game.toggleLock()).toBe('ignored');
-          expect(game.beginSurvey(game.path.end!)).toBe(false);
+          expect(game.beginSurvey(game.site.path.end!)).toBe(false);
           break;
         }
       }
@@ -266,7 +266,7 @@ describe('bridgeWorks in the game (village-path AC-8)', () => {
     expect(saw).toBe(true);
     finishDig(game);
     expect(game.phase).toBe('idle');
-    expect(game.footpath.bridges).toHaveLength(1);
+    expect(game.site.footpath.bridges).toHaveLength(1);
     expect(game.history.size).toBeGreaterThan(0);
   });
 });
@@ -286,8 +286,8 @@ describe('a canal dug along the path (village-path AC-9)', () => {
       const way =
         dist(P[pi + 10]!, map.village.center) < dist(P[pi - 10]!, map.village.center) ? 1 : -1;
       for (let k = 4; k <= 24; k += 4) surveyDig(game, P[pi + way * k]!);
-      const fp = game.footpath;
-      const samples = game.path.samples;
+      const fp = game.site.footpath;
+      const samples = game.site.path.samples;
       expect(fp.bridges.length).toBeGreaterThanOrEqual(1);
       expectApart(fp.bridges);
       for (const p of fp.points) {

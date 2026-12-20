@@ -4,12 +4,12 @@ import type { GuideState } from './surveyGuide';
 
 /** What the survey guide should show right now, given the game and where the cursor is. */
 export function guideStateFor(game: Game, cursor: Pt | null): GuideState {
-  const end = game.path.end;
-  const n = game.path.length;
-  const prev = n >= 2 ? (game.path.samples[n - 2] as Pt) : null;
+  const end = game.site.path.end;
+  const n = game.site.path.length;
+  const prev = n >= 2 ? (game.site.path.samples[n - 2] as Pt) : null;
   const hl = end && prev ? Math.hypot(end.x - prev.x, end.z - prev.z) || 1 : 1;
   const survey = game.survey;
-  const dock = game.dockPoint;
+  const dock = game.site.dockPoint;
   return {
     phase: game.phase,
     end,
@@ -20,7 +20,7 @@ export function guideStateFor(game: Game, cursor: Pt | null): GuideState {
     dockHot:
       survey !== null && Math.hypot(survey.target.x - dock.x, survey.target.z - dock.z) < 1e-6,
     dock,
-    connected: game.connectedToDock,
-    editable: !game.water.blocksEditing,
+    connected: game.site.connectedToDock,
+    editable: !game.lockRun.water.blocksEditing,
   };
 }

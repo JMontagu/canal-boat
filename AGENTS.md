@@ -35,16 +35,21 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
 - Favour small modules with one job each. A module should be easy to describe in a sentence and
   test on its own; split one that grows a second job.
 - Add a new feature as a new unit (a module, or a class with a narrow interface) that the rest of
-  the game calls, not as more code inside `Game` (`src/core/game.ts`). `Game` sequences the phases
-  (survey, clearing, digging, building, water) and owns the shared state; the rules of each
-  feature live in their own module.
+  the game calls, not as more code inside `Game` (`src/core/game.ts`). `Game` is the core loop
+  only: it sequences the phases, advances time, runs the lock and keeps undo and redo. It does not
+  hold entities:
+  - `Site` (`src/core/site.ts`) is the map and everything the works change on it: ground, canal,
+    spoil, walls, trees and flowers, village path. Views read it as `game.site`.
+  - `LineJob` (`src/core/lineJob.ts`) works one approved line through clearing, digging and
+    building, and hands `Game` the line's undo step when done.
+  - `LockRun` (`src/core/lockRun.ts`) is the water and the boat, as `game.lockRun`.
 - Two seams exist for this:
   - **Undo:** a history entry is a list of reversible changes (`src/core/changes.ts`). A feature
     that alters the map records its own change, which knows how to apply and revert itself, so
     undo and redo never need per-feature code.
   - **Building after digging:** the masons work through one build queue (`src/core/buildQueue.ts`).
-    A feature that builds something along a dug line plans its own timed build items, and `Game`
-    runs the queue.
+    A feature that builds something along a dug line plans its own timed build items, adds its
+    planner to `Site.planners`, and `LineJob` runs the queue.
 - Keep views the same way: one view class per thing drawn, reading core state, added to `World`.
 
 ## Specs

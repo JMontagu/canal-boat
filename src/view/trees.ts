@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
-import type { Game } from '../core/game';
+import type { Site } from '../core/site';
 import { treeParams, treeStage } from '../core/nature';
 
 const LEAF = new THREE.Color('#5f8c46');
@@ -26,8 +26,8 @@ export class TreeField {
   private readonly q = new THREE.Quaternion();
   private readonly axis = new THREE.Vector3();
 
-  constructor(private readonly game: Game) {
-    const trees = game.map.trees;
+  constructor(private readonly site: Site) {
+    const trees = site.map.trees;
     const n = trees.length;
     const trunkGeo = new THREE.CylinderGeometry(0.1, 0.16, 1.2, 6);
     trunkGeo.translate(0, 0.6, 0);
@@ -43,7 +43,7 @@ export class TreeField {
     trees.forEach((t, i) => {
       const p = treeParams(t.seed);
       const s = p.scale;
-      const y = game.hm.groundAt(t.x, t.z);
+      const y = site.hm.groundAt(t.x, t.z);
       this.base.push(new THREE.Vector3(t.x, y, t.z));
       const trunk = new THREE.Matrix4().makeScale(s, s, s);
       rot.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.spin);
@@ -65,7 +65,7 @@ export class TreeField {
       m.count = n;
       this.group.add(m);
     }
-    this.update(0, game.nature.settings);
+    this.update(0, site.nature.settings);
   }
 
   /** The matrix of one part of one tree, standing, tilted by `q`, and scaled by `k` about its foot. */
@@ -93,10 +93,10 @@ export class TreeField {
   }
 
   update(time: number, nature: Config['nature']): void {
-    const game = this.game;
+    const site = this.site;
     let changed = false;
     for (let i = 0; i < this.base.length; i++) {
-      const state = game.nature.treeState[i] as number;
+      const state = site.nature.treeState[i] as number;
       if (state === this.applied[i] && state !== 1) continue;
       changed = true;
       if (state === 0) {
@@ -109,13 +109,13 @@ export class TreeField {
         this.write(i, [ZERO, ZERO, ZERO]);
       } else {
         const s = treeStage(
-          time - (game.nature.treeT0[i] as number),
+          time - (site.nature.treeT0[i] as number),
           Math.max(0.1, nature.chopTime),
         );
         if (s.stage === 'gone') {
           this.write(i, [ZERO, ZERO, ZERO]);
         } else {
-          const [fx, fz] = game.nature.treeFall[i] as [number, number];
+          const [fx, fz] = site.nature.treeFall[i] as [number, number];
           // Tilting toward the fall direction is a turn about the horizontal axis at right angles.
           this.axis.set(fz, 0, -fx).normalize();
           const angle = s.shake * 0.05 * Math.sin(time * 52 + i) + s.fall * (Math.PI / 2 - 0.03);
@@ -143,7 +143,7 @@ export class TreeField {
 
   /** How many trees are standing, not being cleared and not gone. */
   get standing(): number {
-    return this.game.nature.standingTrees;
+    return this.site.nature.standingTrees;
   }
 
   dispose(): void {

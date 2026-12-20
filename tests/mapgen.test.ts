@@ -56,14 +56,14 @@ describe('map playability across seeds', () => {
       expect(good.map.path).not.toBeNull();
       dig(good.game, good.map.route);
       expect(good.game.toggleLock()).toBe('opened');
-      expect(good.game.profile()?.connected).toBe(true);
-      expect(good.game.water.wetCount).toBe(good.game.profile()?.bed.length);
+      expect(good.game.lockRun.profile()?.connected).toBe(true);
+      expect(good.game.lockRun.water.wetCount).toBe(good.game.lockRun.profile()?.bed.length);
 
       const bad = makeGame(seed);
       dig(bad.game, straightLine(bad.game));
       bad.game.toggleLock();
-      expect(bad.game.water.wetCount).toBeLessThan(bad.game.path.length);
-      const wet = bad.game.water.wetCount;
+      expect(bad.game.lockRun.water.wetCount).toBeLessThan(bad.game.site.path.length);
+      const wet = bad.game.lockRun.water.wetCount;
       expect(wet).toBeGreaterThan(STUB_SAMPLES);
     });
   }

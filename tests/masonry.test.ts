@@ -156,7 +156,7 @@ describe('World stonework', () => {
       (c) => c instanceof THREE.Mesh && (c.material as THREE.Material) === getMaterials().stone,
     ) as THREE.Mesh[];
     expect(bridges).toHaveLength(2);
-    const edge = game.hm.halfExtent;
+    const edge = game.site.hm.halfExtent;
     for (const b of bridges) {
       const box = new THREE.Box3().setFromObject(b);
       expect(box.max.x).toBeLessThan(edge + 3);

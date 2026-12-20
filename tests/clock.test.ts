@@ -33,15 +33,15 @@ describe('the game at a low frame rate', () => {
     const play = (fps: number) => {
       const { game, map } = makeGame(7);
       dig(game, map.route);
-      expect(game.connectedToDock).toBe(true);
+      expect(game.site.connectedToDock).toBe(true);
       game.toggleLock();
       let seconds = 0;
-      while (!game.docked && seconds < 300) {
+      while (!game.lockRun.docked && seconds < 300) {
         const { count, dt } = frameSteps(1 / fps);
         for (let i = 0; i < count; i++) game.update(dt);
         seconds += 1 / fps;
       }
-      return { docked: game.docked, seconds };
+      return { docked: game.lockRun.docked, seconds };
     };
     const fast = play(60);
     const slow = play(4);
