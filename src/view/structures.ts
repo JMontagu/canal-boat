@@ -92,6 +92,11 @@ export class LockStructure {
 }
 
 /** A simple low-poly narrowboat. Origin is the bottom of the hull, the bow points to local +z. */
+/** How far the boat's origin sits below the water's surface. */
+export const BOAT_SINK = 0.13;
+/** Largest bob up and down, and roll and pitch in radians, as `place` rocks the boat. */
+export const BOAT_SWAY = { bob: 0.03, roll: 0.025, pitch: 0.015 };
+
 export class BoatModel {
   readonly group = new THREE.Group();
   private readonly mats: THREE.MeshStandardMaterial[] = [];
@@ -138,10 +143,10 @@ export class BoatModel {
 
   /** Place on the water at `at`, facing along `dir`, with a slow bob. */
   place(at: Pt, y: number, dir: Pt, time: number): void {
-    this.group.position.set(at.x, y + Math.sin(time * 1.3) * 0.03, at.z);
+    this.group.position.set(at.x, y + Math.sin(time * 1.3) * BOAT_SWAY.bob, at.z);
     this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    this.inner.rotation.z = Math.sin(time * 0.9) * 0.025;
-    this.inner.rotation.x = Math.sin(time * 1.1 + 1) * 0.015;
+    this.inner.rotation.z = Math.sin(time * 0.9) * BOAT_SWAY.roll;
+    this.inner.rotation.x = Math.sin(time * 1.1 + 1) * BOAT_SWAY.pitch;
   }
 }
 

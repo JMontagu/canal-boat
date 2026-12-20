@@ -15,7 +15,7 @@ import {
 import { PathBridges } from './pathBridges';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
-import { BoatModel, LockStructure, PileField } from './structures';
+import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
 import { TreeField } from './trees';
@@ -277,17 +277,16 @@ export class World {
     const { game } = this;
     const prof = game.lockRun.profile();
     const tp = this.pointAt(game.lockRun.boat.s);
-    let y = this.game.site.map.H + 0.02 - 0.15;
+    let y = this.game.site.map.H - BOAT_SINK;
     if (prof && tp.sample >= 0) {
-      const waterY = (i: number): number =>
-        (prof.bed[i] as number) + (prof.depth[i] as number) + 0.02;
+      const waterY = (i: number): number => (prof.bed[i] as number) + (prof.depth[i] as number);
       const bedY = (i: number): number => prof.bed[i] as number;
       const i0 = Math.max(0, tp.sample);
       const i1 = Math.min(prof.bed.length - 1, tp.sample + 1);
       const f = tp.sample < 0 ? 0 : tp.t;
       const wy = waterY(i0) + (waterY(Math.max(i1, 0)) - waterY(i0)) * f;
       const by = bedY(i0) + (bedY(Math.max(i1, 0)) - bedY(i0)) * f;
-      y = Math.max(wy - 0.15, by);
+      y = Math.max(wy - BOAT_SINK, by);
     }
     // Moored, the boat edges across to the quay so the passengers can step ashore.
     const moored = game.lockRun.boat.phase === 'moored';
