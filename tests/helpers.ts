@@ -1,8 +1,46 @@
 import { DEFAULT_CONFIG, cloneConfig, type Config } from '../src/core/config';
 import { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
-import { GRID_N } from '../src/core/heightmap';
-import { generateMap, type MapData } from '../src/core/mapgen';
+import { GRID_N, Heightmap } from '../src/core/heightmap';
+import { generateMap, type MapData, type MapOptions } from '../src/core/mapgen';
+
+/** Generated maps, by seed, grid size and options. Each test file has its own. */
+const generated = new Map<string, MapData>();
+
+function generateOnce(seed: number, n: number, opts: MapOptions): MapData {
+  const key = JSON.stringify([seed, n, opts]);
+  let m = generated.get(key);
+  if (!m) {
+    m = deepFreeze(generateMap(seed, n, opts));
+    generated.set(key, m);
+  }
+  return m;
+}
+
+/** Freeze every plain object and array in `o`, so a test that changes a shared map fails loudly. */
+function deepFreeze<T>(o: T): T {
+  if (o === null || typeof o !== 'object' || ArrayBuffer.isView(o) || Object.isFrozen(o)) return o;
+  // The heightmap marks the rectangle it has to re-upload, so it stays unfrozen.
+  if (o instanceof Heightmap) return o;
+  for (const v of Object.values(o)) deepFreeze(v);
+  return Object.freeze(o);
+}
+
+/**
+ * A generated map shared by every test in this file that asks for the same seed, grid and
+ * options, so it is generated once. Read it, never change it: everything but the heightmap is
+ * frozen. For a map to change, use `makeGame` or `copyMap`.
+ */
+export function sharedMap(seed: number, n = GRID_N, opts: MapOptions = {}): MapData {
+  return generateOnce(seed, n, opts);
+}
+
+/** A deep copy of a map, free to change. */
+export function copyMap(m: MapData): MapData {
+  const c = structuredClone(m);
+  Object.setPrototypeOf(c.hm, Heightmap.prototype);
+  return c;
+}
 
 /**
  * A game on a seeded map. Woodland, wildflowers and the village path are off unless a test asks
@@ -17,11 +55,14 @@ export function makeGame(
   cfg.nature.flowerDensity = 0;
   cfg.path.enabled = false;
   tweak?.(cfg);
-  const map = generateMap(seed, GRID_N, {
-    treeDensity: cfg.nature.treeDensity,
-    flowerDensity: cfg.nature.flowerDensity,
-    path: cfg.path,
-  });
+  // The map is generated once per file and copied, since the game and the test may change it.
+  const map = copyMap(
+    generateOnce(seed, GRID_N, {
+      treeDensity: cfg.nature.treeDensity,
+      flowerDensity: cfg.nature.flowerDensity,
+      path: cfg.path,
+    }),
+  );
   return { game: new Game(map, cfg), cfg, map };
 }
 
