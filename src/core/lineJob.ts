@@ -1,3 +1,4 @@
+import type { Activity } from './activity';
 import { BuildQueue } from './buildQueue';
 import { clearedNature, type Change } from './changes';
 import type { Cleared } from './clearing';
@@ -16,14 +17,18 @@ export interface JobEvents extends CrewEvents {
   onClearDone?: () => void;
   /** The crew has finished digging and the masons begin their works. */
   onBuildStart?: () => void;
+  /** The whole job, digging and the masons' works, is done. */
+  onDigDone?: () => void;
 }
 
 /**
  * One approved survey line, worked from start to finish: the trees and flowers in its way are
  * cleared, the crew digs it, and the masons build whatever works it needs. It keeps what each
- * stage changed, so the whole line can be recorded as one undo step.
+ * stage changed, so the whole line can be recorded as one undo step. As an activity it blocks
+ * editing until it is done, and the camera follows the work.
  */
-export class LineJob {
+export class LineJob implements Activity {
+  readonly blocksEditing = true;
   phase: JobPhase = 'digging';
   readonly crew: DigCrew;
   private cleared: Cleared = { trees: [], flowers: [] };
@@ -51,6 +56,17 @@ export class LineJob {
 
   /** Work for `dt` seconds, up to game time `time`. True once the whole line is done. */
   update(dt: number, time: number): boolean {
+    if (!this.step(dt, time)) return false;
+    this.events.onDigDone?.();
+    return true;
+  }
+
+  /** What the camera follows: the work, or the end of the canal as the crew digs it. */
+  focus(time: number): Pt | null {
+    return this.head(time) ?? this.site.path.end;
+  }
+
+  private step(dt: number, time: number): boolean {
     if (this.clearing && time >= this.clearing.endTime) this.finishClearing();
     if (this.phase === 'building' && this.masons.done(time)) {
       this.masons.clear();
@@ -61,7 +77,7 @@ export class LineJob {
   }
 
   /** Where the work is at `time`: what is being cleared, the wall being built, or null. */
-  head(time: number): Pt | null {
+  private head(time: number): Pt | null {
     if (this.phase === 'clearing' && this.clearing) return this.clearing.focus;
     if (this.phase === 'building') {
       const at = this.masons.current(time);

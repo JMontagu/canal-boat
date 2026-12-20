@@ -43,7 +43,11 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
   - `LineJob` (`src/core/lineJob.ts`) works one approved line through clearing, digging and
     building, and hands `Game` the line's undo step when done.
   - `LockRun` (`src/core/lockRun.ts`) is the water and the boat, as `game.lockRun`.
-- Two seams exist for this:
+- Three seams exist for this:
+  - **Running over time:** an `Activity` (`src/core/activity.ts`) is something that runs over
+    time: `update(dt, time)` (true once done), `focus(time)` for the camera, `blocksEditing`, and
+    optionally `changes()`, recorded as one undo step when it is done. `LineJob` and `LockRun` are
+    activities; `Game.update`, `Game.blocked` and `Game.focus` just iterate the running ones.
   - **Undo:** a history entry is a list of reversible changes (`src/core/changes.ts`). A feature
     that alters the map records its own change, which knows how to apply and revert itself, so
     undo and redo never need per-feature code.

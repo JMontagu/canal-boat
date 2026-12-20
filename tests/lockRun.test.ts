@@ -6,17 +6,20 @@ import { dig, makeGame } from './helpers';
 const dugToDock = () => {
   const { game, map, cfg } = makeGame(7);
   dig(game, map.route);
-  return { run: new LockRun(map, cfg), samples: game.site.path.samples, game };
+  const docked = { count: 0 };
+  const run = new LockRun(map, cfg, { onDocked: () => docked.count++ });
+  return { run, samples: game.site.path.samples, game, docked };
 };
 
 describe('lock run, on its own', () => {
   it('fills a canal joined to the dock, moors the boat there once, then sails it off the map', () => {
-    const { run, samples, game } = dugToDock();
+    const { run, samples, game, docked } = dugToDock();
     expect(game.site.connectedToDock).toBe(true);
     expect(run.open(samples, true)).toBe(true);
-    let arrivals = 0;
-    for (let i = 0; i < 6000 && run.boat.phase !== 'gone'; i++) if (run.update(1 / 30)) arrivals++;
-    expect(arrivals).toBe(1);
+    // As an activity it is never done, and tells of the docking once.
+    for (let i = 0; i < 6000 && run.boat.phase !== 'gone'; i++)
+      expect(run.update(1 / 30)).toBe(false);
+    expect(docked.count).toBe(1);
     const prof = run.profile();
     expect(prof?.connected).toBe(true);
     expect(prof?.wetCount).toBe(prof?.bed.length);
@@ -25,9 +28,10 @@ describe('lock run, on its own', () => {
   });
 
   it('stops the boat at the end of a canal not joined to the dock', () => {
-    const { run, samples } = dugToDock();
+    const { run, samples, docked } = dugToDock();
     run.open(samples, false);
-    for (let i = 0; i < 6000; i++) expect(run.update(1 / 30)).toBe(false);
+    for (let i = 0; i < 6000; i++) run.update(1 / 30);
+    expect(docked.count).toBe(0);
     expect(run.boat.arrived).toBe(false);
     expect(run.docked).toBe(false);
     const prof = run.profile();

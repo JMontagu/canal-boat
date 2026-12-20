@@ -738,7 +738,7 @@ describe('Game: the village and clearing flags', () => {
     game.approveSurvey();
     for (let i = 0; i < 200 && game.phase === 'digging'; i++) {
       game.update(0.05);
-      const head = game.head as { x: number; z: number };
+      const head = (game.focus ?? game.site.path.end) as { x: number; z: number };
       for (const f of game.flags()) {
         expect(Math.hypot(f.x - head.x, f.z - head.z)).toBeGreaterThan(reach + 1.5);
       }
@@ -861,7 +861,7 @@ describe('Game: retaining walls', () => {
     const xs: number[] = [];
     while (game.phase === 'building') {
       game.update(0.1);
-      xs.push((game.head as { x: number }).x);
+      if (game.phase === 'building') xs.push((game.focus as { x: number }).x);
     }
     expect(new Set(xs.map((x) => x.toFixed(2))).size).toBeGreaterThan(3);
   });
@@ -1331,7 +1331,7 @@ describe('Game: clearing trees and flowers before the digging', () => {
     expect(game.undo()).toBe(false);
     expect(game.beginSurvey(game.site.path.end as { x: number; z: number })).toBe(false);
     expect(game.flags()).toHaveLength(planned);
-    expect(game.head).toEqual({ x: spot.x, z: spot.z });
+    expect(game.focus).toEqual({ x: spot.x, z: spot.z });
   });
 
   it('puts them back when the line is undone, and clears them again when it is redone', () => {
