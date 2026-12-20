@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DEFAULT_CONFIG } from '../core/config';
 import type { Pt } from '../core/heightmap';
 import { getMaterials } from './materials';
 
@@ -98,15 +99,32 @@ export function createStoneBanks(
   return mesh;
 }
 
-export const BRIDGE = { halfSpan: 5.4, length: 3.2, deck: 2.0 };
+/** A bridge's size: from the canal's centre line to each abutment's end, and along the canal. */
+export interface BridgeSize {
+  halfSpan: number;
+  length: number;
+}
+
+/** The default bridge: its span and width come from the `path` settings. */
+export const BRIDGE = {
+  halfSpan: DEFAULT_CONFIG.path.bridgeHalfSpan,
+  length: DEFAULT_CONFIG.path.bridgeWidth,
+  deck: 2.0,
+};
 
 /**
  * A humpbacked stone arch bridge over the canal. The arch opens along the canal, so boats pass
  * under it. Origin is on the canal centreline at ground level, +z along the canal.
  */
-export function createArchBridge(pos: Pt, dir: Pt, level: number): THREE.Mesh {
+export function createArchBridge(
+  pos: Pt,
+  dir: Pt,
+  level: number,
+  size: BridgeSize = BRIDGE,
+): THREE.Mesh {
   const shape = new THREE.Shape();
-  const { halfSpan, deck } = BRIDGE;
+  const { halfSpan } = size;
+  const { deck } = BRIDGE;
   shape.moveTo(-halfSpan, -1);
   shape.lineTo(-1.9, -1);
   shape.lineTo(-1.9, 0.3);
@@ -122,8 +140,8 @@ export function createArchBridge(pos: Pt, dir: Pt, level: number): THREE.Mesh {
   shape.lineTo(-2.6, deck);
   shape.lineTo(-halfSpan, 0);
   shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: BRIDGE.length, bevelEnabled: false });
-  geo.translate(0, 0, -BRIDGE.length / 2);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: size.length, bevelEnabled: false });
+  geo.translate(0, 0, -size.length / 2);
   const mesh = new THREE.Mesh(geo, getMaterials().stone);
   mesh.position.set(pos.x, level, pos.z);
   mesh.rotation.y = Math.atan2(dir.x, dir.z);

@@ -142,14 +142,18 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 - `path.wander` (0.5): how much the path meanders; 0 is the cheapest line. New map.
 - `path.towpathOffset` (1.2): gap from the water's edge where a re-routed path runs alongside the
   canal.
+- `path.bridgeHalfSpan` (5.4): from the canal's centre line to the end of each abutment.
+- `path.bridgeWidth` (3.2): a bridge's width along the canal. A crossing no longer than this,
+  along the canal, is a short crossing. Both bridge sizes also set the supply and outflow bridges,
+  on a new map.
 - `look.pathColor`: the worn earth's colour.
 - Bridges are built at the retaining walls' speed and rise time (`canal.wallSpeed`,
   `canal.wallRise`), so they need no speed of their own.
 
 The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 
-The bridge's size stays as it is for the supply and outflow bridges (`BRIDGE` in
-`src/view/masonry.ts`), moved into config so the core can use its width.
+The bridge's size stays as it was for the supply and outflow bridges, now in config
+(`path.bridgeHalfSpan`, `path.bridgeWidth`) so the core can use it.
 
 ## Out of scope
 
@@ -179,6 +183,21 @@ The bridge's size stays as it is for the supply and outflow bridges (`BRIDGE` in
   usual limit for an old foot or packhorse track.
 - 2026-12-21: In the village the path is a street and may turn tightly between the buildings and
   round the green; the minimum radius applies outside it.
+
+- 2026-12-21: Where a line's canal ends on the path, or its cut just reaches the path, that is a
+  crossing: the bridge stands at the end of the line, and the next line carries the canal on under
+  it.
+- 2026-12-21: Where the canal cuts into the path and the path comes out on the same side, there is
+  no bridge: the path is re-routed along the bank, `towpathOffset` from the water.
+- 2026-12-21: A re-route rejoins the path's old line within 24 points either side of the crossing,
+  beyond the bridge's deck. Like the path on a new map, it takes a little more gradient, a step at a
+  time, only if there is no way within the maximum.
+- 2026-12-21: Bridges are planned when the crew finishes a line, not while it is dug.
+- 2026-12-21: In hard cases, where the canal leaves no room for a line that keeps every rule (such
+  as crossings close together at a sharp angle), the path goes straight onto and off the bridge and
+  its bends are eased as far as they will go. It may bend more tightly than the minimum radius
+  there, or cross a corner of an abutment, but it never runs in the water. Edge cases in hard
+  layouts are accepted rather than tuned for.
 
 ## Open questions
 

@@ -5,9 +5,11 @@ import { clearedNature, type Change, type ChangeTarget } from './changes';
 import { NatureState, type Cleared } from './clearing';
 import type { Config } from './config';
 import { DigCrew } from './digCrew';
+import { FootPath } from './footpath';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { OUTFLOW_CONNECT, type MapData } from './mapgen';
+import { bridgeWorks } from './pathBridges';
 import { WallMask, wallWorks, type WallSeg } from './retaining';
 import {
   FLAG_CLEAR_AHEAD,
@@ -70,9 +72,9 @@ export class Game implements ChangeTarget {
   private clearing: { endTime: number; focus: Pt } | null = null;
   /** The trees and flowers, and how far each is from being cleared. */
   readonly nature: NatureState;
-  /** The masons, and the works they build after each line: retaining walls. */
+  /** The masons, and the works they build after each line: retaining walls and path bridges. */
   private readonly masons = new BuildQueue();
-  private readonly planners: Planner[] = [wallWorks];
+  private readonly planners: Planner[];
   /** The dug line the masons are building for, and the changes their works made. */
   private building: { job: DigJob; changes: Change[] } | null = null;
   /** Retaining walls standing or being built, in order along the canal. */
@@ -82,6 +84,8 @@ export class Game implements ChangeTarget {
   /** The canal is complete: the boat has reached the dock. */
   completed = false;
   private readonly mask = new WallMask();
+  /** The village path as it is now, re-routed over its bridges. Empty when there is none. */
+  readonly footpath: FootPath;
 
   constructor(
     readonly map: MapData,
@@ -93,6 +97,8 @@ export class Game implements ChangeTarget {
       this.plan(t, steps, gravity),
     );
     this.nature = new NatureState(map.trees, map.flowers, cfg);
+    this.footpath = new FootPath(map.path?.points ?? []);
+    this.planners = map.path ? [wallWorks, bridgeWorks(map)] : [wallWorks];
     for (const s of [...map.chamber, ...map.feeder, ...map.outflow])
       carveSample(map.hm, s, cfg.canal);
     for (const s of map.stub) {

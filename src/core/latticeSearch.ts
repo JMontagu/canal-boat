@@ -126,10 +126,24 @@ function simulateInto(from: Pose, m: Move, xs: Float64Array, zs: Float64Array): 
 }
 
 /**
- * Where a search may end: off the map edge (arrivals keyed by edge), or on a ring (arrivals keyed
- * by one of 48 directions round it).
+ * Where a search may end: off the map edge (arrivals keyed by edge), on a ring (arrivals keyed by
+ * one of 48 directions round it), or onto a line, running the way it runs (arrivals keyed by the
+ * index of the line's point it joins at).
  */
-export type Goal = { kind: 'edge' } | { kind: 'ring'; center: Pt; radius: number };
+export type Goal =
+  | { kind: 'edge' }
+  | { kind: 'ring'; center: Pt; radius: number }
+  | {
+      kind: 'line';
+      /** The line's points, about 1 unit apart, in the way the search should join it. */
+      points: Pt[];
+      /** How near a point the search must come to join there. */
+      reach: number;
+      /** How far, in radians, the search's heading may be from the line's to join it. */
+      turn: number;
+      /** Stop once every way left costs this much more than the cheapest join found. */
+      slack?: number;
+    };
 
 export interface Arrival {
   cost: number;
@@ -150,6 +164,8 @@ export interface LatticeGround {
   minRadius: number;
   /** An area, such as a village street, where the line may also turn as tight as `turnRadius`. */
   street?: { center: Pt; radius: number; turnRadius: number };
+  /** Search only inside this box, for speed. The whole map when left out. */
+  window?: { min: Pt; max: Pt };
 }
 
 /**
@@ -158,22 +174,40 @@ export interface LatticeGround {
  * blocked ground is never made, so every line the search finds keeps to those rules.
  */
 export class LatticeSearch {
-  readonly n: number;
-  readonly half: number;
-  readonly blocked: Uint8Array;
-  readonly weight: Float64Array;
+  /** The map's half extent: the edge goal is beyond it. */
+  private readonly half: number;
+  /** The grid: its first cell's centre, and its size in cells. */
+  private readonly x0: number;
+  private readonly z0: number;
+  private readonly nx: number;
+  private readonly nz: number;
+  private readonly blocked: Uint8Array;
+  private readonly weight: Float64Array;
   private readonly moves: Move[];
 
   constructor(private readonly ground: LatticeGround) {
     this.half = ground.hm.halfExtent;
-    this.n = Math.floor((2 * this.half) / GRID_STEP) + 1;
-    const N = this.n * this.n;
+    // The grid covers the window, on the same cell centres as the whole map's grid.
+    const cells = Math.floor((2 * this.half) / GRID_STEP) + 1;
+    const span = (lo: number, hi: number): [number, number] => {
+      const i0 = Math.max(0, Math.floor((lo + this.half) / GRID_STEP));
+      const i1 = Math.min(cells - 1, Math.ceil((hi + this.half) / GRID_STEP));
+      return [i0, Math.max(i0, i1)];
+    };
+    const w = ground.window;
+    const [ix0, ix1] = w ? span(w.min.x, w.max.x) : [0, cells - 1];
+    const [iz0, iz1] = w ? span(w.min.z, w.max.z) : [0, cells - 1];
+    this.x0 = w ? -this.half + ix0 * GRID_STEP : -this.half;
+    this.z0 = w ? -this.half + iz0 * GRID_STEP : -this.half;
+    this.nx = ix1 - ix0 + 1;
+    this.nz = iz1 - iz0 + 1;
+    const N = this.nx * this.nz;
     this.blocked = new Uint8Array(N);
     this.weight = new Float64Array(N);
-    for (let iz = 0; iz < this.n; iz++) {
-      for (let ix = 0; ix < this.n; ix++) {
-        const i = iz * this.n + ix;
-        const p = { x: -this.half + ix * GRID_STEP, z: -this.half + iz * GRID_STEP };
+    for (let iz = 0; iz < this.nz; iz++) {
+      for (let ix = 0; ix < this.nx; ix++) {
+        const i = iz * this.nx + ix;
+        const p = { x: this.x0 + ix * GRID_STEP, z: this.z0 + iz * GRID_STEP };
         this.blocked[i] = ground.blocked(p) ? 1 : 0;
         this.weight[i] = ground.weight(p);
       }
@@ -195,10 +229,10 @@ export class LatticeSearch {
   }
 
   private cellAt(x: number, z: number): number {
-    const ix = Math.round((x + this.half) / GRID_STEP);
-    const iz = Math.round((z + this.half) / GRID_STEP);
-    if (ix < 0 || iz < 0 || ix >= this.n || iz >= this.n) return -1;
-    return iz * this.n + ix;
+    const ix = Math.round((x - this.x0) / GRID_STEP);
+    const iz = Math.round((z - this.z0) / GRID_STEP);
+    if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return -1;
+    return iz * this.nx + ix;
   }
 
   /** Where a step from `a` to `b` leaves the map. */
@@ -214,8 +248,8 @@ export class LatticeSearch {
 
   /**
    * Cheapest ways from `start` to the goal. For the edge, the best arrival on each edge; for the
-   * ring, the best arrival in each of 48 directions round it. `chain` turns an arrival into the
-   * line's points, from `start` on.
+   * ring, the best arrival in each of 48 directions round it; for a line, the best arrival at each
+   * of its points. `chain` turns an arrival into the line's points, from `start` on.
    */
   search(
     start: Pose,
@@ -223,7 +257,7 @@ export class LatticeSearch {
     maxGrade: number,
   ): { arrivals: Map<string, Arrival>; chain: (a: Arrival) => Pt[] } {
     const hm = this.ground.hm;
-    const N = this.n * this.n * HEADINGS;
+    const N = this.nx * this.nz * HEADINGS;
     const cost = new Float64Array(N).fill(Infinity);
     const parent = new Int32Array(N).fill(-1);
     const poseX = new Float64Array(N);
@@ -246,6 +280,9 @@ export class LatticeSearch {
     heap.push(s0, 0);
     const climb = 3 / Math.max(1e-6, maxGrade * maxGrade);
     const street = this.ground.street;
+    const joins = goal.kind === 'line' ? this.joinCells(goal.points, goal.reach) : null;
+    const slack = goal.kind === 'line' ? (goal.slack ?? Infinity) : Infinity;
+    let cheapest = Infinity;
     const streetR2 = street ? street.radius * street.radius : 0;
     // The points of the move being tried, reused for every move.
     const xs = new Float64Array(4);
@@ -263,6 +300,7 @@ export class LatticeSearch {
       // A state is pushed again each time its cost improves. Its cheapest entry comes off first,
       // and nothing can lower its cost after that, so a later, dearer entry would only repeat it.
       if (heap.poppedKey > cu) continue;
+      if (cu > cheapest + slack) break;
       const from: Pose = { x: poseX[u] as number, z: poseZ[u] as number, h: poseH[u] as number };
       const inStreet =
         street !== undefined &&
@@ -305,6 +343,27 @@ export class LatticeSearch {
             ok = false;
             break;
           }
+          if (goal.kind === 'line' && joins && (joins[c] as number) >= 0) {
+            const j = joins[c] as number;
+            const q = goal.points[j] as Pt;
+            const h =
+              m.turn === 0 ? from.h : from.h + (m.turn * m.length * (k + 1)) / (4 * m.radius);
+            const lh = lineHeading(goal.points, j);
+            let off = Math.abs(h - lh) % (Math.PI * 2);
+            if (off > Math.PI) off = Math.PI * 2 - off;
+            // Close to the point, and closer still to the line, so the join has no sideways jog.
+            const aside = Math.abs((x - q.x) * Math.sin(lh) - (z - q.z) * Math.cos(lh));
+            if (
+              Math.hypot(x - q.x, z - q.z) <= goal.reach &&
+              aside <= goal.reach / 2 &&
+              off <= goal.turn
+            ) {
+              const len = (m.length * (k + 1)) / 4;
+              arrived = { cost: cu + len, parent: u, pts: upTo(k, { ...q }), at: { ...q } };
+              key = String(j);
+              break;
+            }
+          }
           // Each half of a move, and the move as a whole, keeps within the gradient.
           if (k === 1 || k === 3) {
             const h1 = hm.groundAt(x, z);
@@ -320,6 +379,7 @@ export class LatticeSearch {
         if (arrived) {
           const best = arrivals.get(key);
           if (!best || arrived.cost < best.cost) arrivals.set(key, arrived);
+          cheapest = Math.min(cheapest, arrived.cost);
           continue;
         }
         if (!ok) continue;
@@ -357,4 +417,34 @@ export class LatticeSearch {
     };
     return { arrivals, chain };
   }
+
+  /** For each grid cell within `reach` of a line's point, the nearest such point; else -1. */
+  private joinCells(points: Pt[], reach: number): Int32Array {
+    const out = new Int32Array(this.nx * this.nz).fill(-1);
+    const best = new Float64Array(this.nx * this.nz).fill(Infinity);
+    const r = reach + GRID_STEP;
+    points.forEach((q, j) => {
+      for (let z = q.z - r; z <= q.z + r; z += GRID_STEP) {
+        for (let x = q.x - r; x <= q.x + r; x += GRID_STEP) {
+          const c = this.cellAt(x, z);
+          if (c < 0) continue;
+          const cx = this.x0 + (c % this.nx) * GRID_STEP;
+          const cz = this.z0 + Math.floor(c / this.nx) * GRID_STEP;
+          const d = Math.hypot(cx - q.x, cz - q.z);
+          if (d < (best[c] as number)) {
+            best[c] = d;
+            out[c] = j;
+          }
+        }
+      }
+    });
+    return out;
+  }
+}
+
+/** The heading a line runs at its point `j`. */
+function lineHeading(points: Pt[], j: number): number {
+  const a = points[Math.max(0, j - 1)] as Pt;
+  const b = points[Math.min(points.length - 1, j + 1)] as Pt;
+  return Math.atan2(b.z - a.z, b.x - a.x);
 }

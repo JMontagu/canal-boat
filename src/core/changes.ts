@@ -1,5 +1,6 @@
 import { applyCells, type CanalPath, type Pile } from './canal';
 import type { Cleared, NatureState } from './clearing';
+import type { FootPath, PathBridge } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import type { WallSeg } from './retaining';
 
@@ -10,6 +11,7 @@ export interface ChangeTarget {
   readonly piles: Pile[];
   readonly walls: WallSeg[];
   readonly nature: NatureState;
+  readonly footpath: FootPath;
 }
 
 /**
@@ -68,5 +70,36 @@ export function builtWalls(walls: WallSeg[]): Change {
     revert: (t) => {
       t.walls.length -= walls.length;
     },
+  };
+}
+
+/** The village path re-routed from one line to another. */
+export function reroutedPath(before: Pt[], after: Pt[]): Change {
+  const set = (t: ChangeTarget, points: Pt[]): void => {
+    t.footpath.points = points;
+    t.footpath.version++;
+  };
+  return { apply: (t) => set(t, after), revert: (t) => set(t, before) };
+}
+
+/** Bridges built to carry the village path. Redone, they stand at once. */
+export function builtBridges(bridges: PathBridge[]): Change {
+  return {
+    apply: (t) => {
+      for (const b of bridges) t.footpath.bridges.push({ ...b, t0: -Infinity });
+      t.footpath.version++;
+    },
+    revert: (t) => {
+      t.footpath.bridges.length -= bridges.length;
+      t.footpath.version++;
+    },
+  };
+}
+
+/** Several changes as one: applied in order, reverted last first. */
+export function allOf(changes: Change[]): Change {
+  return {
+    apply: (t) => changes.forEach((c) => c.apply(t)),
+    revert: (t) => [...changes].reverse().forEach((c) => c.revert(t)),
   };
 }

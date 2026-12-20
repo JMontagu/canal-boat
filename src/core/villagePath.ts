@@ -88,6 +88,16 @@ export function steepestGrade(hm: Heightmap, points: Pt[], run = GRADE_RUN): num
   return best;
 }
 
+/** The ground the path may never cross: near the lock, the dock, the supply and outflow canals and the buildings. */
+export function offLimits(ctx: Omit<PathContext, 'route'>): (p: Pt) => boolean {
+  return (p) =>
+    dist(p, ctx.A) < 7 ||
+    dist(p, ctx.B) < 9 ||
+    distToPolyline(p, ctx.feederLine) < 5 ||
+    distToPolyline(p, ctx.outflowLine) < 5 ||
+    ctx.village.houses.some((house) => distToRect(p, house) < HOUSE_CLEAR + 0.6);
+}
+
 /**
  * The map as the village path sees it: off limits near the lock, the dock, the supply and outflow
  * canals, the canal's likely line and the buildings; costlier beside the likely line, so the path
@@ -97,15 +107,10 @@ function pathGround(ctx: PathContext, cfg: PathCfg, seed: number): LatticeGround
   const noise = createNoise2D(seed * 53 + 11);
   // Beyond ROUTE_KEEP + 10 the route neither blocks nor adds cost, so nearer distances are enough.
   const nearRoute = new NearPolyline(ctx.route, ROUTE_KEEP + 10);
+  const off = offLimits(ctx);
   return {
     hm: ctx.hm,
-    blocked: (p) =>
-      dist(p, ctx.A) < 7 ||
-      dist(p, ctx.B) < 9 ||
-      distToPolyline(p, ctx.feederLine) < 5 ||
-      distToPolyline(p, ctx.outflowLine) < 5 ||
-      nearRoute.dist(p) < ROUTE_KEEP ||
-      ctx.village.houses.some((house) => distToRect(p, house) < HOUSE_CLEAR + 0.6),
+    blocked: (p) => off(p) || nearRoute.dist(p) < ROUTE_KEEP,
     weight: (p) => {
       const routeD = nearRoute.dist(p);
       const near = 1 + 2.5 * (1 - smoothstep(ROUTE_KEEP, ROUTE_KEEP + 10, routeD));

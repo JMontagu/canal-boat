@@ -119,6 +119,8 @@ export const PANEL_SCHEMA: Control[] = [
   r('path', 'minRadius', 'Tightest bend (new map)', 2, 20, 0.5),
   r('path', 'wander', 'Meander (new map)', 0, 1.5, 0.05),
   r('path', 'towpathOffset', 'Gap beside the canal', 0.3, 4, 0.1),
+  r('path', 'bridgeHalfSpan', 'Bridge half span', 4, 8, 0.1),
+  r('path', 'bridgeWidth', 'Bridge width', 2, 6, 0.1),
   r('map', 'seed', 'Seed', 1, 99, 1),
   b('map', 'wireframe', 'Wireframe'),
   b('map', 'showFps', 'Show FPS'),

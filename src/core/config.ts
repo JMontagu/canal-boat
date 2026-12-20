@@ -98,6 +98,13 @@ export interface Config {
     wander: number;
     /** Gap between the water's edge and a stretch of path re-routed to run beside the canal. */
     towpathOffset: number;
+    /**
+     * Half the length of a stone arch bridge, from the canal's centre line to the end of each
+     * abutment. The supply and outflow bridges apply on a new map.
+     */
+    bridgeHalfSpan: number;
+    /** Width of a stone arch bridge, along the canal. The supply and outflow bridges apply on a new map. */
+    bridgeWidth: number;
   };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
@@ -155,6 +162,8 @@ export const DEFAULT_CONFIG: Config = {
     minRadius: 6,
     wander: 0.5,
     towpathOffset: 1.2,
+    bridgeHalfSpan: 5.4,
+    bridgeWidth: 3.2,
   },
   map: { seed: 7, wireframe: false, showFps: true },
 };
