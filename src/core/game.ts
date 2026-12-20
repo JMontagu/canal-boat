@@ -14,11 +14,11 @@ import {
   flagsAlong,
   noPlan,
   planRoute,
-  snapToDock,
   type DigPlan,
   type RouteContext,
 } from './routePlanner';
 import { LockRun, type WaterProfile } from './lockRun';
+import { Surveyor } from './surveyor';
 import type { WaterPlayback } from './water';
 
 /**
@@ -64,7 +64,8 @@ export class Game implements ChangeTarget {
   /** The water and the boat, while the lock is open and as it drains. */
   private readonly run: LockRun;
   phase: Phase = 'idle';
-  private surveyPlan: DigPlan | null = null;
+  /** The survey line being laid out. */
+  private readonly surveyor: Surveyor;
   private job: DigJob | null = null;
   private clearing: { endTime: number; focus: Pt } | null = null;
   /** The trees and flowers, and how far each is from being cleared. */
@@ -88,6 +89,9 @@ export class Game implements ChangeTarget {
     readonly events: GameEvents = {},
   ) {
     this.run = new LockRun(map, cfg);
+    this.surveyor = new Surveyor(cfg, this.dockPoint, (t, steps, gravity) =>
+      this.plan(t, steps, gravity),
+    );
     this.nature = new NatureState(map.trees, map.flowers, cfg);
     for (const s of [...map.chamber, ...map.feeder, ...map.outflow])
       carveSample(map.hm, s, cfg.canal);
@@ -124,7 +128,7 @@ export class Game implements ChangeTarget {
 
   /** The current survey plan while surveying, otherwise null. */
   get survey(): DigPlan | null {
-    return this.phase === 'surveying' ? this.surveyPlan : null;
+    return this.phase === 'surveying' ? this.surveyor.plan : null;
   }
 
   /** The point where the crew is working: digging, or building walls. */
@@ -162,13 +166,12 @@ export class Game implements ChangeTarget {
 
   /** Is `p` close enough to the canal end to pick it up? */
   nearEnd(p: Pt): boolean {
-    const end = this.path.end;
-    return end !== null && dist(p, end) <= this.cfg.survey.endSnap;
+    return this.surveyor.nearEnd(this.path.end, p);
   }
 
   /** The target a survey aims at: the dock's snap point when the cursor is near it. */
   snapTarget(cursor: Pt): Pt {
-    return snapToDock(cursor, this.dockPoint, this.cfg.survey.dockSnap);
+    return this.surveyor.snapTarget(cursor);
   }
 
   /** Pick up the canal end and begin laying a survey line. */
@@ -180,7 +183,7 @@ export class Game implements ChangeTarget {
     }
     if (!this.nearEnd(p)) return false;
     this.phase = 'surveying';
-    this.surveyPlan = this.plan(this.path.end as Pt);
+    this.surveyor.start(this.path.end as Pt);
     this.events.onSurveyStart?.();
     return true;
   }
@@ -188,30 +191,27 @@ export class Game implements ChangeTarget {
   /** Aim the survey line at the cursor, snapping to the dock when close. Returns the plan. */
   updateSurvey(cursor: Pt): DigPlan | null {
     if (this.phase !== 'surveying') return null;
-    const target = this.snapTarget(cursor);
-    // Gravity must not pull a line away from the dock it is snapped onto.
-    this.surveyPlan = this.plan(target, 500, target === cursor);
-    return this.surveyPlan;
+    return this.surveyor.aim(cursor);
   }
 
   cancelSurvey(): boolean {
     if (this.phase !== 'surveying') return false;
     this.phase = 'idle';
-    this.surveyPlan = null;
+    this.surveyor.clear();
     this.events.onSurveyCancel?.();
     return true;
   }
 
   /** Approve the survey line. The crew then digs the canal from its end along the line. */
   approveSurvey(): boolean {
-    const plan = this.surveyPlan;
-    if (this.phase !== 'surveying' || !plan || plan.status !== 'ok' || plan.points.length === 0) {
-      if (this.phase === 'surveying') this.events.onInvalid?.();
+    if (this.phase !== 'surveying') return false;
+    const points = this.surveyor.approve();
+    if (!points) {
+      this.events.onInvalid?.();
       return false;
     }
-    this.surveyPlan = null;
     this.job = {
-      crew: new DigCrew(plan.points, this, this.cfg, this.events),
+      crew: new DigCrew(points, this, this.cfg, this.events),
       cleared: { trees: [], flowers: [] },
     };
     this.startClearing(this.job);
@@ -231,8 +231,8 @@ export class Game implements ChangeTarget {
     } else if (this.phase === 'digging' && this.job) {
       pts = this.job.crew.points;
       from = this.job.crew.next + FLAG_CLEAR_AHEAD;
-    } else if (this.phase === 'surveying' && this.surveyPlan) {
-      pts = this.surveyPlan.points;
+    } else if (this.phase === 'surveying' && this.surveyor.plan) {
+      pts = this.surveyor.plan.points;
     }
     return flagsAlong(pts, from, this.cfg.survey.flagSpacing);
   }
