@@ -1,0 +1,7 @@
+# Canal Boat QA reports
+
+Nightly QA reports, newest first. Each folder has `report.md`, which GitHub shows
+as a page, and `report.html`, the full report with screenshots: download it and
+open it in a browser.
+
+- [2026-12-20-ff8aa73](2026-12-20-ff8aa73/report.md): checks passed
