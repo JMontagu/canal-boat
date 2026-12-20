@@ -60,7 +60,7 @@ and the canal's slope follows the land they chose to cross.
 
 ## Tuning
 
-`canal.width` (3), `depth` (1), `bankRun`, `spoilClearance`, `digSpeed`.
+`canal.width` (2.5), `depth` (1), `bankRun` (1.5), `spoilClearance`, `digSpeed`.
 
 ## Out of scope
 

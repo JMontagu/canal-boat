@@ -654,7 +654,7 @@ describe('Game: the outflow canal', () => {
   });
 
   it('does not let a survey run alongside or across the outflow canal', () => {
-    const { game, map } = makeGame(7);
+    const { game, map, cfg } = makeGame(7);
     dig(game, map.route);
     expect(game.connectedToDock).toBe(true);
     const target = map.outflow[24] as { x: number; z: number };
@@ -664,7 +664,9 @@ describe('Game: the outflow canal', () => {
     expect(game.approveSurvey()).toBe(false);
     for (const p of plan?.points ?? []) {
       for (const f of map.outflow.slice(6))
-        expect(Math.hypot(f.x - p.x, f.z - p.z)).toBeGreaterThanOrEqual(2.7 - 1e-9);
+        expect(Math.hypot(f.x - p.x, f.z - p.z)).toBeGreaterThanOrEqual(
+          cfg.canal.width * 0.9 - 1e-9,
+        );
     }
   });
 
@@ -697,7 +699,7 @@ describe('Game: the village and clearing flags', () => {
       const near = v.houses.some(
         (h) =>
           Math.hypot(h.x - at.x, h.z - at.z) <
-          h.radius + cfg.canal.width / 2 + cfg.canal.depth + 0.5,
+          h.radius + cfg.canal.width / 2 + cfg.canal.depth * cfg.canal.bankRun + 0.5,
       );
       expect(near).toBe(true);
       expect(game.approveSurvey()).toBe(false);
