@@ -72,6 +72,7 @@ Each spec has a `status` in its front matter:
 | [undo-redo](systems/undo-redo.md)                     | draft  |
 | [camera-and-controls](systems/camera-and-controls.md) | draft  |
 | [village-and-people](systems/village-and-people.md)   | draft  |
+| [village-path](systems/village-path.md)               | draft  |
 | [audio](systems/audio.md)                             | draft  |
 | [tuning-panel](systems/tuning-panel.md)               | draft  |
 | [look-and-feel](systems/look-and-feel.md)             | draft  |
