@@ -1,10 +1,10 @@
 name: Nightly QA
 
-# Plays seed 7 with real mouse and keyboard input once a night, but only when the game or the QA
-# script changed on main since the last nightly run that passed. The baseline is that last passing
-# commit, so the report shows what the day's merges changed. The AI judge runs when the
-# ANTHROPIC_API_KEY secret is set. The run fails only when the playthrough itself breaks, and
-# GitHub emails you when a scheduled run fails.
+# Plays seed 7 with real mouse and keyboard input once a night, but only when the game (the files
+# that go into the build) or its specs changed on main since the last nightly run that passed. The
+# baseline is that last passing commit, so the report shows what the day's merges changed. The AI
+# judge runs when the ANTHROPIC_API_KEY secret is set. The run fails only when the playthrough
+# itself breaks, and GitHub emails you when a scheduled run fails.
 on:
   schedule:
     - cron: '0 16 * * *' # 16:00 UTC: 02:00 AEST, 03:00 AEDT
@@ -44,12 +44,13 @@ jobs:
           last=$(gh run list --workflow qa.yml --branch main --status success --limit 1 \
             --json headSha --jq '.[0].headSha // ""')
           if [ -n "$last" ] && ! git cat-file -e "$last^{commit}" 2>/dev/null; then last=""; fi
-          paths="src index.html package.json package-lock.json vite.config.ts tsconfig.json .nvmrc qa"
+          # The game's build inputs and its specs. Docs, tests and the QA script alone don't count.
+          paths="src index.html package.json package-lock.json vite.config.ts tsconfig.json .nvmrc specs"
           if [ "$FORCE" = "true" ] || [ -z "$last" ]; then
             run=true
           elif git diff --quiet "$last" HEAD -- $paths; then
             run=false
-            echo "No game or QA changes since ${last:0:7}: nightly QA skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "No game or spec changes since ${last:0:7}: nightly QA skipped." >> "$GITHUB_STEP_SUMMARY"
           else
             run=true
           fi

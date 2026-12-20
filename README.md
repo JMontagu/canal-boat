@@ -77,12 +77,12 @@ qa:play`), the report shows both side by side.
   Claude plan's usage instead of API billing. It is for local runs only, and Claude Code gets no
   tool but Read, to open the screenshots.
 
-Every night (16:00 UTC), the Nightly QA workflow runs on `main`, but only when the game or `qa/`
-changed since the last nightly run that passed. It plays `main` and that last passing commit side
-by side, and publishes the report in the run summary and as an artifact. The AI judge runs when
-the `ANTHROPIC_API_KEY` repository secret is set; the `QA_MODEL` repository variable picks the
-model. To run it at any time, use Actions, Nightly QA, Run workflow (tick "force" to run even if
-nothing changed).
+Every night (16:00 UTC), the Nightly QA workflow runs on `main`, but only when the game or its
+specs (`specs/`) changed since the last nightly run that passed. It plays `main` and that last
+passing commit side by side, and publishes the report in the run summary and as an artifact. The
+AI judge runs when the `ANTHROPIC_API_KEY` repository secret is set; the `QA_MODEL` repository
+variable picks the model. To run it at any time, use Actions, Nightly QA, Run workflow (tick
+"force" to run even if nothing changed).
 
 ## Layout
 
