@@ -51,9 +51,10 @@ const byKind = (kind: Finding['kind']) =>
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 const judgeLine = judged
   ? `Reviewed by ${judged.model} (${judged.inputTokens.toLocaleString()} input, ` +
-    `${judged.outputTokens.toLocaleString()} output tokens, about $${judged.costUsd.toFixed(2)}). ` +
+    `${judged.outputTokens.toLocaleString()} output tokens, ` +
+    `${judged.model.endsWith('via Claude Code') ? 'on a Claude plan' : `about $${judged.costUsd.toFixed(2)}`}). ` +
     `AI findings: check them against the screenshots before acting.`
-  : 'AI review not run. It is optional: `npm run qa:judge` adds one.';
+  : 'AI review not run. It is optional: `npm run qa:judge` (API) or `npm run qa:judge:claude-code` (your Claude plan) adds one.';
 
 // ---- HTML ----
 

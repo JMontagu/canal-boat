@@ -331,7 +331,11 @@ declare global {
       toggleLock: () => string;
       undoAll: () => void;
       /** Where a map point, `lift` above the ground, is on screen in CSS pixels. Read-only. */
-      toScreen: (x: number, z: number, lift?: number) => { x: number; y: number; onScreen: boolean };
+      toScreen: (
+        x: number,
+        z: number,
+        lift?: number,
+      ) => { x: number; y: number; onScreen: boolean };
       /** Map points a player would aim at: the canal end, dock, lock, village and route. */
       points: () => { end: Pt | null; dock: Pt; lock: Pt; village: Pt; route: Pt[] };
     };

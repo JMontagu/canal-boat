@@ -68,8 +68,14 @@ The report is `qa-out/report.html` (self-contained, with every screenshot) and `
 If `qa-out/base` holds a run of another commit (`QA_APP_DIR=<checkout> QA_OUT=qa-out/base npm run
 qa:play`), the report shows both side by side.
 
-The AI judge needs Anthropic API credentials (`ant auth login`, or `ANTHROPIC_API_KEY`). `QA_MODEL`
-picks the model: `claude-opus-5-5` (default), `claude-sonnet-5-5` or `claude-haiku-5-5`.
+`QA_MODEL` picks the judge's model: `claude-haiku-5-5` (default), `claude-sonnet-5-5` or
+`claude-opus-5-5`. There are two ways to run the judge:
+
+- `npm run qa:judge` calls the Anthropic API, billed to a Claude Console account. It needs API
+  credentials (`ant auth login`, or `ANTHROPIC_API_KEY`).
+- `npm run qa:judge:claude-code` runs the same review through Claude Code (`claude -p`), on your
+  Claude plan's usage instead of API billing. It is for local runs only, and Claude Code gets no
+  tool but Read, to open the screenshots.
 
 On a pull request that touches the game, CI plays this change and the base branch and posts the
 report as a comment. Add the `qa-judge` label to include the AI review; it needs the

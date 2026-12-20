@@ -113,7 +113,7 @@ jobs:
         run: node qa/judge.ts
         env:
           QA_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          QA_MODEL: ${{ vars.QA_MODEL || 'claude-opus-5-5' }}
+          QA_MODEL: ${{ vars.QA_MODEL || 'claude-haiku-5-5' }}
 
       - name: Build the report
         if: always() && hashFiles('qa-out/head/run.json') != ''

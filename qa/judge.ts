@@ -2,21 +2,25 @@
 // when present, a baseline playthrough of the base branch (qa-out/base). It writes findings to
 // qa-out/qa-findings.json, which report.ts folds into the QA report.
 //
-//   npm run qa:judge
+//   npm run qa:judge               through the Anthropic API (billed to a Console account)
+//   npm run qa:judge:claude-code   through Claude Code, on your Claude plan's usage (local only)
 //
 // Environment:
-//   ANTHROPIC_API_KEY  or an `ant auth login` profile.
-//   QA_MODEL           claude-opus-5-5 (default), claude-sonnet-5-5 or claude-haiku-5-5.
+//   QA_MODEL           claude-haiku-5-5 (default), claude-sonnet-5-5 or claude-opus-5-5.
+//   QA_JUDGE_BACKEND   api (default) or claude-code.
 //   QA_BASE_REF        git ref of the base branch, to include the diff under review.
+//   ANTHROPIC_API_KEY  or an `ant auth login` profile, for the api backend. The claude-code
+//                      backend uses Claude Code's own sign-in and never sees these.
 
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessageStreamParams } from '@anthropic-ai/sdk/resources/beta/messages';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Judgement, Review, RunRecord, StepRecord } from './types.ts';
 
-const MODEL = process.env.QA_MODEL ?? 'claude-opus-5-5';
+const MODEL = process.env.QA_MODEL || 'claude-haiku-5-5';
+const BACKEND = process.env.QA_JUDGE_BACKEND || 'api';
 /** Dollars per million input and output tokens, for the cost line in the report. */
 const PRICES: Record<string, [number, number]> = {
   'claude-opus-5-5': [4, 20],
@@ -118,14 +122,20 @@ function diffText(): string | null {
   return `${stat}\n${diff}`;
 }
 
-const image = (run: string, file: string): Anthropic.Beta.BetaImageBlockParam => ({
-  type: 'image',
-  source: {
-    type: 'base64',
-    media_type: 'image/jpeg',
-    data: fs.readFileSync(path.join(OUT, run, file)).toString('base64'),
-  },
-});
+type Block = Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaImageBlockParam;
+
+/** A screenshot: inline for the API, or a file path for Claude Code to open with Read. */
+const image = (run: string, file: string, inline: boolean): Block =>
+  inline
+    ? {
+        type: 'image',
+        source: {
+          type: 'base64',
+          media_type: 'image/jpeg',
+          data: fs.readFileSync(path.join(OUT, run, file)).toString('base64'),
+        },
+      }
+    : { type: 'text', text: `[screenshot: ${path.resolve(OUT, run, file)}]` };
 
 const stepText = (s: StepRecord) =>
   JSON.stringify({
@@ -137,8 +147,13 @@ const stepText = (s: StepRecord) =>
     errors: s.errors,
   });
 
-function buildContent(head: RunRecord, base: RunRecord | null, diff: string | null) {
-  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
+function buildContent(
+  head: RunRecord,
+  base: RunRecord | null,
+  diff: string | null,
+  inline: boolean,
+) {
+  const content: Block[] = [];
   const text = (t: string) => content.push({ type: 'text', text: t });
 
   text(
@@ -161,7 +176,7 @@ function buildContent(head: RunRecord, base: RunRecord | null, diff: string | nu
     const b = base?.steps.find((x) => x.id === s.id);
     if (b) {
       text(`Baseline, before step ${s.index}:`);
-      content.push(image('base', b.screenshot));
+      content.push(image('base', b.screenshot, inline));
       if (b.checks.some((c) => !c.ok) || b.errors.length) {
         text(
           `Baseline checks and errors: ${JSON.stringify({ checks: b.checks, errors: b.errors })}`,
@@ -169,16 +184,16 @@ function buildContent(head: RunRecord, base: RunRecord | null, diff: string | nu
       }
     }
     text(`This change, before step ${s.index}:`);
-    content.push(image('head', s.screenshot));
+    content.push(image('head', s.screenshot, inline));
   }
 
   text(`## After the last step\nFinal state: ${JSON.stringify(head.finalState)}`);
   if (base?.finalScreenshot) {
     text('Baseline, final:');
-    content.push(image('base', base.finalScreenshot));
+    content.push(image('base', base.finalScreenshot, inline));
   }
   text('This change, final:');
-  content.push(image('head', head.finalScreenshot));
+  content.push(image('head', head.finalScreenshot, inline));
   text('Review this run and return your findings.');
   return content;
 }
@@ -194,7 +209,7 @@ async function review(head: RunRecord, base: RunRecord | null): Promise<Judgemen
       format: { type: 'json_schema', schema: reviewSchema },
     },
     system: `${INSTRUCTIONS}\n\n<specs>\n${specsText()}\n</specs>`,
-    messages: [{ role: 'user', content: buildContent(head, base, diffText()) }],
+    messages: [{ role: 'user', content: buildContent(head, base, diffText(), true) }],
   };
   // Opus and Sonnet can hand a declined request to a fallback model; Haiku has no fallback.
   if (!MODEL.startsWith('claude-haiku')) {
@@ -223,6 +238,90 @@ async function review(head: RunRecord, base: RunRecord | null): Promise<Judgemen
   };
 }
 
+/**
+ * The same review through Claude Code (`claude -p`), so it runs on a Claude plan's usage instead
+ * of API billing. Claude Code opens the screenshots with its Read tool and gets no other tools.
+ */
+function reviewWithClaudeCode(head: RunRecord, base: RunRecord | null): Judgement {
+  if (process.env.CI) throw new Error('The claude-code backend is for local runs only.');
+  const prompt =
+    buildContent(head, base, diffText(), false)
+      .map((b) => (b.type === 'text' ? b.text : ''))
+      .join('\n\n') +
+    '\n\nOpen every screenshot listed above with the Read tool before you judge the run.';
+  // Strip API credentials so Claude Code uses its own sign-in (the Claude plan), not API billing.
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY;
+  delete env.ANTHROPIC_AUTH_TOKEN;
+  const result = spawnSync(
+    'claude',
+    [
+      '-p',
+      '--model',
+      MODEL,
+      '--output-format',
+      'json',
+      '--json-schema',
+      JSON.stringify(reviewSchema),
+      '--system-prompt',
+      `${INSTRUCTIONS}\n\n<specs>\n${specsText()}\n</specs>`,
+      '--tools',
+      'Read',
+      '--allowedTools',
+      'Read',
+      '--strict-mcp-config',
+      '--no-session-persistence',
+    ],
+    { input: prompt, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 30 * 60_000 },
+  );
+  if (result.error) {
+    throw new Error(
+      (result.error as NodeJS.ErrnoException).code === 'ENOENT'
+        ? 'Claude Code (the `claude` command) is not installed.'
+        : result.error.message,
+    );
+  }
+  let out: {
+    is_error?: boolean;
+    result?: string;
+    structured_output?: Review;
+    modelUsage?: Record<
+      string,
+      {
+        inputTokens?: number;
+        outputTokens?: number;
+        cacheReadInputTokens?: number;
+        cacheCreationInputTokens?: number;
+      }
+    >;
+  };
+  try {
+    out = JSON.parse(result.stdout);
+  } catch {
+    throw new Error(`Claude Code did not return JSON: ${(result.stderr || result.stdout).trim()}`);
+  }
+  if (out.is_error || !out.structured_output) {
+    throw new Error(`Claude Code could not finish the review: ${out.result ?? result.stderr}`);
+  }
+  const usage = Object.values(out.modelUsage ?? {});
+  return {
+    review: out.structured_output,
+    model: `${Object.keys(out.modelUsage ?? {})[0] ?? MODEL} via Claude Code`,
+    // Claude Code caches most of the prompt, so count cached input too.
+    inputTokens: usage.reduce(
+      (n, u) =>
+        n +
+        (u.inputTokens ?? 0) +
+        (u.cacheReadInputTokens ?? 0) +
+        (u.cacheCreationInputTokens ?? 0),
+      0,
+    ),
+    outputTokens: usage.reduce((n, u) => n + (u.outputTokens ?? 0), 0),
+    // Counted against the Claude plan's usage limits, not billed per token.
+    costUsd: 0,
+  };
+}
+
 const head = readRun('head');
 if (!head) {
   console.error(`No ${OUT}/head/run.json: run the playthrough first (npm run qa:play).`);
@@ -231,11 +330,15 @@ if (!head) {
 const out = path.join(OUT, 'qa-findings.json');
 fs.rmSync(out, { force: true });
 try {
-  const j = await review(head, readRun('base'));
+  const j =
+    BACKEND === 'claude-code'
+      ? reviewWithClaudeCode(head, readRun('base'))
+      : await review(head, readRun('base'));
   fs.writeFileSync(out, JSON.stringify(j, null, 2));
   console.log(
     `Judged by ${j.model}: ${j.review.findings.length} findings, ` +
-      `${j.inputTokens} input and ${j.outputTokens} output tokens, about $${j.costUsd.toFixed(2)}.`,
+      `${j.inputTokens} input and ${j.outputTokens} output tokens` +
+      (BACKEND === 'claude-code' ? ', on your Claude plan.' : `, about $${j.costUsd.toFixed(2)}.`),
   );
 } catch (e) {
   if (e instanceof Anthropic.AuthenticationError) {

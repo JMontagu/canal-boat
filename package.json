@@ -16,6 +16,7 @@
     "e2e": "playwright test",
     "qa:play": "playwright test -c qa",
     "qa:judge": "node qa/judge.ts; node qa/report.ts",
+    "qa:judge:claude-code": "QA_JUDGE_BACKEND=claude-code node qa/judge.ts; node qa/report.ts",
     "qa": "npm run qa:play; npm run qa:report",
     "qa:report": "node qa/report.ts"
   },
