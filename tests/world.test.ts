@@ -38,7 +38,7 @@ describe('World', () => {
     settle(game);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.boat.s).pt;
+    const at = world.pointAt(game.lockRun.boat.s).pt;
     expect(Math.hypot(at.x - map.lock.pos.x, at.z - map.lock.pos.z)).toBeGreaterThan(20);
     expect(world.hitsLockOrBoat(rayDown(at.x, at.z))).toBe(true);
   });
@@ -51,10 +51,10 @@ describe('World', () => {
     for (let i = 0; i < 300; i++) game.update(1 / 30);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.boat.s).pt;
+    const at = world.pointAt(game.lockRun.boat.s).pt;
     game.toggleLock();
     for (let i = 0; i < 20; i++) game.update(1 / 30);
-    expect(game.boat.alpha).toBeLessThan(0.3);
+    expect(game.lockRun.boat.alpha).toBeLessThan(0.3);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
     expect(world.hitsLockOrBoat(rayDown(at.x, at.z))).toBe(false);
@@ -116,10 +116,10 @@ describe('World: village and dock crowd', () => {
       game.update(1 / 30);
       world.update(1 / 30, 3 + i / 30, 0);
     }
-    expect(game.docked).toBe(false);
+    expect(game.lockRun.docked).toBe(false);
     expect(arm()).toBeLessThan(0.3);
     settle(game);
-    expect(game.docked).toBe(true);
+    expect(game.lockRun.docked).toBe(true);
     world.update(1 / 60, 9, 0);
     expect(arm()).toBeGreaterThan(2);
   });
@@ -197,7 +197,7 @@ describe('World: shadows and hover shimmer', () => {
     for (let i = 0; i < 200; i++) game.update(1 / 30);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.boat.s).pt;
+    const at = world.pointAt(game.lockRun.boat.s).pt;
     expect(world.pick(rayAt(at.x, 40, at.z))).toBe('lock');
     world.setHover('lock');
     let shells = 0;
@@ -218,7 +218,7 @@ describe('World: passengers, mooring and retaining walls', () => {
     g.game.toggleLock();
     return { ...g, world };
   }
-  const phaseOf = (g: ReturnType<typeof sailToDock>): string => g.game.boat.phase;
+  const phaseOf = (g: ReturnType<typeof sailToDock>): string => g.game.lockRun.boat.phase;
   const step = (g: ReturnType<typeof sailToDock>, t: { v: number }): void => {
     g.game.update(1 / 30);
     t.v += 1 / 30;
@@ -242,7 +242,7 @@ describe('World: passengers, mooring and retaining walls', () => {
   it('moors the boat against the quay and the passengers walk ashore one after another', () => {
     const g = sailToDock();
     const t = { v: 0 };
-    while (g.game.boat.phase !== 'moored') step(g, t);
+    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
     const at = g.world.passengers.people.map((p) => p.group.position.clone());
     const spotWorld = (k: number): THREE.Vector3 => {
       const [lat, along] = PASSENGER_SPOTS[k] as [number, number];
@@ -257,7 +257,7 @@ describe('World: passengers, mooring and retaining walls', () => {
       at[0]?.distanceTo(g.world.boat.group.localToWorld(new THREE.Vector3(0, 0.5, 1.0))),
     ).toBeLessThan(0.6);
     const seenWalking = [false, false, false];
-    while (g.game.boat.phase === 'moored') {
+    while (g.game.lockRun.boat.phase === 'moored') {
       step(g, t);
       g.world.passengers.people.forEach((p, k) => {
         const d = p.group.position.distanceTo(spotWorld(k));
@@ -273,8 +273,8 @@ describe('World: passengers, mooring and retaining walls', () => {
   it('sets the passengers off in turn, not all at once', () => {
     const g = sailToDock();
     const t = { v: 0 };
-    while (g.game.boat.phase !== 'moored') step(g, t);
-    while (g.game.boat.unloadT < g.cfg.boat.unloadTime * 0.22) step(g, t);
+    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
+    while (g.game.lockRun.boat.unloadT < g.cfg.boat.unloadTime * 0.22) step(g, t);
     g.world.boat.group.updateMatrixWorld(true);
     const fromDeck = g.world.passengers.people.map((p, k) => {
       const [x, y, z] = DECK_SPOTS[k] as [number, number, number];
@@ -290,10 +290,10 @@ describe('World: passengers, mooring and retaining walls', () => {
   it('edges the boat across to the quay while moored, and back to the middle when it leaves', () => {
     const g = sailToDock();
     const t = { v: 0 };
-    while (g.game.boat.phase !== 'moored') step(g, t);
+    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
     for (let i = 0; i < 40; i++) step(g, t);
-    const prof = g.game.profile();
-    const end = g.game.path.samples[g.game.path.length - 1] as { x: number; z: number };
+    const prof = g.game.lockRun.profile();
+    const end = g.game.site.path.samples[g.game.site.path.length - 1] as { x: number; z: number };
     void prof;
     const off = Math.hypot(
       g.world.boat.group.position.x - end.x,
@@ -303,7 +303,7 @@ describe('World: passengers, mooring and retaining walls', () => {
     expect(off).toBeLessThan(MOOR_SHIFT * 1.2);
     while (phaseOf(g) !== 'departing') step(g, t);
     for (let i = 0; i < 90; i++) step(g, t);
-    expect(g.game.boat.s).toBeGreaterThan(0);
+    expect(g.game.lockRun.boat.s).toBeGreaterThan(0);
   });
 
   it('has everyone cheer while the boat is moored, and calm down once it has gone', () => {
@@ -311,7 +311,7 @@ describe('World: passengers, mooring and retaining walls', () => {
     const t = { v: 0 };
     const arm = (): number =>
       Math.abs((g.world.dockCrowd.people[0]?.arms[0] as THREE.Group).rotation.z);
-    while (g.game.boat.phase !== 'moored') step(g, t);
+    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
     step(g, t);
     expect(arm()).toBeGreaterThan(2);
     while (phaseOf(g) !== 'gone') step(g, t);
@@ -339,7 +339,7 @@ describe('World: passengers, mooring and retaining walls', () => {
     const world = new World(new THREE.Scene(), game, cfg);
     world.update(1 / 60, 1, 0);
     expect(world.group.children).toContain(world.walls.mesh);
-    expect(world.walls.mesh.userData.segments).toBe(game.walls.length);
+    expect(world.walls.mesh.userData.segments).toBe(game.site.walls.length);
   });
 });
 
@@ -354,23 +354,23 @@ describe('World: trees and wildflowers', () => {
     const world = new World(new THREE.Scene(), game, cfg);
     expect(world.group.children).toContain(world.trees.group);
     expect(world.group.children).toContain(world.flowers.group);
-    expect(world.trees.standing).toBe(game.map.trees.length);
-    expect(world.flowers.standing).toBe(game.map.flowers.length);
-    expect(world.villageGroup.children).toHaveLength(game.map.village.houses.length + 2);
+    expect(world.trees.standing).toBe(game.site.map.trees.length);
+    expect(world.flowers.standing).toBe(game.site.map.flowers.length);
+    expect(world.villageGroup.children).toHaveLength(game.site.map.village.houses.length + 2);
   });
 
   it('chops the trees and wilts the flowers in the way of an approved line, at the same time', () => {
     const { game, cfg, map } = makeGame(7, nature);
     const world = new World(new THREE.Scene(), game, cfg);
     // Put a tree and a flower right on the line the survey will take.
-    const end = game.path.end as { x: number; z: number };
+    const end = game.site.path.end as { x: number; z: number };
     const h = map.lock.dir;
     const on = { x: end.x + h.x * 12, z: end.z + h.z * 12 };
     map.trees.push({ x: on.x, z: on.z + 0.4, seed: 77 });
     map.flowers.push({ x: on.x + 1, z: on.z, seed: 88, color: 1, patch: 99 });
     const world2 = new World(new THREE.Scene(), new Game(map, cfg), cfg);
     const g = world2.game;
-    g.beginSurvey(g.path.end as { x: number; z: number });
+    g.beginSurvey(g.site.path.end as { x: number; z: number });
     g.updateSurvey({ x: end.x + h.x * 26, z: end.z + h.z * 26 });
     g.approveSurvey();
     expect(g.phase).toBe('clearing');

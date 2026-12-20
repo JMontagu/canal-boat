@@ -11,9 +11,9 @@ const hex = (c: THREE.Color): string => c.getHexString();
 
 function setup(seed = 7) {
   const g = makeGame(seed);
-  const guide = new SurveyGuide(g.game.hm);
-  const end = g.game.path.end as Pt;
-  const h = g.game.map.lock.dir;
+  const guide = new SurveyGuide(g.game.site.hm);
+  const end = g.game.site.path.end as Pt;
+  const h = g.game.site.map.lock.dir;
   const ahead = (d: number): Pt => ({ x: end.x + h.x * d, z: end.z + h.z * d });
   const show = (cursor: Pt | null, time = 0): void =>
     guide.update(guideStateFor(g.game, cursor), g.cfg, time);
@@ -98,7 +98,7 @@ describe('SurveyGuide: surveying', () => {
       const p = new THREE.Vector3().setFromMatrixPosition(m);
       expect(p.x).toBeCloseTo((flags[i] as Pt).x);
       expect(p.z).toBeCloseTo((flags[i] as Pt).z);
-      expect(p.y).toBeCloseTo(s.game.hm.surfaceAt(p.x, p.z));
+      expect(p.y).toBeCloseTo(s.game.site.hm.surfaceAt(p.x, p.z));
     }
   });
 
@@ -171,7 +171,7 @@ describe('SurveyGuide: digging and completion', () => {
   it('seals the dock in red wax and takes down the staff once the canal is joined to it', () => {
     const s = setup();
     dig(s.game, s.map.route);
-    expect(s.game.connectedToDock).toBe(true);
+    expect(s.game.site.connectedToDock).toBe(true);
     s.show(null);
     expect(hex(colorOf(s.guide.dockRing))).toBe(hex(INK.seal));
     expect(s.guide.beacon.visible).toBe(false);
@@ -219,7 +219,7 @@ describe('SurveyGuide: ink and paper', () => {
       expect(Number.isFinite(x + y + z)).toBe(true);
       const d = Math.min(...line.map((p) => Math.hypot(p.x - x, p.z - z)));
       expect(d).toBeLessThan(limit);
-      expect(y).toBeGreaterThan(s.game.hm.surfaceAt(x, z) - 0.01);
+      expect(y).toBeGreaterThan(s.game.site.hm.surfaceAt(x, z) - 0.01);
     }
   });
 
@@ -282,7 +282,7 @@ describe('SurveyGuide: ink and paper', () => {
       s.guide.marks.getMatrixAt(i, m);
       const p = new THREE.Vector3().setFromMatrixPosition(m);
       expect(p.x).toBeCloseTo((flags[i] as Pt).x);
-      expect(p.y).toBeGreaterThan(s.game.hm.surfaceAt(p.x, p.z));
+      expect(p.y).toBeGreaterThan(s.game.site.hm.surfaceAt(p.x, p.z));
     }
   });
 
@@ -307,7 +307,7 @@ describe('SurveyGuide: the shimmering goal', () => {
     expect(goal.group.position.x).toBeCloseTo(s.map.dock.pos.x);
     expect(goal.group.position.z).toBeCloseTo(s.map.dock.pos.z);
     expect(goal.group.position.y).toBeCloseTo(
-      s.game.hm.surfaceAt(s.map.dock.pos.x, s.map.dock.pos.z),
+      s.game.site.hm.surfaceAt(s.map.dock.pos.x, s.map.dock.pos.z),
     );
     expect(goal.beam.visible).toBe(true);
     expect(s.guide.group.children).toContain(goal.group);
@@ -350,7 +350,7 @@ describe('SurveyGuide: gravity guides and marker size', () => {
   /** A target on the tightest circle to the left of the canal end. */
   function onCircle(s: ReturnType<typeof setup>, k: number): Pt {
     const r = s.cfg.canal.minRadius * k;
-    const prev = s.game.path.samples[s.game.path.length - 2] as Pt;
+    const prev = s.game.site.path.samples[s.game.site.path.length - 2] as Pt;
     const hl = Math.hypot(s.end.x - prev.x, s.end.z - prev.z);
     const h = { x: (s.end.x - prev.x) / hl, z: (s.end.z - prev.z) / hl };
     const left = { x: -h.z, z: h.x };
@@ -394,7 +394,7 @@ describe('SurveyGuide: gravity guides and marker size', () => {
     const s = setup();
     s.game.beginSurvey(s.end);
     const t = onCircle(s, 1);
-    const prev = s.game.path.samples[s.game.path.length - 2] as Pt;
+    const prev = s.game.site.path.samples[s.game.site.path.length - 2] as Pt;
     const hl = Math.hypot(s.end.x - prev.x, s.end.z - prev.z);
     const h = { x: (s.end.x - prev.x) / hl, z: (s.end.z - prev.z) / hl };
     // Mirror the target to the right of the heading.

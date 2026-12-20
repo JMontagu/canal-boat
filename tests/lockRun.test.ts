@@ -6,13 +6,13 @@ import { dig, makeGame } from './helpers';
 const dugToDock = () => {
   const { game, map, cfg } = makeGame(7);
   dig(game, map.route);
-  return { run: new LockRun(map, cfg), samples: game.path.samples, game };
+  return { run: new LockRun(map, cfg), samples: game.site.path.samples, game };
 };
 
 describe('lock run, on its own', () => {
   it('fills a canal joined to the dock, moors the boat there once, then sails it off the map', () => {
     const { run, samples, game } = dugToDock();
-    expect(game.connectedToDock).toBe(true);
+    expect(game.site.connectedToDock).toBe(true);
     expect(run.open(samples, true)).toBe(true);
     let arrivals = 0;
     for (let i = 0; i < 6000 && run.boat.phase !== 'gone'; i++) if (run.update(1 / 30)) arrivals++;

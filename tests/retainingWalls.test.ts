@@ -26,9 +26,9 @@ describe('RetainingWalls view', () => {
     const w = new RetainingWalls(game);
     w.update(cfg);
     expect(w.mesh.material).toBe(getMaterials().bank);
-    expect(w.mesh.userData.segments).toBe(game.walls.length);
+    expect(w.mesh.userData.segments).toBe(game.site.walls.length);
     const pos = w.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-    expect(pos.count).toBe(game.walls.length * 24);
+    expect(pos.count).toBe(game.site.walls.length * 24);
     for (const a of ['position', 'normal', 'uv', 'color']) {
       for (const v of (w.mesh.geometry.getAttribute(a) as THREE.BufferAttribute).array) {
         expect(Number.isFinite(v)).toBe(true);
@@ -57,10 +57,10 @@ describe('RetainingWalls view', () => {
     expect(counts[0] as number).toBeLessThan(counts[counts.length - 1] as number);
     for (let i = 1; i < counts.length; i++)
       expect(counts[i] as number).toBeGreaterThanOrEqual(counts[i - 1] as number);
-    const top = Math.max(...game.walls.map((s) => s.top));
+    const top = Math.max(...game.site.walls.map((s) => s.top));
     expect(heights[heights.length - 1]).toBeCloseTo(top, 2);
     // Early on, a wall that has only just started is much lower than its full height.
-    const firstSeg = game.walls[0] as { bottom: number; top: number };
+    const firstSeg = game.site.walls[0] as { bottom: number; top: number };
     const early = heights.find((h) => Number.isFinite(h)) as number;
     expect(early).toBeLessThan(firstSeg.top - 0.2);
   });
@@ -75,11 +75,11 @@ describe('RetainingWalls view', () => {
     for (let i = 0; i < pos.count; i += 97) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      const d = Math.min(...game.path.samples.map((s) => Math.hypot(s.x - x, s.z - z)));
+      const d = Math.min(...game.site.path.samples.map((s) => Math.hypot(s.x - x, s.z - z)));
       expect(d).toBeGreaterThan(w0 - 0.12);
       expect(d).toBeLessThan(w0 + 1.2);
       if (Math.abs(d - w0) < 0.1) inner++;
-      expect(pos.getY(i)).toBeGreaterThan(game.hm.surfaceAt(x, z) - 4);
+      expect(pos.getY(i)).toBeGreaterThan(game.site.hm.surfaceAt(x, z) - 4);
     }
     expect(inner).toBeGreaterThan(0);
   });

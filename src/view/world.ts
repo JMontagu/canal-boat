@@ -84,7 +84,7 @@ export class World {
     readonly game: Game,
     private readonly cfg: Config,
   ) {
-    const { map } = game;
+    const { map } = game.site;
     this.terrain = new TerrainMesh(map.hm);
     this.paintPath();
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
@@ -92,8 +92,8 @@ export class World {
     this.quay = stonework.quay;
     this.group.add(...stonework.objects);
     this.villageGroup = createVillage(map.village);
-    this.trees = new TreeField(game);
-    this.flowers = new FlowerField(game);
+    this.trees = new TreeField(game.site);
+    this.flowers = new FlowerField(game.site);
     this.group.add(this.trees.group, this.flowers.group);
     this.group.add(this.villageGroup);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
@@ -101,9 +101,9 @@ export class World {
     this.passengers = createPassengers();
     this.group.add(this.dockCrowd.group, this.villagers.group, this.passengers.group);
     this.water = new CanalWater(game, cfg);
-    this.piles = new PileField(game);
+    this.piles = new PileField(game.site);
     this.walls = new RetainingWalls(game);
-    this.pathBridges = new PathBridges(game.footpath);
+    this.pathBridges = new PathBridges(game.site.footpath);
     this.group.add(
       this.terrain.mesh,
       this.lock.group,
@@ -125,8 +125,8 @@ export class World {
   /** Paint the village path, as it now runs, into the ground at the configured width. */
   private paintPath(): void {
     this.pathWidth = this.cfg.path.width;
-    this.pathVersion = this.game.footpath.version;
-    this.terrain.setPath(this.game.footpath.points, this.pathWidth);
+    this.pathVersion = this.game.site.footpath.version;
+    this.terrain.setPath(this.game.site.footpath.points, this.pathWidth);
   }
 
   /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */
@@ -134,7 +134,7 @@ export class World {
     game: Game,
     cfg: Config,
   ): { objects: THREE.Object3D[]; quay: THREE.Object3D } {
-    const { map } = game;
+    const { map } = game.site;
     const style = { halfWidth: cfg.canal.width / 2, level: map.H, depth: cfg.canal.depth };
     const objects: THREE.Object3D[] = [];
     const tangent = (pts: Pt[], i: number): Pt => {
@@ -165,12 +165,15 @@ export class World {
     this.lastTime = time;
     this.terrain.sync();
     this.terrain.applyConfig(this.cfg, contourAlpha);
-    if (this.cfg.path.width !== this.pathWidth || this.game.footpath.version !== this.pathVersion) {
+    if (
+      this.cfg.path.width !== this.pathWidth ||
+      this.game.site.footpath.version !== this.pathVersion
+    ) {
       this.paintPath();
     }
     this.pathBridges.update(this.game.time, this.cfg);
     this.lock.update(dt);
-    const phase = this.game.boat.phase;
+    const phase = this.game.lockRun.boat.phase;
     const cheering = phase === 'moored' || phase === 'departing';
     this.dockCrowd.update(time, cheering);
     this.villagers.update(time, false);
@@ -189,7 +192,8 @@ export class World {
   hitsLockOrBoat(raycaster: THREE.Raycaster): boolean {
     if (raycaster.intersectObjects(this.lock.raycastTargets(), true).length > 0) return true;
     return (
-      this.game.boat.alpha > 0.3 && raycaster.intersectObject(this.boat.group, true).length > 0
+      this.game.lockRun.boat.alpha > 0.3 &&
+      raycaster.intersectObject(this.boat.group, true).length > 0
     );
   }
 
@@ -200,7 +204,7 @@ export class World {
       [this.quay, 'dock'],
       [this.villageGroup, 'village'],
     ];
-    if (this.game.boat.alpha > 0.3) roots.push([this.boat.group, 'lock']);
+    if (this.game.lockRun.boat.alpha > 0.3) roots.push([this.boat.group, 'lock']);
     const hits = raycaster.intersectObjects(
       roots.map(([o]) => o),
       true,
@@ -233,8 +237,8 @@ export class World {
 
   /** A point `s` units along the track: the lock centre, then each canal sample. */
   pointAt(s: number): TrackPoint {
-    const { map } = this.game;
-    const prof = this.game.profile();
+    const { map } = this.game.site;
+    const prof = this.game.lockRun.profile();
     const samples = prof?.samples ?? [];
     const lockPt = map.lock.pos;
     if (!prof || s <= 0 || samples.length === 0) {
@@ -271,9 +275,9 @@ export class World {
 
   private placeBoat(time: number, dt: number): void {
     const { game } = this;
-    const prof = game.profile();
-    const tp = this.pointAt(game.boat.s);
-    let y = this.game.map.H + 0.02 - 0.15;
+    const prof = game.lockRun.profile();
+    const tp = this.pointAt(game.lockRun.boat.s);
+    let y = this.game.site.map.H + 0.02 - 0.15;
     if (prof && tp.sample >= 0) {
       const waterY = (i: number): number =>
         (prof.bed[i] as number) + (prof.depth[i] as number) + 0.02;
@@ -286,7 +290,7 @@ export class World {
       y = Math.max(wy - 0.15, by);
     }
     // Moored, the boat edges across to the quay so the passengers can step ashore.
-    const moored = game.boat.phase === 'moored';
+    const moored = game.lockRun.boat.phase === 'moored';
     const target = moored ? MOOR_SHIFT : 0;
     this.boatShift += (target - this.boatShift) * Math.min(1, dt * 2.5);
     const at = {
@@ -294,7 +298,7 @@ export class World {
       z: tp.pt.z + tp.dir.x * this.boatShift,
     };
     this.boat.place(at, y, tp.dir, time);
-    this.boat.setAlpha(game.boat.alpha);
+    this.boat.setAlpha(game.lockRun.boat.alpha);
   }
 
   /**
@@ -302,7 +306,7 @@ export class World {
    * to their places on the quay, and then join the crowd.
    */
   private updatePassengers(time: number, cheering: boolean): void {
-    const boat = this.game.boat;
+    const boat = this.game.lockRun.boat;
     const unload = this.cfg.boat.unloadTime;
     const progress =
       boat.phase === 'moored'

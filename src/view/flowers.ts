@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
-import type { Game } from '../core/game';
+import type { Site } from '../core/site';
 import { FLOWER_COLORS, flowerStage } from '../core/nature';
 import { mulberry32 } from '../core/noise';
 
@@ -29,8 +29,8 @@ export class FlowerField {
   private readonly q = new THREE.Quaternion();
   private readonly col = new THREE.Color();
 
-  constructor(private readonly game: Game) {
-    const flowers = game.map.flowers;
+  constructor(private readonly site: Site) {
+    const flowers = site.map.flowers;
     const n = flowers.length;
     const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.34, 4);
     stemGeo.translate(0, 0.17, 0);
@@ -50,7 +50,7 @@ export class FlowerField {
         (rand() - 0.5) * 0.06,
       );
       this.info.push({
-        pos: new THREE.Vector3(f.x, game.hm.groundAt(f.x, f.z), f.z),
+        pos: new THREE.Vector3(f.x, site.hm.groundAt(f.x, f.z), f.z),
         size,
         bloomR,
         dir: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)),
@@ -65,7 +65,7 @@ export class FlowerField {
       m.count = n;
       this.group.add(m);
     }
-    this.update(0, game.nature.settings);
+    this.update(0, site.nature.settings);
   }
 
   private matrices(
@@ -98,11 +98,11 @@ export class FlowerField {
   }
 
   update(time: number, nature: Config['nature']): void {
-    const game = this.game;
+    const site = this.site;
     let changed = false;
     let recoloured = false;
     for (let i = 0; i < this.info.length; i++) {
-      const state = game.nature.flowerState[i] as number;
+      const state = site.nature.flowerState[i] as number;
       if (state === this.applied[i] && state !== 1) continue;
       changed = true;
       const f = this.info[i] as (typeof this.info)[number];
@@ -118,7 +118,7 @@ export class FlowerField {
         this.blooms.setMatrixAt(i, ZERO);
       } else {
         const st = flowerStage(
-          time - (game.nature.flowerT0[i] as number),
+          time - (site.nature.flowerT0[i] as number),
           Math.max(0.1, nature.wiltTime),
         );
         if (st.stage === 'gone') {
@@ -153,7 +153,7 @@ export class FlowerField {
 
   /** How many flowers are standing, not being cleared and not gone. */
   get standing(): number {
-    return this.game.nature.standingFlowers;
+    return this.site.nature.standingFlowers;
   }
 
   dispose(): void {

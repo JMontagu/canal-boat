@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Pile } from '../core/canal';
-import type { Game } from '../core/game';
+import type { Site } from '../core/site';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
@@ -152,7 +152,7 @@ export class PileField {
   private readonly dummy = new THREE.Object3D();
   private static readonly MAX = 600;
 
-  constructor(private readonly game: Game) {
+  constructor(private readonly site: Site) {
     const geo = new THREE.IcosahedronGeometry(1, 1);
     const mat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
     this.mesh = new THREE.InstancedMesh(geo, mat, PileField.MAX);
@@ -167,7 +167,7 @@ export class PileField {
   }
 
   update(time: number): void {
-    const piles = this.game.piles;
+    const piles = this.site.piles;
     const n = Math.min(piles.length, PileField.MAX);
     for (let i = 0; i < n; i++) {
       const p = piles[i] as Pile;
@@ -179,7 +179,7 @@ export class PileField {
       const age = Math.min(1, (time - t0) / 0.45);
       const ease = 1 - Math.pow(1 - age, 3);
       const over = 1 + Math.sin(age * Math.PI) * 0.12;
-      const y = this.game.hm.surfaceAt(p.x, p.z);
+      const y = this.site.hm.surfaceAt(p.x, p.z);
       this.dummy.position.set(p.x, y - p.height * 0.25, p.z);
       this.dummy.scale.set(
         p.radius * (0.5 + 0.5 * ease),

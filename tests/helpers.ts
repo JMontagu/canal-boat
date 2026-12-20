@@ -83,7 +83,7 @@ export function finishDig(game: Game, maxSeconds = 300): void {
  * approve it and wait for the canal to be dug. Returns the plan's status.
  */
 export function surveyDig(game: Game, target: Pt): string {
-  const end = game.path.end as Pt;
+  const end = game.site.path.end as Pt;
   if (!game.beginSurvey(end)) return 'none';
   const plan = game.updateSurvey(target);
   const status = plan?.status ?? 'none';
@@ -97,16 +97,16 @@ export function surveyDig(game: Game, target: Pt): string {
 
 /** Dig toward each of the points in turn, a short survey line at a time. Returns samples added. */
 export function dig(game: Game, points: Pt[]): number {
-  const before = game.path.length;
+  const before = game.site.path.length;
   for (let i = 5; i < points.length; i += 6) surveyDig(game, points[i] as Pt);
   const last = points[points.length - 1];
   if (last) surveyDig(game, last);
-  return game.path.length - before;
+  return game.site.path.length - before;
 }
 
 export function straightLine(game: Game): Pt[] {
-  const end = game.path.end as Pt;
-  const b = game.map.dock.pos;
+  const end = game.site.path.end as Pt;
+  const b = game.site.map.dock.pos;
   const steps = Math.ceil(Math.hypot(b.x - end.x, b.z - end.z));
   return Array.from({ length: steps + 1 }, (_, i) => ({
     x: end.x + ((b.x - end.x) * i) / steps,
@@ -121,17 +121,18 @@ export function settle(game: Game, maxSeconds = 120): void {
   let lastS = -1;
   for (let t = 0; t < maxSeconds; t += dt) {
     game.update(dt);
-    if (game.water.state === 'full' && Math.abs(game.boat.s - lastS) < 1e-9) still++;
+    if (game.lockRun.water.state === 'full' && Math.abs(game.lockRun.boat.s - lastS) < 1e-9)
+      still++;
     else still = 0;
-    lastS = game.boat.s;
+    lastS = game.lockRun.boat.s;
     if (still > 5) return;
   }
 }
 
 /** Tilt the ground across the canal's way between two x positions, easing in and out. */
 export function tilt(game: Game, slope: number, x0: number, x1: number): void {
-  const hm = game.hm;
-  const z0 = game.map.lock.pos.z;
+  const hm = game.site.hm;
+  const z0 = game.site.map.lock.pos.z;
   const ease = (t: number): number => {
     const c = Math.min(1, Math.max(0, t));
     return c * c * (3 - 2 * c);
@@ -151,8 +152,8 @@ export function tilt(game: Game, slope: number, x0: number, x1: number): void {
 
 /** Start a survey from the canal end toward a point `ahead` units along the lock's heading. */
 export function surveyTo(game: Game, ahead: number): void {
-  const end = game.path.end as Pt;
-  const h = game.map.lock.dir;
+  const end = game.site.path.end as Pt;
+  const h = game.site.map.lock.dir;
   game.beginSurvey(end);
   game.updateSurvey({ x: end.x + h.x * ahead, z: end.z + h.z * ahead });
 }
