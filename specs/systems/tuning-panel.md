@@ -26,7 +26,8 @@ out to become the new defaults.
   (back to the defaults).
 - Changes apply live and are saved in local storage, so they survive a reload. Only known keys of
   the right type are loaded; corrupt storage is ignored.
-- An FPS readout shows in the top right when `map.showFps` is on.
+- An FPS readout shows in the top right when `map.showFps` is on. It counts real frames per
+  second, however slow the frames are.
 
 ## Acceptance criteria
 

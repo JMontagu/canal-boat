@@ -14,6 +14,7 @@ import { createSky, HORIZON } from './view/sky';
 import { guideStateFor } from './view/guideState';
 import { SurveyGuide } from './view/surveyGuide';
 import { World } from './view/world';
+import { frameSteps } from './core/clock';
 
 const store = new ConfigStore(typeof localStorage === 'undefined' ? null : localStorage);
 const cfg: Config = store.value;
@@ -397,8 +398,12 @@ let fpsT = 0;
 window.setTimeout(() => hint.classList.add('gone'), 9000);
 
 function frame(now: number): void {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const elapsed = (now - last) / 1000;
   last = now;
+  // The game keeps real time at any frame rate: a slow frame runs several shorter game steps.
+  const steps = frameSteps(elapsed);
+  // Camera and animations move by the same real time, in one go.
+  const dt = steps.count * steps.dt;
   time += dt;
 
   const speed = 40 * dt * cfg.camera.panSpeed;
@@ -410,7 +415,7 @@ function frame(now: number): void {
   if (held.has('KeyE')) rig.rotate(1.4 * dt);
   if (held.size > 0) fade.poke();
 
-  game.update(dt);
+  for (let i = 0; i < steps.count; i++) game.update(steps.dt);
   if (
     (game.phase === 'clearing' || game.phase === 'digging' || game.phase === 'building') &&
     game.head
@@ -433,8 +438,9 @@ function frame(now: number): void {
   sky.position.copy(rig.camera.position);
   renderer.render(scene, rig.camera);
 
+  // Counts real frames over real time, even when frames are slower than the game step.
   frames++;
-  fpsT += dt;
+  fpsT += Math.max(0, elapsed);
   if (fpsT >= 0.5) {
     fpsEl.textContent = cfg.map.showFps ? `${Math.round(frames / fpsT)} fps` : '';
     frames = 0;
