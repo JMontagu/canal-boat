@@ -3,19 +3,21 @@ import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import type { Pt } from '../src/core/heightmap';
 import { generateMap, type MapData } from '../src/core/mapgen';
 import {
-  checkPath,
   crossingAngle,
   dist,
-  distToHouse,
   distToPolyline,
+  distToRect,
   edgeOf,
+  radiusThrough,
+  selfCrossing,
+  tightestBend,
+} from '../src/core/geometry';
+import {
+  checkPath,
   HOUSE_CLEAR,
   inVillage,
   PATH_CROSS_TOLERANCE,
-  radiusThrough,
-  selfCrossing,
   steepestGrade,
-  tightestBend,
 } from '../src/core/villagePath';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -135,7 +137,7 @@ describe('village path: on a new map', () => {
         expect(dist(q, m.lock.pos)).toBeGreaterThan(5);
         expect(dist(q, m.dock.pos)).toBeGreaterThan(7);
         for (const h of m.village.houses)
-          expect(distToHouse(q, h)).toBeGreaterThan(HOUSE_CLEAR * 0.99);
+          expect(distToRect(q, h)).toBeGreaterThan(HOUSE_CLEAR * 0.99);
       }
       for (const t of m.trees) expect(distToPolyline(t, p.points)).toBeGreaterThan(cfg.width / 2);
       for (const f of m.flowers) expect(distToPolyline(f, p.points)).toBeGreaterThan(cfg.width / 2);
@@ -166,7 +168,7 @@ describe('village path: helpers', () => {
   it('measures the distance to a turned building footprint', () => {
     const h = { x: 0, z: 0, yaw: Math.PI / 2, w: 4, d: 2 };
     // Turned a quarter, the 4-wide ridge runs along z.
-    expect(distToHouse({ x: 0, z: 1.9 }, h)).toBe(0);
-    expect(distToHouse({ x: 2, z: 0 }, h)).toBeCloseTo(1, 6);
+    expect(distToRect({ x: 0, z: 1.9 }, h)).toBe(0);
+    expect(distToRect({ x: 2, z: 0 }, h)).toBeCloseTo(1, 6);
   });
 });

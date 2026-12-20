@@ -48,9 +48,17 @@ describe('reversible changes', () => {
     });
     const c = clearedNature({ trees: [0, 3], flowers: [2] });
     c.apply(game);
-    expect([game.treeState[0], game.treeState[3], game.flowerState[2]]).toEqual([2, 2, 2]);
+    expect([
+      game.nature.treeState[0],
+      game.nature.treeState[3],
+      game.nature.flowerState[2],
+    ]).toEqual([2, 2, 2]);
     c.revert(game);
-    expect([game.treeState[0], game.treeState[3], game.flowerState[2]]).toEqual([0, 0, 0]);
+    expect([
+      game.nature.treeState[0],
+      game.nature.treeState[3],
+      game.nature.flowerState[2],
+    ]).toEqual([0, 0, 0]);
   });
 
   it('walls come down when reverted, and stand at once at full height when reapplied', () => {

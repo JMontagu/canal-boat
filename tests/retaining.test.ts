@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { carveSample } from '../src/core/canal';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { Heightmap, type Pt } from '../src/core/heightmap';
-import { findFloatingBanks, planWalls, wallOffset } from '../src/core/retaining';
+import {
+  findFloatingBanks,
+  planWalls,
+  WallMask,
+  wallOffset,
+  type WallSeg,
+} from '../src/core/retaining';
 
 const H = 6;
 
@@ -146,5 +152,38 @@ describe('planWalls', () => {
     expect(planWalls(a.hm, a.samples, 0, 80, cfg, H)).toEqual(
       planWalls(b.hm, b.samples, 0, 80, cfg, H),
     );
+  });
+});
+
+describe('wall mask', () => {
+  const left: WallSeg = { i: 4, side: 1, top: 7, bottom: 5, t0: 0 };
+  const right: WallSeg = { i: 5, side: -1, top: 7, bottom: 5, t0: 0 };
+
+  it('marks both samples a wall spans, bit 1 for the left bank and bit 2 for the right', () => {
+    const m = new WallMask().of([left, right], 1, false);
+    expect([...m.entries()].sort((a, b) => a[0] - b[0])).toEqual([
+      [4, 1],
+      [5, 3],
+      [6, 2],
+    ]);
+  });
+
+  it('leaves out walls that have not started yet', () => {
+    const later = { ...right, t0: 5 };
+    const mask = new WallMask();
+    expect(mask.of([left, later], 1, true).has(6)).toBe(false);
+    expect(mask.of([left, later], 6, true).get(6)).toBe(2);
+  });
+
+  it('keeps the same mask until the walls change, and rebuilds it while they rise', () => {
+    const mask = new WallMask();
+    const walls: WallSeg[] = [left];
+    const a = mask.of(walls, 1, false);
+    expect(mask.of(walls, 9, false)).toBe(a);
+    walls.push(right);
+    const b = mask.of(walls, 9, false);
+    expect(b).not.toBe(a);
+    expect(b.get(6)).toBe(2);
+    expect(mask.of(walls, 9, true)).not.toBe(b);
   });
 });

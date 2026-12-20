@@ -89,7 +89,7 @@ describe('TreeField', () => {
     const { game } = woody();
     const f = new TreeField(game);
     const before = matrixOf(f.crowns, 50).clone();
-    f.update(10, game.cfgNature());
+    f.update(10, game.nature.settings);
     expect(matrixOf(f.crowns, 50).equals(before)).toBe(true);
   });
 
@@ -102,18 +102,18 @@ describe('TreeField', () => {
   } {
     const { game } = woody();
     const field = new TreeField(game);
-    game.treeState[i] = 1;
-    game.treeT0[i] = 0;
-    game.treeFall[i] = [1, 0];
+    game.nature.treeState[i] = 1;
+    game.nature.treeT0[i] = 0;
+    game.nature.treeFall[i] = [1, 0];
     return {
       game,
       field,
       top: (t) => {
-        field.update(t, game.cfgNature());
+        field.update(t, game.nature.settings);
         return posOf(field.tops, i);
       },
       trunk: (t) => {
-        field.update(t, game.cfgNature());
+        field.update(t, game.nature.settings);
         return matrixOf(field.trunks, i);
       },
     };
@@ -123,7 +123,7 @@ describe('TreeField', () => {
     const { game, field, top } = chopOne(20);
     const t = game.map.trees[20] as { x: number; z: number };
     const base = new THREE.Vector3(t.x, game.hm.groundAt(t.x, t.z), t.z);
-    const total = game.cfgNature().chopTime;
+    const total = game.nature.settings.chopTime;
     const upright = top(-1).clone();
     expect(upright.y - base.y).toBeGreaterThan(2.5);
     // While chopping it wobbles slightly but stays upright.
@@ -150,14 +150,14 @@ describe('TreeField', () => {
 
   it('fades the felled tree away, and it is gone at the end', () => {
     const { game, field, trunk } = chopOne(20);
-    const total = game.cfgNature().chopTime;
+    const total = game.nature.settings.chopTime;
     const s1 = new THREE.Vector3().setFromMatrixScale(trunk(total * 0.75)).x;
     const s2 = new THREE.Vector3().setFromMatrixScale(trunk(total * 0.9)).x;
     const s3 = new THREE.Vector3().setFromMatrixScale(trunk(total * 0.99)).x;
     expect(s2).toBeLessThan(s1);
     expect(s3).toBeLessThan(s2);
-    game.treeState[20] = 2;
-    field.update(total + 1, game.cfgNature());
+    game.nature.treeState[20] = 2;
+    field.update(total + 1, game.nature.settings);
     expect(scaleOf(field.trunks, 20)).toBe(0);
     expect(scaleOf(field.crowns, 20)).toBe(0);
     expect(field.standing).toBe(game.map.trees.length - 1);
@@ -166,18 +166,18 @@ describe('TreeField', () => {
   it('grows back when the canal is undone, and leaves the other trees alone throughout', () => {
     const { game, field } = chopOne(20);
     const other = matrixOf(field.crowns, 21).clone();
-    game.treeState[20] = 2;
-    field.update(9, game.cfgNature());
+    game.nature.treeState[20] = 2;
+    field.update(9, game.nature.settings);
     expect(scaleOf(field.crowns, 20)).toBe(0);
-    game.treeState[20] = 0;
-    field.update(9, game.cfgNature());
+    game.nature.treeState[20] = 0;
+    field.update(9, game.nature.settings);
     expect(scaleOf(field.crowns, 20)).toBeGreaterThan(1);
     expect(matrixOf(field.crowns, 21).equals(other)).toBe(true);
   });
 
   it('takes as long as the chopping time setting says', () => {
     const { game, field } = chopOne(20);
-    const nature = { ...game.cfgNature(), chopTime: 1 };
+    const nature = { ...game.nature.settings, chopTime: 1 };
     field.update(0.2, nature);
     expect(scaleOf(field.trunks, 20)).toBeGreaterThan(0.8);
     field.update(1.2, nature);

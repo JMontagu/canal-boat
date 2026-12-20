@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
-import type { DigPlan, Phase } from '../core/game';
+import type { Phase } from '../core/game';
+import type { DigPlan } from '../core/routePlanner';
 import type { Heightmap, Pt } from '../core/heightmap';
 import { GoalMarker } from './goal';
 import {

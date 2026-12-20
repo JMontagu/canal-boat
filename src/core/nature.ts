@@ -96,7 +96,7 @@ export function flowerStage(
 /** The indices of the items within `radius` of any of the points, and the nearest point to each. */
 export function findClearing(
   points: Pt[],
-  items: Array<{ x: number; z: number }>,
+  items: ReadonlyArray<{ x: number; z: number }>,
   radius: number,
   skip?: (i: number) => boolean,
 ): Array<{ index: number; nearest: Pt }> {

@@ -2,6 +2,7 @@ import { Heightmap, GRID_N, GRID_SPACING, type Pt } from './heightmap';
 import { createNoise2D, fbm, lerp, mulberry32, smoothstep } from './noise';
 import { DEFAULT_CONFIG, type Config } from './config';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from './nature';
+import { distToPolyline } from './geometry';
 import { layVillagePath, type VillagePath } from './villagePath';
 
 /** Water level at the lock, and the height of the flat pads. */
@@ -112,22 +113,6 @@ function resample(points: Pt[], spacing: number): Pt[] {
     carry = len - (d - spacing);
   }
   return out;
-}
-
-function distToPolyline(p: Pt, poly: Pt[]): number {
-  let best = Infinity;
-  for (let i = 1; i < poly.length; i++) {
-    const a = poly[i - 1] as Pt;
-    const b = poly[i] as Pt;
-    const abx = b.x - a.x;
-    const abz = b.z - a.z;
-    const len2 = abx * abx + abz * abz;
-    const t =
-      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / len2));
-    const d = Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
-    if (d < best) best = d;
-  }
-  return best;
 }
 
 /** Lay out a timber-framed village around a green, deterministically for a seed. */
