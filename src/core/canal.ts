@@ -1,6 +1,7 @@
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
 import type { Change } from './changes';
+import type { Revised } from './revised';
 
 export type CanalCfg = Config['canal'];
 
@@ -48,8 +49,10 @@ export function carveSample(
 }
 
 /** The canal is one unbranching path of samples, in the order they were dug. */
-export class CanalPath {
+export class CanalPath implements Revised {
   readonly samples: Pt[] = [];
+  /** Goes up every time the canal grows or is cut back. */
+  revision = 0;
 
   get length(): number {
     return this.samples.length;
@@ -61,10 +64,12 @@ export class CanalPath {
 
   push(p: Pt): void {
     this.samples.push(p);
+    this.revision++;
   }
 
   popMany(count: number): void {
     this.samples.length = Math.max(0, this.samples.length - count);
+    this.revision++;
   }
 }
 

@@ -6,6 +6,8 @@ import { GRID_N, type Pt } from '../src/core/heightmap';
 import { generateMap, SAMPLE_SPACING } from '../src/core/mapgen';
 import { planRoute } from '../src/core/routePlanner';
 import { PILE_EVERY } from '../src/core/spoil';
+import type { WallSeg } from '../src/core/retaining';
+import { RevisedList } from '../src/core/revised';
 
 /** A crew set to dig a planned line from the stub, on seed 7, without a game. */
 const crewOnSeed7 = (ahead = 14) => {
@@ -20,7 +22,7 @@ const crewOnSeed7 = (ahead = 14) => {
     carveSample(map.hm, s, cfg.canal);
     path.push(s);
   }
-  const site = { hm: map.hm, path, piles: [] as Pile[], map };
+  const site = { hm: map.hm, path, piles: new RevisedList<Pile>(), map };
   const end = path.end as Pt;
   const h = map.lock.dir;
   const plan = planRoute(
@@ -59,7 +61,7 @@ describe('dig crew, on its own', () => {
     const expected = Math.floor((plan.points.length * SAMPLE_SPACING) / PILE_EVERY);
     expect(piles.length).toBeGreaterThan(0);
     expect(piles.length).toBeLessThanOrEqual(expected);
-    expect(site.piles).toEqual(piles);
+    expect(site.piles.items).toEqual(piles);
     expect(crew.piles).toEqual(piles);
   });
 
@@ -80,14 +82,19 @@ describe('dig crew, on its own', () => {
     const samples = site.path.length;
     while (!crew.work(0.1));
     const dugGround = Float32Array.from(site.hm.surface);
-    const target = { ...site, walls: [], nature: undefined as never, footpath: undefined as never };
+    const target = {
+      ...site,
+      walls: new RevisedList<WallSeg>(),
+      nature: undefined as never,
+      footpath: undefined as never,
+    };
     const changes = crew.changes();
     for (let i = changes.length - 1; i >= 0; i--) changes[i]?.revert(target);
     expect(site.hm.surface).toEqual(ground);
     expect(site.path.length).toBe(samples);
-    expect(site.piles).toEqual([]);
+    expect(site.piles.items).toEqual([]);
     for (const c of changes) c.apply(target);
     expect(site.hm.surface).toEqual(dugGround);
-    expect(site.piles).toEqual(crew.piles);
+    expect(site.piles.items).toEqual(crew.piles);
   });
 });

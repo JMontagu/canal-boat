@@ -17,8 +17,7 @@ const bridge = (t0: number): PathBridge => ({
 describe('PathBridges view (village-path AC-8)', () => {
   it('draws one arch per bridge, rising from the ground over the wall rise time', () => {
     const fp = new FootPath([]);
-    fp.bridges.push(bridge(10));
-    fp.version++;
+    fp.addBridges([bridge(10)]);
     const view = new PathBridges(fp);
     const cfg = DEFAULT_CONFIG;
     view.update(frame({ gameTime: 9, cfg: cfg }));
@@ -38,12 +37,10 @@ describe('PathBridges view (village-path AC-8)', () => {
     const view = new PathBridges(fp);
     view.update(frame({ gameTime: 0, cfg: DEFAULT_CONFIG }));
     expect(view.group.children).toHaveLength(0);
-    fp.bridges.push(bridge(-Infinity));
-    fp.version++;
+    fp.addBridges([bridge(-Infinity)]);
     view.update(frame({ gameTime: 0, cfg: DEFAULT_CONFIG }));
     expect(view.visible).toBe(1);
-    fp.bridges.length = 0;
-    fp.version++;
+    fp.removeBridges(1);
     view.update(frame({ gameTime: 0, cfg: DEFAULT_CONFIG }));
     expect(view.group.children).toHaveLength(0);
   });

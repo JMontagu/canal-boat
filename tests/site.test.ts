@@ -21,8 +21,8 @@ describe('site, without a game', () => {
     expect(site.path.length).toBe(map.stub.length);
     expect(site.dockPoint).toEqual(map.outflow[0]);
     expect(site.connectedToDock).toBe(false);
-    expect(site.piles).toEqual([]);
-    expect(site.walls).toEqual([]);
+    expect(site.piles.items).toEqual([]);
+    expect(site.walls.items).toEqual([]);
   });
 
   it('has the masons plan path bridges only when there is a village path', () => {

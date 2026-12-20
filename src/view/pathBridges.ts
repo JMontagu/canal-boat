@@ -15,7 +15,7 @@ const SUNK = BRIDGE.deck + 1;
 export class PathBridges implements View {
   readonly group = new THREE.Group();
   private meshes: Array<{ bridge: PathBridge; mesh: THREE.Mesh }> = [];
-  private version = -1;
+  private revision = -1;
 
   constructor(private readonly path: FootPath) {}
 
@@ -25,7 +25,7 @@ export class PathBridges implements View {
   }
 
   update({ gameTime: time, cfg }: Frame): void {
-    if (this.path.version !== this.version) this.rebuild();
+    if (this.path.revision !== this.revision) this.rebuild();
     const rise = Math.max(0.05, cfg.canal.wallRise);
     for (const { bridge, mesh } of this.meshes) {
       const g = ease((time - bridge.t0) / rise);
@@ -35,7 +35,7 @@ export class PathBridges implements View {
   }
 
   private rebuild(): void {
-    this.version = this.path.version;
+    this.revision = this.path.revision;
     for (const { mesh } of this.meshes) {
       mesh.geometry.dispose();
       mesh.removeFromParent();

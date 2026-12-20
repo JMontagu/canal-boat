@@ -174,7 +174,7 @@ export class PileField implements View {
 
   update({ time, cfg }: Frame): void {
     this.setSoil(cfg.look.soil);
-    const piles = this.site.piles;
+    const piles = this.site.piles.items;
     const n = Math.min(piles.length, PileField.MAX);
     for (let i = 0; i < n; i++) {
       const p = piles[i] as Pile;

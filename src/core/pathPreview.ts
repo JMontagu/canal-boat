@@ -86,7 +86,7 @@ export class PathPreview {
       this.planned = -Infinity;
       return null;
     }
-    const key = lineKey(points, this.site.footpath.version);
+    const key = lineKey(points, this.site.revision);
     if (key !== this.key && time - this.planned >= this.cfg.survey.previewEvery) {
       this.key = key;
       this.planned = time;

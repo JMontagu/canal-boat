@@ -3,13 +3,14 @@ import type { Cleared, NatureState } from './clearing';
 import type { FootPath, PathBridge } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import type { WallSeg } from './retaining';
+import type { RevisedList } from './revised';
 
 /** The parts of the game that an undoable change can touch. */
 export interface ChangeTarget {
   readonly hm: Heightmap;
   readonly path: CanalPath;
-  readonly piles: Pile[];
-  readonly walls: WallSeg[];
+  readonly piles: RevisedList<Pile>;
+  readonly walls: RevisedList<WallSeg>;
   readonly nature: NatureState;
   readonly footpath: FootPath;
 }
@@ -44,12 +45,8 @@ export function dugSamples(samples: Pt[]): Change {
 /** Spoil piles thrown up beside the canal. */
 export function spoilPiles(piles: Pile[]): Change {
   return {
-    apply: (t) => {
-      for (const p of piles) t.piles.push(p);
-    },
-    revert: (t) => {
-      t.piles.length -= piles.length;
-    },
+    apply: (t) => t.piles.push(...piles),
+    revert: (t) => t.piles.dropLast(piles.length),
   };
 }
 
@@ -64,35 +61,21 @@ export function clearedNature(cleared: Cleared): Change {
 /** Retaining walls raised by the masons. Redone, they stand at once at full height. */
 export function builtWalls(walls: WallSeg[]): Change {
   return {
-    apply: (t) => {
-      for (const w of walls) t.walls.push({ ...w, t0: -Infinity });
-    },
-    revert: (t) => {
-      t.walls.length -= walls.length;
-    },
+    apply: (t) => t.walls.push(...walls.map((w) => ({ ...w, t0: -Infinity }))),
+    revert: (t) => t.walls.dropLast(walls.length),
   };
 }
 
 /** The village path re-routed from one line to another. */
-export function reroutedPath(before: Pt[], after: Pt[]): Change {
-  const set = (t: ChangeTarget, points: Pt[]): void => {
-    t.footpath.points = points;
-    t.footpath.version++;
-  };
-  return { apply: (t) => set(t, after), revert: (t) => set(t, before) };
+export function reroutedPath(before: readonly Pt[], after: readonly Pt[]): Change {
+  return { apply: (t) => t.footpath.reroute(after), revert: (t) => t.footpath.reroute(before) };
 }
 
 /** Bridges built to carry the village path. Redone, they stand at once. */
 export function builtBridges(bridges: PathBridge[]): Change {
   return {
-    apply: (t) => {
-      for (const b of bridges) t.footpath.bridges.push({ ...b, t0: -Infinity });
-      t.footpath.version++;
-    },
-    revert: (t) => {
-      t.footpath.bridges.length -= bridges.length;
-      t.footpath.version++;
-    },
+    apply: (t) => t.footpath.addBridges(bridges.map((b) => ({ ...b, t0: -Infinity }))),
+    revert: (t) => t.footpath.removeBridges(bridges.length),
   };
 }
 

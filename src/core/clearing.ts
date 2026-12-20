@@ -1,6 +1,7 @@
 import type { Config } from './config';
 import type { Pt } from './heightmap';
 import { clearDelay, findClearing, type Flower, type TreeSpec } from './nature';
+import type { Revised } from './revised';
 
 /** Trees and flowers cleared for one canal line, by index. */
 export interface Cleared {
@@ -19,7 +20,9 @@ export interface Clearing {
  * The trees and flowers on the map, and how far each is from being cleared. A state of 0 is
  * standing, 1 being cleared, 2 gone. The views read the arrays each frame.
  */
-export class NatureState {
+export class NatureState implements Revised {
+  /** Goes up every time trees or flowers start being cleared, are gone or grow back. */
+  revision = 0;
   readonly treeState: Uint8Array;
   /** The time each tree's clearing began, and the way it falls, away from the canal. */
   readonly treeT0: Float64Array;
@@ -86,6 +89,7 @@ export class NatureState {
       cleared.flowers.push(index);
       end = Math.max(end, t0 + wilt);
     }
+    this.revision++;
     const first = trees[0] ? this.trees[trees[0].index] : undefined;
     const firstFlower = flowers[0] ? this.flowers[flowers[0].index] : undefined;
     const focus = (first ?? firstFlower ?? points[0]) as Pt;
@@ -96,12 +100,14 @@ export class NatureState {
   remove(cleared: Cleared): void {
     for (const i of cleared.trees) this.treeState[i] = 2;
     for (const i of cleared.flowers) this.flowerState[i] = 2;
+    this.revision++;
   }
 
   /** The cleared trees and flowers grow back, standing. */
   regrow(cleared: Cleared): void {
     for (const i of cleared.trees) this.treeState[i] = 0;
     for (const i of cleared.flowers) this.flowerState[i] = 0;
+    this.revision++;
   }
 
   /** How many trees are standing, not being cleared and not gone. */

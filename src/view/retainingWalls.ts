@@ -37,7 +37,7 @@ export class RetainingWalls implements View {
   update({ cfg }: Frame): void {
     const { time, phase } = this.game;
     const walls = this.game.site.walls;
-    const sig = `${walls.length}:${phase === 'building' ? Math.floor(time * 30) : 'still'}`;
+    const sig = `${walls.revision}:${phase === 'building' ? Math.floor(time * 30) : 'still'}`;
     if (sig === this.signature) return;
     this.signature = sig;
     const samples = this.game.site.path.samples;

@@ -810,7 +810,7 @@ describe('Game: retaining walls', () => {
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('building');
-    const walls = game.site.walls;
+    const walls = game.site.walls.items;
     for (let k = 1; k < walls.length; k++) {
       expect((walls[k] as { t0: number }).t0).toBeGreaterThanOrEqual(
         (walls[k - 1] as { t0: number }).t0,
@@ -828,8 +828,8 @@ describe('Game: retaining walls', () => {
     surveyTo(game, 40);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
-    const first = game.site.walls[0] as { i: number };
-    const last = game.site.walls[game.site.walls.length - 1] as { i: number };
+    const first = game.site.walls.items[0] as { i: number };
+    const last = game.site.walls.items[game.site.walls.length - 1] as { i: number };
     expect(game.site.wallMask(game.time, game.phase === 'building').has(last.i)).toBe(false);
     finishDig(game);
     expect(game.site.wallMask(game.time, game.phase === 'building').has(first.i)).toBe(true);
@@ -878,7 +878,7 @@ describe('Game: retaining walls', () => {
     expect(game.site.walls).toHaveLength(0);
     expect(game.redo()).toBe(true);
     expect(game.site.walls).toHaveLength(count);
-    expect(game.site.walls.every((w) => w.t0 === -Infinity)).toBe(true);
+    expect(game.site.walls.items.every((w) => w.t0 === -Infinity)).toBe(true);
     expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeGreaterThan(count);
   });
 

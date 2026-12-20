@@ -346,7 +346,7 @@ declare global {
         /** The village path's bridges, and how far along the canal from the lock each stands. */
         bridges: { at: Pt; s: number }[];
         /** The village path's centre line as it is now. */
-        footpath: Pt[];
+        footpath: readonly Pt[];
       };
     };
   }

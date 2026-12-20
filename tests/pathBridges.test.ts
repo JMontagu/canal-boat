@@ -111,7 +111,7 @@ function expectPathRules(map: MapData, samples: Pt[], w: PathWorks): void {
  * The path runs over the bridge from one deck end to the other, at right angles to the canal:
  * straight along the deck over the water, and nowhere else on the deck but near its ends.
  */
-function expectSquareOver(pts: Pt[], b: PathBridge): void {
+function expectSquareOver(pts: readonly Pt[], b: PathBridge): void {
   expect(pts.filter((p) => onDeckLine(p, b, 0.05)).length).toBeGreaterThanOrEqual(
     Math.floor(b.halfSpan * 2) - 1,
   );
@@ -123,7 +123,7 @@ function expectSquareOver(pts: Pt[], b: PathBridge): void {
 }
 
 /** No two bridges' decks touch. */
-function expectApart(bridges: PathBridge[]): void {
+function expectApart(bridges: readonly PathBridge[]): void {
   for (let i = 0; i < bridges.length; i++) {
     for (let j = i + 1; j < bridges.length; j++) {
       const a = bridges[i]!;

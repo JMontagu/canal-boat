@@ -63,7 +63,7 @@ export const PATH_SINK = 0.05;
  * How worn the ground is by the path at each grid vertex: 1 on the track, fading to 0 just past
  * its edge. Only the grid near the path is visited.
  */
-export function pathWear(hm: Heightmap, path: Pt[], width: number): Float32Array {
+export function pathWear(hm: Heightmap, path: readonly Pt[], width: number): Float32Array {
   const n = hm.n;
   const out = new Float32Array(n * n);
   const half = width / 2;
@@ -221,7 +221,7 @@ export class TerrainMesh implements View {
   }
 
   /** Paint the village path into the ground; an empty path paints none. */
-  setPath(path: Pt[], width: number): void {
+  setPath(path: readonly Pt[], width: number): void {
     const wear =
       path.length > 1 ? pathWear(this.hm, path, width) : new Float32Array(this.hm.n ** 2);
     (this.wear.array as Float32Array).set(wear);

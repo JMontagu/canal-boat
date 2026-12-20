@@ -46,9 +46,9 @@ describe('reversible changes', () => {
     const piles = [{ x: 0, z: 0, radius: 1, height: 0.5 }];
     const spoil = spoilPiles(piles);
     spoil.apply(game.site);
-    expect(game.site.piles).toEqual(piles);
+    expect(game.site.piles.items).toEqual(piles);
     spoil.revert(game.site);
-    expect(game.site.piles).toEqual([]);
+    expect(game.site.piles.items).toEqual([]);
   });
 
   it('cleared trees and flowers grow back when reverted', () => {
@@ -77,23 +77,23 @@ describe('reversible changes', () => {
     game.site.walls.push(...walls);
     const c = builtWalls(walls);
     c.revert(game.site);
-    expect(game.site.walls).toEqual([]);
+    expect(game.site.walls.items).toEqual([]);
     c.apply(game.site);
-    expect(game.site.walls).toEqual([{ ...walls[0], t0: -Infinity }]);
+    expect(game.site.walls.items).toEqual([{ ...walls[0], t0: -Infinity }]);
   });
 
   it('a re-routed path goes back to its old line and forward to its new one (village-path AC-11)', () => {
     const { game } = makeGame(7);
     const before = [{ x: 0, z: 0 }];
     const after = [{ x: 1, z: 1 }];
-    game.site.footpath.points = after;
+    game.site.footpath.reroute(after);
     const c = reroutedPath(before, after);
-    const v = game.site.footpath.version;
+    const v = game.site.footpath.revision;
     c.revert(game.site);
     expect(game.site.footpath.points).toEqual(before);
     c.apply(game.site);
     expect(game.site.footpath.points).toEqual(after);
-    expect(game.site.footpath.version).toBe(v + 2);
+    expect(game.site.footpath.revision).toBe(v + 2);
   });
 
   it('bridges come down, and go back up standing at once (village-path AC-11)', () => {
@@ -107,7 +107,7 @@ describe('reversible changes', () => {
       level: 0,
       t0: 12,
     };
-    game.site.footpath.bridges.push(b);
+    game.site.footpath.addBridges([b]);
     const c = builtBridges([b]);
     c.revert(game.site);
     expect(game.site.footpath.bridges).toEqual([]);
