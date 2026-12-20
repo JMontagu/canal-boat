@@ -15,6 +15,21 @@ spec passes. Code, tests and release notes follow the specs, not the other way r
   system specs it changes.
 - `_template.md`: copy it to start a new spec.
 
+## Decisions
+
+Decisions that settle a disagreement between specs. Each is also recorded in the system specs it
+affects.
+
+- 2026-12-20: Newer system and build specs win over `game-spec-v0.1.md` where they disagree.
+- 2026-12-20: Levels are still to come. The single seeded sandbox map is for the alpha only.
+- 2026-12-20: Survey-and-approve is the way to dig. Drag-to-dig, and anything else that
+  contradicts survey-and-approve, is retired.
+- 2026-12-20: The opening controls hint and the completion banner stay for now, but go against
+  the "no explanations" pillar. Each is to be replaced by something that is not on-screen text.
+- 2026-12-20: Additions since the original spec are confirmed as replacing its design: woods,
+  wildflowers and clearing; retaining walls; the always-full lock, feeder and outflow canals; the
+  village, stonework, people and passengers.
+
 ## Status
 
 Each spec has a `status` in its front matter:
@@ -47,19 +62,19 @@ Each spec has a `status` in its front matter:
 
 | Spec                                                      | Status |
 | --------------------------------------------------------- | ------ |
-| [map-generation](systems/map-generation.md)               | stub   |
-| [survey](systems/survey.md)                               | stub   |
-| [nature-and-clearing](systems/nature-and-clearing.md)     | stub   |
-| [digging](systems/digging.md)                             | stub   |
-| [retaining-walls](systems/retaining-walls.md)             | stub   |
-| [water-and-lock](systems/water-and-lock.md)               | stub   |
-| [boat-and-completion](systems/boat-and-completion.md)     | stub   |
-| [undo-redo](systems/undo-redo.md)                         | stub   |
-| [camera-and-controls](systems/camera-and-controls.md)     | stub   |
-| [village-and-people](systems/village-and-people.md)       | stub   |
-| [audio](systems/audio.md)                                 | stub   |
-| [tuning-panel](systems/tuning-panel.md)                   | stub   |
-| [look-and-feel](systems/look-and-feel.md)                 | stub   |
+| [map-generation](systems/map-generation.md)               | draft  |
+| [survey](systems/survey.md)                               | draft  |
+| [nature-and-clearing](systems/nature-and-clearing.md)     | draft  |
+| [digging](systems/digging.md)                             | draft  |
+| [retaining-walls](systems/retaining-walls.md)             | draft  |
+| [water-and-lock](systems/water-and-lock.md)               | draft  |
+| [boat-and-completion](systems/boat-and-completion.md)     | draft  |
+| [undo-redo](systems/undo-redo.md)                         | draft  |
+| [camera-and-controls](systems/camera-and-controls.md)     | draft  |
+| [village-and-people](systems/village-and-people.md)       | draft  |
+| [audio](systems/audio.md)                                 | draft  |
+| [tuning-panel](systems/tuning-panel.md)                   | draft  |
+| [look-and-feel](systems/look-and-feel.md)                 | draft  |
 
 ### Builds
 

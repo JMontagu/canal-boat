@@ -30,6 +30,10 @@ tests: []       # e.g. [tests/water.test.ts]
 
 -
 
+## Decisions
+
+- <YYYY-MM-DD>: <A settled question and its answer.>
+
 ## Open questions
 
 -
