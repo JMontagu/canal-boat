@@ -7,6 +7,7 @@ updated: 2026-12-20
 baseline: 0.0.13-alpha
 code:
   [
+    src/core/clock.ts,
     src/view/materials.ts,
     src/view/terrainMesh.ts,
     src/view/sky.ts,
@@ -17,6 +18,7 @@ code:
   ]
 tests:
   [
+    tests/clock.test.ts,
     tests/contourFade.test.ts,
     tests/shimmer.test.ts,
     tests/goal.test.ts,
@@ -53,6 +55,10 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
 - **Materials:** stone, timber and iron for the lock, bridges, quay and walls; thatch and tile for
   roofs.
 - Desktop only. Target a steady 60 fps on a typical laptop.
+- **Real time at any frame rate:** the game keeps real time even when frames are slow. A frame
+  longer than 0.05 s runs several equal game steps of at most 0.05 s, so the water, boat and crew
+  behave the same at 4 fps as at 60 fps. Time beyond half a second per frame (a hidden tab, a long
+  stall) is dropped, so nothing jumps.
 
 ## Acceptance criteria
 
@@ -70,6 +76,8 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
       readout)
 - [ ] AC-7: Screenshots of a full run are saved as evidence. (check: `npm run e2e`, saved to
       `e2e/screenshots`)
+- [ ] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
+      stalls longer than half a second. (check: `tests/clock.test.ts`)
 
 ## Tuning
 
