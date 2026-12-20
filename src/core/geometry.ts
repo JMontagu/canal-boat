@@ -10,17 +10,72 @@ export const dist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.z - b.z);
 export function distToPolyline(p: Pt, poly: Pt[]): number {
   let best = Infinity;
   for (let i = 1; i < poly.length; i++) {
-    const a = poly[i - 1] as Pt;
-    const b = poly[i] as Pt;
-    const abx = b.x - a.x;
-    const abz = b.z - a.z;
-    const len2 = abx * abx + abz * abz;
-    const t =
-      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / len2));
-    const d = Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
+    const d = distToSegment(p, poly[i - 1] as Pt, poly[i] as Pt);
     if (d < best) best = d;
   }
   return best;
+}
+
+/** Distance from a point to the segment from `a` to `b`. */
+function distToSegment(p: Pt, a: Pt, b: Pt): number {
+  const abx = b.x - a.x;
+  const abz = b.z - a.z;
+  const len2 = abx * abx + abz * abz;
+  const t =
+    len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / len2));
+  return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
+}
+
+/**
+ * A polyline ready for many "how near is this point, if within `limit`?" questions, as when a
+ * whole grid fades with distance from a line. Its segments are grouped in runs, each with a
+ * bounding box, and a run whose box is beyond the limit is skipped.
+ */
+export class NearPolyline {
+  /** Per run: the first and last segment end index, then the box: minX, minZ, maxX, maxZ. */
+  private readonly runs: Array<[number, number, number, number, number, number]> = [];
+
+  constructor(
+    private readonly poly: Pt[],
+    private readonly limit: number,
+    runLength = 8,
+  ) {
+    for (let start = 1; start < poly.length; start += runLength) {
+      const end = Math.min(poly.length, start + runLength);
+      let minX = Infinity;
+      let minZ = Infinity;
+      let maxX = -Infinity;
+      let maxZ = -Infinity;
+      for (let i = start - 1; i < end; i++) {
+        const q = poly[i] as Pt;
+        minX = Math.min(minX, q.x);
+        minZ = Math.min(minZ, q.z);
+        maxX = Math.max(maxX, q.x);
+        maxZ = Math.max(maxZ, q.z);
+      }
+      this.runs.push([start, end, minX, minZ, maxX, maxZ]);
+    }
+  }
+
+  /**
+   * The same as `distToPolyline(p, poly)` when that is under the limit; otherwise Infinity. A
+   * segment's nearest point lies in its run's box, so a skipped run has nothing under the limit.
+   */
+  dist(p: Pt): number {
+    // A hair of slack, so rounding in the box test can never skip a run that counts.
+    const reach = this.limit + 1e-6;
+    let best = Infinity;
+    for (const [start, end, minX, minZ, maxX, maxZ] of this.runs) {
+      const dx = Math.max(minX - p.x, 0, p.x - maxX);
+      const dz = Math.max(minZ - p.z, 0, p.z - maxZ);
+      if (dx > reach || dz > reach || dx * dx + dz * dz > reach * reach) continue;
+      for (let i = start; i < end; i++) {
+        const d = distToSegment(p, this.poly[i - 1] as Pt, this.poly[i] as Pt);
+        if (d < best) best = d;
+      }
+    }
+    return best < this.limit ? best : Infinity;
+  }
 }
 
 /** Distance from a point to a rotated rectangle (a building's footprint); 0 inside it. */

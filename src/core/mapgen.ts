@@ -2,7 +2,7 @@ import { Heightmap, GRID_N, GRID_SPACING, type Pt } from './heightmap';
 import { createNoise2D, fbm, lerp, mulberry32, smoothstep } from './noise';
 import { DEFAULT_CONFIG, type Config } from './config';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from './nature';
-import { distToPolyline } from './geometry';
+import { distToPolyline, NearPolyline } from './geometry';
 import { layVillagePath, type VillagePath } from './villagePath';
 
 /** Water level at the lock, and the height of the flat pads. */
@@ -395,6 +395,8 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
   const n3 = createNoise2D(seed * 31 + 3);
   const hillSigma = 9;
 
+  // The route's fade is complete 18 units out, so the grid only needs distances nearer than that.
+  const nearRoute = new NearPolyline(curve, 18);
   const hm = new Heightmap(n, spacing);
   for (let iz = 0; iz < n; iz++) {
     const z = hm.worldOf(iz);
@@ -405,7 +407,7 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
       const hill = 6.5 * Math.exp(-hillD2 / (2 * hillSigma * hillSigma));
       let g =
         H + 3.2 * fbm(n1, x * 0.035, z * 0.035) + 0.8 * fbm(n2, x * 0.12, z * 0.12) + edge + hill;
-      const wc = smoothstep(7, 18, distToPolyline({ x, z }, curve));
+      const wc = smoothstep(7, 18, nearRoute.dist({ x, z }));
       g = lerp(H + 0.4 * n3(x * 0.08, z * 0.08), g, wc);
       g = lerp(H, g, smoothstep(7, 18, distToPolyline({ x, z }, feederLine)));
       g = lerp(H, g, smoothstep(7, 18, distToPolyline({ x, z }, outflowLine)));

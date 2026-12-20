@@ -1,4 +1,4 @@
-import { dist, edgeOf } from './geometry';
+import { edgeOf } from './geometry';
 import type { Heightmap, Pt } from './heightmap';
 
 const GRID_STEP = 1;
@@ -9,6 +9,8 @@ const TURN = (Math.PI * 2) / HEADINGS;
 class Heap {
   private items: number[] = [];
   private keys: number[] = [];
+  /** The key of the item `pop` last returned. */
+  poppedKey = 0;
   get size(): number {
     return this.items.length;
   }
@@ -32,6 +34,7 @@ class Heap {
     const it = this.items;
     const ks = this.keys;
     const top = it[0] as number;
+    this.poppedKey = ks[0] as number;
     const lastItem = it.pop() as number;
     const lastKey = ks.pop() as number;
     const n = it.length;
@@ -92,6 +95,34 @@ function simulate(from: Pose, m: Move): { pts: Pt[]; end: Pose } {
     pts.push({ x: cx + k * R * Math.sin(th), z: cz - k * R * Math.cos(th) });
   }
   return { pts, end: { ...(pts[3] as Pt), h: from.h + k * dTheta } };
+}
+
+/**
+ * `simulate` without allocating, for the search's inner loop: the same points, written into `xs`
+ * and `zs`, by the same arithmetic. Returns the end heading; the end is the last point.
+ */
+function simulateInto(from: Pose, m: Move, xs: Float64Array, zs: Float64Array): number {
+  if (m.turn === 0) {
+    const cx = Math.cos(from.h);
+    const sz = Math.sin(from.h);
+    for (let k = 1; k <= 4; k++) {
+      const d = (m.length * k) / 4;
+      xs[k - 1] = from.x + cx * d;
+      zs[k - 1] = from.z + sz * d;
+    }
+    return from.h;
+  }
+  const k = m.turn;
+  const R = m.radius;
+  const cx = from.x - k * R * Math.sin(from.h);
+  const cz = from.z + k * R * Math.cos(from.h);
+  const dTheta = m.length / R;
+  for (let s = 1; s <= 4; s++) {
+    const th = from.h + (k * dTheta * s) / 4;
+    xs[s - 1] = cx + k * R * Math.sin(th);
+    zs[s - 1] = cz - k * R * Math.cos(th);
+  }
+  return from.h + k * dTheta;
 }
 
 /**
@@ -160,14 +191,14 @@ export class LatticeSearch {
   }
 
   private cellOf(p: Pt): number {
-    const ix = Math.round((p.x + this.half) / GRID_STEP);
-    const iz = Math.round((p.z + this.half) / GRID_STEP);
-    if (ix < 0 || iz < 0 || ix >= this.n || iz >= this.n) return -1;
-    return iz * this.n + ix;
+    return this.cellAt(p.x, p.z);
   }
 
-  private outside(p: Pt): boolean {
-    return Math.abs(p.x) > this.half || Math.abs(p.z) > this.half;
+  private cellAt(x: number, z: number): number {
+    const ix = Math.round((x + this.half) / GRID_STEP);
+    const iz = Math.round((z + this.half) / GRID_STEP);
+    if (ix < 0 || iz < 0 || ix >= this.n || iz >= this.n) return -1;
+    return iz * this.n + ix;
   }
 
   /** Where a step from `a` to `b` leaves the map. */
@@ -216,56 +247,75 @@ export class LatticeSearch {
     const climb = 3 / Math.max(1e-6, maxGrade * maxGrade);
     const street = this.ground.street;
     const streetR2 = street ? street.radius * street.radius : 0;
+    // The points of the move being tried, reused for every move.
+    const xs = new Float64Array(4);
+    const zs = new Float64Array(4);
+    /** The move's first `count` points, then `last`: the points of a move that arrives. */
+    const upTo = (count: number, last: Pt): Pt[] => {
+      const out: Pt[] = [];
+      for (let k = 0; k < count; k++) out.push({ x: xs[k] as number, z: zs[k] as number });
+      out.push(last);
+      return out;
+    };
     while (heap.size > 0) {
       const u = heap.pop();
       const cu = cost[u] as number;
+      // A state is pushed again each time its cost improves. Its cheapest entry comes off first,
+      // and nothing can lower its cost after that, so a later, dearer entry would only repeat it.
+      if (heap.poppedKey > cu) continue;
       const from: Pose = { x: poseX[u] as number, z: poseZ[u] as number, h: poseH[u] as number };
       const inStreet =
         street !== undefined &&
         (from.x - street.center.x) ** 2 + (from.z - street.center.z) ** 2 < streetR2;
+      const hStart = hm.groundAt(from.x, from.z);
       for (let mi = 0; mi < this.moves.length; mi++) {
         const m = this.moves[mi] as Move;
         if (m.street && !inStreet) continue;
-        const { pts, end } = simulate(from, m);
+        const endH = simulateInto(from, m, xs, zs);
         let ok = true;
-        let prev: Pt = from;
-        const hStart = hm.groundAt(from.x, from.z);
+        let prevX = from.x;
+        let prevZ = from.z;
         let h0 = hStart;
         let arrived: Arrival | null = null;
         let key = '';
-        for (let k = 0; k < pts.length; k++) {
-          const p = pts[k] as Pt;
-          if (goal.kind === 'edge' && this.outside(p)) {
-            const at = this.clip(prev, p);
-            arrived = { cost: cu + m.length, parent: u, pts: [...pts.slice(0, k), at], at };
+        for (let k = 0; k < 4; k++) {
+          const x = xs[k] as number;
+          const z = zs[k] as number;
+          if (goal.kind === 'edge' && (Math.abs(x) > this.half || Math.abs(z) > this.half)) {
+            const at = this.clip({ x: prevX, z: prevZ }, { x, z });
+            arrived = { cost: cu + m.length, parent: u, pts: upTo(k, at), at };
             key = edgeOf(at);
             break;
           }
-          if (goal.kind === 'ring' && dist(p, goal.center) <= goal.radius + 0.4) {
-            const ang = Math.atan2(p.z - goal.center.z, p.x - goal.center.x);
+          if (
+            goal.kind === 'ring' &&
+            Math.hypot(x - goal.center.x, z - goal.center.z) <= goal.radius + 0.4
+          ) {
+            const ang = Math.atan2(z - goal.center.z, x - goal.center.x);
             const at = {
               x: goal.center.x + Math.cos(ang) * goal.radius,
               z: goal.center.z + Math.sin(ang) * goal.radius,
             };
-            arrived = { cost: cu + m.length, parent: u, pts: [...pts.slice(0, k + 1), at], at };
+            arrived = { cost: cu + m.length, parent: u, pts: upTo(k + 1, at), at };
             key = String(((Math.round((ang / (Math.PI * 2)) * 48) % 48) + 48) % 48);
             break;
           }
-          const c = this.cellOf(p);
+          const c = this.cellAt(x, z);
           if (c < 0 || this.blocked[c]) {
             ok = false;
             break;
           }
           // Each half of a move, and the move as a whole, keeps within the gradient.
           if (k === 1 || k === 3) {
-            const h1 = hm.groundAt(p.x, p.z);
+            const h1 = hm.groundAt(x, z);
             if (Math.abs(h1 - h0) / (m.length / 2) > maxGrade) {
               ok = false;
               break;
             }
             h0 = h1;
           }
-          prev = p;
+          prevX = x;
+          prevZ = z;
         }
         if (arrived) {
           const best = arrivals.get(key);
@@ -273,19 +323,20 @@ export class LatticeSearch {
           continue;
         }
         if (!ok) continue;
-        const grade = Math.abs(hm.groundAt(end.x, end.z) - hStart) / m.length;
+        // The move ends at its last point, whose height the loop has just taken.
+        const grade = Math.abs(h0 - hStart) / m.length;
         if (grade > maxGrade) continue;
-        const w = this.weight[this.cellOf(pts[1] as Pt)] ?? 1;
+        const w = this.weight[this.cellAt(xs[1] as number, zs[1] as number)] ?? 1;
         // Turning costs a little, so the line never loops round on itself to save a climb.
         const bendCost = m.turn === 0 ? 1 : 1.3;
         const c = cu + m.length * w * bendCost * (1 + climb * grade * grade);
-        const s = stateOf(end);
+        const s = stateOf({ x: xs[3] as number, z: zs[3] as number, h: endH });
         if (s < 0 || c >= (cost[s] as number)) continue;
         cost[s] = c;
         parent[s] = u;
-        poseX[s] = end.x;
-        poseZ[s] = end.z;
-        poseH[s] = end.h;
+        poseX[s] = xs[3] as number;
+        poseZ[s] = zs[3] as number;
+        poseH[s] = endH;
         moveOf[s] = mi;
         heap.push(s, c);
       }

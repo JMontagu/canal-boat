@@ -4,6 +4,7 @@ import {
   dist,
   distToPolyline,
   distToRect,
+  NearPolyline,
   polyLength,
   resamplePath,
   selfCrossing,
@@ -94,6 +95,8 @@ export function steepestGrade(hm: Heightmap, points: Pt[], run = GRADE_RUN): num
  */
 function pathGround(ctx: PathContext, cfg: PathCfg, seed: number): LatticeGround {
   const noise = createNoise2D(seed * 53 + 11);
+  // Beyond ROUTE_KEEP + 10 the route neither blocks nor adds cost, so nearer distances are enough.
+  const nearRoute = new NearPolyline(ctx.route, ROUTE_KEEP + 10);
   return {
     hm: ctx.hm,
     blocked: (p) =>
@@ -101,10 +104,10 @@ function pathGround(ctx: PathContext, cfg: PathCfg, seed: number): LatticeGround
       dist(p, ctx.B) < 9 ||
       distToPolyline(p, ctx.feederLine) < 5 ||
       distToPolyline(p, ctx.outflowLine) < 5 ||
-      distToPolyline(p, ctx.route) < ROUTE_KEEP ||
+      nearRoute.dist(p) < ROUTE_KEEP ||
       ctx.village.houses.some((house) => distToRect(p, house) < HOUSE_CLEAR + 0.6),
     weight: (p) => {
-      const routeD = distToPolyline(p, ctx.route);
+      const routeD = nearRoute.dist(p);
       const near = 1 + 2.5 * (1 - smoothstep(ROUTE_KEEP, ROUTE_KEEP + 10, routeD));
       const n01 = 0.5 + 0.5 * noise(p.x * 0.06, p.z * 0.06);
       return near * (1 + cfg.wander * n01);
