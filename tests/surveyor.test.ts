@@ -19,8 +19,8 @@ const setup = (status: DigPlan['status'] = 'ok') => {
   return { surveyor: new Surveyor(cfg, DOCK, plan), calls };
 };
 
-describe('surveyor, without a game (survey)', () => {
-  it('picks up the canal end only within the snap distance', () => {
+describe('surveyor, without a game', () => {
+  it('picks up the canal end only within the snap distance (survey AC-1)', () => {
     const { surveyor } = setup();
     const r = cfg.survey.endSnap;
     expect(surveyor.nearEnd(END, { x: r - 0.01, z: 0 })).toBe(true);
@@ -28,7 +28,7 @@ describe('surveyor, without a game (survey)', () => {
     expect(surveyor.nearEnd(null, END)).toBe(false);
   });
 
-  it('snaps the aim onto the dock when close, and plans that without gravity', () => {
+  it('snaps the aim onto the dock when close, and plans that without gravity (survey AC-7, AC-8)', () => {
     const { surveyor, calls } = setup();
     const near = { x: DOCK.x + cfg.survey.dockSnap * 0.5, z: 0 };
     expect(surveyor.snapTarget(near)).toEqual(DOCK);
@@ -54,7 +54,7 @@ describe('surveyor, without a game (survey)', () => {
     expect(surveyor.plan).toBeNull();
   });
 
-  it('keeps a line it cannot hand over, and drops it when cleared', () => {
+  it('keeps a line it cannot hand over, and drops it when cleared (survey AC-5)', () => {
     const { surveyor } = setup('blocked');
     surveyor.aim({ x: 8, z: 0 });
     expect(surveyor.approve()).toBeNull();
