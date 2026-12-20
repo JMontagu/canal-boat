@@ -350,6 +350,8 @@ declare global {
         route: Pt[];
         /** The village path's bridges, and how far along the canal from the lock each stands. */
         bridges: { at: Pt; s: number }[];
+        /** The village path's centre line as it is now. */
+        footpath: Pt[];
       };
     };
   }
@@ -386,6 +388,8 @@ window.__canalBoat = {
     flags: game.flags().length,
     piles: game.site.piles.length,
     bridges: game.site.footpath.bridges.length,
+    previewBridges: game.surveyPathSketch?.bridges.length ?? 0,
+    previewStretches: game.surveyPathSketch?.stretches.length ?? 0,
   }),
   digRoute: (fraction = 1) => {
     const route = game.site.map.route;
@@ -432,6 +436,7 @@ window.__canalBoat = {
       }
       return { at: b.at, s };
     }),
+    footpath: game.site.footpath.points,
   }),
 };
 

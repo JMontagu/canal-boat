@@ -44,6 +44,8 @@ export interface Config {
     deadAngle: number;
     /** Draw the turning circles faintly while surveying, as a guide to the gravity. */
     showGuides: boolean;
+    /** Seconds between re-plans of the path works a survey line would need, while it is aimed. */
+    previewEvery: number;
   };
   contours: {
     interval: number;
@@ -132,6 +134,7 @@ export const DEFAULT_CONFIG: Config = {
     gravityRange: 0.3,
     deadAngle: 4,
     showGuides: true,
+    previewEvery: 0.25,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {

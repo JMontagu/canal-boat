@@ -22,5 +22,6 @@ export function guideStateFor(game: Game, cursor: Pt | null): GuideState {
     dock,
     connected: game.site.connectedToDock,
     editable: !game.lockRun.water.blocksEditing,
+    pathSketch: game.surveyPathSketch,
   };
 }

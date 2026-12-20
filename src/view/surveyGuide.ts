@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Phase } from '../core/game';
+import type { PathSketch } from '../core/pathPreview';
 import type { DigPlan } from '../core/routePlanner';
 import type { Heightmap, Pt } from '../core/heightmap';
 import { GoalMarker } from './goal';
+import { PathCutouts } from './pathCutouts';
 import {
   bannerTexture,
   compassRingTexture,
@@ -59,6 +61,8 @@ export interface GuideState {
   connected: boolean;
   /** Digging is possible: the lock is closed. */
   editable: boolean;
+  /** The village path's bridges and re-routes the survey line would need, while surveying. */
+  pathSketch: PathSketch | null;
 }
 
 /** Quads written into a fixed buffer, drawn as thin ink strokes. */
@@ -91,7 +95,8 @@ const wobble = (s: number, k: number): number =>
  * between inked banks, a dashed centre line and chain ticks, with a stake and inked tag at each
  * station. Out of reach shows the turning circles as compass arcs in cinnabar. The dock is a
  * compass rose that is sealed in red wax when the canal reaches it. Stakes are pulled up as the
- * crew digs past them.
+ * crew digs past them. Where the line would cross the village path, paper cut-outs show the
+ * bridges and re-routed path it would need.
  */
 export class SurveyGuide {
   readonly group = new THREE.Group();
@@ -138,6 +143,8 @@ export class SurveyGuide {
   readonly beacon = new THREE.Group();
   /** The shimmering goal: a column of light, a glow and sparkles at the dock. */
   readonly goal = new GoalMarker();
+  /** Paper cut-outs of the bridges and re-routed path the survey line would need. */
+  readonly cutouts: PathCutouts;
   private readonly banner: THREE.Mesh;
   readonly poles: THREE.InstancedMesh;
   /** Paper tags hanging from the stakes. */
@@ -154,6 +161,7 @@ export class SurveyGuide {
       if (x) this.disposables.push(x);
       return x;
     };
+    this.cutouts = new PathCutouts(hm, { ink: INK.valid, paper: INK.parchment });
 
     // Parchment wash under the line.
     const index: number[] = [];
@@ -305,6 +313,7 @@ export class SurveyGuide {
       this.dockRing,
       this.beacon,
       this.goal.group,
+      this.cutouts.group,
       this.marks,
       this.poles,
       this.pennants,
@@ -427,6 +436,9 @@ export class SurveyGuide {
     );
 
     this.updateStakes(state.flags, time, cfg.survey.markerSize);
+
+    // The bridges and re-routed path the line would need, as paper cut-outs on the ground.
+    this.cutouts.update(showTool && surveying ? state.pathSketch : null, cfg.path.width);
   }
 
   /** Total stakes currently standing. */
@@ -457,6 +469,7 @@ export class SurveyGuide {
       (f.material as THREE.Material).dispose();
     }
     this.goal.dispose();
+    this.cutouts.dispose();
     for (const d of this.disposables) d.dispose();
     this.group.removeFromParent();
   }

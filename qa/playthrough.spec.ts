@@ -29,6 +29,7 @@ type Points = {
   village: Pt;
   route: Pt[];
   bridges: { at: Pt; s: number }[];
+  footpath: Pt[];
 };
 type Screen = { x: number; y: number; onScreen: boolean };
 type Ctx = { page: Page; before: GameState | null; start: GameState | null };
@@ -186,6 +187,15 @@ const phaseIs = (after: GameState | null, ...phases: string[]) =>
 
 /** The route point a little way out from the canal end, for the first survey line. */
 const FIRST_AIM = 14;
+/**
+ * The route point `beyond` samples past where the route first meets the village path, to aim a
+ * survey line across the path.
+ */
+function acrossPath(p: Points, beyond = 16): Pt {
+  const k = p.route.findIndex((r) => p.footpath.some((f) => Math.hypot(f.x - r.x, f.z - r.z) < 1));
+  if (k < 0) throw new Error('the route never meets the village path');
+  return p.route[Math.min(p.route.length - 1, k + beyond)]!;
+}
 /** Samples left at the end of the route for the player to survey into the dock by hand. */
 const LAST_STRETCH = 14;
 
@@ -341,8 +351,47 @@ const steps: Step[] = [
     },
   },
   {
-    id: 'fast-forward',
+    id: 'survey-path',
     title: 'Zoomed back in',
+    action: 'Click the canal end and aim the survey line across the village path.',
+    expect:
+      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13).',
+    settleMs: 600,
+    run: async ({ page }) => {
+      const p = await points(page);
+      const target = acrossPath(p);
+      await bringIntoView(page, [p.end!, target]);
+      await moveTo(page, p.end!);
+      await click(page);
+      await moveTo(page, target);
+    },
+    check: (after) => [
+      phaseIs(after, 'surveying'),
+      check(
+        'a bridge is previewed',
+        num(after, 'previewBridges') > 0,
+        `${num(after, 'previewBridges')}`,
+      ),
+      check('nothing built yet', num(after, 'bridges') === 0, `${num(after, 'bridges')}`),
+    ],
+  },
+  {
+    id: 'cancel-path-survey',
+    title: 'Survey aimed across the village path',
+    action: 'Right-click to cancel the survey.',
+    expect: 'The survey line and the bridge cut-out go; the path is as it was.',
+    run: async ({ page }) => {
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+    },
+    check: (after) => [
+      phaseIs(after, 'idle'),
+      check('cut-outs gone', num(after, 'previewBridges') === 0, `${num(after, 'previewBridges')}`),
+    ],
+  },
+  {
+    id: 'fast-forward',
+    title: 'Survey across the path cancelled',
     action:
       'Fast-forward: survey and dig most of the guaranteed route through the test hook, leaving the last stretch to the dock.',
     expect:

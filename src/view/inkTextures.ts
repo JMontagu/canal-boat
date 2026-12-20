@@ -10,11 +10,12 @@ function paint(
   size: number,
   draw: (ctx: CanvasRenderingContext2D, s: number) => void,
   repeat = false,
+  height = size,
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = size;
-  canvas.height = size;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   draw(ctx, size);
@@ -227,4 +228,149 @@ export function bannerTexture(): THREE.CanvasTexture | null {
     ctx.closePath();
     ctx.fill();
   });
+}
+
+/** Width over height of the bridge drawings: as wide as the bridge's span, a quarter as deep. */
+export const ELEVATION_ASPECT = 4;
+
+/**
+ * The outline of a humpbacked arch bridge seen from the side, in a canvas `w` wide and `h` deep,
+ * for a bridge `span` units from end to end: the parapet rising to a crown over the arch, the
+ * ends standing on the ground line, and the arch opening.
+ */
+function elevationOutline(
+  w: number,
+  h: number,
+  span: number,
+): { ground: number; crown: number; end: number; archX: number; archY: number; m: number } {
+  const unit = w / span;
+  const ground = h * 0.84;
+  return {
+    ground,
+    crown: h * 0.12,
+    end: h * 0.5,
+    // The opening is 1.9 either side of the centre and 1.5 high, as the masons build it.
+    archX: 1.9 * unit,
+    archY: Math.min(1.5 * unit, ground - h * 0.3),
+    m: w * 0.02,
+  };
+}
+
+function parapetPath(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  o: ReturnType<typeof elevationOutline>,
+): void {
+  const c = w / 2;
+  ctx.moveTo(o.m, o.ground);
+  ctx.lineTo(o.m, o.end);
+  ctx.quadraticCurveTo(c, o.crown - (o.end - o.crown) * 0.4, w - o.m, o.end);
+  ctx.lineTo(w - o.m, o.ground);
+}
+
+/**
+ * The paper a bridge's elevation is drawn on, cut out round the bridge with a margin: white, for
+ * tinting parchment.
+ */
+export function bridgePaperTexture(span: number): THREE.CanvasTexture | null {
+  const w = 1024;
+  const h = w / ELEVATION_ASPECT;
+  return paint(
+    w,
+    (ctx) => {
+      const o = elevationOutline(w, h, span);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = w * 0.035;
+      ctx.beginPath();
+      parapetPath(ctx, w, o);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    },
+    false,
+    h,
+  );
+}
+
+/**
+ * A bridge's elevation in ink, as a 1780s surveyor would draw it: parapet and string course, the
+ * arch ring with its voussoirs, coursed stone in the spandrels, and hatched water under the arch.
+ */
+export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null {
+  const w = 1024;
+  const h = w / ELEVATION_ASPECT;
+  return paint(
+    w,
+    (ctx) => {
+      const o = elevationOutline(w, h, span);
+      const c = w / 2;
+      const rand = mulberry32(11);
+      nibStyle(ctx, 5);
+      ctx.beginPath();
+      parapetPath(ctx, w, o);
+      ctx.stroke();
+      // String course under the parapet.
+      nibStyle(ctx, 2.5);
+      ctx.beginPath();
+      const drop = h * 0.09;
+      ctx.moveTo(o.m, o.end + drop);
+      ctx.quadraticCurveTo(c, o.crown - (o.end - o.crown) * 0.4 + drop, w - o.m, o.end + drop);
+      ctx.stroke();
+      // The ground line, running on past the bridge's ends.
+      nibStyle(ctx, 4);
+      ctx.beginPath();
+      ctx.moveTo(0, o.ground);
+      ctx.lineTo(c - o.archX, o.ground);
+      ctx.moveTo(c + o.archX, o.ground);
+      ctx.lineTo(w, o.ground);
+      ctx.stroke();
+      // Arch ring: intrados, extrados and the voussoirs between.
+      const ring = h * 0.1;
+      nibStyle(ctx, 4.5);
+      ctx.beginPath();
+      ctx.ellipse(c, o.ground, o.archX, o.archY, 0, Math.PI, 0);
+      ctx.stroke();
+      nibStyle(ctx, 2.5);
+      ctx.beginPath();
+      ctx.ellipse(c, o.ground, o.archX + ring, o.archY + ring, 0, Math.PI, 0);
+      ctx.stroke();
+      for (let k = 1; k < 13; k++) {
+        const a = Math.PI + (k / 13) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(c + Math.cos(a) * o.archX, o.ground + Math.sin(a) * o.archY);
+        ctx.lineTo(c + Math.cos(a) * (o.archX + ring), o.ground + Math.sin(a) * (o.archY + ring));
+        ctx.stroke();
+      }
+      // Coursed stone in the spandrels: short broken strokes.
+      nibStyle(ctx, 1.6);
+      for (let y = o.ground - h * 0.08; y > o.end + drop + 4; y -= h * 0.08) {
+        for (const side of [-1, 1]) {
+          for (let x = o.m + 12; x < c - o.archX - ring - 10; x += 34 + rand() * 26) {
+            const px = side < 0 ? x : w - x;
+            ctx.beginPath();
+            ctx.moveTo(px, y);
+            ctx.lineTo(px + side * (16 + rand() * 14), y + (rand() - 0.5) * 2);
+            ctx.stroke();
+          }
+        }
+      }
+      // Hatched water under the arch.
+      nibStyle(ctx, 2);
+      for (let k = 0; k < 4; k++) {
+        const y = o.ground - 6 - k * 8;
+        const half = o.archX * (0.8 - k * 0.12);
+        ctx.beginPath();
+        for (let x = -half; x <= half; x += 8) {
+          const yy = y + Math.sin(x * 0.08 + k) * 1.5;
+          if (x === -half) ctx.moveTo(c + x, yy);
+          else ctx.lineTo(c + x, yy);
+        }
+        ctx.stroke();
+      }
+    },
+    false,
+    h,
+  );
 }

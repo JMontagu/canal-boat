@@ -87,6 +87,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('survey', 'gravityRange', 'Gravity range', 0, 0.6, 0.05),
   r('survey', 'deadAngle', 'No-gravity angle (deg)', 0, 15, 0.5),
   b('survey', 'showGuides', 'Show turning circles'),
+  r('survey', 'previewEvery', 'Bridge preview re-plan (s)', 0, 1, 0.05),
   r('contours', 'interval', 'Interval', 0.1, 2, 0.05),
   r('contours', 'opacity', 'Opacity', 0, 1, 0.01),
   r('contours', 'fadeIn', 'Fade-in (s)', 0.05, 2, 0.05),
