@@ -1,0 +1,101 @@
+import type { Config } from './config';
+import type { PathBridge } from './footpath';
+import type { Pt } from './heightmap';
+import { pathAround, planPathWorks, type PathWorks } from './pathBridges';
+import type { Site } from './site';
+
+/**
+ * What the village path would need if a survey line along `points` were dug now: its bridges and
+ * re-routes, planned as the masons will plan them but with nothing changed. Null when the line
+ * leaves the path alone, or there is no path.
+ */
+export function previewPathWorks(site: Site, cfg: Config, points: readonly Pt[]): PathWorks | null {
+  if (!site.map.path || points.length === 0) return null;
+  const from = site.path.length;
+  const samples = [...site.path.samples, ...points];
+  const n = site.nature;
+  // Trees the line would clear stand in its cut, which the re-route keeps off anyway.
+  const trees = n.trees.filter((_, i) => n.treeState[i] === 0);
+  return planPathWorks(site.footpath, samples, from, samples.length, cfg, site.map.H, {
+    ...pathAround(site.map),
+    trees,
+  });
+}
+
+/** What a survey line would do to the village path, as the survey draws it. */
+export interface PathSketch {
+  /** The bridges it would need. */
+  bridges: PathBridge[];
+  /** Each new stretch of path, joined at both ends to the path as it is. */
+  stretches: Pt[][];
+}
+
+const ptKey = (p: Pt): string => `${Math.round(p.x * 1000)},${Math.round(p.z * 1000)}`;
+
+/**
+ * The stretches of `after` that are not on `before`: each run of new points, with the old point
+ * either side it joins, so the stretch meets the path as it is.
+ */
+export function newStretches(before: readonly Pt[], after: readonly Pt[]): Pt[][] {
+  const old = new Set(before.map(ptKey));
+  const out: Pt[][] = [];
+  let i = 0;
+  while (i < after.length) {
+    if (old.has(ptKey(after[i] as Pt))) {
+      i++;
+      continue;
+    }
+    const start = Math.max(0, i - 1);
+    while (i < after.length && !old.has(ptKey(after[i] as Pt))) i++;
+    out.push(after.slice(start, Math.min(after.length, i + 1)).map((p) => ({ ...p })));
+  }
+  return out;
+}
+
+/** A key for a line: its length and every point, so a line aimed elsewhere is planned afresh. */
+function lineKey(points: readonly Pt[], version: number): string {
+  let h = 0;
+  for (const p of points)
+    h = (Math.imul(h, 31) + Math.round(p.x * 64) * 7 + Math.round(p.z * 64)) | 0;
+  return `${version}:${points.length}:${h}`;
+}
+
+/**
+ * The survey's preview of the path works, planned once per line aimed, and at most once every
+ * `survey.previewEvery` seconds: the survey is re-aimed every time the cursor moves, and a plan
+ * can take a good part of a frame. Until the next plan the last one stands.
+ */
+export class PathPreview {
+  private key = '';
+  private sketch: PathSketch | null = null;
+  private planned = -Infinity;
+
+  constructor(
+    private readonly site: Site,
+    private readonly cfg: Config,
+  ) {}
+
+  /**
+   * What the line along `points` would do to the path, at game time `time`. Null for no line, or
+   * one that leaves the path alone.
+   */
+  of(points: readonly Pt[] | null, time: number): PathSketch | null {
+    if (!points) {
+      this.key = '';
+      this.sketch = null;
+      this.planned = -Infinity;
+      return null;
+    }
+    const key = lineKey(points, this.site.footpath.version);
+    if (key !== this.key && time - this.planned >= this.cfg.survey.previewEvery) {
+      this.key = key;
+      this.planned = time;
+      const works = previewPathWorks(this.site, this.cfg, points);
+      this.sketch = works && {
+        bridges: works.bridges,
+        stretches: newStretches(this.site.footpath.points, works.points),
+      };
+    }
+    return this.sketch;
+  }
+}

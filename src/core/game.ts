@@ -4,6 +4,7 @@ import type { Config } from './config';
 import type { Pt } from './heightmap';
 import { LineJob, type JobEvents } from './lineJob';
 import { LockRun } from './lockRun';
+import { PathPreview, type PathSketch } from './pathPreview';
 import type { MapData } from './mapgen';
 import { flagsAlong, noPlan, planRoute, type DigPlan } from './routePlanner';
 import { Site } from './site';
@@ -49,6 +50,7 @@ export class Game {
   completed = false;
   private surveying = false;
   private readonly surveyor: Surveyor;
+  private readonly pathPreview: PathPreview;
   /** The approved line being worked, from clearing to the masons' last stone. */
   private job: LineJob | null = null;
 
@@ -62,6 +64,7 @@ export class Game {
     this.surveyor = new Surveyor(cfg, this.site.dockPoint, (t, steps, gravity) =>
       this.plan(t, steps, gravity),
     );
+    this.pathPreview = new PathPreview(this.site, cfg);
   }
 
   get phase(): Phase {
@@ -82,6 +85,14 @@ export class Game {
   /** The current survey plan while surveying, otherwise null. */
   get survey(): DigPlan | null {
     return this.surveying ? this.surveyor.plan : null;
+  }
+
+  /**
+   * The village path's bridges and re-routes the survey line would need, planned without changing
+   * anything (village-path AC-13). Null when not surveying or the line leaves the path alone.
+   */
+  get surveyPathSketch(): PathSketch | null {
+    return this.pathPreview.of(this.survey?.points ?? null, this.time);
   }
 
   /** The point where the work is: clearing, digging, or building. */

@@ -22,7 +22,15 @@ const VIEW = { width: 1280, height: 800 };
 const MARGIN = { x: 140, top: 110, bottom: 130 };
 
 type Pt = { x: number; z: number };
-type Points = { end: Pt | null; dock: Pt; lock: Pt; village: Pt; route: Pt[] };
+type Points = {
+  end: Pt | null;
+  dock: Pt;
+  lock: Pt;
+  village: Pt;
+  route: Pt[];
+  bridges: { at: Pt; s: number }[];
+  footpath: Pt[];
+};
 type Screen = { x: number; y: number; onScreen: boolean };
 type Ctx = { page: Page; before: GameState | null; start: GameState | null };
 type Step = {
@@ -179,6 +187,15 @@ const phaseIs = (after: GameState | null, ...phases: string[]) =>
 
 /** The route point a little way out from the canal end, for the first survey line. */
 const FIRST_AIM = 14;
+/**
+ * The route point `beyond` samples past where the route first meets the village path, to aim a
+ * survey line across the path.
+ */
+function acrossPath(p: Points, beyond = 16): Pt {
+  const k = p.route.findIndex((r) => p.footpath.some((f) => Math.hypot(f.x - r.x, f.z - r.z) < 1));
+  if (k < 0) throw new Error('the route never meets the village path');
+  return p.route[Math.min(p.route.length - 1, k + beyond)]!;
+}
 /** Samples left at the end of the route for the player to survey into the dock by hand. */
 const LAST_STRETCH = 14;
 
@@ -334,8 +351,47 @@ const steps: Step[] = [
     },
   },
   {
-    id: 'fast-forward',
+    id: 'survey-path',
     title: 'Zoomed back in',
+    action: 'Click the canal end and aim the survey line across the village path.',
+    expect:
+      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13).',
+    settleMs: 600,
+    run: async ({ page }) => {
+      const p = await points(page);
+      const target = acrossPath(p);
+      await bringIntoView(page, [p.end!, target]);
+      await moveTo(page, p.end!);
+      await click(page);
+      await moveTo(page, target);
+    },
+    check: (after) => [
+      phaseIs(after, 'surveying'),
+      check(
+        'a bridge is previewed',
+        num(after, 'previewBridges') > 0,
+        `${num(after, 'previewBridges')}`,
+      ),
+      check('nothing built yet', num(after, 'bridges') === 0, `${num(after, 'bridges')}`),
+    ],
+  },
+  {
+    id: 'cancel-path-survey',
+    title: 'Survey aimed across the village path',
+    action: 'Right-click to cancel the survey.',
+    expect: 'The survey line and the bridge cut-out go; the path is as it was.',
+    run: async ({ page }) => {
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+    },
+    check: (after) => [
+      phaseIs(after, 'idle'),
+      check('cut-outs gone', num(after, 'previewBridges') === 0, `${num(after, 'previewBridges')}`),
+    ],
+  },
+  {
+    id: 'fast-forward',
+    title: 'Survey across the path cancelled',
     action:
       'Fast-forward: survey and dig most of the guaranteed route through the test hook, leaving the last stretch to the dock.',
     expect:
@@ -383,6 +439,8 @@ const steps: Step[] = [
     check: (after) => [
       check('connected to the dock', after?.connected === true, `${after?.connected}`),
       check('spoil piles exist', num(after, 'piles') > 0, `${num(after, 'piles')}`),
+      // Seed 7's route crosses the village path near the lock and near the dock (village-path AC-8).
+      check('two path bridges', num(after, 'bridges') === 2, `${num(after, 'bridges')}`),
     ],
   },
   {
@@ -407,8 +465,33 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'wait-dock',
+    id: 'under-bridge',
     title: 'Water filling',
+    action:
+      'Pan to the first village path bridge and watch the boat follow the water under its arch.',
+    expect:
+      'The boat passes under the stone arch without touching it, and the water runs on beyond the bridge (village-path AC-12).',
+    run: async ({ page }) => {
+      const { bridges } = await points(page);
+      const first = bridges[0];
+      if (!first) throw new Error('no path bridge on the route');
+      await bringIntoView(page, [first.at], 1);
+      await waitFor(page, `window.__canalBoat.state().boatS > ${first.s + 3}`, 90_000);
+    },
+    check: async (after, { page }) => {
+      const first = (await points(page)).bridges[0];
+      return [
+        check(
+          'boat past the first bridge',
+          first !== undefined && num(after, 'boatS') > first.s,
+          `boat at ${num(after, 'boatS').toFixed(1)}, bridge at ${first?.s.toFixed(1)}`,
+        ),
+      ];
+    },
+  },
+  {
+    id: 'wait-dock',
+    title: 'Boat past the first bridge',
     action: 'Wait for the water to fill the canal and the boat to reach the dock.',
     expect:
       'The whole canal is wet, the boat moors at the dock and the people on the quay cheer as passengers walk ashore.',

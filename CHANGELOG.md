@@ -115,3 +115,13 @@ Unit tests: 400.
 - Water now stops at the stone lining on the supply and outflow canals. The stone runs to the bridges and the map edge.
 - New Nature settings: tree and flower density, chopping and wilting time.
 - Test timeout raised to 30 seconds, so the slower map-building tests do not fail on a busy machine.
+
+## Unreleased
+
+Changes on main since 0.0.13-alpha, moved under a version heading at the next release. A new gameplay mechanic gets its QA playthrough screenshot in `docs/changelog/`.
+
+- Village path: a 1700s footpath runs from one map edge through the village green to another, following the contours, and crosses the canal's likely line square near the lock and the dock.
+- Path bridges: where a dug line crosses the path, the masons build a stone arch bridge at right angles to the canal, in the same pass as the retaining walls, and the path is re-routed over it. Undo and redo take the bridges and the re-route with the line. The water and the boat pass under them.
+- Survey preview of path works: while a survey line is aimed across the path, each bridge it would need lies on the ground as an inked paper drawing of the arch, with any re-routed path as an inked paper strip. They go when the survey is approved or cancelled. New setting: `survey.previewEvery`.
+
+  ![Survey line aimed across the village path, with a paper cut-out of the bridge and the re-routed path](docs/changelog/village-path-survey-preview.jpg)

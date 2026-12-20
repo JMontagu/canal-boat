@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { onDeck } from '../src/core/footpath';
 import { END_SNAP_RADIUS } from '../src/core/routePlanner';
 import { guideStateFor } from '../src/view/guideState';
 import { HOVER_LINE, INK, SurveyGuide } from '../src/view/surveyGuide';
@@ -453,5 +454,83 @@ describe('SurveyGuide: gravity guides and marker size', () => {
     small.show(null);
     big.show(null);
     expect(big.guide.endRing.scale.x / small.guide.endRing.scale.x).toBeCloseTo(2.5, 1);
+  });
+});
+
+describe('SurveyGuide: village path cut-outs (village-path AC-13)', () => {
+  /** Seed 7 with the path on, surveying toward the first route point whose line crosses it. */
+  function acrossPath() {
+    const g = makeGame(7, (c) => (c.path.enabled = true));
+    const guide = new SurveyGuide(g.game.site.hm);
+    const show = (time = 0): ReturnType<typeof guideStateFor> => {
+      const state = guideStateFor(g.game, null);
+      guide.update(state, g.cfg, time);
+      return state;
+    };
+    g.game.beginSurvey(g.game.site.path.end as Pt);
+    for (const t of g.map.route) {
+      // Time passes between aims, as in play, so each line is planned.
+      g.game.update(g.cfg.survey.previewEvery);
+      if (g.game.updateSurvey(t)?.status === 'ok' && g.game.surveyPathSketch?.bridges.length) break;
+    }
+    return { ...g, guide, show };
+  }
+
+  it('lays a paper cut-out for each bridge and each re-routed stretch the line would need', () => {
+    const s = acrossPath();
+    const state = s.show();
+    const sketch = state.pathSketch!;
+    expect(sketch.bridges.length).toBeGreaterThan(0);
+    expect(s.guide.cutouts.group.visible).toBe(true);
+    const { bridges, strips } = s.guide.cutouts.counts;
+    expect(bridges).toBe(sketch.bridges.length);
+    // Each re-routed stretch is drawn, broken where it runs over a bridge's drawing.
+    expect(strips).toBeGreaterThanOrEqual(sketch.stretches.length);
+    // A paper and an ink layer for each, in the survey's parchment and iron-gall ink.
+    const meshes = s.guide.cutouts.group.children as THREE.Mesh[];
+    expect(meshes).toHaveLength(2 * (bridges + strips));
+    const colours = new Set(meshes.map((m) => hex(colorOf(m))));
+    expect(colours).toEqual(new Set([hex(INK.parchment), hex(INK.valid)]));
+    // No strip runs over a bridge's drawing.
+    for (const m of meshes.slice(2 * bridges)) {
+      const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i += 6) {
+        const p = { x: pos.getX(i), z: pos.getZ(i) };
+        for (const b of sketch.bridges) expect(onDeck(p, b, -1.5)).toBe(false);
+      }
+    }
+    // The first bridge's drawing lies on the ground where the bridge will stand.
+    const b = sketch.bridges[0]!;
+    const box = new THREE.Box3().setFromObject(meshes[0]!);
+    expect(
+      box.containsPoint(new THREE.Vector3(b.at.x, box.getCenter(new THREE.Vector3()).y, b.at.z)),
+    ).toBe(true);
+    expect(box.max.x - box.min.x).toBeLessThan(b.halfSpan * 2 + 0.01);
+  });
+
+  it('goes when the survey is cancelled', () => {
+    const s = acrossPath();
+    s.show();
+    s.game.cancelSurvey();
+    expect(s.show().pathSketch).toBeNull();
+    expect(s.guide.cutouts.group.visible).toBe(false);
+    expect(s.guide.cutouts.counts).toEqual({ bridges: 0, strips: 0 });
+  });
+
+  it('goes when the survey is approved', () => {
+    const s = acrossPath();
+    s.show();
+    expect(s.game.approveSurvey()).toBe(true);
+    expect(s.show().pathSketch).toBeNull();
+    expect(s.guide.cutouts.group.visible).toBe(false);
+  });
+
+  it('shows nothing for a line that leaves the path alone', () => {
+    const s = setup();
+    s.game.beginSurvey(s.end);
+    s.game.updateSurvey(s.ahead(12));
+    s.show(null);
+    expect(guideStateFor(s.game, null).pathSketch).toBeNull();
+    expect(s.guide.cutouts.group.visible).toBe(false);
   });
 });

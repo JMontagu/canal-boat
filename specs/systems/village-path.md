@@ -5,10 +5,33 @@ status: agreed
 owner:
 updated: 2026-12-21
 baseline: 0.0.13-alpha
-# Bridges, re-routing and the survey preview will add src/core/game.ts, src/view/masonry.ts and
-# src/view/surveyGuide.ts, with tests in tests/game.test.ts and tests/surveyGuide.test.ts.
-code: [src/core/villagePath.ts, src/core/mapgen.ts, src/view/terrainMesh.ts, src/view/world.ts]
-tests: [tests/villagePath.test.ts, tests/mapgen.test.ts]
+code:
+  [
+    src/core/villagePath.ts,
+    src/core/mapgen.ts,
+    src/core/footpath.ts,
+    src/core/pathCrossings.ts,
+    src/core/pathReroute.ts,
+    src/core/pathBridges.ts,
+    src/core/pathPreview.ts,
+    src/view/terrainMesh.ts,
+    src/view/world.ts,
+    src/view/masonry.ts,
+    src/view/pathBridges.ts,
+    src/view/pathCutouts.ts,
+    src/view/surveyGuide.ts,
+  ]
+tests:
+  [
+    tests/villagePath.test.ts,
+    tests/mapgen.test.ts,
+    tests/pathCrossings.test.ts,
+    tests/pathBridges.test.ts,
+    tests/pathBridgesRun.test.ts,
+    tests/pathBridgesView.test.ts,
+    tests/pathPreview.test.ts,
+    tests/surveyGuide.test.ts,
+  ]
 ---
 
 # Village path
@@ -94,42 +117,43 @@ lived in, and gives the player's line a consequence they can see.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The path is the same for a seed and differs between seeds. (check:
+- [x] AC-1: The path is the same for a seed and differs between seeds. (check:
       `tests/villagePath.test.ts` › "is the same for a seed and differs between seeds")
-- [ ] AC-2: The path runs from one map edge, through the village green, to a different map edge,
+- [x] AC-2: The path runs from one map edge, through the village green, to a different map edge,
       never starting and ending on the same edge. (check: `tests/villagePath.test.ts` › "seed N:
       runs edge to a different edge through the village green", seeds 1 to 12)
-- [ ] AC-3: The path follows the contours: no 4-unit stretch is steeper than the maximum gradient
+- [x] AC-3: The path follows the contours: no 4-unit stretch is steeper than the maximum gradient
       (within 5 percent, where a stretch straddles two moves), and on average it climbs well under
       it. (check: `tests/villagePath.test.ts` › "seed N: follows the contours…")
-- [ ] AC-4: The path has no sharp corners: outside the village street, no bend is tighter than
+- [x] AC-4: The path has no sharp corners: outside the village street, no bend is tighter than
       the minimum radius, and it never crosses itself. (check: `tests/villagePath.test.ts` › "seed
       N: has no sharp corners outside the village street, and no loops")
-- [ ] AC-5: On a new map, the path crosses the guaranteed route near the lock and near the dock,
+- [x] AC-5: On a new map, the path crosses the guaranteed route near the lock and near the dock,
       on the flat valley floor, within 8 degrees of a right angle, with no bridge yet. It never
       crosses the supply or outflow canal. (check: `tests/villagePath.test.ts` › "seed N: crosses
       the likely canal line square, near the lock and the dock")
-- [ ] AC-6: The path keeps clear of the lock, the dock, the quay and every building, and no tree
+- [x] AC-6: The path keeps clear of the lock, the dock, the quay and every building, and no tree
       or wildflower stands on it. (check: `tests/villagePath.test.ts` › "seed N: keeps clear of
       the lock, the dock, the buildings and every tree")
-- [ ] AC-7: The path never blocks the guaranteed route: on every tested seed, the route still fills
+- [x] AC-7: The path never blocks the guaranteed route: on every tested seed, the route still fills
       to the dock. (check: `tests/mapgen.test.ts` › "seed N: the route fills to the dock and a
       straight dig stalls", with the path on)
-- [ ] AC-8: A canal line that cuts across the path gets exactly one bridge there, at right angles
+- [x] AC-8: A canal line that cuts across the path gets exactly one bridge there, at right angles
       to the canal, built by the masons after the line is dug, with digging, the lock and undo
       blocked until it is built. (check: unit test)
-- [ ] AC-9: A canal line that runs along the path for longer than the bridge is wide gets one
+- [x] AC-9: A canal line that runs along the path for longer than the bridge is wide gets one
       bridge; the path is re-routed to cross it at right angles and rejoin its old line, and never
       touches the water. (check: unit test)
-- [ ] AC-10: A canal that crosses the path several times gets one bridge per crossing, none
+- [x] AC-10: A canal that crosses the path several times gets one bridge per crossing, none
       overlapping. (check: unit test)
-- [ ] AC-11: Undo removes a line's bridges and restores the path; redo brings them back. (check:
+- [x] AC-11: Undo removes a line's bridges and restores the path; redo brings them back. (check:
       unit test)
-- [ ] AC-12: Bridges never stop the water, and the boat passes under every bridge without touching
+- [x] AC-12: Bridges never stop the water, and the boat passes under every bridge without touching
       it. (check: unit test, and the QA playthrough on seed 7)
-- [ ] AC-13: A survey line shows a paper cut-out of each bridge it would need, and of any
-      re-routed stretch of path, which go when the survey is approved or cancelled. (check: unit
-      test on the survey guide state)
+- [x] AC-13: A survey line shows a paper cut-out of each bridge it would need, and of any
+      re-routed stretch of path, which go when the survey is approved or cancelled. (check:
+      `tests/surveyGuide.test.ts` › "SurveyGuide: village path cut-outs", and
+      `tests/pathPreview.test.ts`: the preview shows the bridges the masons then build)
 
 ## Tuning
 
@@ -147,6 +171,9 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
   along the canal, is a short crossing. Both bridge sizes also set the supply and outflow bridges,
   on a new map.
 - `look.pathColor`: the worn earth's colour.
+- `survey.previewEvery` (0.25 s), in the "Survey" group: while a line is aimed, the bridges and
+  re-routes it would need are planned again at most this often, since a plan can take a good part
+  of a frame. Until then the last cut-outs stay.
 - Bridges are built at the retaining walls' speed and rise time (`canal.wallSpeed`,
   `canal.wallRise`), so they need no speed of their own.
 
@@ -198,6 +225,12 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
   its bends are eased as far as they will go. It may bend more tightly than the minimum radius
   there, or cross a corner of an abutment, but it never runs in the water. Edge cases in hard
   layouts are accepted rather than tuned for.
+- 2026-12-21: The survey preview is the masons' own plan run as a dry run on the aimed line, so
+  the cut-outs show what will be built. A bridge is drawn as its elevation (parapet, arch ring and
+  voussoirs, coursed spandrels, hatched water) on a paper cut-out the bridge's span long, laid
+  across the canal where it will stand. A re-routed stretch is a parchment strip with inked edges
+  and a dotted middle. Both are in the survey's parchment and iron-gall ink, whatever the line's
+  status. Re-planning is limited by `survey.previewEvery`.
 
 ## Open questions
 

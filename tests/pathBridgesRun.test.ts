@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { dist } from '../src/core/geometry';
+import type { Pt } from '../src/core/heightmap';
+import { archHeightAt } from '../src/view/masonry';
+import { BOAT_SINK, BOAT_SWAY, BoatModel } from '../src/view/structures';
+import { dig, makeGame, settle, surveyDig } from './helpers';
+
+/** Seed 7's route crosses the village path near both ends, so it gets two bridges. */
+function bridgedRoute(): ReturnType<typeof makeGame> {
+  const g = makeGame(7, (c) => (c.path.enabled = true));
+  dig(g.game, g.map.route);
+  if (!g.game.site.connectedToDock) surveyDig(g.game, g.game.site.dockPoint);
+  return g;
+}
+
+describe('undo and redo of path bridges (village-path AC-11)', () => {
+  it('undo removes each line’s bridges and restores the path; redo brings them back, standing', () => {
+    const { game, map } = bridgedRoute();
+    const fp = game.site.footpath;
+    expect(fp.bridges).toHaveLength(2);
+    const points = fp.points.map((p) => ({ ...p }));
+    const bridges = fp.bridges.map((b) => ({ ...b }));
+
+    let version = fp.version;
+    let changed = 0;
+    while (game.undo()) {
+      if (fp.version !== version) changed++;
+      version = fp.version;
+    }
+    // Each bridge came with its own line, and goes with it.
+    expect(changed).toBeGreaterThanOrEqual(2);
+    expect(fp.bridges).toHaveLength(0);
+    expect(fp.points).toEqual(map.path!.points);
+
+    while (game.redo());
+    expect(fp.points).toEqual(points);
+    expect(fp.bridges.map((b) => ({ ...b, t0: 0 }))).toEqual(bridges.map((b) => ({ ...b, t0: 0 })));
+    // Redone, they stand at once rather than rising again.
+    for (const b of fp.bridges) expect(b.t0).toBe(-Infinity);
+  });
+});
+
+describe('water and the boat under path bridges (village-path AC-12)', () => {
+  it('a route dug across the path fills to the dock, and the boat moors there', () => {
+    const { game, map } = bridgedRoute();
+    const samples = game.site.path.samples;
+    for (const b of game.site.footpath.bridges) {
+      // On the boat's line, with the arch springing from the water level.
+      expect(dist(b.at, samples[b.i] as Pt)).toBeLessThan(1e-6);
+      expect(b.level).toBe(map.H);
+    }
+    expect(game.toggleLock()).toBe('opened');
+    settle(game, 300);
+    expect(game.lockRun.water.wetCount).toBeGreaterThanOrEqual(samples.length);
+    expect(game.lockRun.docked).toBe(true);
+    const prof = game.lockRun.profile()!;
+    for (const b of game.site.footpath.bridges) {
+      expect((prof.bed[b.i] as number) + (prof.depth[b.i] as number)).toBeLessThanOrEqual(
+        b.level + 1e-6,
+      );
+    }
+  });
+
+  it('the boat, at the top of its bob and rocking either way, fits under the arch', () => {
+    const boat = new BoatModel();
+    const level = 0;
+    // Headed along the canal (+z), with the arch across it (x).
+    for (const roll of [-1, 1]) {
+      for (const pitch of [-1, 1]) {
+        boat.place({ x: 0, z: 0 }, level - BOAT_SINK, { x: 0, z: 1 }, 0);
+        boat.group.position.y = level - BOAT_SINK + BOAT_SWAY.bob;
+        const inner = boat.group.children[0] as THREE.Group;
+        inner.rotation.set(pitch * BOAT_SWAY.pitch, 0, roll * BOAT_SWAY.roll);
+        boat.group.updateMatrixWorld(true);
+        let worst = Infinity;
+        const v = new THREE.Vector3();
+        boat.group.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+            if (v.y - level <= 0) continue;
+            worst = Math.min(worst, archHeightAt(v.x) - (v.y - level));
+          }
+        });
+        // Clear of the stone by a hand's breadth or more.
+        expect(worst).toBeGreaterThan(0.05);
+      }
+    }
+  });
+});
