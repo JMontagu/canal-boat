@@ -88,9 +88,9 @@ export interface Config {
 
 export const DEFAULT_CONFIG: Config = {
   canal: {
-    width: 3,
+    width: 2.5,
     depth: 1,
-    bankRun: 1,
+    bankRun: 1.5,
     spoilClearance: 3,
     minRadius: 5,
     digSpeed: 10,
@@ -98,7 +98,7 @@ export const DEFAULT_CONFIG: Config = {
     wallRise: 0.7,
     wallTolerance: 0.15,
   },
-  water: { frontSpeed: 6, drainTime: 4, dryThreshold: 0.05 },
+  water: { frontSpeed: 9.5, drainTime: 4, dryThreshold: 0.05 },
   boat: { speed: 3.5, delay: 3, bowClearance: 1.8, minDepth: 0.6, unloadTime: 3.5 },
   survey: {
     markerSize: 1,
@@ -110,7 +110,7 @@ export const DEFAULT_CONFIG: Config = {
     deadAngle: 4,
     showGuides: true,
   },
-  contours: { interval: 0.5, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
+  contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {
     sunAzimuth: 40,
     sunElevation: 38,

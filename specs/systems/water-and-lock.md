@@ -72,7 +72,7 @@ first crest, so the player can read why a route works or fails.
 
 ## Tuning
 
-`water.frontSpeed`, `drainTime`, `dryThreshold`; `look.waterColor`, `waterOpacity`.
+`water.frontSpeed` (9.5), `drainTime`, `dryThreshold`; `look.waterColor`, `waterOpacity`.
 
 ## Out of scope
 

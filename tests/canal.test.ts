@@ -3,7 +3,8 @@ import { carveSample, CanalPath, History } from '../src/core/canal';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { Heightmap } from '../src/core/heightmap';
 
-const cfg = DEFAULT_CONFIG.canal;
+// The carve-shape tests use fixed dimensions (3 wide, 1 deep, 1:1 banks), not the tuned defaults.
+const cfg = { ...DEFAULT_CONFIG.canal, width: 3, depth: 1, bankRun: 1 };
 
 function flat(level = 6): Heightmap {
   const hm = new Heightmap(129, 0.5);
