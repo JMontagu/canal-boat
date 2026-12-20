@@ -14,7 +14,7 @@ import { createSky, HORIZON } from './view/sky';
 import { guideStateFor } from './view/guideState';
 import { SurveyGuide } from './view/surveyGuide';
 import { World } from './view/world';
-import { frameSteps } from './core/clock';
+import { frameSteps, MAX_FRAME, MAX_STEP } from './core/clock';
 
 const store = new ConfigStore(typeof localStorage === 'undefined' ? null : localStorage);
 const cfg: Config = store.value;
@@ -335,6 +335,8 @@ declare global {
       approve: () => boolean;
       toggleLock: () => string;
       undoAll: () => void;
+      /** Run the game `n` times faster than real time, for the QA playthrough's waits. */
+      setTimeScale: (n: number) => void;
       /** Where a map point, `lift` above the ground, is on screen in CSS pixels. Read-only. */
       toScreen: (
         x: number,
@@ -376,8 +378,12 @@ function surveyAndDig(target: Pt): boolean {
   return true;
 }
 
+/** How many times faster than real time the game runs. Only the QA playthrough changes it. */
+let timeScale = 1;
+
 window.__canalBoat = {
   state: () => ({
+    time: game.time,
     pathLength: game.site.path.length,
     phase: game.phase,
     lock: game.lockRun.water.state,
@@ -410,6 +416,9 @@ window.__canalBoat = {
   toggleLock: () => game.toggleLock(),
   undoAll: () => {
     while (game.undo());
+  },
+  setTimeScale: (n) => {
+    timeScale = Math.min(16, Math.max(0.1, n));
   },
   toScreen: (x, z, lift = 0) => {
     const v = new THREE.Vector3(x, game.site.hm.surfaceAt(x, z) + lift, z).project(rig.camera);
@@ -453,7 +462,7 @@ function frame(now: number): void {
   const elapsed = (now - last) / 1000;
   last = now;
   // The game keeps real time at any frame rate: a slow frame runs several shorter game steps.
-  const steps = frameSteps(elapsed);
+  const steps = frameSteps(elapsed * timeScale, MAX_STEP, MAX_FRAME * timeScale);
   // Camera and animations move by the same real time, in one go.
   const dt = steps.count * steps.dt;
   time += dt;
