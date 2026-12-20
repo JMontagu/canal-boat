@@ -3,6 +3,17 @@ name: Build and deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # Only rebuild and deploy when something that ends up in the built game changes.
+    # Specs, docs, tests and release notes don't affect dist/; use "Run workflow" to deploy manually.
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.nvmrc'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
