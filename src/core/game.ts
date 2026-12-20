@@ -1,4 +1,4 @@
-import { Boat } from './boat';
+import type { Boat } from './boat';
 import { BuildQueue, type Planner } from './buildQueue';
 import { CanalPath, carveSample, History, type Pile } from './canal';
 import {
@@ -25,7 +25,8 @@ import {
   type DigPlan,
   type RouteContext,
 } from './routePlanner';
-import { boatStopDistance, computeReach, waterProfile, WaterPlayback } from './water';
+import { LockRun, type WaterProfile } from './lockRun';
+import type { WaterPlayback } from './water';
 
 const PILE_EVERY = 3;
 /**
@@ -73,26 +74,13 @@ interface DigJob {
   cleared: { trees: number[]; flowers: number[] };
 }
 
-interface Snapshot {
-  /** The canal the water runs along: the dug path, then the outflow canal if they are joined. */
-  samples: Pt[];
-  /** True when the dug canal is joined to the outflow canal at the dock. */
-  connected: boolean;
-  bed: number[];
-  /** Distance along the track (lock centre, then each sample) of each sample. */
-  dist: number[];
-  wetCount: number;
-  /** Farthest the boat's centre may travel. */
-  boatReach: number;
-}
-
 /** All game rules, with no rendering. The view reads this state each frame. */
 export class Game implements ChangeTarget {
   readonly path = new CanalPath();
   readonly history = new History();
   readonly piles: Pile[] = [];
-  readonly water = new WaterPlayback();
-  readonly boat = new Boat();
+  /** The water and the boat, while the lock is open and as it drains. */
+  private readonly run: LockRun;
   phase: Phase = 'idle';
   private surveyPlan: DigPlan | null = null;
   private job: DigJob | null = null;
@@ -117,13 +105,13 @@ export class Game implements ChangeTarget {
   completed = false;
   private maskCount = -1;
   private mask = new Map<number, number>();
-  private snap: Snapshot | null = null;
 
   constructor(
     readonly map: MapData,
     private readonly cfg: Config,
     readonly events: GameEvents = {},
   ) {
+    this.run = new LockRun(map, cfg);
     this.treeState = new Uint8Array(map.trees.length);
     this.treeT0 = new Float64Array(map.trees.length);
     this.treeFall = map.trees.map(() => [0, 1] as [number, number]);
@@ -180,6 +168,16 @@ export class Game implements ChangeTarget {
   /** The nature settings, which the views read to time the clearing. */
   cfgNature(): Config['nature'] {
     return this.cfg.nature;
+  }
+
+  /** The water in the canal: filling, full, draining or closed. */
+  get water(): WaterPlayback {
+    return this.run.water;
+  }
+
+  /** The boat, which follows the water from the lock. */
+  get boat(): Boat {
+    return this.run.boat;
   }
 
   /** The boat has reached the dock. */
@@ -473,40 +471,11 @@ export class Game implements ChangeTarget {
       return 'ignored';
     }
     this.cancelSurvey();
-    if (this.water.state === 'closed') {
-      const connected = this.connectedToDock;
-      const samples = connected
-        ? [...this.path.samples, ...this.map.outflow]
-        : [...this.path.samples];
-      const bed = samples.map((s) => this.hm.surfaceAt(s.x, s.z));
-      const wetCount = computeReach(bed, this.map.H, this.cfg.water.dryThreshold);
-      const lock = this.map.lock.pos;
-      const cum: number[] = [];
-      let acc = 0;
-      let prev: Pt = lock;
-      for (const s of samples) {
-        acc += dist(prev, s);
-        cum.push(acc);
-        prev = s;
-      }
-      let boatReach = boatStopDistance(
-        bed,
-        cum,
-        this.map.H,
-        this.cfg.canal.depth,
-        this.cfg.water.dryThreshold,
-        wetCount,
-        this.cfg.boat.minDepth,
-        this.cfg.boat.bowClearance,
-      );
-      // The boat moors at the end of the dug canal, at the dock, even though the water runs on.
-      if (connected) boatReach = Math.min(boatReach, cum[this.path.length - 1] as number);
-      this.snap = { samples, connected, bed, dist: cum, wetCount, boatReach };
-      this.water.open(wetCount);
+    if (this.run.open(this.path.samples, this.connectedToDock)) {
       this.events.onLock?.(true);
       return 'opened';
     }
-    if (this.water.close()) {
+    if (this.run.close()) {
       this.completed = false;
       this.events.onLock?.(false);
       return 'closed';
@@ -517,7 +486,10 @@ export class Game implements ChangeTarget {
 
   update(dt: number): void {
     this.time += dt;
-    this.water.update(dt, this.cfg.water.frontSpeed / SAMPLE_SPACING, this.cfg.water.drainTime);
+    if (this.run.update(dt)) {
+      this.completed = true;
+      this.events.onComplete?.();
+    }
     if (this.clearing && this.time >= this.clearing.endTime) this.finishClearing();
     if (this.building && this.masons.done(this.time)) this.finishBuilding();
     const job = this.job;
@@ -531,72 +503,16 @@ export class Game implements ChangeTarget {
       }
       if (!ok || job.next >= job.points.length) this.finishDigging();
     }
-    const snap = this.snap;
-    if (snap && this.water.state !== 'closed') {
-      const reachDist = snap.boatReach;
-      const filled = this.water.fill >= snap.wetCount;
-      const last = snap.dist.length - 1;
-      const exitDist = snap.dist[last] ?? 0;
-      const moorDist = snap.connected ? (snap.dist[this.path.length - 1] as number) : undefined;
-      const wasArrived = this.boat.arrived;
-      this.boat.update(dt, {
-        waterOpen: this.water.isOpen,
-        // Once the water has run its course the front is no limit on the boat.
-        frontDist: filled
-          ? (snap.connected ? exitDist : reachDist) + this.cfg.boat.delay
-          : this.distAtFill(snap, this.water.fill),
-        reachDist,
-        speed: this.cfg.boat.speed,
-        delay: this.cfg.boat.delay,
-        moorDist,
-        exitDist,
-        unloadTime: this.cfg.boat.unloadTime,
-      });
-      if (!wasArrived && this.boat.arrived) {
-        this.completed = true;
-        this.events.onComplete?.();
-      }
-    } else {
-      this.boat.update(dt, { waterOpen: false, frontDist: 0, reachDist: 0, speed: 0, delay: 0 });
-      if (this.water.state === 'closed') this.snap = null;
-    }
   }
 
   /** Bed height and drawn water depth for each sample, from the snapshot taken at lock open. */
-  profile(): {
-    samples: Pt[];
-    connected: boolean;
-    bed: number[];
-    depth: Float32Array;
-    wetCount: number;
-    dist: number[];
-  } | null {
-    const snap = this.snap;
-    if (!snap) return null;
-    const depth = waterProfile(
-      snap.bed,
-      this.map.H,
-      this.cfg.canal.depth,
-      this.cfg.water.dryThreshold,
-      snap.wetCount,
-      this.water.fill,
-      this.water.drainLevel,
-    );
-    return {
-      samples: snap.samples,
-      connected: snap.connected,
-      bed: snap.bed,
-      depth,
-      wetCount: snap.wetCount,
-      dist: snap.dist,
-    };
+  profile(): WaterProfile | null {
+    return this.run.profile();
   }
 
   /** Distance along the track (lock centre outward) that the fill front has reached. */
   get frontDist(): number {
-    const snap = this.snap;
-    if (!snap) return 0;
-    return this.distAtFill(snap, this.water.fill);
+    return this.run.frontDist;
   }
 
   /**
@@ -604,21 +520,7 @@ export class Game implements ChangeTarget {
    * edge, and the boat has moored at the dock.
    */
   get docked(): boolean {
-    const snap = this.snap;
-    if (!snap || !snap.connected || this.water.state !== 'full') return false;
-    if (snap.wetCount !== snap.bed.length) return false;
-    return this.boat.s >= snap.boatReach - 1e-6;
-  }
-
-  private distAtFill(snap: Snapshot, fill: number): number {
-    const d0 = snap.dist[0] ?? 0;
-    if (fill <= 0) return 0;
-    if (fill < 1) return d0 * fill;
-    const f = Math.min(fill - 1, snap.dist.length - 1);
-    const i = Math.floor(f);
-    const a = snap.dist[i] as number;
-    const b = (snap.dist[Math.min(i + 1, snap.dist.length - 1)] as number) ?? a;
-    return a + (b - a) * (f - i);
+    return this.run.docked;
   }
 
   /** What the route planner plans against: the canal so far, the map and the settings. */
