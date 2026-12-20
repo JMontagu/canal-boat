@@ -62,6 +62,8 @@ jobs:
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45 # two playthroughs of up to 10 minutes each on a slow runner, plus setup
+    permissions:
+      contents: write # to commit the report to the qa-reports branch
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       BASE_SHA: ${{ needs.changes.outputs.base }}
@@ -126,6 +128,44 @@ jobs:
         run: |
           node qa/report.ts
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Artifacts expire, so every report is also kept on the qa-reports branch, one folder per run
+      # (date and commit), with an index in its README. That branch never merges into main.
+      - name: Keep the report on the qa-reports branch
+        if: always() && hashFiles('qa-out/report.md') != ''
+        continue-on-error: true
+        env:
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch origin qa-reports:refs/remotes/origin/qa-reports; then
+            git worktree add -B qa-reports ../reports origin/qa-reports
+          else
+            git worktree add --orphan -b qa-reports ../reports
+          fi
+          dir="$(date -u +%Y-%m-%d)-${SHA::7}"
+          mkdir -p "../reports/$dir"
+          cp qa-out/report.md qa-out/report.html "../reports/$dir/"
+          [ -f qa-out/qa-findings.json ] && cp qa-out/qa-findings.json "../reports/$dir/"
+          cd ../reports
+          {
+            echo '# Canal Boat QA reports'
+            echo
+            echo 'Nightly QA reports, newest first. Each folder has `report.md`, which GitHub shows'
+            echo 'as a page, and `report.html`, the full report with screenshots: download it and'
+            echo 'open it in a browser.'
+            echo
+            for d in $(ls -d 20*/ | sort -r); do
+              d=${d%/}
+              verdict=$(sed -n 's/^\*\*\([^*]*\)\*\*.*/\1/p' "$d/report.md" | head -1)
+              echo "- [$d]($d/report.md): $verdict"
+            done
+          } > README.md
+          git add -A
+          git commit -q -m "QA report $dir" -m "$RUN_URL"
+          git push origin qa-reports
 
       - name: Fail if the playthrough broke
         if: steps.head.outcome == 'failure'
