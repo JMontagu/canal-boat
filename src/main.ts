@@ -342,7 +342,15 @@ declare global {
         lift?: number,
       ) => { x: number; y: number; onScreen: boolean };
       /** Map points a player would aim at: the canal end, dock, lock, village and route. */
-      points: () => { end: Pt | null; dock: Pt; lock: Pt; village: Pt; route: Pt[] };
+      points: () => {
+        end: Pt | null;
+        dock: Pt;
+        lock: Pt;
+        village: Pt;
+        route: Pt[];
+        /** The village path's bridges, and how far along the canal from the lock each stands. */
+        bridges: { at: Pt; s: number }[];
+      };
     };
   }
 }
@@ -377,6 +385,7 @@ window.__canalBoat = {
     connected: game.site.connectedToDock,
     flags: game.flags().length,
     piles: game.site.piles.length,
+    bridges: game.site.footpath.bridges.length,
   }),
   digRoute: (fraction = 1) => {
     const route = game.site.map.route;
@@ -412,6 +421,17 @@ window.__canalBoat = {
     lock: game.site.map.lock.pos,
     village: game.site.map.village.center,
     route: game.site.map.route,
+    bridges: game.site.footpath.bridges.map((b) => {
+      const samples = game.site.path.samples;
+      let s = 0;
+      let prev = game.site.map.lock.pos;
+      for (let i = 0; i <= b.i; i++) {
+        const p = samples[i] as Pt;
+        s += Math.hypot(p.x - prev.x, p.z - prev.z);
+        prev = p;
+      }
+      return { at: b.at, s };
+    }),
   }),
 };
 

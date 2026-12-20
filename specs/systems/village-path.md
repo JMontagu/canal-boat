@@ -123,9 +123,9 @@ lived in, and gives the player's line a consequence they can see.
       touches the water. (check: unit test)
 - [ ] AC-10: A canal that crosses the path several times gets one bridge per crossing, none
       overlapping. (check: unit test)
-- [ ] AC-11: Undo removes a line's bridges and restores the path; redo brings them back. (check:
+- [x] AC-11: Undo removes a line's bridges and restores the path; redo brings them back. (check:
       unit test)
-- [ ] AC-12: Bridges never stop the water, and the boat passes under every bridge without touching
+- [x] AC-12: Bridges never stop the water, and the boat passes under every bridge without touching
       it. (check: unit test, and the QA playthrough on seed 7)
 - [ ] AC-13: A survey line shows a paper cut-out of each bridge it would need, and of any
       re-routed stretch of path, which go when the survey is approved or cancelled. (check: unit

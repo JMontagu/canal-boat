@@ -113,6 +113,19 @@ export const BRIDGE = {
 };
 
 /**
+ * The arch's opening, in the bridge's own space (origin on the canal's centre line at water
+ * level): straight sides from below the water up to `spring`, then a half-ellipse `rise` high.
+ */
+export const ARCH = { halfWidth: 1.9, spring: 0.3, rise: 1.2 };
+
+/** Height of the arch's soffit above the water at `x` across the canal; -Infinity outside it. */
+export function archHeightAt(x: number): number {
+  const u = Math.abs(x) / ARCH.halfWidth;
+  if (u >= 1) return -Infinity;
+  return ARCH.spring + ARCH.rise * Math.sqrt(1 - u * u);
+}
+
+/**
  * A humpbacked stone arch bridge over the canal. The arch opens along the canal, so boats pass
  * under it. Origin is on the canal centreline at ground level, +z along the canal.
  */
@@ -126,14 +139,15 @@ export function createArchBridge(
   const { halfSpan } = size;
   const { deck } = BRIDGE;
   shape.moveTo(-halfSpan, -1);
-  shape.lineTo(-1.9, -1);
-  shape.lineTo(-1.9, 0.3);
+  const { halfWidth: aw, spring, rise } = ARCH;
+  shape.lineTo(-aw, -1);
+  shape.lineTo(-aw, spring);
   const steps = 18;
   for (let i = 1; i <= steps; i++) {
     const a = Math.PI - (Math.PI * i) / steps;
-    shape.lineTo(1.9 * Math.cos(a), 0.3 + 1.2 * Math.sin(a));
+    shape.lineTo(aw * Math.cos(a), spring + rise * Math.sin(a));
   }
-  shape.lineTo(1.9, -1);
+  shape.lineTo(aw, -1);
   shape.lineTo(halfSpan, -1);
   shape.lineTo(halfSpan, 0);
   shape.lineTo(2.6, deck);

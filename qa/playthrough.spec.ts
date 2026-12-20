@@ -22,7 +22,14 @@ const VIEW = { width: 1280, height: 800 };
 const MARGIN = { x: 140, top: 110, bottom: 130 };
 
 type Pt = { x: number; z: number };
-type Points = { end: Pt | null; dock: Pt; lock: Pt; village: Pt; route: Pt[] };
+type Points = {
+  end: Pt | null;
+  dock: Pt;
+  lock: Pt;
+  village: Pt;
+  route: Pt[];
+  bridges: { at: Pt; s: number }[];
+};
 type Screen = { x: number; y: number; onScreen: boolean };
 type Ctx = { page: Page; before: GameState | null; start: GameState | null };
 type Step = {
@@ -383,6 +390,8 @@ const steps: Step[] = [
     check: (after) => [
       check('connected to the dock', after?.connected === true, `${after?.connected}`),
       check('spoil piles exist', num(after, 'piles') > 0, `${num(after, 'piles')}`),
+      // Seed 7's route crosses the village path near the lock and near the dock (village-path AC-8).
+      check('two path bridges', num(after, 'bridges') === 2, `${num(after, 'bridges')}`),
     ],
   },
   {
@@ -407,8 +416,33 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'wait-dock',
+    id: 'under-bridge',
     title: 'Water filling',
+    action:
+      'Pan to the first village path bridge and watch the boat follow the water under its arch.',
+    expect:
+      'The boat passes under the stone arch without touching it, and the water runs on beyond the bridge (village-path AC-12).',
+    run: async ({ page }) => {
+      const { bridges } = await points(page);
+      const first = bridges[0];
+      if (!first) throw new Error('no path bridge on the route');
+      await bringIntoView(page, [first.at], 1);
+      await waitFor(page, `window.__canalBoat.state().boatS > ${first.s + 3}`, 90_000);
+    },
+    check: async (after, { page }) => {
+      const first = (await points(page)).bridges[0];
+      return [
+        check(
+          'boat past the first bridge',
+          first !== undefined && num(after, 'boatS') > first.s,
+          `boat at ${num(after, 'boatS').toFixed(1)}, bridge at ${first?.s.toFixed(1)}`,
+        ),
+      ];
+    },
+  },
+  {
+    id: 'wait-dock',
+    title: 'Boat past the first bridge',
     action: 'Wait for the water to fill the canal and the boat to reach the dock.',
     expect:
       'The whole canal is wet, the boat moors at the dock and the people on the quay cheer as passengers walk ashore.',
