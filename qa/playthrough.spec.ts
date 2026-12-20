@@ -447,6 +447,9 @@ const steps: Step[] = [
   },
 ];
 
+const save = (run: RunRecord) =>
+  fs.writeFileSync(path.join(outDir, 'run.json'), JSON.stringify(run, null, 2));
+
 test('QA playthrough of seed 7', async ({ page }) => {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -528,6 +531,8 @@ test('QA playthrough of seed 7', async ({ page }) => {
     };
     errors = [];
     run.steps.push(record);
+    // Saved after every step, so a run that times out still leaves a report up to that point.
+    save(run);
     const bad = checks.filter((c) => !c.ok).map((c) => `${c.name} (${c.detail})`);
     console.log(`${record.index}. ${step.id}: ${bad.length ? `FAILED ${bad.join(', ')}` : 'ok'}`);
   }
@@ -541,7 +546,7 @@ test('QA playthrough of seed 7', async ({ page }) => {
   });
   run.finalState = await readState(page);
   if (errors.length) run.steps.at(-1)?.errors.push(...errors);
-  fs.writeFileSync(path.join(outDir, 'run.json'), JSON.stringify(run, null, 2));
+  save(run);
 
   if (process.env.QA_STRICT) {
     const problems = run.steps.flatMap((s) => [

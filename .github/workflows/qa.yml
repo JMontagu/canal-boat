@@ -61,7 +61,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # two playthroughs of up to 10 minutes each on a slow runner, plus setup
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       BASE_SHA: ${{ needs.changes.outputs.base }}

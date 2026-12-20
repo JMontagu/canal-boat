@@ -12,7 +12,8 @@ const appDir = path.resolve(process.env.QA_APP_DIR ?? '.');
 export default defineConfig({
   testDir: '.',
   testMatch: 'playthrough.spec.ts',
-  timeout: 300_000,
+  // GitHub's runners draw the scene several times slower than a laptop, so allow plenty of time.
+  timeout: 600_000,
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${port}`,

@@ -35,8 +35,15 @@ const allErrors = [
   ...head.steps.flatMap((s) => s.errors.map((e) => `Step ${s.index}: ${e}`)),
 ];
 const totalChecks = head.steps.reduce((n, s) => n + s.checks.length, 0);
-const playthroughOk = failedChecks.length === 0 && allErrors.length === 0;
-const verdict = review?.verdict ?? (playthroughOk ? 'checks passed' : 'checks failed');
+/** The playthrough was cut off (a timeout) before its last step: run.json has no final screenshot. */
+const unfinished = !head.finalScreenshot;
+const playthroughOk = failedChecks.length === 0 && allErrors.length === 0 && !unfinished;
+const verdict = unfinished
+  ? 'run stopped early'
+  : (review?.verdict ?? (playthroughOk ? 'checks passed' : 'checks failed'));
+const stoppedNote = unfinished
+  ? `The playthrough stopped after step ${head.steps.length} without finishing, most likely a timeout. The step after it never completed.`
+  : '';
 const seconds = Math.round(head.steps.reduce((n, s) => n + s.ms, 0) / 1000);
 
 const KINDS: [Finding['kind'], string][] = [
@@ -184,6 +191,7 @@ const html = `<!DOCTYPE html>
   .errors li { font-family: ui-monospace, monospace; font-size: 13px; }
   .judge { border-left: 3px solid var(--line); padding-left: 10px; }
   .judge.ok { color: var(--ink); }
+  .stopped { background: #f8e3e0; color: var(--bad); border-radius: 8px; padding: 10px 14px; }
   .missing { padding: 40px; text-align: center; color: var(--muted); border: 1px dashed var(--line); }
   @media (max-width: 800px) { .pair { grid-template-columns: 1fr; } }
 </style>
@@ -192,7 +200,7 @@ const html = `<!DOCTYPE html>
 <main>
   <h1>QA report: seed ${head.seed} playthrough</h1>
   <p class="meta">Commit ${esc(head.commit)}${base ? ` against base ${esc(base.commit)}` : ', no baseline run'} · ${esc(new Date(head.startedAt).toUTCString())}</p>
-  <span class="verdict ${verdict.includes('attention') ? 'attention' : verdict.includes('fail') ? 'failed' : verdict}">${esc(verdict)}</span>
+  <span class="verdict ${unfinished ? 'broken' : verdict.includes('attention') ? 'attention' : verdict.includes('fail') ? 'failed' : verdict}">${esc(verdict)}</span>
   <div class="stats">
     <div class="stat"><b>${head.steps.length}</b>steps played</div>
     <div class="stat"><b>${totalChecks - failedChecks.length}/${totalChecks}</b>checks passed</div>
@@ -200,6 +208,7 @@ const html = `<!DOCTYPE html>
     <div class="stat"><b>${review ? review.findings.length : '-'}</b>AI findings</div>
     <div class="stat"><b>${seconds}s</b>playing time</div>
   </div>
+  ${stoppedNote ? `<p class="stopped">${esc(stoppedNote)}</p>` : ''}
   ${
     failedChecks.length
       ? `<h2>Failed checks</h2><ul class="findings">${failedChecks
@@ -244,6 +253,7 @@ md.push(
     ` · ${allErrors.length} console errors`,
   '',
 );
+if (stoppedNote) md.push(`> ⚠️ ${stoppedNote}`, '');
 if (failedChecks.length) {
   md.push('### Failed checks', '');
   for (const { step, check } of failedChecks) {
