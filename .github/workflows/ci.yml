@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    # labeled: adding the qa-judge label re-runs the QA job with the AI judge.
-    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       game: ${{ steps.changes.outputs.game }}
-      qa: ${{ steps.changes.outputs.qa }}
     steps:
       - uses: actions/checkout@v5
       # Did anything that ends up in the built game change? Specs, docs, tests and release notes
@@ -38,8 +35,6 @@ jobs:
               - 'tsconfig.json'
               - '.nvmrc'
               - '.github/workflows/pages.yml'
-            qa:
-              - 'qa/**'
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -55,92 +50,3 @@ jobs:
       contents: read
       pages: write
       id-token: write
-
-  # The QA tester: plays seed 7 with real mouse and keyboard input on this change and on the base
-  # branch, and posts a QA report on the pull request. The AI judge is optional: it runs only when
-  # the pull request has the qa-judge label and the ANTHROPIC_API_KEY secret is set. Only a broken
-  # playthrough (failed checks or console errors) fails the job, never the judge's opinion.
-  qa:
-    needs: check
-    if: >-
-      github.event_name == 'pull_request' &&
-      (github.event.action != 'labeled' || github.event.label.name == 'qa-judge') &&
-      (needs.check.outputs.game == 'true' || needs.check.outputs.qa == 'true')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      JUDGE: ${{ contains(github.event.pull_request.labels.*.name, 'qa-judge') }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-
-      - name: Play this change
-        id: head
-        continue-on-error: true
-        run: npm run qa:play
-        env:
-          QA_OUT: qa-out/head
-          QA_STRICT: '1'
-
-      # Same script against the base branch, for comparison. A base that predates a test hook just
-      # records the failure; it never fails the job.
-      - name: Play the base branch
-        continue-on-error: true
-        run: |
-          git worktree add ../base "$BASE_SHA"
-          (cd ../base && npm ci)
-          npm run qa:play
-        env:
-          QA_APP_DIR: ../base
-          QA_OUT: qa-out/base
-          QA_PORT: '5175'
-
-      - name: AI judge (optional)
-        if: always() && env.JUDGE == 'true' && env.ANTHROPIC_API_KEY != '' && hashFiles('qa-out/head/run.json') != ''
-        continue-on-error: true
-        run: node qa/judge.ts
-        env:
-          QA_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          QA_MODEL: ${{ vars.QA_MODEL || 'claude-haiku-5-5' }}
-
-      - name: Build the report
-        if: always() && hashFiles('qa-out/head/run.json') != ''
-        run: node qa/report.ts
-
-      - name: Upload the report
-        id: upload
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qa-report
-          path: qa-out/
-          retention-days: 30
-
-      - name: Post the report
-        if: always() && hashFiles('qa-out/report.md') != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          QA_ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
-        run: |
-          node qa/report.ts
-          cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
-          gh pr comment "$PR" --body-file qa-out/report.md --edit-last --create-if-none
-
-      - name: Fail if the playthrough broke
-        if: steps.head.outcome == 'failure'
-        run: |
-          echo "The QA playthrough of this change failed: see the QA report."
-          exit 1

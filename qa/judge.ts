@@ -1,5 +1,5 @@
 // QA judge (optional): reviews a playthrough (qa-out/head) with Claude, against the specs and,
-// when present, a baseline playthrough of the base branch (qa-out/base). It writes findings to
+// when present, a baseline playthrough of an earlier commit (qa-out/base). It writes findings to
 // qa-out/qa-findings.json, which report.ts folds into the QA report.
 //
 //   npm run qa:judge               through the Anthropic API (billed to a Console account)
@@ -8,7 +8,7 @@
 // Environment:
 //   QA_MODEL           claude-haiku-5-5 (default), claude-sonnet-5-5 or claude-opus-5-5.
 //   QA_JUDGE_BACKEND   api (default) or claude-code.
-//   QA_BASE_REF        git ref of the base branch, to include the diff under review.
+//   QA_BASE_REF        git ref of the baseline commit, to include the diff since it.
 //   ANTHROPIC_API_KEY  or an `ant auth login` profile, for the api backend. The claude-code
 //                      backend uses Claude Code's own sign-in and never sees these.
 
@@ -69,13 +69,13 @@ const reviewSchema = {
   },
 };
 
-const INSTRUCTIONS = `You are the QA tester for Canal Boat, a desktop 3D canal-building sandbox, reviewing a change before it is merged.
+const INSTRUCTIONS = `You are the QA tester for Canal Boat, a desktop 3D canal-building sandbox, reviewing recent changes to the game.
 
-A script has played map seed 7 from a fresh map to a docked boat. For each step you get the screenshot taken just before the action, the action, what a player should see once it is done (judge that on the next step's screenshot, or the final one), the game state before and after, the automated checks and any console errors. When a baseline run of the base branch is included, each step shows the baseline screenshot beside this change's, taken at the same point by the same script.
+A script has played map seed 7 from a fresh map to a docked boat. For each step you get the screenshot taken just before the action, the action, what a player should see once it is done (judge that on the next step's screenshot, or the final one), the game state before and after, the automated checks and any console errors. When a baseline run of an earlier commit is included (the last version that passed QA, or the base branch), each step shows the baseline screenshot beside the current one, taken at the same point by the same script.
 
 Report three kinds of finding:
-- failure: something in this run that does not work, or that contradicts the specs below, whether or not this change caused it.
-- regression: something that is worse than in the baseline run, or that the diff plausibly broke.
+- failure: something in this run that does not work, or that contradicts the specs below, whether or not the recent changes caused it.
+- regression: something that is worse than in the baseline run, or that the diff since the baseline plausibly broke.
 - improvement: a concrete change that would make the game look, read or play better for a player. Keep to the few that are worth a developer's time.
 
 Ground every finding in evidence you can point to: a screenshot (say which step and where in the frame), a state value, a failed check or an error. If a screenshot cannot show whether an expectation held, say so in that step's note instead of guessing. An empty findings list is a good result when nothing is wrong.
@@ -84,7 +84,7 @@ Some differences are noise, not regressions: the run uses software rendering (Sw
 
 Severity: high means a player cannot finish the run or something is visibly broken; medium means clearly wrong or worse, but the game still plays; low means minor or cosmetic.
 
-The summary is two or three plain sentences for the author of the change. In each step note, say in a sentence whether the expectation held and what you saw.`;
+The summary is two or three plain sentences for the developer. In each step note, say in a sentence whether the expectation held and what you saw.`;
 
 function readRun(dir: string): RunRecord | null {
   const file = path.join(OUT, dir, 'run.json');
@@ -166,7 +166,7 @@ function buildContent(
   text(
     `This change: commit ${head.commit}, ${head.steps.length} steps.` +
       (base
-        ? ` Baseline: base branch commit ${base.commit}.`
+        ? ` Baseline: earlier commit ${base.commit}.`
         : ' No baseline run is available, so judge regressions from the diff and specs only.') +
       (head.loadErrors.length ? `\nErrors while loading: ${JSON.stringify(head.loadErrors)}` : ''),
   );
