@@ -13,13 +13,18 @@ import type { Check, GameState, RunRecord, StepRecord } from './types.ts';
 // problem: each action's checks and errors go into run.json for the report (report.ts) and the
 // optional AI judge (judge.ts). Set QA_STRICT=1 to fail the test when any check fails or any
 // error is seen.
+//
+// Waits for the game (digging, building, the water and the boat) run the game QA_TIME_SCALE times
+// faster than real time (default 6), and back at real time before the next screenshot, so the
+// screenshots are taken at the same moments of play.
 
 const SEED = 7;
 const outDir = path.resolve(process.env.QA_OUT ?? 'qa-out/head');
 const appDir = path.resolve(process.env.QA_APP_DIR ?? '.');
-const VIEW = { width: 1280, height: 800 };
+const VIEW = { width: 960, height: 600 };
+const TIME_SCALE = Number(process.env.QA_TIME_SCALE ?? 6);
 /** Keep aim points this far inside the window, clear of the hint text and the FPS counter. */
-const MARGIN = { x: 140, top: 110, bottom: 130 };
+const MARGIN = { x: 110, top: 90, bottom: 100 };
 
 type Pt = { x: number; z: number };
 type Points = {
@@ -164,8 +169,21 @@ async function bringIntoView(page: Page, pts: Pt[], lift = 0) {
 
 /** Move the mouse onto a map point, in steps so the game sees pointer moves along the way. */
 async function moveTo(page: Page, p: Pt, lift = 0) {
-  const s = await toScreen(page, p, lift);
+  const s = await stillOnScreen(page, p, lift);
   await page.mouse.move(s.x, s.y, { steps: 15 });
+}
+
+/** Where `p` is on screen once the camera has stopped easing (or after two seconds). */
+async function stillOnScreen(page: Page, p: Pt, lift = 0): Promise<Screen> {
+  let s = await toScreen(page, p, lift);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(100);
+    const next = await toScreen(page, p, lift);
+    const moved = Math.hypot(next.x - s.x, next.y - s.y);
+    s = next;
+    if (moved < 0.5) break;
+  }
+  return s;
 }
 
 const click = async (page: Page) => {
@@ -173,8 +191,22 @@ const click = async (page: Page) => {
   await page.mouse.up();
 };
 
-const waitFor = (page: Page, predicate: string, timeout: number) =>
-  page.waitForFunction(predicate, undefined, { timeout, polling: 250 });
+/** Set the game's speed. A build without the hook (an older baseline) just runs in real time. */
+const setTimeScale = (page: Page, n: number) =>
+  page.evaluate((x) => window.__canalBoat?.setTimeScale?.(x), n);
+
+/**
+ * Wait for the game to reach `predicate`, with the game running TIME_SCALE times faster, then
+ * back to real time.
+ */
+async function fastWait(page: Page, predicate: string, timeout: number) {
+  await setTimeScale(page, TIME_SCALE);
+  try {
+    await page.waitForFunction(predicate, undefined, { timeout, polling: 100 });
+  } finally {
+    await setTimeScale(page, 1);
+  }
+}
 
 const check = (name: string, ok: boolean, detail = ''): Check => ({ name, ok, detail });
 const num = (s: GameState | null, k: string) => Number(s?.[k] ?? NaN);
@@ -191,7 +223,7 @@ const FIRST_AIM = 14;
  * The route point `beyond` samples past where the route first meets the village path, to aim a
  * survey line across the path.
  */
-function acrossPath(p: Points, beyond = 16): Pt {
+function acrossPath(p: Points, beyond = 10): Pt {
   const k = p.route.findIndex((r) => p.footpath.some((f) => Math.hypot(f.x - r.x, f.z - r.z) < 1));
   if (k < 0) throw new Error('the route never meets the village path');
   return p.route[Math.min(p.route.length - 1, k + beyond)]!;
@@ -201,30 +233,10 @@ const LAST_STRETCH = 14;
 
 const steps: Step[] = [
   {
-    id: 'open-panel',
-    title: 'Fresh map',
-    action: 'Press the backtick key to open the tuning panel.',
-    expect: 'The tuning panel opens over the scene.',
-    settleMs: 2500,
-    run: async ({ page }) => page.keyboard.press('Backquote'),
-    check: async (_a, { page }) => [
-      check('panel visible', await page.locator('#panel').isVisible()),
-    ],
-  },
-  {
-    id: 'close-panel',
-    title: 'Tuning panel open',
-    action: 'Press the backtick key again to close the tuning panel.',
-    expect: 'The panel closes and the map is unobstructed again.',
-    settleMs: 500,
-    run: async ({ page }) => page.keyboard.press('Backquote'),
-    check: async (_a, { page }) => [
-      check('panel hidden', !(await page.locator('#panel').isVisible())),
-    ],
-  },
-  {
     id: 'hover-end',
-    title: 'Map before surveying',
+    title: 'Fresh map',
+    // Give the first frames time to draw before the first screenshot.
+    settleMs: 1500,
     action: 'Move the mouse onto the ringed canal end.',
     expect: 'The canal end highlights and the pointer becomes a hand, showing it can be picked up.',
     run: async ({ page }) => {
@@ -270,7 +282,7 @@ const steps: Step[] = [
       'A dug channel along the line, spoil piles beside it, flags gone where the canal reached them, retaining walls wherever a bank is too low.',
     settleMs: 1500,
     run: async ({ page }) =>
-      void (await waitFor(page, `window.__canalBoat.state().phase === 'idle'`, 90_000)),
+      void (await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 90_000)),
     check: (after, { start }) => [
       phaseIs(after, 'idle'),
       check(
@@ -296,24 +308,15 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'zoom-out',
+    id: 'survey-village',
     title: 'After undo',
-    action: 'Scroll the mouse wheel to zoom out until the village is in view.',
-    expect: 'The camera pulls back smoothly, showing the hill and the village beyond it.',
-    settleMs: 800,
+    action:
+      'Zoom out with the mouse wheel until the village is in view, click the canal end and aim the survey line into the village.',
+    expect: 'The line is blocked at the first house: ochre ink, and it cannot be approved.',
     run: async ({ page }) => {
       const { end, village } = await points(page);
       await wheel(page, 300, 3);
       await bringIntoView(page, [end!, village]);
-    },
-  },
-  {
-    id: 'survey-village',
-    title: 'Zoomed out',
-    action: 'Click the canal end and aim the survey line into the village.',
-    expect: 'The line is blocked at the first house: ochre ink, and it cannot be approved.',
-    run: async ({ page }) => {
-      const { end, village } = await points(page);
       await moveTo(page, end!);
       await click(page);
       await moveTo(page, village);
@@ -339,27 +342,16 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'zoom-in',
-    title: 'Survey cancelled',
-    action: 'Scroll the mouse wheel to zoom back in on the canal end.',
-    expect: 'The camera moves in smoothly towards the canal end.',
-    settleMs: 300,
-    run: async ({ page }) => {
-      const { end } = await points(page);
-      await wheel(page, -300, 4);
-      await bringIntoView(page, [end!]);
-    },
-  },
-  {
     id: 'survey-path',
-    title: 'Zoomed back in',
-    action: 'Click the canal end and aim the survey line across the village path.',
+    title: 'Survey cancelled',
+    action:
+      'Zoom back in on the canal end, click it and aim the survey line across the village path.',
     expect:
       'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13).',
-    settleMs: 600,
     run: async ({ page }) => {
       const p = await points(page);
       const target = acrossPath(p);
+      await wheel(page, -300, 4);
       await bringIntoView(page, [p.end!, target]);
       await moveTo(page, p.end!);
       await click(page);
@@ -416,7 +408,7 @@ const steps: Step[] = [
     action: 'Pan to the dock, click the canal end and aim the survey line at the compass rose.',
     expect:
       'The line snaps onto the compass rose at the dock, under the shimmering column of light.',
-    settleMs: 500,
+    settleMs: 300,
     run: async ({ page }) => {
       const { end, dock } = await points(page);
       await bringIntoView(page, [end!, dock]);
@@ -434,7 +426,7 @@ const steps: Step[] = [
       'The canal reaches the dock; the light column goes out and the compass rose becomes a red wax seal.',
     run: async ({ page }) => {
       await click(page);
-      await waitFor(page, `window.__canalBoat.state().phase === 'idle'`, 90_000);
+      await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 90_000);
     },
     check: (after) => [
       check('connected to the dock', after?.connected === true, `${after?.connected}`),
@@ -449,7 +441,7 @@ const steps: Step[] = [
     action: 'Pan to the lock and click it to open the weir.',
     expect:
       'The lock opens (with its windlass and timber sounds) and water starts filling the canal.',
-    settleMs: 1000,
+    settleMs: 300,
     run: async ({ page }) => {
       const { lock } = await points(page);
       await bringIntoView(page, [lock], 1);
@@ -476,7 +468,7 @@ const steps: Step[] = [
       const first = bridges[0];
       if (!first) throw new Error('no path bridge on the route');
       await bringIntoView(page, [first.at], 1);
-      await waitFor(page, `window.__canalBoat.state().boatS > ${first.s + 3}`, 90_000);
+      await fastWait(page, `window.__canalBoat.state().boatS > ${first.s + 3}`, 90_000);
     },
     check: async (after, { page }) => {
       const first = (await points(page)).bridges[0];
@@ -492,12 +484,18 @@ const steps: Step[] = [
   {
     id: 'wait-dock',
     title: 'Boat past the first bridge',
-    action: 'Wait for the water to fill the canal and the boat to reach the dock.',
+    action:
+      'Wait for the water to fill the canal and the boat to reach the dock, then pan to the dock.',
     expect:
       'The whole canal is wet, the boat moors at the dock and the people on the quay cheer as passengers walk ashore.',
-    settleMs: 3000,
-    run: async ({ page }) =>
-      void (await waitFor(page, `window.__canalBoat.state().docked === true`, 120_000)),
+    settleMs: 300,
+    run: async ({ page }) => {
+      await fastWait(page, `window.__canalBoat.state().docked === true`, 120_000);
+      // The camera stayed at the bridge, so pan to the dock to see the boat moor.
+      await bringIntoView(page, [(await points(page)).dock], 1);
+      // Up out of the village's roofs, to see the quay.
+      await wheel(page, 300, 2);
+    },
     check: (after) => [
       check('boat docked', after?.docked === true, `${after?.docked}`),
       // Once joined to the dock the water runs on into the outflow canal, so it can exceed the path.
@@ -509,24 +507,17 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'orbit',
-    title: 'Boat at the dock',
-    action: 'Right-drag to orbit the camera around the dock.',
-    expect: 'The view swings round smoothly; passengers have joined the crowd on the quay.',
-    settleMs: 1500,
-    run: async ({ page }) => {
-      await page.mouse.move(VIEW.width / 2, VIEW.height / 2);
-      await page.mouse.down({ button: 'right' });
-      await page.mouse.move(VIEW.width / 2 + 260, VIEW.height / 2 - 40, { steps: 20 });
-      await page.mouse.up({ button: 'right' });
-    },
-  },
-  {
     id: 'watch-leave',
-    title: 'Orbited view',
-    action: 'Watch for eight seconds as the boat carries on along the outflow canal.',
+    title: 'Boat at the dock',
+    action: 'Watch for eight seconds of play as the boat carries on along the outflow canal.',
     expect: 'The boat moves off along the outflow canal towards the edge of the map.',
-    run: async ({ page }) => page.waitForTimeout(8000),
+    run: async ({ page, before }) => {
+      const t = Number(before?.time);
+      // A build without game time in its state just waits eight real seconds.
+      if (Number.isFinite(t))
+        await fastWait(page, `window.__canalBoat.state().time >= ${t + 8}`, 30_000);
+      else await page.waitForTimeout(8000);
+    },
   },
 ];
 

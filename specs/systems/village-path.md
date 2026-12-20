@@ -108,12 +108,14 @@ lived in, and gives the player's line a consequence they can see.
   was; redo builds them again. The path's state is part of each undo step.
 - **Water and boat:** bridges never stop the water. The boat passes under every bridge without
   touching it.
-- **Survey:** while the player aims a survey line, each bridge it would need is shown as a flat
-  paper drawing of the bridge, as a 1780s surveyor would draw it in ink, cut out and laid on the
-  ground where the bridge will stand. Where the line would re-route the path, the new stretch of
-  path is shown the same way: an inked paper cut-out laid along the ground. Both move as the line
-  is aimed and go when the survey is approved or cancelled. They use the survey's ink and paper
-  colours. Crossing the path never blocks a survey.
+- **Survey:** while the player aims a survey line, each bridge it would need is shown as a paper
+  drawing of the bridge, as a 1780s surveyor would draw it in ink, cut out, folded twice into a
+  zig-zag and stood on its edge across the canal where the bridge will stand, at the bridge's own
+  size. The creases show as pressed lines, and the folded panels catch the light differently. No
+  survey stake stands inside it. Where the line would re-route the path, the new stretch of path is
+  shown as an inked paper strip laid along the ground. Both move as the line is aimed and go when
+  the survey is approved or cancelled. They use the survey's ink and paper colours. Crossing the
+  path never blocks a survey.
 
 ## Acceptance criteria
 
@@ -228,9 +230,13 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
 - 2026-12-21: The survey preview is the masons' own plan run as a dry run on the aimed line, so
   the cut-outs show what will be built. A bridge is drawn as its elevation (parapet, arch ring and
   voussoirs, coursed spandrels, hatched water) on a paper cut-out the bridge's span long, laid
-  across the canal where it will stand. A re-routed stretch is a parchment strip with inked edges
-  and a dotted middle. Both are in the survey's parchment and iron-gall ink, whatever the line's
-  status. Re-planning is limited by `survey.previewEvery`.
+  across the canal where it will stand. A re-routed stretch is a parchment strip with pecked inked
+  edges, stopping at the bridge's drawing. Both are in the survey's parchment and iron-gall ink,
+  whatever the line's status. Re-planning is limited by `survey.previewEvery`.
+- 2026-12-21: Lying flat, the bridge's drawing was hard to see from the usual low camera, so it
+  stands up instead: cut to the bridge's outline, solid, creased at the thirds and folded 30
+  degrees each way into a zig-zag so it stands on its own, with the arch whole on the middle panel
+  square across the canal. It is inked on one face. The survey's stakes inside it are left out.
 
 ## Open questions
 
