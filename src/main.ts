@@ -331,6 +331,14 @@ declare global {
       approve: () => boolean;
       toggleLock: () => string;
       undoAll: () => void;
+      /** Where a map point, `lift` above the ground, is on screen in CSS pixels. Read-only. */
+      toScreen: (
+        x: number,
+        z: number,
+        lift?: number,
+      ) => { x: number; y: number; onScreen: boolean };
+      /** Map points a player would aim at: the canal end, dock, lock, village and route. */
+      points: () => { end: Pt | null; dock: Pt; lock: Pt; village: Pt; route: Pt[] };
     };
   }
 }
@@ -386,6 +394,21 @@ window.__canalBoat = {
   undoAll: () => {
     while (game.undo());
   },
+  toScreen: (x, z, lift = 0) => {
+    const v = new THREE.Vector3(x, game.hm.surfaceAt(x, z) + lift, z).project(rig.camera);
+    const r = canvas.getBoundingClientRect();
+    const sx = r.left + ((v.x + 1) / 2) * r.width;
+    const sy = r.top + ((1 - v.y) / 2) * r.height;
+    const onScreen = v.z < 1 && sx >= r.left && sx <= r.right && sy >= r.top && sy <= r.bottom;
+    return { x: sx, y: sy, onScreen };
+  },
+  points: () => ({
+    end: game.path.end ?? null,
+    dock: game.dockPoint,
+    lock: game.map.lock.pos,
+    village: game.map.village.center,
+    route: game.map.route,
+  }),
 };
 
 // Frame loop

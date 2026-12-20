@@ -52,6 +52,38 @@ npm run e2e        # Playwright: plays a full run and saves screenshots to e2e/s
 
 First time only: `npx playwright install chromium`.
 
+## QA playthrough
+
+```
+npm run qa          # plays seed 7 with real mouse and keyboard input, then writes the QA report
+npm run qa:judge    # optional: adds an AI review of the screenshots against the specs
+```
+
+The playthrough hovers and clicks the canal end, aims and approves survey lines, aims one into the
+village and right-clicks to cancel it, surveys the last stretch into the dock, clicks the lock, and
+zooms, pans and orbits the camera. Only the middle of the route is fast-forwarded through the test
+hook. Before every action it saves a screenshot and the game state, and it checks the result.
+
+The report is `qa-out/report.html` (self-contained, with every screenshot) and `qa-out/report.md`.
+If `qa-out/base` holds a run of another commit (`QA_APP_DIR=<checkout> QA_OUT=qa-out/base npm run
+qa:play`), the report shows both side by side.
+
+`QA_MODEL` picks the judge's model: `claude-haiku-5-5` (default), `claude-sonnet-5-5` or
+`claude-opus-5-5`. There are two ways to run the judge:
+
+- `npm run qa:judge` calls the Anthropic API, billed to a Claude Console account. It needs API
+  credentials (`ant auth login`, or `ANTHROPIC_API_KEY`).
+- `npm run qa:judge:claude-code` runs the same review through Claude Code (`claude -p`), on your
+  Claude plan's usage instead of API billing. It is for local runs only, and Claude Code gets no
+  tool but Read, to open the screenshots.
+
+Every night (16:00 UTC), the Nightly QA workflow runs on `main`, but only when the game or its
+specs (`specs/`) changed since the last nightly run that passed. It plays `main` and that last
+passing commit side by side, and publishes the report in the run summary and as an artifact. The
+AI judge runs when the `ANTHROPIC_API_KEY` repository secret is set; the `QA_MODEL` repository
+variable picks the model. To run it at any time, use Actions, Nightly QA, Run workflow (tick
+"force" to run even if nothing changed).
+
 ## Layout
 
 - `src/core` has all game rules and no rendering: map generation, canal digging, water reach, boat, undo.

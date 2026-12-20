@@ -1,0 +1,134 @@
+name: Nightly QA
+
+# Plays seed 7 with real mouse and keyboard input once a night, but only when the game (the files
+# that go into the build) or its specs changed on main since the last nightly run that passed. The
+# baseline is that last passing commit, so the report shows what the day's merges changed. The AI
+# judge runs when the ANTHROPIC_API_KEY secret is set. The run fails only when the playthrough
+# itself breaks, and GitHub emails you when a scheduled run fails.
+on:
+  schedule:
+    - cron: '0 16 * * *' # 16:00 UTC: 02:00 AEST, 03:00 AEDT
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if nothing changed since the last passing run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-qa
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.since.outputs.run }}
+      base: ${{ steps.since.outputs.base }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Anything to test since the last passing run?
+        id: since
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          last=$(gh run list --workflow qa.yml --branch main --status success --limit 1 \
+            --json headSha --jq '.[0].headSha // ""')
+          if [ -n "$last" ] && ! git cat-file -e "$last^{commit}" 2>/dev/null; then last=""; fi
+          # The game's build inputs and its specs. Docs, tests and the QA script alone don't count.
+          paths="src index.html package.json package-lock.json vite.config.ts tsconfig.json .nvmrc specs"
+          if [ "$FORCE" = "true" ] || [ -z "$last" ]; then
+            run=true
+          elif git diff --quiet "$last" HEAD -- $paths; then
+            run=false
+            echo "No game or spec changes since ${last:0:7}: nightly QA skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "base=$last" >> "$GITHUB_OUTPUT"
+
+  qa:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # two playthroughs of up to 10 minutes each on a slow runner, plus setup
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      BASE_SHA: ${{ needs.changes.outputs.base }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Play main
+        id: head
+        continue-on-error: true
+        run: npm run qa:play
+        env:
+          QA_OUT: qa-out/head
+          QA_STRICT: '1'
+
+      # Same script against the last passing commit, for comparison. A commit that predates a test
+      # hook just records the failure; it never fails the run.
+      - name: Play the last passing commit
+        if: env.BASE_SHA != ''
+        continue-on-error: true
+        run: |
+          git worktree add ../base "$BASE_SHA"
+          (cd ../base && npm ci)
+          npm run qa:play
+        env:
+          QA_APP_DIR: ../base
+          QA_OUT: qa-out/base
+          QA_PORT: '5175'
+
+      - name: AI judge (when the API key secret is set)
+        if: always() && env.ANTHROPIC_API_KEY != '' && hashFiles('qa-out/head/run.json') != ''
+        continue-on-error: true
+        run: node qa/judge.ts
+        env:
+          QA_BASE_REF: ${{ needs.changes.outputs.base }}
+          QA_MODEL: ${{ vars.QA_MODEL || 'claude-haiku-5-5' }}
+
+      - name: Build the report
+        if: always() && hashFiles('qa-out/head/run.json') != ''
+        run: node qa/report.ts
+
+      - name: Upload the report
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: qa-out/
+          retention-days: 30
+
+      - name: Summarise
+        if: always() && hashFiles('qa-out/head/run.json') != ''
+        env:
+          QA_ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          node qa/report.ts
+          cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the playthrough broke
+        if: steps.head.outcome == 'failure'
+        run: |
+          echo "The QA playthrough of main failed: see the QA report."
+          exit 1
