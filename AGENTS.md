@@ -1,0 +1,65 @@
+# Agent guide: Canal Boat (alpha sandbox)
+
+Instructions for coding agents working in this repo. Read `README.md` for what the game does and
+how it is played. This file covers how to work on it.
+
+## Project
+
+- A desktop-only 3D canal-building sandbox: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
+- `npm run build` produces one self-contained file, `dist/index.html` (via `vite-plugin-singlefile`).
+- Node 20 or newer.
+
+## Commands
+
+```
+npm install
+npm run dev          # http://localhost:5173
+npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
+npm test             # unit tests only (Vitest)
+npm run e2e          # Playwright full run; first time: npx playwright install chromium
+```
+
+## Layout and rules
+
+- `src/core`: game rules only. **No Three.js, no DOM, no `window`/`document`.** Keep it pure so it
+  stays unit-testable in Node.
+- `src/view`: Three.js rendering. Reads state from `core`; holds no game rules.
+- `src/ui`: tuning panel, input helpers, synthesized audio.
+- `src/main.ts`: wires core, view and ui together.
+- `tests/`: Vitest unit tests (Node environment). `tests/helpers.ts` `makeGame()` builds a seeded
+  game with trees and flowers off unless a test turns them on.
+- `e2e/`: Playwright, uses software WebGL (SwiftShader) so it runs headless.
+
+## Specs
+
+- `specs/` defines the build goals. See `specs/README.md` for statuses and the index.
+- `specs/game-spec-v0.1.md` is the original game spec. Its design pillars still hold; where it
+  disagrees with a system or build spec, the newer spec wins.
+- Before changing behaviour, read the system spec in `specs/systems/` and the current build spec in
+  `specs/builds/`. Build against specs with status `agreed`; ask before building from a `stub` or
+  `draft`.
+- Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
+  update the system spec in the same change.
+
+## Conventions
+
+- Prettier: single quotes, 100-column lines, trailing commas. Run `npm run format`.
+- Unused parameters must start with `_` (ESLint).
+- Every tunable number belongs in `src/core/config.ts` so it shows in the tuning panel (backtick)
+  and in **Copy config**.
+- Maps are seeded: keep generation deterministic for a given seed. Full-run simulations on 12
+  seeds live in the tests; a change that breaks a seed is a regression.
+- Add or update tests with each behaviour change.
+
+## Releases
+
+- Versions are `0.0.N-alpha`. For a release: bump `package.json`, add
+  `release-notes/<version>.md`, add an entry to `CHANGELOG.md` and `release-manifest.json`,
+  including the passing unit-test count.
+- `reference/` holds the built HTML of 0.0.13-alpha as downloaded. Do not edit it.
+
+## TODO
+
+- [ ] Open design questions and the next milestones.
+- [ ] Performance budgets (frame time, tree and flower counts).
+- [ ] Browsers and hardware the alpha must support.
