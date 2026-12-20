@@ -10,6 +10,7 @@ import {
   type ChangeTarget,
 } from './changes';
 import type { Config } from './config';
+import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { OUTFLOW_CONNECT, SAMPLE_SPACING, STUB_START, type MapData } from './mapgen';
 import { clearDelay, findClearing } from './nature';
@@ -101,8 +102,6 @@ interface Snapshot {
   /** Farthest the boat's centre may travel. */
   boatReach: number;
 }
-
-const dist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** All game rules, with no rendering. The view reads this state each frame. */
 export class Game implements ChangeTarget {
