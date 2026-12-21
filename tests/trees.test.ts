@@ -184,3 +184,21 @@ describe('TreeField', () => {
     expect(scaleOf(field.trunks, 20)).toBe(0);
   });
 });
+
+describe('TreeField: trees the survey has marked (nature AC-9)', () => {
+  it('hides a marked standing tree, and draws it again once unmarked', () => {
+    const { game } = woody();
+    let marked: ReadonlySet<number> = new Set([4, 9]);
+    const f = new TreeField(game.site, () => marked);
+    for (const m of [f.trunks, f.crowns, f.tops]) {
+      expect(scaleOf(m, 4)).toBe(0);
+      expect(scaleOf(m, 9)).toBe(0);
+      expect(scaleOf(m, 5)).toBeGreaterThan(0);
+    }
+    marked = new Set([9]);
+    f.update(frame());
+    const p = treeParams((game.site.map.trees[4] as { seed: number }).seed);
+    expect(scaleOf(f.trunks, 4)).toBeCloseTo(p.scale);
+    expect(scaleOf(f.trunks, 9)).toBe(0);
+  });
+});

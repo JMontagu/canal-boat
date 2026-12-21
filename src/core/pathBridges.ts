@@ -127,7 +127,7 @@ export function planPathWorks(
 /** What the path planner needs from the map. */
 export function pathAround(
   map: MapData,
-): Omit<PathSurroundings, 'samples' | 'bridges' | 'cutHalf' | 'cfg' | 'trees'> {
+): Omit<PathSurroundings, 'samples' | 'bridges' | 'cutHalf' | 'cfg'> {
   return {
     hm: map.hm,
     A: map.lock.pos,
@@ -147,11 +147,15 @@ export function bridgeWorks(map: MapData): Planner {
   const around = pathAround(map);
   return (line) => {
     const t = line.target;
-    const trees = t.nature.trees.filter((_, i) => t.nature.treeState[i] === 0);
-    const plan = planPathWorks(t.footpath, line.samples, line.from, line.to, line.cfg, line.H, {
-      ...around,
-      trees,
-    });
+    const plan = planPathWorks(
+      t.footpath,
+      line.samples,
+      line.from,
+      line.to,
+      line.cfg,
+      line.H,
+      around,
+    );
     if (!plan) return null;
     // A re-route along the bank has nothing to raise, but the masons still go there to lay it.
     const items = [...plan.bridges, ...plan.banks.map((i) => ({ i, t0: 0 }))];

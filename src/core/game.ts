@@ -5,6 +5,7 @@ import type { Config } from './config';
 import type { Pt } from './heightmap';
 import { LineJob, type JobEvents } from './lineJob';
 import { LockRun } from './lockRun';
+import { ClearingPreview, type Felled } from './clearingPreview';
 import { PathPreview, type PathSketch } from './pathPreview';
 import type { MapData } from './mapgen';
 import { flagsAlong, noPlan, planRoute, type DigPlan } from './routePlanner';
@@ -50,6 +51,7 @@ export class Game {
   private surveying = false;
   private readonly surveyor: Surveyor;
   private readonly pathPreview: PathPreview;
+  private readonly clearingPreview: ClearingPreview;
   /**
    * What runs over time, stepped in this order: the water and the boat, always, then the approved
    * line being worked, from clearing to the masons' last stone, if there is one.
@@ -73,6 +75,7 @@ export class Game {
       this.plan(t, steps, gravity),
     );
     this.pathPreview = new PathPreview(this.site, cfg);
+    this.clearingPreview = new ClearingPreview(this.site, cfg);
   }
 
   get phase(): Phase {
@@ -106,6 +109,17 @@ export class Game {
    */
   get surveyPathSketch(): PathSketch | null {
     return this.pathPreview.of(this.survey?.points ?? null, this.time);
+  }
+
+  /**
+   * The trees and flowers the survey line would cut down, for its cut and its path works (nature
+   * AC-9, AC-10). Empty when not surveying.
+   */
+  get surveyClearing(): Felled {
+    const points = this.survey?.points ?? null;
+    // Plan the path works first, if they are due, so both previews show the same line.
+    const works = this.surveyPathSketch ? this.pathPreview.works : null;
+    return this.clearingPreview.of(points, works);
   }
 
   /**

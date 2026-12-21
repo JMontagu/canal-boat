@@ -86,6 +86,10 @@ export interface Config {
     chopTime: number;
     /** How long a flower takes to wilt, brown and vanish, in seconds. */
     wiltTime: number;
+    /** A tree this near the edge of the works (the canal's cut, a bridge, new path) is felled. */
+    treeClear: number;
+    /** A flower this near the edge of the works is cleared. */
+    flowerClear: number;
   };
   path: {
     /** Draw the village path and build bridges where the canal crosses it. Applies on a new map. */
@@ -157,7 +161,14 @@ export const DEFAULT_CONFIG: Config = {
     maxZoom: 150,
     inputMode: 'auto',
   },
-  nature: { treeDensity: 1, flowerDensity: 1, chopTime: 2.8, wiltTime: 2 },
+  nature: {
+    treeDensity: 1,
+    flowerDensity: 1,
+    chopTime: 2.8,
+    wiltTime: 2,
+    treeClear: 0.45,
+    flowerClear: 0.25,
+  },
   path: {
     enabled: true,
     width: 1.6,

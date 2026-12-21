@@ -79,7 +79,6 @@ function plan(map: MapData, samples: Pt[]): PathWorks | null {
   const P = map.path!.points;
   return planPathWorks({ points: P, bridges: [] }, samples, 0, samples.length, cfg, map.H, {
     ...pathAround(map),
-    trees: [],
   });
 }
 
@@ -97,7 +96,6 @@ function expectPathRules(map: MapData, samples: Pt[], w: PathWorks): void {
   for (const p of pts) if (!decked(p)) expect(distToPolyline(p, samples)).toBeGreaterThan(CUT);
   const sur = {
     ...pathAround(map),
-    trees: [],
     samples,
     bridges: w.bridges,
     cutHalf: CUT,

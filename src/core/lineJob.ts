@@ -2,6 +2,8 @@ import type { Activity } from './activity';
 import { BuildQueue } from './buildQueue';
 import { clearedNature, type Change } from './changes';
 import type { Cleared } from './clearing';
+import { lineFootprint } from './footprint';
+import { previewPathWorks } from './pathPreview';
 import type { Config } from './config';
 import { DigCrew, type CrewEvents } from './digCrew';
 import type { Pt } from './heightmap';
@@ -45,8 +47,11 @@ export class LineJob implements Activity {
     time: number,
   ) {
     this.crew = new DigCrew(points, site, cfg, events);
-    // The digging starts when the last tree or flower in the way is gone, or at once.
-    const c = site.nature.start(points, time);
+    // Everything in the way of the line's works is cleared first: of its cut, and of any bridges
+    // and re-routed path it will need, as the survey showed them. The digging starts when the
+    // last tree or flower is gone, or at once.
+    const works = previewPathWorks(site, cfg, points);
+    const c = site.nature.start(lineFootprint(points, works, site.footpath.points, cfg), time);
     if (!c) return;
     this.cleared = c.cleared;
     this.clearing = { endTime: c.endTime, focus: c.focus };

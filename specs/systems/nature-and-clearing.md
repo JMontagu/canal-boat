@@ -3,10 +3,20 @@ id: nature-and-clearing
 title: Nature and clearing
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2026-12-21
 baseline: 0.0.13-alpha
 code:
-  [src/core/nature.ts, src/core/mapgen.ts, src/core/game.ts, src/view/trees.ts, src/view/flowers.ts]
+  [
+    src/core/nature.ts,
+    src/core/mapgen.ts,
+    src/core/game.ts,
+    src/core/clearing.ts,
+    src/core/footprint.ts,
+    src/core/clearingPreview.ts,
+    src/view/trees.ts,
+    src/view/treeDrawings.ts,
+    src/view/flowers.ts,
+  ]
 tests:
   [
     tests/nature.test.ts,
@@ -14,6 +24,10 @@ tests:
     tests/flowers.test.ts,
     tests/game.test.ts,
     tests/mapgen.test.ts,
+    tests/clearing.test.ts,
+    tests/footprint.test.ts,
+    tests/clearingPreview.test.ts,
+    tests/treeDrawings.test.ts,
   ]
 ---
 
@@ -32,10 +46,20 @@ approved line feel like real work on the landscape.
   dock, both supply canals, the village clearing and the map edge.
 - **Wildflowers** grow in small mixed-colour patches on gentle ground, away from the canals and
   the village.
-- **Clearing:** when a line is approved, every tree and flower within the reach of the banks is
-  cleared first, all starting together, before any digging begins. Nothing beyond the canal's
-  width is touched.
-  - Trees shake under three blows, fall away from the canal, rest and fade out.
+- **Marked in the survey:** while the player aims a survey line, every tree the line would fell
+  turns from its 3D model into a 1700s surveyor's drawing of a tree: an ink elevation (scalloped
+  crown and top, hatched on the shaded side, trunk, ground line) on parchment, cut to its outline
+  and stood where the tree is, at the tree's size, as two crossed cards so it reads from any side.
+  Dark trees are hatched more densely. A tree goes back to its 3D model as soon as the line moves
+  away from it, and all of them do when the survey is approved or cancelled.
+- **The works' footprint:** what a line fells is everything in the way of its works: the canal's
+  cut, and any bridge and re-routed stretch of village path the line needs. A tree or flower
+  within its margin (`treeClear`, `flowerClear`) of the edge of any of them is in the way. The
+  survey marks exactly what will be cleared, worked out the same way.
+- **Clearing:** when a line is approved, everything in its works' footprint is cleared first, all
+  starting together, before any digging begins: the trees under its bridges and on its re-routed
+  path fall with the ones in its cut. Nothing beyond the footprint is touched.
+  - Trees shake under three blows, fall away from the works, rest and fade out.
   - Flowers droop, turn brown and shrink away.
   - Chopping and rustling sounds play.
 - While clearing, everything else is blocked, the flags stay standing, and the camera follows.
@@ -64,9 +88,19 @@ approved line feel like real work on the landscape.
 - [ ] AC-8: Chop and wilt durations follow the settings. (check: `tests/nature.test.ts`,
       `tests/trees.test.ts`, `tests/flowers.test.ts` › "takes as long as…")
 
+- [ ] AC-9: While surveying, exactly the trees the line would clear are drawn as paper trees in
+      place of their 3D models; moving the line away, cancelling or approving restores them.
+      (check: `tests/clearingPreview.test.ts` › "what the survey would fell"; `tests/trees.test.ts`
+      › "TreeField: trees the survey has marked"; `tests/treeDrawings.test.ts`)
+- [ ] AC-10: Trees under a bridge the line needs, or on a re-routed stretch of path, are marked
+      too, and are cleared with the line's other trees before digging; undo regrows them. (check:
+      `tests/clearingPreview.test.ts` › "trees in the way of the path works")
+
 ## Tuning
 
-`nature.treeDensity`, `flowerDensity` (both apply on a new map), `chopTime`, `wiltTime`.
+`nature.treeDensity`, `flowerDensity` (both apply on a new map), `chopTime`, `wiltTime`,
+`treeClear` (0.45), `flowerClear` (0.25): how near the edge of the works a tree or flower is
+cleared.
 
 ## Out of scope
 
@@ -75,6 +109,11 @@ approved line feel like real work on the landscape.
 ## Decisions
 
 - 2026-12-20: Woods, wildflowers and clearing are confirmed, replacing the original design.
+- 2026-12-21: Requested: the survey shows the trees a line would fell as 1700s surveyor drawings,
+  standing paper trees of two crossed cards. Trees in the way of the village-path works count,
+  and fall with the canal's trees before digging. What is in the way is one test over the works'
+  footprint, for anything the canal clears, so flowers under a bridge or re-route wilt too. The
+  survey shows trees only.
 
 ## Open questions
 

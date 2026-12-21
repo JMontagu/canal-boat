@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDelay, findClearing, flowerStage, treeParams, treeStage } from '../src/core/nature';
+import { clearDelay, flowerStage, treeParams, treeStage } from '../src/core/nature';
 
 describe('treeParams', () => {
   it('gives the same tree for the same seed, and different trees for different seeds', () => {
@@ -109,31 +109,6 @@ describe('flowerStage', () => {
     expect(flowerStage(T * 0.9, T).shrink).toBeGreaterThan(0.4);
     expect(flowerStage(T, T).stage).toBe('gone');
     expect(flowerStage(-1, T).stage).toBe('standing');
-  });
-});
-
-describe('findClearing', () => {
-  const line = Array.from({ length: 21 }, (_, i) => ({ x: i, z: 0 }));
-  it('finds what is within the radius of the line, with the nearest point', () => {
-    const items = [
-      { x: 5, z: 2.4 },
-      { x: 5, z: 3.6 },
-      { x: 25, z: 0 },
-      { x: 10, z: -1 },
-    ];
-    const found = findClearing(line, items, 3);
-    expect(found.map((f) => f.index)).toEqual([0, 3]);
-    expect(found[0]?.nearest).toEqual({ x: 5, z: 0 });
-    expect(found[1]?.nearest).toEqual({ x: 10, z: 0 });
-  });
-
-  it('skips items it is told to, and finds nothing for an empty line', () => {
-    const items = [
-      { x: 5, z: 1 },
-      { x: 6, z: 1 },
-    ];
-    expect(findClearing(line, items, 3, (i) => i === 0).map((f) => f.index)).toEqual([1]);
-    expect(findClearing([], items, 3)).toEqual([]);
   });
 });
 

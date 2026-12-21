@@ -261,18 +261,28 @@ const steps: Step[] = [
     title: 'Survey started',
     action: 'Move the mouse out along the route to aim the survey line.',
     expect:
-      'Survey ink on a parchment wash follows the mouse, with stakes and paper tags, turning no tighter than the minimum radius; dark ink where it can be dug.',
+      'Survey ink on a parchment wash follows the mouse, with stakes and paper tags, turning no tighter than the minimum radius; dark ink where it can be dug. Each tree the line would fell stands as an ink drawing of a tree on cut-out parchment in place of the 3D tree (nature AC-9).',
     run: async ({ page }) => moveTo(page, (await points(page)).route[FIRST_AIM]!),
-    check: (after) => [phaseIs(after, 'surveying')],
+    check: (after) => [
+      phaseIs(after, 'surveying'),
+      check(
+        'trees in the way are drawn on paper',
+        num(after, 'markedTrees') > 0,
+        `${num(after, 'markedTrees')}`,
+      ),
+    ],
   },
   {
     id: 'approve',
     title: 'Survey line aimed',
     action: 'Click again to approve the survey line.',
     expect:
-      'Trees and flowers on the line are cleared all at once (trees chopped and falling, flowers wilting), then the crew starts digging.',
+      'The paper trees turn back into 3D trees, and the trees and flowers on the line are cleared all at once (trees chopped and falling, flowers wilting), then the crew starts digging.',
     run: async ({ page }) => click(page),
-    check: (after) => [phaseIs(after, 'clearing', 'digging', 'building')],
+    check: (after) => [
+      phaseIs(after, 'clearing', 'digging', 'building'),
+      check('no paper trees left', num(after, 'markedTrees') === 0, `${num(after, 'markedTrees')}`),
+    ],
   },
   {
     id: 'wait-dig',
@@ -347,7 +357,7 @@ const steps: Step[] = [
     action:
       'Zoom back in on the canal end, click it and aim the survey line across the village path.',
     expect:
-      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13).',
+      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13). Trees the line, the bridge or the re-route would fell are drawn as paper trees (nature AC-10).',
     run: async ({ page }) => {
       const p = await points(page);
       const target = acrossPath(p);

@@ -19,6 +19,7 @@ import { HoverShimmer } from './shimmer';
 import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
+import { TreeDrawings } from './treeDrawings';
 import { TreeField } from './trees';
 import { createVillage } from './village';
 import type { View } from './view';
@@ -53,6 +54,7 @@ export class World {
   readonly boat = new BoatModel();
   /** Every tree on the map, which are chopped down when a canal runs through them. */
   readonly trees: TreeField;
+  readonly treeDrawings: TreeDrawings;
   /** Patches of wildflowers, which wilt away when a canal runs through them. */
   readonly flowers: FlowerField;
   readonly quay: THREE.Object3D;
@@ -87,9 +89,10 @@ export class World {
     this.quay = stonework.quay;
     this.group.add(...stonework.objects);
     this.villageGroup = createVillage(map.village);
-    this.trees = new TreeField(game.site);
+    this.trees = new TreeField(game.site, () => game.surveyClearing.trees);
+    this.treeDrawings = new TreeDrawings(game.site, () => game.surveyClearing);
     this.flowers = new FlowerField(game.site);
-    this.group.add(this.trees.group, this.flowers.group);
+    this.group.add(this.trees.group, this.treeDrawings.group, this.flowers.group);
     this.group.add(this.villageGroup);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
     this.villagers = createVillagers(map.village);
@@ -133,6 +136,7 @@ export class World {
       this.water,
       this.walls,
       this.trees,
+      this.treeDrawings,
       this.flowers,
       this.piles,
       { update: ({ time, dt }) => this.placeBoat(time, dt) },
@@ -253,6 +257,7 @@ export class World {
     this.walls.dispose();
     this.pathBridges.dispose();
     this.trees.dispose();
+    this.treeDrawings.dispose();
     this.flowers.dispose();
     for (const s of Object.values(this.shimmers)) s.dispose();
     this.group.removeFromParent();

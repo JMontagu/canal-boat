@@ -416,3 +416,143 @@ export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null
     h,
   );
 }
+
+/** A paper tree's drawing, in tree units at scale 1: this wide and this tall, foot at the base. */
+export const TREE_DRAWING = { width: 3.6, height: 4.2 };
+
+/**
+ * A tree in ink as a 1700s surveyor drew one in elevation, on parchment cut to its outline: a
+ * scalloped crown with a smaller top, hatched on the shaded side, more densely for dark foliage,
+ * a trunk of two strokes and a short ground line with a few tufts. Coloured, not tinted: `ink`
+ * and `paper` are CSS colours. Transparent outside the cut.
+ */
+export function treeDrawingTexture(
+  dark: boolean,
+  colours: { ink: string; paper: string },
+): THREE.CanvasTexture | null {
+  const w = 256;
+  const h = Math.round((w * TREE_DRAWING.height) / TREE_DRAWING.width);
+  const k = w / TREE_DRAWING.width;
+  const px = (x: number): number => (x + TREE_DRAWING.width / 2) * k;
+  const py = (y: number): number => h - y * k;
+  // The crown and its top, as on the 3D tree: centres and radii in tree units.
+  const blobs = [
+    { x: 0, y: 2.0, r: 1.35, sy: 0.85, seed: 3 },
+    { x: 0.12, y: 2.9, r: 0.9, sy: 1, seed: 5 },
+  ];
+  // A scalloped outline: a circle with a bump every few degrees, as a nib draws foliage.
+  const scallop = (
+    ctx: CanvasRenderingContext2D,
+    b: (typeof blobs)[number],
+    grow: number,
+  ): void => {
+    const rand = mulberry32(b.seed);
+    const bumps = 14;
+    ctx.moveTo(px(b.x + b.r + grow), py(b.y));
+    for (let i = 0; i < bumps; i++) {
+      const a0 = (i / bumps) * Math.PI * 2;
+      const a1 = ((i + 1) / bumps) * Math.PI * 2;
+      const am = (a0 + a1) / 2;
+      const out = b.r * (1.12 + rand() * 0.08) + grow;
+      const r1 = b.r + grow;
+      ctx.quadraticCurveTo(
+        px(b.x + Math.cos(am) * out),
+        py(b.y + Math.sin(am) * out * b.sy),
+        px(b.x + Math.cos(a1) * r1),
+        py(b.y + Math.sin(a1) * r1 * b.sy),
+      );
+    }
+    ctx.closePath();
+  };
+  const trunk = (ctx: CanvasRenderingContext2D, grow: number): void => {
+    ctx.rect(px(-0.16 - grow), py(1.4), (0.32 + grow * 2) * k, 1.4 * k);
+  };
+  return paint(
+    w,
+    (ctx) => {
+      const crown = (grow: number): void => {
+        ctx.beginPath();
+        for (const b of blobs) scallop(ctx, b, grow);
+      };
+      // The paper, cut a little outside the drawing.
+      ctx.fillStyle = colours.paper;
+      crown(0.16);
+      ctx.fill();
+      ctx.beginPath();
+      trunk(ctx, 0.16);
+      ctx.fill();
+      ctx.fillRect(px(-0.75), py(0.22), 1.5 * k, 0.22 * k);
+      ctx.strokeStyle = colours.ink;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // One outline round crown and top together: stroke both, then paper over the inside, which
+      // leaves the outer half of the line and wipes where they overlap.
+      ctx.lineWidth = 16;
+      crown(0);
+      ctx.stroke();
+      ctx.fillStyle = colours.paper;
+      crown(0);
+      ctx.fill();
+      // Hatching on the shaded side, on a sheet of its own so the lit side can be wiped clean:
+      // the light comes from the upper left.
+      const sheet = document.createElement('canvas');
+      sheet.width = w;
+      sheet.height = h;
+      const hc = sheet.getContext('2d');
+      if (hc) {
+        hc.strokeStyle = colours.ink;
+        hc.lineCap = 'round';
+        hc.lineWidth = 4;
+        const step = dark ? 8 : 11;
+        for (let d = -h; d < w + h; d += step) {
+          hc.beginPath();
+          hc.moveTo(d, 0);
+          hc.lineTo(d - h, h);
+          hc.stroke();
+        }
+        hc.globalCompositeOperation = 'destination-out';
+        const lit = hc.createRadialGradient(px(-0.55), py(2.7), 0, px(-0.55), py(2.7), 1.25 * k);
+        lit.addColorStop(0, 'rgba(0,0,0,1)');
+        lit.addColorStop(0.5, 'rgba(0,0,0,1)');
+        lit.addColorStop(1, 'rgba(0,0,0,0)');
+        hc.fillStyle = lit;
+        hc.fillRect(0, 0, w, h);
+        ctx.save();
+        crown(0);
+        ctx.clip();
+        ctx.drawImage(sheet, 0, 0);
+        ctx.restore();
+      }
+      // The trunk: two strokes flaring at the foot, and one for the bark.
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(px(-0.22), py(0.04));
+      ctx.quadraticCurveTo(px(-0.1), py(0.2), px(-0.1), py(1.05));
+      ctx.moveTo(px(0.22), py(0.04));
+      ctx.quadraticCurveTo(px(0.1), py(0.2), px(0.1), py(1.05));
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px(0.03), py(0.25));
+      ctx.lineTo(px(0.02), py(0.85));
+      ctx.stroke();
+      // The ground, and a few tufts of grass.
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px(-0.7), py(0.04));
+      ctx.lineTo(px(0.7), py(0.04));
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      for (const x of [-0.55, -0.4, 0.38, 0.55]) {
+        ctx.beginPath();
+        ctx.moveTo(px(x), py(0.04));
+        ctx.lineTo(px(x - 0.05), py(0.17));
+        ctx.moveTo(px(x), py(0.04));
+        ctx.lineTo(px(x + 0.04), py(0.16));
+        ctx.stroke();
+      }
+    },
+    false,
+    h,
+  );
+}

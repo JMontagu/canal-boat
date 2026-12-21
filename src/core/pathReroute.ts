@@ -19,8 +19,6 @@ export interface PathSurroundings extends Omit<PathContext, 'route'> {
   samples: readonly Pt[];
   /** Bridges already standing, and any planned for this line so far. */
   bridges: readonly PathBridge[];
-  /** Trees still standing. */
-  trees: readonly Pt[];
   /** How far the canal's cut reaches from its centre line. */
   cutHalf: number;
   cfg: PathCfg;
@@ -52,18 +50,8 @@ function rerouteGround(
   const off = offLimits(sur);
   const keep = sur.cutHalf + sur.cfg.towpathOffset;
   const canal = new NearPolyline(sur.samples as Pt[], keep + 1);
-  const trees = sur.trees.filter(
-    (t) =>
-      t.x > window.min.x - 2 &&
-      t.x < window.max.x + 2 &&
-      t.z > window.min.z - 2 &&
-      t.z < window.max.z + 2,
-  );
   const blocked = (p: Pt): boolean =>
-    canal.dist(p) < keep ||
-    sur.bridges.some((b) => onDeck(p, b, 0.8)) ||
-    trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 0.9) ||
-    off(p);
+    canal.dist(p) < keep || sur.bridges.some((b) => onDeck(p, b, 0.8)) || off(p);
   return {
     blocked,
     ground: {
