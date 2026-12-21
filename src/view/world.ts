@@ -4,6 +4,7 @@ import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
 import type { TrackPoint } from '../core/lockRun';
 import { SAMPLE_SPACING } from '../core/mapgen';
+import { stretchesMoving, wornLines } from '../core/pathStretches';
 import { createArchBridge, createQuay, createStoneBanks } from './masonry';
 import {
   createDockCrowd,
@@ -73,6 +74,10 @@ export class World {
   /** The width and revision the village path was last painted at. */
   private pathWidth = -1;
   private pathRevision = -1;
+  private pathScar = -1;
+  private pathRise = -1;
+  /** True while a re-route of the path is still being laid, so it is painted every frame. */
+  private pathMoving = false;
   /** The stone bridges that carry the village path over the dug canal. */
   readonly pathBridges: PathBridges;
   private lastTime = 0;
@@ -86,7 +91,7 @@ export class World {
   ) {
     const { map } = game.site;
     this.terrain = new TerrainMesh(map.hm);
-    this.paintPath();
+    this.paintPath(0);
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
     const stonework = this.buildStonework(game, cfg);
     this.quay = stonework.quay;
@@ -126,12 +131,15 @@ export class World {
     this.views = [
       this.terrain,
       {
-        update: ({ cfg }) => {
+        update: ({ cfg, gameTime }) => {
           if (
             cfg.path.width !== this.pathWidth ||
-            game.site.footpath.revision !== this.pathRevision
+            cfg.path.scarStrength !== this.pathScar ||
+            cfg.canal.wallRise !== this.pathRise ||
+            game.site.footpath.revision !== this.pathRevision ||
+            this.pathMoving
           )
-            this.paintPath();
+            this.paintPath(gameTime);
         },
       },
       this.pathBridges,
@@ -158,11 +166,27 @@ export class World {
     return phase === 'moored' || phase === 'departing';
   }
 
-  /** Paint the village path, as it now runs, into the ground at the configured width. */
-  private paintPath(): void {
-    this.pathWidth = this.cfg.path.width;
-    this.pathRevision = this.game.site.footpath.revision;
-    this.terrain.setPath(this.game.site.footpath.points, this.pathWidth);
+  /**
+   * Paint the village path, as it shows at `time`, into the ground at the configured width: its
+   * line, less what the masons have yet to lay, and the scars of its old lines. While a re-route
+   * is being laid it is painted again every frame.
+   */
+  private paintPath(time: number): void {
+    const { footpath } = this.game.site;
+    const { path, canal } = this.cfg;
+    this.pathWidth = path.width;
+    this.pathScar = path.scarStrength;
+    this.pathRise = canal.wallRise;
+    this.pathRevision = footpath.revision;
+    this.pathMoving = stretchesMoving(footpath.stretches, time, canal.wallRise);
+    const lines = wornLines(
+      footpath.points,
+      footpath.stretches,
+      time,
+      canal.wallRise,
+      path.scarStrength,
+    );
+    this.terrain.setPath(lines, this.pathWidth);
   }
 
   /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */

@@ -30,9 +30,9 @@ export interface Works {
   items: BuildItem[];
   /**
    * Put the items in the game, each rising from its `t0`, and return the change that undo and redo
-   * use to take them away and bring them back.
+   * use to take them away and bring them back. `start` is when the masons begin the line.
    */
-  place(): Change;
+  place(start: number): Change;
 }
 
 /** Plans one kind of works (walls, bridges) for a dug line; null when there is nothing to build. */
@@ -66,7 +66,7 @@ export class BuildQueue {
     for (const it of items) it.t0 = time + (it.i - first) * step;
     this.items = items;
     this.endTime = Math.max(...items.map((it) => it.t0)) + Math.max(0.05, wallRise);
-    return works.map((w) => w.place());
+    return works.map((w) => w.place(time));
   }
 
   /** True once the last item has risen. */

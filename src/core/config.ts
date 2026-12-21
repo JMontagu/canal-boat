@@ -104,6 +104,8 @@ export interface Config {
     wander: number;
     /** Gap between the water's edge and a stretch of path re-routed to run beside the canal. */
     towpathOffset: number;
+    /** How worn the scar of a re-routed path's old line is, as a share of the path. */
+    scarStrength: number;
     /**
      * Half the length of a stone arch bridge, from the canal's centre line to the end of each
      * abutment. The supply and outflow bridges apply on a new map.
@@ -176,6 +178,7 @@ export const DEFAULT_CONFIG: Config = {
     minRadius: 6,
     wander: 0.5,
     towpathOffset: 1.2,
+    scarStrength: 0.45,
     bridgeHalfSpan: 5.4,
     bridgeWidth: 3.2,
   },

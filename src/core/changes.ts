@@ -1,6 +1,7 @@
 import { applyCells, type CanalPath, type Pile } from './canal';
 import type { Cleared, NatureState } from './clearing';
 import type { FootPath, PathBridge } from './footpath';
+import type { PathStretch } from './pathStretches';
 import type { Heightmap, Pt } from './heightmap';
 import type { WallSeg } from './retaining';
 import type { RevisedList } from './revised';
@@ -67,8 +68,17 @@ export function builtWalls(walls: WallSeg[]): Change {
 }
 
 /** The village path re-routed from one line to another. */
-export function reroutedPath(before: readonly Pt[], after: readonly Pt[]): Change {
-  return { apply: (t) => t.footpath.reroute(after), revert: (t) => t.footpath.reroute(before) };
+export function reroutedPath(
+  before: readonly Pt[],
+  after: readonly Pt[],
+  stretches: readonly PathStretch[] = [],
+): Change {
+  // Redone, the new stretches are laid and the old ones are scars at once.
+  const done = stretches.map((s) => ({ ...s, start: -Infinity, t0: -Infinity }));
+  return {
+    apply: (t) => t.footpath.reroute(after, done),
+    revert: (t) => t.footpath.unroute(before, stretches.length),
+  };
 }
 
 /** Bridges built to carry the village path. Redone, they stand at once. */

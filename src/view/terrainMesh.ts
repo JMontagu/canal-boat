@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Heightmap, Pt } from '../core/heightmap';
+import type { WornLine } from '../core/pathStretches';
 import type { Frame, View } from './view';
 
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
-attribute float aPath;
+attribute vec2 aPath;
 varying float vGround;
-varying float vPath;
+varying vec2 vPath;
 varying vec3 vWPos;
 `;
 
@@ -20,7 +21,7 @@ uniform vec3 uGrassHigh;
 uniform vec3 uSoil;
 uniform vec3 uPath;
 varying float vGround;
-varying float vPath;
+varying vec2 vPath;
 varying vec3 vWPos;
 float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -44,8 +45,9 @@ const FRAG_COLOR = /* glsl */ `
   grass *= 0.9 + 0.2 * n2;
   vec3 col = mix(uSoil * 0.9, grass, smoothstep(0.62, 0.82, flatness));
   float cutAmt = vGround - vWPos.y;
-  // The village path: worn earth, ragged at the edges where the grass grows back over it.
-  float worn = smoothstep(0.15, 0.75, vPath + 0.25 * (n1 - 0.5) + 0.15 * (n2 - 0.5));
+  // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
+  // of an old line has the same shape, only fainter (vPath.y).
+  float worn = smoothstep(0.15, 0.75, vPath.x + 0.25 * (n1 - 0.5) + 0.15 * (n2 - 0.5)) * vPath.y;
   col = mix(col, uPath * (0.88 + 0.22 * n2), worn);
   col = mix(col, uSoil * (0.85 + 0.3 * n2), smoothstep(0.02, 0.35, cutAmt));
   float c = vGround / uInterval;
@@ -60,14 +62,28 @@ const FRAG_COLOR = /* glsl */ `
 export const PATH_SINK = 0.05;
 
 /**
- * How worn the ground is by the path at each grid vertex: 1 on the track, fading to 0 just past
- * its edge. Only the grid near the path is visited.
+ * How worn the ground is by the path at each grid vertex, as pairs: the track's shape (1 on it,
+ * fading to 0 just past its edge) and the strength of the line that wears it most (1 for the path,
+ * less for a scar). Only the grid near each line is visited.
  */
-export function pathWear(hm: Heightmap, path: readonly Pt[], width: number): Float32Array {
+export function pathWear(hm: Heightmap, lines: readonly WornLine[], width: number): Float32Array {
   const n = hm.n;
-  const out = new Float32Array(n * n);
+  const out = new Float32Array(n * n * 2);
   const half = width / 2;
   const reach = half + 0.6;
+  for (const { points: path, strength } of lines) wearLine(hm, out, path, strength, half, reach);
+  return out;
+}
+
+function wearLine(
+  hm: Heightmap,
+  out: Float32Array,
+  path: readonly Pt[],
+  strength: number,
+  half: number,
+  reach: number,
+): void {
+  const n = hm.n;
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1] as Pt;
     const b = path[i] as Pt;
@@ -85,12 +101,14 @@ export function pathWear(hm: Heightmap, path: readonly Pt[], width: number): Flo
         const t = Math.max(0, Math.min(1, ((px - a.x) * abx + (pz - a.z) * abz) / len2));
         const d = Math.hypot(px - (a.x + abx * t), pz - (a.z + abz * t));
         const w = 1 - Math.min(1, Math.max(0, (d - half + 0.3) / 0.9));
-        const k = iz * n + ix;
-        if (w > (out[k] as number)) out[k] = w;
+        const k = (iz * n + ix) * 2;
+        if (w * strength > (out[k] as number) * (out[k + 1] as number)) {
+          out[k] = w;
+          out[k + 1] = strength;
+        }
       }
     }
   }
-  return out;
 }
 
 /**
@@ -147,7 +165,7 @@ export class TerrainMesh implements View {
     geo.setAttribute('position', this.pos);
     geo.setAttribute('normal', this.nrm);
     geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1));
-    this.wear = new THREE.BufferAttribute(new Float32Array(n * n), 1);
+    this.wear = new THREE.BufferAttribute(new Float32Array(n * n * 2), 2);
     geo.setAttribute('aPath', this.wear);
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.updateNormals(0, 0, n - 1, n - 1);
@@ -164,7 +182,7 @@ export class TerrainMesh implements View {
           '#include <begin_vertex>',
           // The path is worn a little into the ground.
           '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\ntransformed.y -= ' +
-            'PATH_SINK * aPath;\nvWPos = transformed;',
+            'PATH_SINK * aPath.x * aPath.y;\nvWPos = transformed;',
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${FRAG_DECL}`)
@@ -220,11 +238,9 @@ export class TerrainMesh implements View {
     this.material.wireframe = cfg.map.wireframe;
   }
 
-  /** Paint the village path into the ground; an empty path paints none. */
-  setPath(path: readonly Pt[], width: number): void {
-    const wear =
-      path.length > 1 ? pathWear(this.hm, path, width) : new Float32Array(this.hm.n ** 2);
-    (this.wear.array as Float32Array).set(wear);
+  /** Paint the village path, and the scars of its old lines, into the ground. */
+  setPath(lines: readonly WornLine[], width: number): void {
+    (this.wear.array as Float32Array).set(pathWear(this.hm, lines, width));
     this.wear.needsUpdate = true;
   }
 

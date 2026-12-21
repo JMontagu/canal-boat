@@ -4,6 +4,7 @@ import type { Config } from './config';
 import { onDeck, type PathBridge } from './footpath';
 import type { Pt } from './heightmap';
 import type { MapData } from './mapgen';
+import { stretchesOf } from './pathStretches';
 import { bridgeSites, findCrossings, tangentAt } from './pathCrossings';
 import {
   nudgeOffBank,
@@ -158,14 +159,22 @@ export function bridgeWorks(map: MapData): Planner {
     );
     if (!plan) return null;
     // A re-route along the bank has nothing to raise, but the masons still go there to lay it.
-    const items = [...plan.bridges, ...plan.banks.map((i) => ({ i, t0: 0 }))];
+    const banks = plan.banks.map((i) => ({ i, t0: 0 }));
+    const items = [...plan.bridges, ...banks];
     return {
       items,
-      place: (): Change => {
+      place: (start): Change => {
         const before = t.footpath.points;
-        t.footpath.reroute(plan.points);
+        // The old stretches fade to scars, and the fresh ones grow to meet their bridges, from
+        // when the masons begin the line until the bridge (or bank item) has risen.
+        const sites = [
+          ...plan.bridges.map((b) => ({ at: b.at, t0: b.t0 })),
+          ...banks.map((b) => ({ at: line.samples[b.i] as Pt, t0: b.t0 })),
+        ];
+        const stretches = stretchesOf(before, plan.points, sites, start);
+        t.footpath.reroute(plan.points, stretches);
         t.footpath.addBridges(plan.bridges);
-        return allOf([reroutedPath(before, plan.points), builtBridges(plan.bridges)]);
+        return allOf([reroutedPath(before, plan.points, stretches), builtBridges(plan.bridges)]);
       },
     };
   };
