@@ -1,8 +1,90 @@
-# Canal Boat: alpha sandbox
+<h1 align="center"><img src="docs/logo/navigation-logo.svg" alt="Navigation" width="760" /></h1>
 
-One free-play sandbox for judging how digging, water and the look of the game feel. Desktop only.
+<p align="center"><strong>A zen canal-building puzzle, set in the age of Britain's Canal Mania.</strong></p>
 
-## Run
+_England, 1793._ Thirty years ago the Duke of Bridgewater cut a canal from his coal mines into
+Manchester, and the price of coal there fell by half. Now the whole country has caught canal
+fever: shares change hands in coffee houses, Parliament passes canal Acts by the dozen, and every
+lord with a valley to his name is racing to open a _navigation_, as a canal was then called,
+before his neighbours do.
+
+You are one of those lords, with an Act of Parliament, a gang of navvies and a company of masons.
+Lay your line across the hills in iron-gall ink, and your crew fells the woods, digs the cut and
+heaps the spoil, while the masons raise stone walls and humpbacked bridges wherever the land
+demands it. Each line is a small puzzle: the canal can only turn so tight, banks too low won't
+hold water, and the village and its old footpath are in the way. When the canal reaches the dock,
+open the lock, let the water in, and watch the first boat sail the whole way to a cheering quay.
+
+The race is the backdrop, not the pace. There is no timer and no score: just the land, the line
+you choose across it, and the quiet satisfaction of seeing water run where you surveyed it.
+
+### [▶ Play it in your browser](https://jademontagu.com/gh/canal-boat/)
+
+Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still being shaped.
+
+![A survey line aimed from the lock across the village path: the paper drawing of the bridge it needs stands across the line, the path's new route is laid out in paper strips, and the trees it would fell stand as ink drawings](docs/readme/survey.jpg)
+
+## How it plays
+
+1. **Survey.** Click the ringed end of the canal and aim. The line is drawn as survey ink on a
+   parchment wash, with stakes and paper tags, and it will never turn tighter than a boat can.
+   Dark ink means it can be dug, cinnabar circles mean out of reach, ochre means something is in
+   the way. Survey gravity pulls wide bends onto the tightest turn and keeps straights straight.
+2. **See what it costs.** Before you commit, the survey shows the consequences: each tree the
+   line would fell stands as a surveyor's ink drawing of a tree, and wherever the line crosses the
+   village path, a folded paper drawing of the bridge it needs stands across it, with the path's
+   new line laid out in paper.
+3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
+   masons build retaining walls where a bank is too low to hold the water and a stone bridge
+   wherever the canal crosses the path.
+4. **Reach the dock.** Aim at the compass rose under the column of light. When the canal joins
+   the dock, the rose is sealed in red wax.
+5. **Open the lock.** The water runs in, the boat sails under your bridges, its passengers go
+   ashore, and the boat carries on out of the map.
+
+Every valley is generated from a seed: rolling hills, woodland thick on the slopes, a timber-framed
+village round its green, and a footpath that winds along the contours from one map edge to
+another. Changed your mind? Undo takes back a whole surveyed line, trees and all.
+
+![A finished canal winding past the village, with "The canal is open." on a paper banner](docs/readme/canal-open.jpg)
+
+![The boat sailing up the finished canal under a stone bridge](docs/readme/boat.jpg)
+
+## Controls
+
+| Action                                    | Input                                                          |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| Start a survey                            | Click the ringed canal end                                     |
+| Approve the line                          | Click again                                                    |
+| Cancel the survey                         | Right-click or Esc                                             |
+| Open or close the lock (resets the water) | Click the lock or the boat, or Space                           |
+| Undo / redo a whole line                  | Z / Shift + Z                                                  |
+| Pan                                       | Trackpad two-finger scroll, Shift + right-drag, or arrow keys  |
+| Orbit                                     | Option + scroll, right-drag, or Q and E                        |
+| Zoom                                      | Pinch or mouse wheel                                           |
+| Tuning panel                              | Backtick (`` ` ``); **Copy config** copies every value as JSON |
+
+Undo and redo wait while the lock is open or the crew is at work.
+
+## More about the game
+
+- **Woods and wildflowers** grow from the seed: sparse on flat ground, thick on slopes and up
+  the hills, kept clear of the lock, the dock, the supply canals and the village. Undo grows
+  felled trees and flowers back.
+- **Retaining walls** go up along any bank where the ground is too low to meet the water, so the
+  water never floats; it stops at the wall face.
+- **The village path** is an old footpath that follows the contours. Wherever your canal crosses
+  it, the masons build a bridge at right angles to the canal and re-route the path over it.
+- **The village** of houses, an inn, cottages and a church stands round its green on flat ground.
+  The canal cannot pass through it.
+- **Sound** is synthesized: chopping, digging, chisel taps, and the lock's windlass ratchet,
+  timber groan, chain rattle and knock.
+- **Tuning:** almost every number in the game is in the tuning panel, and changes apply live.
+
+The design goals live in [`specs/`](specs/), and what changed in each version is in
+[`CHANGELOG.md`](CHANGELOG.md).
+
+## Development
 
 ```
 npm install
@@ -10,40 +92,11 @@ npm run dev        # http://localhost:5173
 npm run build      # single-file build in dist/index.html
 ```
 
-## Controls
+Vite, strict TypeScript and Three.js. The logo is in [`docs/logo/`](docs/logo/). The build is one self-contained HTML file. Every push to
+`main` that changes the game deploys it to the website above. Agents and contributors: see
+[`AGENTS.md`](AGENTS.md).
 
-- The canal end is a ringed snap point. Hover it to see the buildable line, then click it to start a survey line.
-- The route is drawn as survey ink on a parchment wash, with a stake and paper tag at each station, turning no tighter than the minimum radius. Dark ink means it can be dug, cinnabar circles mean out of reach, ochre means blocked.
-- Aim at the compass rose at the dock to snap onto it. It is sealed in red wax once the canal is joined. Click again to approve the line. The crew digs the canal along it and the flags disappear as the canal reaches them.
-- Right-click or Esc cancels a survey. This is the only way to dig.
-- Click the lock or the boat, or press Space, to open and close the weir, which also resets the canal. The weir has its own sound: a windlass ratchet, timber groan, chain rattle and a heavy knock.
-- Trackpad: two-finger scroll pans, Option + scroll orbits, pinch zooms. Mouse: wheel zooms, right-drag orbits, Shift + right-drag pans. Arrow keys pan, Q and E rotate.
-- Z undoes a whole surveyed line, Shift + Z redoes. Both are blocked while the lock is open or the crew is digging.
-- The backtick key opens the tuning panel. **Copy config** copies every tuned value as JSON.
-
-## Survey gravity
-
-A survey line near the tightest turn the canal can make is pulled onto it, harder the closer it is, so wide sweeping bends snap to the radius limit. Within a few degrees of straight ahead there is no gravity, so long straight lines stay straight. The turning circles show faintly while you survey, and the one near the cursor glows with the pull. The strength, range, no-gravity angle, snap radii, flag spacing and marker size are all in the tuning panel under Survey.
-
-## Trees and wildflowers
-
-Woodland grows across the map from the map seed: sparse on flat ground, thick on steep slopes and up on the hills, in loose clumps, kept clear of the lock, dock, both supply canals and the village. Patches of wildflowers grow on gentle ground. When you approve a survey line, every tree and flower the canal will run through is cleared first, all at the same moment, before any digging starts: trees are chopped down (they shake under three blows, fall away from the canal, and fade), flowers wilt, turn brown and vanish. Undo grows them back. Tree and flower densities (applied on a new map) and the chopping and wilting times are in the tuning panel under Nature.
-
-## Retaining walls
-
-After the crew digs, the masons raise stone retaining walls along any bank where the ground is too low to meet the water's edge, so the water never floats. The water stops at the wall face. Undo removes the walls with the line.
-
-## Completing the canal
-
-When the boat reaches the dock the canal is complete. The boat moors, its passengers walk ashore and join the crowd, then it carries on along the outflow canal and leaves the map. Hovering the weir, boat, dock or village shows a light edge shimmer.
-
-## The map
-
-- A timber-framed English village (houses, an inn, cottages and a church around a green) stands on flat ground on the far side of the hill from the route. The canal cannot pass through it, and the guaranteed route to the dock never goes near it.
-- A shimmering column of light, a glow and rising sparkles mark the dock, with a compass rose and a surveyor's staff. The column goes out when the canal is joined to the dock, and the rose becomes a wax seal.
-- People wait on the quay and cheer when the boat docks. Villagers stand about on the green.
-
-## Checks
+### Checks
 
 ```
 npm run check      # type-check, lint, format check, unit tests, build
@@ -52,7 +105,7 @@ npm run e2e        # Playwright: plays a full run and saves screenshots to e2e/s
 
 First time only: `npx playwright install chromium`.
 
-## QA playthrough
+### QA playthrough
 
 ```
 npm run qa          # plays seed 7 with real mouse and keyboard input, then writes the QA report
@@ -90,7 +143,7 @@ AI judge runs when the `ANTHROPIC_API_KEY` repository secret is set; the `QA_MOD
 variable picks the model. To run it at any time, use Actions, Nightly QA, Run workflow (tick
 "force" to run even if nothing changed).
 
-## Layout
+### Layout
 
 - `src/core` has all game rules and no rendering: map generation, canal digging, water reach, boat, undo.
 - `src/view` is Three.js: terrain mesh and contour shader, water ribbon, lock, dock, boat, camera.

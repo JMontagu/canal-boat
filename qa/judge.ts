@@ -69,7 +69,7 @@ const reviewSchema = {
   },
 };
 
-const INSTRUCTIONS = `You are the QA tester for Canal Boat, a desktop 3D canal-building sandbox, reviewing recent changes to the game.
+const INSTRUCTIONS = `You are the QA tester for Navigation, a desktop 3D canal-building sandbox, reviewing recent changes to the game.
 
 A script has played map seed 7 from a fresh map to a docked boat. For each step you get the screenshot taken just before the action, the action, what a player should see once it is done (judge that on the next step's screenshot, or the final one), the game state before and after, the automated checks and any console errors. When a baseline run of an earlier commit is included (the last version that passed QA, or the base branch), each step shows the baseline screenshot beside the current one, taken at the same point by the same script.
 
