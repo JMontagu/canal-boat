@@ -4,7 +4,6 @@ import type { Felled } from '../core/clearingPreview';
 import { INK } from './surveyGuide';
 import type { View } from './view';
 
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 /** How much darker the second card of each cut-out is, so the crossing shows. */
 const SECOND_CARD = 0.84;
 
@@ -77,14 +76,16 @@ export interface PaperSubject {
  * The items of one kind that a survey line would clear, drawn as a 1700s surveyor would draw
  * them (nature AC-9, AC-11): an ink drawing on parchment, cut out and stood where the item is, as
  * two crossed cards so it reads from any side. The item's 3D model is hidden meanwhile (its view
- * draws `MARKED` as nothing), and comes back when the line moves away.
+ * draws `MARKED` as nothing), and comes back when the line moves away. Only marked items are
+ * instanced, so a kind costs nothing to draw while none is marked.
  */
 export class PaperCutouts implements View {
   readonly group = new THREE.Group();
-  /** One mesh per drawing, each with an instance for every item of the kind. */
+  /** One mesh per drawing, with an instance for each marked item that has that drawing. */
   readonly meshes: THREE.InstancedMesh[];
+  /** For each mesh, the item index of each instance drawn. */
+  private readonly drawn: number[][];
   private revision = -1;
-  private shown = 0;
 
   constructor(
     private readonly subject: PaperSubject,
@@ -107,29 +108,51 @@ export class PaperCutouts implements View {
       });
       const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
       m.frustumCulled = false;
-      m.count = n;
-      for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO);
+      m.count = 0;
+      m.visible = false;
       return m;
     });
+    this.drawn = this.meshes.map(() => []);
     this.group.add(...this.meshes);
   }
 
   /** How many items are drawn on paper. */
   get count(): number {
-    return this.shown;
+    return this.drawn.reduce((a, d) => a + d.length, 0);
+  }
+
+  /** Where item `i` is drawn on paper, or null if it is not. */
+  placed(i: number): { mesh: THREE.InstancedMesh; matrix: THREE.Matrix4 } | null {
+    for (let v = 0; v < this.meshes.length; v++) {
+      const slot = (this.drawn[v] as number[]).indexOf(i);
+      if (slot < 0) continue;
+      const mesh = this.meshes[v] as THREE.InstancedMesh;
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(slot, matrix);
+      return { mesh, matrix };
+    }
+    return null;
   }
 
   update(): void {
     const f = this.felled();
     if (f.revision === this.revision) return;
     this.revision = f.revision;
-    const marked = f.marked[this.subject.kind];
-    this.subject.placements.forEach(({ matrix, variant }, i) => {
-      const on = marked.has(i);
-      this.meshes.forEach((m, v) => m.setMatrixAt(i, on && v === variant ? matrix : ZERO));
+    for (const d of this.drawn) d.length = 0;
+    const { placements } = this.subject;
+    for (const i of f.marked[this.subject.kind]) {
+      const p = placements[i];
+      if (!p) continue;
+      const d = this.drawn[p.variant];
+      if (!d) continue;
+      (this.meshes[p.variant] as THREE.InstancedMesh).setMatrixAt(d.length, p.matrix);
+      d.push(i);
+    }
+    this.meshes.forEach((m, v) => {
+      m.count = (this.drawn[v] as number[]).length;
+      m.visible = m.count > 0;
+      m.instanceMatrix.needsUpdate = true;
     });
-    this.shown = marked.size;
-    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {

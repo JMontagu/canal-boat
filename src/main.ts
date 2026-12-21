@@ -390,6 +390,7 @@ window.__canalBoat = {
     previewBridges: game.surveyPathSketch?.bridges.length ?? 0,
     previewStretches: game.surveyPathSketch?.stretches.length ?? 0,
     markedTrees: game.surveyClearing.marked.trees.size,
+    markedFlowers: game.surveyClearing.marked.flowers.size,
   }),
   digRoute: (fraction = 1) => {
     const route = game.site.map.route;

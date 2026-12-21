@@ -556,3 +556,137 @@ export function treeDrawingTexture(
     h,
   );
 }
+
+/**
+ * A paper flower's drawing, in flower units at size 1: this wide and this tall, foot at the base.
+ * The bloom's centre is `bloomY` up and its petals reach `bloomR` from it, as on the 3D flower.
+ */
+export const FLOWER_DRAWING = { width: 0.36, height: 0.5, bloomY: 0.35, bloomR: 0.095 };
+
+/**
+ * A wildflower in ink as a 1700s surveyor or botanist drew one: a stem with two leaves, a bloom of
+ * five petals laid over with a pale wash of the flower's own colour (`wash`, a CSS colour), a
+ * little hatching on the shaded side and a short ground line, on parchment cut to its outline.
+ * Transparent outside the cut.
+ */
+export function flowerDrawingTexture(
+  wash: string,
+  colours: { ink: string; paper: string },
+): THREE.CanvasTexture | null {
+  const { width, height, bloomY, bloomR } = FLOWER_DRAWING;
+  const w = 128;
+  const h = Math.round((w * height) / width);
+  const k = w / width;
+  const px = (x: number): number => (x + width / 2) * k;
+  const py = (y: number): number => h - y * k;
+  const petals = 5;
+  const petalR = bloomR * 0.5;
+  const petalAt = bloomR - petalR;
+  // Each leaf: where it joins the stem, which way it points, and its length.
+  const leaves = [
+    { y: 0.1, dir: -1, len: 0.11 },
+    { y: 0.18, dir: 1, len: 0.09 },
+  ];
+  const bloom = (ctx: CanvasRenderingContext2D, grow: number): void => {
+    ctx.beginPath();
+    for (let i = 0; i < petals; i++) {
+      const a = Math.PI / 2 + (i / petals) * Math.PI * 2;
+      const cx = px(Math.cos(a) * petalAt);
+      const cy = py(bloomY + Math.sin(a) * petalAt);
+      ctx.moveTo(cx + (petalR + grow) * k, cy);
+      ctx.arc(cx, cy, (petalR + grow) * k, 0, Math.PI * 2);
+    }
+  };
+  const leaf = (ctx: CanvasRenderingContext2D, l: (typeof leaves)[number], grow: number): void => {
+    const tipX = px(l.dir * l.len);
+    const tipY = py(l.y + l.len * 0.6);
+    const g = grow * k;
+    ctx.moveTo(px(0), py(l.y));
+    ctx.quadraticCurveTo(
+      px(l.dir * l.len * 0.5),
+      py(l.y + l.len * 0.05) + g,
+      tipX + l.dir * g,
+      tipY,
+    );
+    ctx.quadraticCurveTo(px(l.dir * l.len * 0.35), py(l.y + l.len * 0.65) - g, px(0), py(l.y));
+  };
+  const stem = (ctx: CanvasRenderingContext2D): void => {
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(0.01));
+    ctx.quadraticCurveTo(px(0.02), py(bloomY * 0.5), px(0), py(bloomY - bloomR * 0.4));
+  };
+  return paint(
+    w,
+    (ctx) => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // The paper, cut a little outside the drawing.
+      ctx.fillStyle = colours.paper;
+      ctx.strokeStyle = colours.paper;
+      bloom(ctx, 0.022);
+      ctx.fill();
+      ctx.lineWidth = 0.05 * k;
+      stem(ctx);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const l of leaves) leaf(ctx, l, 0.02);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(px(-0.1), py(0.035), 0.2 * k, 0.035 * k);
+      ctx.strokeStyle = colours.ink;
+      // One outline round the petals together: stroke them all, then paper and wash over the
+      // inside, which keeps the outer half of the line and wipes where petals overlap.
+      ctx.lineWidth = 5;
+      bloom(ctx, 0);
+      ctx.stroke();
+      ctx.fillStyle = colours.paper;
+      bloom(ctx, 0);
+      ctx.fill();
+      // The wash, paler than the flower.
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = wash;
+      ctx.fill();
+      ctx.restore();
+      // Hatching on the shaded side of the bloom: the light comes from the upper left.
+      ctx.save();
+      bloom(ctx, 0);
+      ctx.clip();
+      ctx.lineWidth = 1.5;
+      for (let d = 0; d < bloomR * 2.4; d += 0.016) {
+        ctx.beginPath();
+        ctx.moveTo(px(d), py(bloomY + bloomR * 1.2));
+        ctx.lineTo(px(d - bloomR * 1.2), py(bloomY - bloomR * 1.2));
+        ctx.stroke();
+      }
+      ctx.restore();
+      // The heart of the bloom.
+      ctx.fillStyle = colours.ink;
+      ctx.beginPath();
+      ctx.arc(px(0), py(bloomY), bloomR * 0.22 * k, 0, Math.PI * 2);
+      ctx.fill();
+      // Stem, leaves with a vein each, and the ground.
+      ctx.lineWidth = 3;
+      stem(ctx);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const l of leaves) leaf(ctx, l, 0);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      for (const l of leaves) {
+        ctx.beginPath();
+        ctx.moveTo(px(0), py(l.y));
+        ctx.lineTo(px(l.dir * l.len * 0.8), py(l.y + l.len * 0.45));
+        ctx.stroke();
+      }
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px(-0.09), py(0.012));
+      ctx.lineTo(px(0.09), py(0.012));
+      ctx.stroke();
+    },
+    false,
+    h,
+  );
+}
