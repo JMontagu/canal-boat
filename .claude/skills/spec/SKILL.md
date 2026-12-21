@@ -12,12 +12,16 @@ The idea: $ARGUMENTS
 This is the first half of the loop. The second half is `/build`. Follow these steps in order. Write
 no code in this skill: only spec files change.
 
+Explore and refine from the **specs only**. Talk about what the player experiences, not how it is
+built. Don't read `src/` until the audit (step 4). The audit runs once the owner says the spec is
+ready, and before it is adopted.
+
 ## 1. Read
 
 - `AGENTS.md`, `specs/README.md` and `specs/_template.md`.
 - Each system spec in `specs/systems/` that the idea touches, and the current build spec in
   `specs/builds/`.
-- Code only as far as it helps to understand the current behaviour.
+- No code yet: the specs are the source for this stage.
 
 Then decide where the spec goes, and tell the owner in one line:
 
@@ -45,18 +49,40 @@ until it is adopted. Use the template's sections:
 
 ## 3. Refine with the owner
 
-Repeat until the owner adopts the spec:
+Repeat until the owner says the spec is ready:
 
 1. Show a short summary of what changed in the spec this round, not the whole file.
 2. Ask the open questions with AskUserQuestion, with up to 4 questions and the recommended option
    first. Write the answers into the spec as Decisions.
-3. End each round with an AskUserQuestion, header `Spec`: **Adopt** ("commit it and start the
-   build") or **Keep refining**.
+3. End each round with an AskUserQuestion, header `Spec`: **Ready: audit the code** ("check it
+   against the game before adopting") or **Keep refining**.
 
-Adopt only when the owner picks **Adopt** or says so in plain words. Before adopting, there must
-be no open questions left, apart from ones the owner chose to leave.
+The spec is ready when the owner says so and no open questions are left, apart from ones the
+owner chose to leave.
 
-## 4. Adopt (run exactly this)
+## 4. Audit the code against the spec
+
+Now read the code the spec touches, starting from the spec's `code:` and `tests:` lists and the
+layout and seams in `AGENTS.md`. Report briefly, in four parts:
+
+- **Conflicts:** places where the spec assumes something the code doesn't do, or where the code
+  does something the spec (or the system spec it changes) doesn't describe. Many system specs
+  are still `draft`, so expect some drift.
+- **Already there:** behaviour the spec asks for that the code already has, wholly or in part.
+- **Seams:** which ones the build will need (`Activity`, changes for undo, the build queue,
+  `CLEARABLE_KINDS`, config), and whether `Game` would be tempted to grow.
+- **Look-dev:** any new entity, or new look, that has to go through the studio first.
+
+Findings that affect the spec go into it, under Behaviour, Decisions, Out of scope, or the
+`code:` and `tests:` lists. If one changes what the player experiences, ask the owner with
+AskUserQuestion, as a short round of refining. Build notes don't go in the spec: `/build` works
+them out again from the spec and the code.
+
+Then ask with AskUserQuestion, header `Spec`: **Adopt** ("commit it and start the build") or
+**Keep refining** (back to step 3, then audit again). Adopt only when the owner picks **Adopt**
+or says so in plain words.
+
+## 5. Adopt (run exactly this)
 
 1. `git status --porcelain`. If anything other than the spec files of this session has changed,
    stop and tell the owner. Don't stash, commit or discard their work.
