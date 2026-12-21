@@ -20,6 +20,7 @@ npm run dev          # http://localhost:5173
 npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
 npm test             # unit tests only (Vitest)
 npm run e2e          # Playwright full run; first time: npx playwright install chromium
+npm run studio:sheet # look-dev contact sheets of each studio subject (studio-out/); STUDIO=id,id
 npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
 FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compare refactors
 ```
@@ -31,6 +32,7 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - `src/view`: Three.js rendering. Reads state from `core`; holds no game rules.
 - `src/ui`: tuning panel, input helpers, synthesized audio.
 - `src/main.ts`: wires core, view and ui together.
+- `src/studio` and `studio.html`: the look-dev studio, served by the dev server only (not built).
 - `tests/`: Vitest unit tests (Node environment). `tests/helpers.ts` `makeGame()` builds a seeded
   game with trees, flowers and the village path off unless a test turns them on.
 - `e2e/`: Playwright, uses software WebGL (SwiftShader) so it runs headless.
@@ -106,6 +108,23 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   written. Scope that comes up while building goes back through the spec the same way.
 - Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
   update the system spec in the same change.
+
+## New entities: look-dev before the world
+
+A new entity, or a change to how one looks, is designed and refined in the look-dev studio while
+it is still cheap to change, and only then put into the game world.
+
+1. **Spec** the entity as for any feature (see Specs).
+2. **Studio:** build its view class so it can be drawn on its own, and add a subject for it to
+   `SUBJECTS` in `src/studio/subjects.ts`: its variants side by side on flat ground
+   (`flatSite`), with a note for the reviewer. Open `/studio.html?subject=<id>` in `npm run dev`
+   to orbit round it.
+3. **Review:** `STUDIO=<id> npm run studio:sheet` saves `studio-out/<id>.jpg`, one contact sheet
+   of every studio camera: front, three-quarter, above, and the player's camera at the game's
+   default distance and closest zoom, on grey-and-white checks (one square is one unit) under the
+   game's daylight. Show the owner the sheet and refine until they are happy with the design.
+4. **World:** only then wire it into the game (`World`, core), and check it there in the QA
+   playthrough; its screenshot is the final check, and goes in the changelog.
 
 ## Conventions
 

@@ -10,6 +10,7 @@ import { wheelAction, type Device } from './ui/wheel';
 import { TuningPanel } from './ui/panel';
 import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
+import { Daylight } from './view/lighting';
 import { createSky, HORIZON } from './view/sky';
 import { guideStateFor } from './view/guideState';
 import { SurveyGuide } from './view/surveyGuide';
@@ -37,33 +38,13 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(HORIZON, cfg.look.fogDensity);
 const sky = createSky();
 scene.add(sky);
-const hemi = new THREE.HemisphereLight('#c3dcec', '#8a7a58', 1.15);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff0d2', 2.7);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -80;
-sun.shadow.camera.right = 80;
-sun.shadow.camera.top = 80;
-sun.shadow.camera.bottom = -80;
-sun.shadow.camera.near = 10;
-sun.shadow.camera.far = 320;
-sun.shadow.bias = -0.0008;
-sun.shadow.normalBias = 0.25;
-scene.add(sun, sun.target);
+const daylight = new Daylight();
+scene.add(...daylight.objects);
 const dust = new Dust();
 scene.add(dust.points);
 
 function applyLook(): void {
-  const az = (cfg.look.sunAzimuth * Math.PI) / 180;
-  const el = (cfg.look.sunElevation * Math.PI) / 180;
-  sun.position.set(
-    Math.sin(az) * Math.cos(el) * 160,
-    Math.sin(el) * 160,
-    Math.cos(az) * Math.cos(el) * 160,
-  );
-  sun.target.position.set(0, 5, 0);
-  sun.shadow.radius = cfg.look.shadowSoftness;
+  daylight.apply(cfg.look);
   (scene.fog as THREE.FogExp2).density = cfg.look.fogDensity;
 }
 applyLook();

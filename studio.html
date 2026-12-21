@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Navigation: look-dev studio</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #dedede;
+        color: #2d2a24;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+      #ui {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .label {
+        position: absolute;
+        padding: 4px 8px;
+        font-size: 13px;
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 0 0 6px 0;
+      }
+      .card {
+        position: absolute;
+        box-sizing: border-box;
+        padding: 24px 28px;
+        background: #fffdf8;
+        border: 1px solid #e3d9c4;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .card h1 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+      .card .muted {
+        color: #6f675a;
+        font-size: 13px;
+      }
+      .panel {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        max-width: 360px;
+        pointer-events: auto;
+      }
+      .panel button,
+      .panel select {
+        margin: 6px 6px 0 0;
+        font: inherit;
+        font-size: 13px;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui"></div>
+    <script type="module" src="/src/studio/main.ts"></script>
+  </body>
+</html>

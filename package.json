@@ -16,6 +16,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "e2e": "playwright test",
     "qa:play": "playwright test -c qa",
+    "studio:sheet": "playwright test -c qa/studio.config.ts",
     "qa:judge": "node qa/judge.ts; node qa/report.ts",
     "qa:judge:claude-code": "QA_JUDGE_BACKEND=claude-code node qa/judge.ts; node qa/report.ts",
     "qa": "npm run qa:play; npm run qa:report",
