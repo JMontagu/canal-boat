@@ -6,6 +6,9 @@ import path from 'node:path';
 //               to record a baseline run with the same script.
 //   QA_OUT      where run.json and screenshots go (default: qa-out/head)
 //   QA_PORT     dev server port (default 5174, so it never reuses a `npm run dev` on 5173)
+//
+// Vite refuses a second dev server for the same project; `--bypass-lock` lets the playthrough run
+// its own server on its own port while a `npm run dev` is open.
 const port = Number(process.env.QA_PORT ?? 5174);
 const appDir = path.resolve(process.env.QA_APP_DIR ?? '.');
 
@@ -29,7 +32,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: `npx vite --port ${port} --strictPort`,
+    command: `npx vite --port ${port} --strictPort --bypass-lock`,
     cwd: appDir,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
