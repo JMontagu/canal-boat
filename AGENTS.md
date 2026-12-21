@@ -20,6 +20,8 @@ npm run dev          # http://localhost:5173
 npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
 npm test             # unit tests only (Vitest)
 npm run e2e          # Playwright full run; first time: npx playwright install chromium
+npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
+FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compare refactors
 ```
 
 ## Layout and rules
@@ -32,6 +34,21 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
 - `tests/`: Vitest unit tests (Node environment). `tests/helpers.ts` `makeGame()` builds a seeded
   game with trees, flowers and the village path off unless a test turns them on.
 - `e2e/`: Playwright, uses software WebGL (SwiftShader) so it runs headless.
+
+## Design principles
+
+- **Config drives the world.** Everything should derive from the settings in
+  `src/core/config.ts` when it is used, so that changing a setting live re-syncs every part of the
+  world it touches. Store the player's decisions (the lines dug), not results worked out from
+  settings at the time. Some older code still copies settings when it digs or builds (the carved
+  ground, bridge sizes, stonework); don't add more, and when adding a setting, check that
+  changing it live updates the world.
+- **One generic kind per thing the canal destroys.** Anything the works clear away is handled by
+  kind, never as a special case (see "Shown on paper in the survey" below, and
+  `src/core/footprint.ts`).
+- **Don't over-fit hard problems.** Get the realistic cases working and tested, accept imperfect
+  behaviour in rare or synthetic edge cases, and record those limits in the spec. Check that a
+  failing test input is one the game can produce before chasing it.
 
 ## Architecture
 
@@ -84,6 +101,9 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
 - Before changing behaviour, read the system spec in `specs/systems/` and the current build spec in
   `specs/builds/`. Build against specs with status `agreed`; ask before building from a `stub` or
   `draft`.
+- **Spec first.** A new feature or a behaviour change starts as a change to its system spec only
+  (behaviour, acceptance criteria, decisions), which the owner approves before any code is
+  written. Scope that comes up while building goes back through the spec the same way.
 - Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
   update the system spec in the same change.
 
@@ -96,6 +116,9 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
 - Maps are seeded: keep generation deterministic for a given seed. Full-run simulations on 12
   seeds live in the tests; a change that breaks a seed is a regression.
 - Add or update tests with each behaviour change.
+- **Refactors change no behaviour, and show it:** run `FINGERPRINT_OUT=<file> npm run fingerprint`
+  (`tests/fingerprint.test.ts`, a dump of seeds 1-12 played through) before and after, and `cmp`
+  the two files. Add to the dump anything new the refactor could change.
 
 ## Pull requests
 
