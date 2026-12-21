@@ -63,14 +63,18 @@ approved line feel like real work on the landscape.
   cut, and any bridge and re-routed stretch of village path the line needs. A tree or flower
   within its margin (`treeClear`, `flowerClear`) of the edge of any of them is in the way. The
   survey marks exactly what will be cleared, worked out the same way.
-- **Clearing:** when a line is approved, everything in its works' footprint is cleared first, all
-  starting together, before any digging begins: the trees under its bridges and on its re-routed
-  path fall with the ones in its cut. Nothing beyond the footprint is touched.
-  - Trees shake under three blows, fall away from the works, rest and fade out.
-  - Flowers droop, turn brown and shrink away.
+- **Clearing:** when a line is approved, everything in its works' footprint starts to be
+  cleared, all together: the trees under its bridges and on its re-routed path fall with the ones
+  in its cut. Nothing beyond the footprint is touched.
+  - Trees shake under three blows, fall away from the works, rest and fade out. The digging waits
+    until the last tree is gone; the flowers in the way wilt and die meanwhile.
+  - Flowers droop, turn brown and shrink away. They never hold up the digging: if only flowers
+    are in the way, the crew starts at once while they wilt. A flower still wilting when the crew
+    digs through it disappears at once. Any flower still wilting when the line is done (under a
+    bridge or on a re-route) is gone then.
   - Chopping and rustling sounds play.
-- While clearing, everything else is blocked, the flags stay standing, and the camera follows.
-  If nothing is in the way, the game goes straight to digging.
+- While trees are being cleared, everything else is blocked, the flags stay standing, and the camera follows.
+  If no tree is in the way, the game goes straight to digging.
 - Undo grows the cleared trees and flowers back in their own colours; redo clears them again. An
   already-cleared tree is never cleared twice.
 
@@ -82,8 +86,8 @@ approved line feel like real work on the landscape.
       protected areas. (check: `tests/mapgen.test.ts` › "woodland and wildflowers" tests)
 - [ ] AC-3: Density settings scale the woods and flowers; zero leaves only the village trees.
       (check: `tests/mapgen.test.ts` › "scales with the density setting…")
-- [ ] AC-4: An approved line clears trees and flowers in the way, together, before digging starts,
-      and only within the canal's reach. (check: `tests/game.test.ts` › "clearing trees and flowers
+- [ ] AC-4: An approved line starts clearing the trees and flowers in the way together, digs only
+      once the trees are down, and clears only within the canal's reach. (check: `tests/game.test.ts` › "clearing trees and flowers
       before the digging" tests)
 - [ ] AC-5: Chopped trees fall away from the canal. (check: `tests/game.test.ts` › "has each chopped
       tree fall away from the canal"; `tests/trees.test.ts`)
@@ -107,6 +111,12 @@ approved line feel like real work on the landscape.
       line away, cancelling or approving restores them. (check: `tests/clearingPreview.test.ts` ›
       "flowers the survey would clear"; `tests/flowers.test.ts` › "FlowerField: flowers the survey
       has marked"; `tests/paperCutouts.test.ts` › "flowerPaper")
+- [ ] AC-12: Only trees hold up the digging. A line with only flowers in the way starts digging at
+      once; a flower still wilting is gone as soon as the cut reaches it; every cleared flower ends
+      gone, and undo still regrows it. (check: `tests/game.test.ts` › "digs at once when only
+      flowers are in the way…", "has a flower still wilting go at once…", "takes as long as…";
+      `tests/clearing.test.ts` › "does not hold up the digging…", "settles only…", "has what is
+      still being cleared go at once…")
 
 ## Tuning
 
@@ -130,6 +140,10 @@ cleared.
   true size, one per flower, in ink with a wash of their colour. Kinds are listed once
   (`CLEARABLE_KINDS`) and drawn by one generic paper view, so a new kind needs a drawing and a
   list entry.
+- 2026-12-21: Requested: flowers do not hold up the digging. With trees in the way they wilt and
+  die during the trees' wait; with only flowers, digging starts at once; a flower the crew digs
+  through mid-wilt disappears. Whether a kind holds up the digging is part of its row in the kind
+  table (`blocksDigging`).
 
 ## Open questions
 
