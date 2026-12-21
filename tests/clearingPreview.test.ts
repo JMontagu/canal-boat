@@ -20,7 +20,7 @@ const aimThroughTrees = (game: Game, route: readonly Pt[]): Pt[] => {
   game.beginSurvey(game.site.path.end as Pt);
   for (const t of route) {
     const plan = game.updateSurvey(t);
-    if (plan?.status === 'ok' && game.surveyClearing.trees.size > 0) return plan.points;
+    if (plan?.status === 'ok' && game.surveyClearing.marked.trees.size > 0) return plan.points;
   }
   throw new Error('no line along the route runs through trees');
 };
@@ -28,12 +28,12 @@ const aimThroughTrees = (game: Game, route: readonly Pt[]): Pt[] => {
 describe('what the survey would fell (nature AC-9)', () => {
   it('marks exactly the trees and flowers in the way of the line, and nothing while idle', () => {
     const { game, map } = woody();
-    expect(game.surveyClearing.trees.size).toBe(0);
+    expect(game.surveyClearing.marked.trees.size).toBe(0);
     const points = aimThroughTrees(game, map.route);
     const felled = game.surveyClearing;
     const way = game.site.nature.inTheWay(lineFootprint(points, null, [], game.site.route.cfg));
-    expect(sorted(felled.trees)).toEqual(way.trees.map((t) => t.index));
-    expect(sorted(felled.flowers)).toEqual(way.flowers.map((f) => f.index));
+    expect(sorted(felled.marked.trees)).toEqual(way.trees.map((t) => t.index));
+    expect(sorted(felled.marked.flowers)).toEqual(way.flowers.map((f) => f.index));
     // A dry run: nothing has started to fall.
     expect(game.site.nature.standingTrees).toBe(game.site.map.trees.length);
   });
@@ -41,20 +41,20 @@ describe('what the survey would fell (nature AC-9)', () => {
   it('lets trees go as the line moves away, and clears the marks on cancel', () => {
     const { game, map } = woody();
     aimThroughTrees(game, map.route);
-    const marked = game.surveyClearing.trees.size;
+    const marked = game.surveyClearing.marked.trees.size;
     const before = game.surveyClearing.revision;
     // A short line from the end reaches none of them.
     game.updateSurvey(map.route[2] as Pt);
-    expect(game.surveyClearing.trees.size).toBeLessThan(marked);
+    expect(game.surveyClearing.marked.trees.size).toBeLessThan(marked);
     expect(game.surveyClearing.revision).toBeGreaterThan(before);
     game.cancelSurvey();
-    expect(game.surveyClearing.trees.size).toBe(0);
+    expect(game.surveyClearing.marked.trees.size).toBe(0);
   });
 
   it('marks the same trees the line then clears', () => {
     const { game, map } = woody();
     aimThroughTrees(game, map.route);
-    const marked = sorted(game.surveyClearing.trees);
+    const marked = sorted(game.surveyClearing.marked.trees);
     expect(game.approveSurvey()).toBe(true);
     const cleared = [...game.site.nature.treeState.keys()].filter(
       (i) => game.site.nature.treeState[i] !== 0,
@@ -103,7 +103,7 @@ describe('trees in the way of the path works (nature AC-10)', () => {
 
   it('marks trees under a bridge and on a re-routed stretch, and fells them with the rest', () => {
     const { game, onBridge, onPath } = plantedGame();
-    expect(sorted(game.surveyClearing.trees)).toEqual([onBridge, onPath]);
+    expect(sorted(game.surveyClearing.marked.trees)).toEqual([onBridge, onPath]);
     expect(game.approveSurvey()).toBe(true);
     expect(game.phase).toBe('clearing');
     const state = game.site.nature.treeState;

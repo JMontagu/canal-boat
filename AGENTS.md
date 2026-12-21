@@ -57,6 +57,15 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
   - **Building after digging:** the masons work through one build queue (`src/core/buildQueue.ts`).
     A feature that builds something along a dug line plans its own timed build items, adds its
     planner to `Site.planners`, and `LineJob` runs the queue.
+- **Shown on paper in the survey:** anything the works clear away is a kind in
+  `CLEARABLE_KINDS` (`src/core/clearables.ts`); code that handles kinds uses `ByKind<T>`, so a new
+  kind fails to compile until every place handles it. While the player aims, the survey marks
+  what a line would clear (`game.surveyClearing.marked[kind]`) and `PaperCutouts`
+  (`src/view/paperCutouts.ts`) draws each marked item as an ink drawing on cut-out parchment. To
+  add a kind: list it, give it a row in `NatureState`'s kind table (items, margin, state), write a
+  `PaperSubject` for it (its drawing's texture, size and where each item stands, as
+  `treePaper` does), have its 3D view hide `MARKED` items (`markedState`), and add the subject to
+  `World`'s paper list.
 - Keep views the same way: one view class per thing drawn, reading core state. It implements
   `View` (`src/view/view.ts`), `update(frame)`, where the `Frame` carries the frame's real `dt`,
   the animation `time`, the play time `gameTime`, the settings and the contour strength. Add it to
