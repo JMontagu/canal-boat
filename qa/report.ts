@@ -143,7 +143,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QA report: Canal Boat, seed ${head.seed}, ${esc(head.commit)}</title>
+<title>QA report: Navigation, seed ${head.seed}, ${esc(head.commit)}</title>
 <style>
   :root { --ink: #2d2a24; --muted: #6f675a; --paper: #f7f2e7; --card: #fffdf8; --line: #e3d9c4;
     --ok: #2f7d4a; --bad: #b23b2e; --warn: #b7791f; }

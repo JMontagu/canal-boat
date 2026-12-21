@@ -1,15 +1,22 @@
-# Canal Boat
+# Navigation
 
-**Cut a canal across the English countryside, the way it was done in the 1700s.**
+**A zen canal-building puzzle, set in the age of Britain's Canal Mania.**
 
-You are the canal's engineer. Survey a line in iron-gall ink across a valley of woods,
-wildflowers and an old village footpath. Your crew fells the trees, digs the cut and heaps the
-spoil, and the masons raise stone walls and humpbacked bridges wherever the land demands it.
-When the canal reaches the dock, open the lock, let the water in, and watch the first boat sail
-the whole way to cheering crowds on the quay.
+_England, 1793._ Thirty years ago the Duke of Bridgewater cut a canal from his coal mines into
+Manchester, and the price of coal there fell by half. Now the whole country has caught canal
+fever: shares change hands in coffee houses, Parliament passes canal Acts by the dozen, and every
+lord with a valley to his name is racing to open a _navigation_, as a canal was then called,
+before his neighbours do.
 
-There is no timer and no score: just the land, the line you choose across it, and the
-satisfaction of seeing water run where you surveyed it.
+You are one of those lords, with an Act of Parliament, a gang of navvies and a company of masons.
+Lay your line across the hills in iron-gall ink, and your crew fells the woods, digs the cut and
+heaps the spoil, while the masons raise stone walls and humpbacked bridges wherever the land
+demands it. Each line is a small puzzle: the canal can only turn so tight, banks too low won't
+hold water, and the village and its old footpath are in the way. When the canal reaches the dock,
+open the lock, let the water in, and watch the first boat sail the whole way to a cheering quay.
+
+The race is the backdrop, not the pace. There is no timer and no score: just the land, the line
+you choose across it, and the quiet satisfaction of seeing water run where you surveyed it.
 
 ### [▶ Play it in your browser](https://jademontagu.com/gh/canal-boat/)
 
@@ -23,9 +30,10 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    parchment wash, with stakes and paper tags, and it will never turn tighter than a boat can.
    Dark ink means it can be dug, cinnabar circles mean out of reach, ochre means something is in
    the way. Survey gravity pulls wide bends onto the tightest turn and keeps straights straight.
-2. **See what it costs.** Before you commit, the survey shows the consequences: wherever the
-   line crosses the village path, a folded paper drawing of the bridge it needs stands across
-   it, with the path's new line laid out in paper.
+2. **See what it costs.** Before you commit, the survey shows the consequences: each tree the
+   line would fell stands as a surveyor's ink drawing of a tree, and wherever the line crosses the
+   village path, a folded paper drawing of the bridge it needs stands across it, with the path's
+   new line laid out in paper.
 3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
    masons build retaining walls where a bank is too low to hold the water and a stone bridge
    wherever the canal crosses the path.
@@ -34,7 +42,7 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
 5. **Open the lock.** The water runs in, the boat sails under your bridges, its passengers go
    ashore, and the boat carries on out of the map.
 
-Every map is generated from a seed: rolling hills, woodland thick on the slopes, a timber-framed
+Every valley is generated from a seed: rolling hills, woodland thick on the slopes, a timber-framed
 village round its green, and a footpath that winds along the contours from one map edge to
 another. Changed your mind? Undo takes back a whole surveyed line, trees and all.
 

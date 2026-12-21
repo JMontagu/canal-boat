@@ -1,10 +1,13 @@
-# Agent guide: Canal Boat (alpha sandbox)
+# Agent guide: Navigation (alpha sandbox)
 
 Instructions for coding agents working in this repo. Read `README.md` for what the game does and
 how it is played. This file covers how to work on it.
 
 ## Project
 
+- The game is **Navigation**: a zen canal-building puzzle set in Britain's Canal Mania (England,
+  1793). The player is a lord racing rivals to open a canal, but the race is backdrop, not pace:
+  no timer, no score. The repo, package and URLs keep the name `canal-boat`.
 - A desktop-only 3D canal-building sandbox: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
 - `npm run build` produces one self-contained file, `dist/index.html` (via `vite-plugin-singlefile`).
 - Node 20 or newer.

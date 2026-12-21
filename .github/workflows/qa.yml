@@ -151,7 +151,7 @@ jobs:
           [ -f qa-out/qa-findings.json ] && cp qa-out/qa-findings.json "../reports/$dir/"
           cd ../reports
           {
-            echo '# Canal Boat QA reports'
+            echo '# Navigation QA reports'
             echo
             echo 'Nightly QA reports, newest first. Each folder has `report.md`, which GitHub shows'
             echo 'as a page, and `report.html`, the full report with screenshots: download it and'
