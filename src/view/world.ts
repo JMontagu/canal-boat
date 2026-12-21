@@ -65,9 +65,9 @@ export class World {
   private readonly shimmers: Record<HoverTarget, HoverShimmer>;
   private hover: HoverTarget | null = null;
   private boatShift = 0;
-  /** The width and version the village path was last painted at. */
+  /** The width and revision the village path was last painted at. */
   private pathWidth = -1;
-  private pathVersion = -1;
+  private pathRevision = -1;
   /** The stone bridges that carry the village path over the dug canal. */
   readonly pathBridges: PathBridges;
   private lastTime = 0;
@@ -119,7 +119,10 @@ export class World {
       this.terrain,
       {
         update: ({ cfg }) => {
-          if (cfg.path.width !== this.pathWidth || game.site.footpath.version !== this.pathVersion)
+          if (
+            cfg.path.width !== this.pathWidth ||
+            game.site.footpath.revision !== this.pathRevision
+          )
             this.paintPath();
         },
       },
@@ -149,7 +152,7 @@ export class World {
   /** Paint the village path, as it now runs, into the ground at the configured width. */
   private paintPath(): void {
     this.pathWidth = this.cfg.path.width;
-    this.pathVersion = this.game.site.footpath.version;
+    this.pathRevision = this.game.site.footpath.revision;
     this.terrain.setPath(this.game.site.footpath.points, this.pathWidth);
   }
 

@@ -5,12 +5,13 @@ import type { Heightmap, Pt } from './heightmap';
 import { SAMPLE_SPACING } from './mapgen';
 import { canDig } from './routePlanner';
 import { PILE_EVERY, placeSpoil, type SpoilMap } from './spoil';
+import type { RevisedList } from './revised';
 
 /** The parts of the game the crew digs into: the ground, the canal and the spoil heaps. */
 export interface CrewSite {
   readonly hm: Heightmap;
   readonly path: CanalPath;
-  readonly piles: Pile[];
+  readonly piles: RevisedList<Pile>;
   readonly map: SpoilMap;
 }
 

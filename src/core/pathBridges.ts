@@ -159,9 +159,8 @@ export function bridgeWorks(map: MapData): Planner {
       items,
       place: (): Change => {
         const before = t.footpath.points;
-        t.footpath.points = plan.points;
-        t.footpath.bridges.push(...plan.bridges);
-        t.footpath.version++;
+        t.footpath.reroute(plan.points);
+        t.footpath.addBridges(plan.bridges);
         return allOf([reroutedPath(before, plan.points), builtBridges(plan.bridges)]);
       },
     };

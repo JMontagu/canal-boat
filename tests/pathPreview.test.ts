@@ -49,12 +49,12 @@ describe('the survey preview of the path works (village-path AC-13)', () => {
     aimAcrossPath(game, map.route);
     const fp = game.site.footpath;
     const points = fp.points.map((p) => ({ ...p }));
-    const version = fp.version;
+    const revision = fp.revision;
     const sketch = game.surveyPathSketch!;
     expect(sketch.bridges.length).toBeGreaterThan(0);
     // A dry run: the path is as it was.
     expect(fp.points).toEqual(points);
-    expect(fp.version).toBe(version);
+    expect(fp.revision).toBe(revision);
     expect(fp.bridges).toHaveLength(0);
 
     // Crossing the path never blocks a survey.

@@ -22,11 +22,11 @@ describe('undo and redo of path bridges (village-path AC-11)', () => {
     const points = fp.points.map((p) => ({ ...p }));
     const bridges = fp.bridges.map((b) => ({ ...b }));
 
-    let version = fp.version;
+    let revision = fp.revision;
     let changed = 0;
     while (game.undo()) {
-      if (fp.version !== version) changed++;
-      version = fp.version;
+      if (fp.revision !== revision) changed++;
+      revision = fp.revision;
     }
     // Each bridge came with its own line, and goes with it.
     expect(changed).toBeGreaterThanOrEqual(2);

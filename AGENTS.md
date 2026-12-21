@@ -58,6 +58,11 @@ npm run e2e          # Playwright full run; first time: npx playwright install c
   `View` (`src/view/view.ts`), `update(frame)`, where the `Frame` carries the frame's real `dt`,
   the animation `time`, the play time `gameTime`, the settings and the contour strength. Add it to
   `World`'s list of views, which `World.update` runs in order.
+- **Telling what changed:** each part of `Site` that the works change counts its changes in a
+  `revision` (`Revised`, `src/core/revised.ts`): the canal, the spoil and walls (`RevisedList`s),
+  the trees and flowers, and the village path; `Site.revision` sums them. Change a part only
+  through its own methods, which count the change, and have a view or cache that redoes work on
+  change compare the revision it last saw.
 
 ## Specs
 

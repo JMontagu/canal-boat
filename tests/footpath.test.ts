@@ -9,7 +9,7 @@ describe('footpath', () => {
     const f = new FootPath(pts);
     f.points[0]!.x = 5;
     expect(pts[0]!.x).toBe(0);
-    expect(f.version).toBe(0);
+    expect(f.revision).toBe(0);
     expect(f.bridges).toEqual([]);
   });
 

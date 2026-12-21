@@ -10,6 +10,7 @@ import type { Heightmap, Pt } from './heightmap';
 import { OUTFLOW_CONNECT, type MapData } from './mapgen';
 import { bridgeWorks } from './pathBridges';
 import { WallMask, wallWorks, type WallSeg } from './retaining';
+import { RevisedList } from './revised';
 import type { RouteContext } from './routePlanner';
 
 /**
@@ -19,9 +20,9 @@ import type { RouteContext } from './routePlanner';
  */
 export class Site implements ChangeTarget, CrewSite {
   readonly path = new CanalPath();
-  readonly piles: Pile[] = [];
+  readonly piles = new RevisedList<Pile>();
   /** Retaining walls standing or being built, in order along the canal. */
-  readonly walls: WallSeg[] = [];
+  readonly walls = new RevisedList<WallSeg>();
   /** The trees and flowers, and how far each is from being cleared. */
   readonly nature: NatureState;
   /** The village path as it is now, re-routed over its bridges. Empty when there is none. */
@@ -71,5 +72,19 @@ export class Site implements ChangeTarget, CrewSite {
    */
   wallMask(time: number, rising: boolean): Map<number, number> {
     return this.mask.of(this.walls, time, rising);
+  }
+
+  /**
+   * Goes up whenever anything the works change goes up: the canal, the spoil, the walls, the trees
+   * and flowers, or the village path. The ground changes only with the canal.
+   */
+  get revision(): number {
+    return (
+      this.path.revision +
+      this.piles.revision +
+      this.walls.revision +
+      this.nature.revision +
+      this.footpath.revision
+    );
   }
 }

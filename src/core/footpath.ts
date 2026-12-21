@@ -1,4 +1,5 @@
 import type { Pt } from './heightmap';
+import type { Revised } from './revised';
 
 /** A stone arch bridge that carries the village path over the dug canal. */
 export interface PathBridge {
@@ -20,15 +21,44 @@ export interface PathBridge {
 
 /**
  * The village path as it is now: its centreline, which the canal's bridges re-route, and the
- * bridges themselves. `version` goes up with every change, so views know when to redraw.
+ * bridges themselves. `revision` goes up with every change.
  */
-export class FootPath {
-  points: Pt[];
-  readonly bridges: PathBridge[] = [];
-  version = 0;
+export class FootPath implements Revised {
+  private line: readonly Pt[];
+  private readonly built: PathBridge[] = [];
+  private rev = 0;
 
   constructor(points: readonly Pt[]) {
-    this.points = points.map((p) => ({ ...p }));
+    this.line = points.map((p) => ({ ...p }));
+  }
+
+  get revision(): number {
+    return this.rev;
+  }
+
+  get points(): readonly Pt[] {
+    return this.line;
+  }
+
+  get bridges(): readonly PathBridge[] {
+    return this.built;
+  }
+
+  /** The path now runs along `points`. */
+  reroute(points: readonly Pt[]): void {
+    this.line = points;
+    this.rev++;
+  }
+
+  addBridges(bridges: PathBridge[]): void {
+    this.built.push(...bridges);
+    this.rev++;
+  }
+
+  /** Take the last `count` bridges away. */
+  removeBridges(count: number): void {
+    this.built.length = Math.max(0, this.built.length - count);
+    this.rev++;
   }
 }
 

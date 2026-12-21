@@ -3,6 +3,7 @@ import { builtWalls } from './changes';
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
 import { cellDepth } from './water';
+import type { RevisedList } from './revised';
 
 /** A stretch of stone retaining wall, along one bank, between canal samples `i` and `i + 1`. */
 export interface WallSeg {
@@ -163,12 +164,12 @@ export const wallWorks: Planner = (line) => {
  * change, or a few times a second while they are rising.
  */
 export class WallMask {
-  private key = -1;
+  private key = '';
   private mask = new Map<number, number>();
 
   /** The mask of `walls` at `time`. `rising` while the masons are building. */
-  of(walls: readonly WallSeg[], time: number, rising: boolean): Map<number, number> {
-    const key = walls.length * 1000 + (rising ? Math.floor(time * 20) : 0);
+  of(walls: RevisedList<WallSeg>, time: number, rising: boolean): Map<number, number> {
+    const key = `${walls.revision}:${rising ? Math.floor(time * 20) : 'still'}`;
     if (key === this.key) return this.mask;
     this.key = key;
     this.mask = new Map();
