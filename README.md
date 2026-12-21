@@ -1,6 +1,6 @@
-# Navigation
+<h1 align="center"><img src="docs/logo/navigation-logo.svg" alt="Navigation" width="760" /></h1>
 
-**A zen canal-building puzzle, set in the age of Britain's Canal Mania.**
+<p align="center"><strong>A zen canal-building puzzle, set in the age of Britain's Canal Mania.</strong></p>
 
 _England, 1793._ Thirty years ago the Duke of Bridgewater cut a canal from his coal mines into
 Manchester, and the price of coal there fell by half. Now the whole country has caught canal
@@ -22,7 +22,7 @@ you choose across it, and the quiet satisfaction of seeing water run where you s
 
 Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still being shaped.
 
-![A finished canal winding past the village, with "The canal is open." on a paper banner](docs/readme/canal-open.jpg)
+![A survey line aimed from the lock across the village path: the paper drawing of the bridge it needs stands across the line, the path's new route is laid out in paper strips, and the trees it would fell stand as ink drawings](docs/readme/survey.jpg)
 
 ## How it plays
 
@@ -46,9 +46,9 @@ Every valley is generated from a seed: rolling hills, woodland thick on the slop
 village round its green, and a footpath that winds along the contours from one map edge to
 another. Changed your mind? Undo takes back a whole surveyed line, trees and all.
 
-![The boat sailing up the finished canal under a stone bridge](docs/readme/boat.jpg)
+![A finished canal winding past the village, with "The canal is open." on a paper banner](docs/readme/canal-open.jpg)
 
-![A survey line aimed across the village path, with a folded paper drawing of the bridge it would need](docs/changelog/village-path-survey-preview.jpg)
+![The boat sailing up the finished canal under a stone bridge](docs/readme/boat.jpg)
 
 ## Controls
 
@@ -92,7 +92,7 @@ npm run dev        # http://localhost:5173
 npm run build      # single-file build in dist/index.html
 ```
 
-Vite, strict TypeScript and Three.js. The build is one self-contained HTML file. Every push to
+Vite, strict TypeScript and Three.js. The logo is in [`docs/logo/`](docs/logo/). The build is one self-contained HTML file. Every push to
 `main` that changes the game deploys it to the website above. Agents and contributors: see
 [`AGENTS.md`](AGENTS.md).
 

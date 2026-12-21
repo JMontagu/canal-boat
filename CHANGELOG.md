@@ -131,3 +131,4 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![Survey line aimed out from the lock, with a tree in its way drawn as a paper surveyor's tree](docs/changelog/surveyed-trees.jpg)
 
 - The game is now called **Navigation**, a zen canal-building puzzle set in Britain's Canal Mania of the 1790s. The browser tab shows the new name.
+- A logo for Navigation, an engraved seal of a humpbacked bridge over the canal, and a favicon drawn from it for the browser tab.

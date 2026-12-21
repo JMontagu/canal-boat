@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Navigation">
+<title>Navigation</title>
+<circle cx="256" cy="256" r="236" fill="#f1e4c2" stroke="#2b2015" stroke-width="40"/>
+<path d="M70,318 Q256,120 442,318" fill="none" stroke="#2b2015" stroke-width="34" stroke-linecap="round"/>
+<path d="M168,330 V300 A88,88 0 0 1 344,300 V330" fill="none" stroke="#2b2015" stroke-width="34"/>
+<path d="M110,380 q36,-22 72,0 t72,0 t72,0 t72,0" fill="none" stroke="#2b2015" stroke-width="24" stroke-linecap="round"/>
+<path d="M160,428 q32,-18 64,0 t64,0 t64,0" fill="none" stroke="#2b2015" stroke-width="20" stroke-linecap="round"/>
+</svg>
