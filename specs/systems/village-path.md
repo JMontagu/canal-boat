@@ -285,4 +285,5 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
 
 ## Open questions
 
-- None.
+- The re-route planner takes up to about 0.5 s on some lines. Is that acceptable, or is it worth a
+  budget?

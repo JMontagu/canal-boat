@@ -67,7 +67,8 @@ _what_. Memory notes are background only.
 3. The final `npm run qa:play` runs before the PR commit. A new mechanic's screenshot goes in
    `docs/changelog/`, with a line under `## Unreleased` in `CHANGELOG.md` that shows it.
 4. In the spec, fill in each AC's `(check: ...)` with the test that checks it.
-5. `gh stack submit`. The PR description links the spec, lists its ACs with their checks, shows
+5. `gh stack submit --auto --open` (without `--open` the PRs are drafts), then
+   `gh pr edit <n> --body-file <file>`. The PR description links the spec, lists its ACs with their checks, shows
    the screenshot from `https://raw.githubusercontent.com/JMontagu/canal-boat/<commit>/docs/changelog/<file>`,
    and ends with the attribution line.
 6. Show the PR in the Browser pane:
