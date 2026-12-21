@@ -37,8 +37,8 @@ _what_. Memory notes are background only.
 
 ## 2. Plan
 
-- Read `AGENTS.md` (the layout, design principles, architecture seams and conventions), the spec,
-  and the code it names.
+- Read the spec and the code it names. `AGENTS.md` (layout, design principles, seams,
+  conventions) is already in context through `CLAUDE.md`, so don't read it again.
 - Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).

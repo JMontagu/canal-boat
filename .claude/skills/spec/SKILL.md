@@ -13,12 +13,13 @@ This is the first half of the loop. The second half is `/build`. Follow these st
 no code in this skill: only spec files change.
 
 Explore and refine from the **specs only**. Talk about what the player experiences, not how it is
-built. Don't read `src/` until the audit (step 4). The audit runs once the owner says the spec is
-ready, and before it is adopted.
+built. Don't read `src/` in this conversation. The code is read only by the audit sub-agent
+(step 4), once the owner says the spec is ready and before it is adopted.
 
 ## 1. Read
 
-- `AGENTS.md`, `specs/README.md` and `specs/_template.md`.
+- `specs/README.md` and `specs/_template.md`. (`AGENTS.md` is already in context through
+  `CLAUDE.md`, so don't read it again.)
 - Each system spec in `specs/systems/` that the idea touches, and the current build spec in
   `specs/builds/`.
 - No code yet: the specs are the source for this stage.
@@ -62,8 +63,14 @@ owner chose to leave.
 
 ## 4. Audit the code against the spec
 
-Now read the code the spec touches, starting from the spec's `code:` and `tests:` lists and the
-layout and seams in `AGENTS.md`. Report briefly, in four parts:
+Hand the audit to a sub-agent, so the code it reads stays out of this conversation and only its
+report comes back. Call the Agent tool with `subagent_type: Explore`, thoroughness "medium", and a
+self-contained prompt. The prompt gives:
+
+- the spec's path, and that it is the brief;
+- where to start: the spec's `code:` and `tests:` lists, and the layout and seams in `AGENTS.md`;
+- that the agent is read-only and returns a report of at most about 300 words, with file
+  references (`path:line`), in these four parts:
 
 - **Conflicts:** places where the spec assumes something the code doesn't do, or where the code
   does something the spec (or the system spec it changes) doesn't describe. Many system specs
@@ -72,6 +79,9 @@ layout and seams in `AGENTS.md`. Report briefly, in four parts:
 - **Seams:** which ones the build will need (`Activity`, changes for undo, the build queue,
   `CLEARABLE_KINDS`, config), and whether `Game` would be tempted to grow.
 - **Look-dev:** any new entity, or new look, that has to go through the studio first.
+
+Show the owner the report, trimmed to what matters. If a finding is unclear, ask the same agent a
+follow-up with SendMessage. Don't read the code yourself.
 
 Findings that affect the spec go into it, under Behaviour, Decisions, Out of scope, or the
 `code:` and `tests:` lists. If one changes what the player experiences, ask the owner with
