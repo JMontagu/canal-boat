@@ -3,7 +3,7 @@ id: village-path
 title: Village path
 status: agreed
 owner:
-updated: 2026-12-21
+updated: 2026-12-22
 baseline: 0.0.13-alpha
 code:
   [
@@ -20,6 +20,7 @@ code:
     src/view/pathBridges.ts,
     src/view/pathCutouts.ts,
     src/view/surveyGuide.ts,
+    src/core/pathStretches.ts,
   ]
 tests:
   [
@@ -31,6 +32,7 @@ tests:
     tests/pathBridgesView.test.ts,
     tests/pathPreview.test.ts,
     tests/surveyGuide.test.ts,
+    tests/pathStretches.test.ts,
   ]
 ---
 
@@ -101,13 +103,30 @@ lived in, and gives the player's line a consequence they can see.
   - it goes through woods rather than round them: trees on the new stretch, or under the bridge,
     are felled with the line's other trees before digging (nature-and-clearing AC-10).
   - The old stretch of path that the canal swallowed is gone; nothing is drawn in the water.
+- **The old line stays as a scar:** where a re-route (over a bridge or along the bank) leaves the
+  path's old line, that old stretch is not wiped away. It stays in the landscape as a faint scar
+  of worn ground, `path.scarStrength` as strong as the path, sunk and coloured by the same
+  amount. Where the canal is dug through it, the cut shows, as for the path. Scars from several
+  re-routes all stay.
+- **The new line is built, not drawn at once:** like the bridge it leads to, a re-routed stretch
+  appears as the masons build it. It is laid from each end where it leaves the old line, and
+  extends along its route to meet the bridge, both halves reaching the bridge's deck as the
+  bridge finishes rising. It starts when the masons begin their pass along the line and grows
+  steadily until the bridge has risen (its start along the line plus `canal.wallRise`), so path
+  and bridge finish together. Over the same time the old stretch fades from the path to its scar.
+  A re-route along the bank, with no bridge, is laid the same way from both ends to its middle,
+  finishing when the masons have passed its place (its build item's start plus the rise time).
+- Until the new stretch reaches a place it is not drawn there; the path's plan (where it runs, and
+  what it clears) is the whole new line from the start, as now.
 - **Any number of crossings:** the canal can cross the path any number of times at different
   places. Each crossing gets its own bridge and its own re-route. Two crossings close together
   never share or overlap a bridge, and a re-route never runs onto another crossing's bridge.
 - A crossing is only bridged once. Digging the same place again, or widening the canal there, does
   not build a second bridge.
 - **Undo and redo:** undoing a line removes the bridges built for it and puts the path back as it
-  was; redo builds them again. The path's state is part of each undo step.
+  was, with no scar where it was re-routed; redo builds them again, with the new stretches and the
+  scars shown whole at once, as redone bridges stand at once. The path's state, scars included, is
+  part of each undo step.
 - **Water and boat:** bridges never stop the water. The boat passes under every bridge without
   touching it.
 - **Survey:** while the player aims a survey line, each bridge it would need is shown as a paper
@@ -159,6 +178,15 @@ lived in, and gives the player's line a consequence they can see.
       re-routed stretch of path, which go when the survey is approved or cancelled. (check:
       `tests/surveyGuide.test.ts` › "SurveyGuide: village path cut-outs", and
       `tests/pathPreview.test.ts`: the preview shows the bridges the masons then build)
+- [x] AC-14: Where a line re-routes the path, the old stretch stays as a scar `path.scarStrength`
+      as worn as the path, and undo removes it. (check: `tests/pathStretches.test.ts` › "AC-14:
+      the scar is painted into the ground at its strength", "re-routes in a dug route", and the QA
+      playthrough's `path-scar` step)
+- [x] AC-15: A re-routed stretch is not drawn before the masons begin the line; it grows from the
+      ends where it leaves the old line toward the bridge, is complete when the bridge has risen,
+      and the old stretch fades to its scar over the same time. Redone, both show whole at once.
+      (check: `tests/pathStretches.test.ts` › "AC-15: …" before, during and after, and redone;
+      look reviewed on the studio sheet `path-reroute`)
 
 ## Tuning
 
@@ -175,12 +203,16 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 - `path.bridgeWidth` (3.2): a bridge's width along the canal. A crossing no longer than this,
   along the canal, is a short crossing. Both bridge sizes also set the supply and outflow bridges,
   on a new map.
+- `path.scarStrength` (0.45): how worn the scar of a re-routed path's old line is, as a share of
+  the path (0 leaves no trace). Applies at once.
 - `look.pathColor`: the worn earth's colour.
 - `survey.previewEvery` (0.25 s), in the "Survey" group: while a line is aimed, the bridges and
   re-routes it would need are planned again at most this often, since a plan can take a good part
   of a frame. Until then the last cut-outs stay.
 - Bridges are built at the retaining walls' speed and rise time (`canal.wallSpeed`,
-  `canal.wallRise`), so they need no speed of their own.
+  `canal.wallRise`), so they need no speed of their own. A re-routed stretch is laid from the start
+  of the masons' pass until its bridge has risen, so it has none either; changing
+  `canal.wallRise` live re-times both.
 
 The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 
@@ -243,6 +275,13 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
   stands up instead: cut to the bridge's outline, solid, creased at the thirds and folded 30
   degrees each way into a zig-zag so it stands on its own, with the arch whole on the middle panel
   square across the canal. It is inked on one face. The survey's stakes inside it are left out.
+
+- 2026-12-22: Requested. A re-routed path's old line stays as a faint scar, and the new stretch
+  is built like the bridge: it extends along its route to meet the bridge, timed to the bridge's
+  rise so they finish together. It starts when the masons begin the line, not when the bridge
+  starts to rise: the rise alone (0.7 s) would make it a dash rather than building.
+- 2026-12-22: The scar's strength is 0.45, not the 0.25 first proposed: at 0.25 it could not be
+  seen from the game's default camera.
 
 ## Open questions
 

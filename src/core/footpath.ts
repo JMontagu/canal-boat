@@ -1,4 +1,5 @@
 import type { Pt } from './heightmap';
+import type { PathStretch } from './pathStretches';
 import type { Revised } from './revised';
 
 /** A stone arch bridge that carries the village path over the dug canal. */
@@ -20,12 +21,14 @@ export interface PathBridge {
 }
 
 /**
- * The village path as it is now: its centreline, which the canal's bridges re-route, and the
- * bridges themselves. `revision` goes up with every change.
+ * The village path as it is now: its centreline, which the canal's bridges re-route, the bridges
+ * themselves, and the stretches the re-routes changed (old ones left as scars, fresh ones laid by
+ * the masons). `revision` goes up with every change.
  */
 export class FootPath implements Revised {
   private line: readonly Pt[];
   private readonly built: PathBridge[] = [];
+  private readonly relaid: PathStretch[] = [];
   private rev = 0;
 
   constructor(points: readonly Pt[]) {
@@ -44,9 +47,22 @@ export class FootPath implements Revised {
     return this.built;
   }
 
-  /** The path now runs along `points`. */
-  reroute(points: readonly Pt[]): void {
+  /** Every stretch a re-route has changed, oldest first. */
+  get stretches(): readonly PathStretch[] {
+    return this.relaid;
+  }
+
+  /** The path now runs along `points`; `stretches` are the ones this re-route changed. */
+  reroute(points: readonly Pt[], stretches: readonly PathStretch[] = []): void {
     this.line = points;
+    this.relaid.push(...stretches);
+    this.rev++;
+  }
+
+  /** Undo a re-route: the path runs along `points` again, less the last `count` stretches. */
+  unroute(points: readonly Pt[], count: number): void {
+    this.line = points;
+    this.relaid.length = Math.max(0, this.relaid.length - count);
     this.rev++;
   }
 

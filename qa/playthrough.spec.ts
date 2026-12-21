@@ -35,6 +35,7 @@ type Points = {
   route: Pt[];
   bridges: { at: Pt; s: number }[];
   footpath: Pt[];
+  scars: Pt[][];
 };
 type Screen = { x: number; y: number; onScreen: boolean };
 type Ctx = { page: Page; before: GameState | null; start: GameState | null };
@@ -456,8 +457,33 @@ const steps: Step[] = [
     ],
   },
   {
-    id: 'click-lock',
+    id: 'path-scar',
     title: 'Canal joined to the dock',
+    action:
+      'Pan to the middle of the longest stretch of village path a re-route left behind, beside the path’s new line.',
+    expect:
+      'The path runs over the stone bridge on its new line; its old line stays beside it as a faint scar of worn ground, not wiped away (village-path AC-14, AC-15).',
+    settleMs: 300,
+    run: async ({ page }) => {
+      const { scars, footpath } = await points(page);
+      const longest = [...scars].sort((a, b) => b.length - a.length)[0];
+      if (!longest) throw new Error('no re-route left an old stretch');
+      // The middle of the old line, and the new line nearest it, side by side.
+      const mid = longest[Math.floor(longest.length / 2)] as Pt;
+      const away = (p: Pt) => Math.hypot(p.x - mid.x, p.z - mid.z);
+      const known = new Set(longest.map((p) => `${p.x},${p.z}`));
+      const path = footpath.filter((p) => !known.has(`${p.x},${p.z}`));
+      const next = [...path].sort((a, b) => away(a) - away(b))[0];
+      await bringIntoView(page, next ? [mid, next] : [mid], 1);
+    },
+    check: async (_after, { page }) => {
+      const { scars } = await points(page);
+      return [check('re-routes left scars', scars.length > 0, `${scars.length}`)];
+    },
+  },
+  {
+    id: 'click-lock',
+    title: 'Old path scar beside the bridge',
     action: 'Pan to the lock and click it to open the weir.',
     expect:
       'The lock opens (with its windlass and timber sounds) and water starts filling the canal.',

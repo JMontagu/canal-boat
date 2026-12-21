@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { byKind } from '../core/clearables';
 import type { Felled } from '../core/clearingPreview';
+import { DEFAULT_CONFIG } from '../core/config';
+import { Heightmap, type Pt } from '../core/heightmap';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from '../core/nature';
+import { stretchesOf, wornLines, type WornLine } from '../core/pathStretches';
 import { flowerPaper } from '../view/flowerDrawings';
 import { FlowerField } from '../view/flowers';
 import { createArchBridge } from '../view/masonry';
 import { PaperCutouts } from '../view/paperCutouts';
+import { TerrainMesh } from '../view/terrainMesh';
 import { treePaper } from '../view/treeDrawings';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
@@ -142,7 +146,44 @@ export const SUBJECTS: readonly StudioSubject[] = [
       focus: { center: new THREE.Vector3(0, 1, 0), radius: 7 },
     }),
   },
+  {
+    id: 'path-reroute',
+    title: 'Village path re-route',
+    notes:
+      'A re-route as the masons lay it, on grass. Back: before they begin. Middle: half-way, the ' +
+      'new line growing from both ends toward the bridge (at its peak) as the old one fades. ' +
+      'Front: done, the old line a scar at the default strength.',
+    build: () => {
+      // Grass ground 40 units square at the game's grid spacing, lifted just off the checks.
+      const terrain = new TerrainMesh(new Heightmap(81, 0.5));
+      terrain.mesh.position.y = 0.1;
+      terrain.setPath(
+        [...rerouteAt(-12, 0), ...rerouteAt(-3, 0.5), ...rerouteAt(6, 1)],
+        DEFAULT_CONFIG.path.width,
+      );
+      return {
+        group: terrain.mesh,
+        views: [terrain],
+        focus: { center: new THREE.Vector3(0, 0, -1), radius: 16 },
+      };
+    },
+  },
 ];
+
+/**
+ * The worn path, and one re-route of it, at depth `z`: a straight path along x that bows out by 5
+ * for |x| < 7, as a bridge re-route does, drawn as it shows at `share` of the way through the
+ * masons' work (0 before they begin, 1 when the bridge has risen).
+ */
+function rerouteAt(z: number, share: number): WornLine[] {
+  const before: Pt[] = Array.from({ length: 49 }, (_, i) => ({ x: (i - 24) * 0.75, z }));
+  const after = before.map((p) =>
+    Math.abs(p.x) < 7 ? { x: p.x, z: z + 5 * Math.cos((p.x / 7) * (Math.PI / 2)) ** 2 } : p,
+  );
+  const rise = DEFAULT_CONFIG.canal.wallRise;
+  const stretches = stretchesOf(before, after, [{ at: { x: 0, z: z + 5 }, t0: 10 }], 0);
+  return wornLines(after, stretches, share * (10 + rise), rise, DEFAULT_CONFIG.path.scarStrength);
+}
 
 /** The subject with this id, or undefined. */
 export function subject(id: string): StudioSubject | undefined {

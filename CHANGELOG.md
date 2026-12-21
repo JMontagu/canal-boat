@@ -137,3 +137,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![Survey line aimed near the lock, with the flowers in its way drawn as small paper flowers washed in their colours, beside a paper tree](docs/changelog/surveyed-flowers.jpg)
 
 - Flowers no longer hold up the digging: when a line crosses only flowers, the crew starts at once while they wilt, and a flower still wilting disappears as the cut reaches it. Trees still have to come down first, and the flowers wilt and die meanwhile.
+- Re-routed path is built, and the old line stays as a scar: where a dug line re-routes the village path, the new stretch is laid from each end where it leaves the old line, growing along its route from when the masons begin the line until it meets its bridge as the bridge finishes rising. Meanwhile the old line fades to a faint scar of worn ground that stays in the landscape. Undo removes the scar with the re-route. New setting: `path.scarStrength`.
+
+  ![Seed 7's canal by the dock, with the village path re-routed over its stone bridge and the old line left beside it as a faint scar](docs/changelog/path-scar.jpg)

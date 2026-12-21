@@ -328,6 +328,8 @@ declare global {
         bridges: { at: Pt; s: number }[];
         /** The village path's centre line as it is now. */
         footpath: readonly Pt[];
+        /** The old lines re-routes left behind, which show as scars. */
+        scars: (readonly Pt[])[];
       };
     };
   }
@@ -422,6 +424,7 @@ window.__canalBoat = {
       return { at: b.at, s };
     }),
     footpath: game.site.footpath.points,
+    scars: game.site.footpath.stretches.filter((s) => s.kind === 'old').map((s) => s.points),
   }),
 };
 
