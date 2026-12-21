@@ -42,6 +42,30 @@ export function treeParams(seed: number): TreeParams {
   return { dark, crown, spin, top, topDx, topDz, scale };
 }
 
+/** A wildflower's look from its seed, so it is the same wherever it is drawn. */
+export interface FlowerParams {
+  /** Its height, as a multiple of a size-1 flower's. */
+  size: number;
+  /** Its bloom's radius at size 1. */
+  bloomR: number;
+  /** The way it faces, and so droops when it wilts, in radians. */
+  angle: number;
+  /** Small shifts of its bloom's hue and lightness. */
+  hue: number;
+  light: number;
+}
+
+/** The size, bloom and colour shift of a flower from its seed. */
+export function flowerParams(seed: number): FlowerParams {
+  const rand = mulberry32(seed);
+  const size = 0.8 + rand() * 0.5;
+  const bloomR = 0.07 + rand() * 0.05;
+  const angle = rand() * Math.PI * 2;
+  const hue = (rand() - 0.5) * 0.03;
+  const light = (rand() - 0.5) * 0.06;
+  return { size, bloomR, angle, hue, light };
+}
+
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 export type TreeStage = 'standing' | 'chopping' | 'falling' | 'resting' | 'fading' | 'gone';

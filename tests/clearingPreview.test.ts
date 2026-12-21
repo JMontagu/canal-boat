@@ -63,6 +63,28 @@ describe('what the survey would fell (nature AC-9)', () => {
   });
 });
 
+describe('flowers the survey would clear (nature AC-11)', () => {
+  it('marks the flowers in the way, and they are the ones that then wilt', () => {
+    for (const seed of [1, 2, 3, 7]) {
+      const { game, map } = woody(seed);
+      game.beginSurvey(game.site.path.end as Pt);
+      const hit = map.route.some(
+        (t) => game.updateSurvey(t)?.status === 'ok' && game.surveyClearing.marked.flowers.size > 0,
+      );
+      if (!hit) continue;
+      const marked = sorted(game.surveyClearing.marked.flowers);
+      expect(game.approveSurvey()).toBe(true);
+      expect(game.surveyClearing.marked.flowers.size).toBe(0);
+      const wilting = [...game.site.nature.flowerState.keys()].filter(
+        (i) => game.site.nature.flowerState[i] !== 0,
+      );
+      expect(wilting).toEqual(marked);
+      return;
+    }
+    throw new Error('no survey line along the route crosses flowers');
+  });
+});
+
 describe('trees in the way of the path works (nature AC-10)', () => {
   /**
    * Seed 7 with the path, and a line aimed along the route that needs a bridge. Then the same map

@@ -20,6 +20,7 @@ import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
 import { PaperCutouts } from './paperCutouts';
+import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
 import { TreeField } from './trees';
 import { createVillage } from './village';
@@ -92,8 +93,10 @@ export class World {
     this.group.add(...stonework.objects);
     this.villageGroup = createVillage(map.village);
     this.trees = new TreeField(game.site, () => game.surveyClearing.marked.trees);
-    this.flowers = new FlowerField(game.site);
-    this.paper = [treePaper(game.site)].map((s) => new PaperCutouts(s, () => game.surveyClearing));
+    this.flowers = new FlowerField(game.site, () => game.surveyClearing.marked.flowers);
+    this.paper = [treePaper(game.site), flowerPaper(game.site)].map(
+      (s) => new PaperCutouts(s, () => game.surveyClearing),
+    );
     this.group.add(this.trees.group, this.flowers.group, ...this.paper.map((p) => p.group));
     this.group.add(this.villageGroup);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);

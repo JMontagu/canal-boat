@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { byKind } from '../src/core/clearables';
 import type { Felled } from '../src/core/clearingPreview';
-import { treeParams } from '../src/core/nature';
+import { flowerParams, treeParams } from '../src/core/nature';
+import { flowerPaper } from '../src/view/flowerDrawings';
+import { FLOWER_DRAWING } from '../src/view/inkTextures';
 import { MARKED, markedState, PaperCutouts, type PaperSubject } from '../src/view/paperCutouts';
 import { treePaper } from '../src/view/treeDrawings';
 import { makeGame } from './helpers';
@@ -13,14 +15,7 @@ const woody = () =>
     c.nature.flowerDensity = 1;
   });
 
-const matrixAt = (m: THREE.InstancedMesh, i: number): THREE.Matrix4 => {
-  const out = new THREE.Matrix4();
-  m.getMatrixAt(i, out);
-  return out;
-};
-const scaleY = (m: THREE.InstancedMesh, i: number): number =>
-  new THREE.Vector3().setFromMatrixScale(matrixAt(m, i)).y;
-const shown = (d: PaperCutouts, i: number): boolean => d.meshes.some((m) => scaleY(m, i) > 0);
+const shown = (d: PaperCutouts, i: number): boolean => d.placed(i) !== null;
 
 /** Marked sets for a test: `trees` and `flowers` as given, the rest empty. */
 const felledOf = (
@@ -50,15 +45,19 @@ describe('PaperCutouts: the survey draws what it would clear on paper (nature AC
     d.update();
     expect(d.count).toBe(2);
     expect([0, 1, 2].map((i) => shown(d, i))).toEqual([false, true, true]);
-    expect(scaleY(d.meshes[1] as THREE.InstancedMesh, 1)).toBe(1);
-    expect(scaleY(d.meshes[0] as THREE.InstancedMesh, 1)).toBe(0);
-    expect(scaleY(d.meshes[0] as THREE.InstancedMesh, 2)).toBe(1);
+    // Item 1 in the mesh for its drawing, where it stands; item 2 in the other.
+    expect(d.placed(1)?.mesh).toBe(d.meshes[1]);
+    expect(new THREE.Vector3().setFromMatrixPosition(d.placed(1)!.matrix).x).toBe(1);
+    expect(d.placed(2)?.mesh).toBe(d.meshes[0]);
+    // Only marked items are instanced: nothing to draw for the rest.
+    expect(d.meshes.map((m) => m.count)).toEqual([1, 1]);
 
     // The line moves away: the cut-outs go.
     felled = felledOf(2);
     d.update();
     expect(d.count).toBe(0);
     expect([0, 1, 2].some((i) => shown(d, i))).toBe(false);
+    expect(d.meshes.every((m) => m.count === 0 && !m.visible)).toBe(true);
   });
 
   it('redraws only when the marks change', () => {
@@ -112,5 +111,28 @@ describe('treePaper: trees on paper (nature AC-9)', () => {
     d.update();
     expect(d.count).toBe(2);
     for (let i = 0; i < s.placements.length; i++) expect(shown(d, i)).toBe(i === 3 || i === 40);
+  });
+});
+
+describe('flowerPaper: flowers on paper at true size (nature AC-11)', () => {
+  it('stands each paper flower on its foot, as tall as the flower, with its colour’s drawing', () => {
+    const { game } = woody();
+    const s = flowerPaper(game.site);
+    expect(s.kind).toBe('flowers');
+    expect(s.variants).toBe(6);
+    expect(s.placements).toHaveLength(game.site.map.flowers.length);
+    const f = game.site.map.flowers[5] as (typeof game.site.map.flowers)[number];
+    const p = flowerParams(f.seed);
+    const { matrix, variant } = s.placements[5] as (typeof s.placements)[number];
+    expect(variant).toBe(f.color);
+    const pos = new THREE.Vector3().setFromMatrixPosition(matrix);
+    expect(pos.x).toBeCloseTo(f.x);
+    expect(pos.z).toBeCloseTo(f.z);
+    expect(pos.y).toBeCloseTo(game.site.hm.groundAt(f.x, f.z));
+    // True size: the drawn bloom sits as high as the 3D flower's, and is as wide.
+    const scale = new THREE.Vector3().setFromMatrixScale(matrix);
+    expect(FLOWER_DRAWING.bloomY * scale.y).toBeCloseTo(0.35 * p.size);
+    expect(FLOWER_DRAWING.bloomR * scale.x).toBeCloseTo(p.bloomR * p.size);
+    expect(FLOWER_DRAWING.height * scale.y).toBeLessThan(0.7);
   });
 });

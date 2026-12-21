@@ -17,6 +17,7 @@ code:
     src/view/trees.ts,
     src/view/paperCutouts.ts,
     src/view/treeDrawings.ts,
+    src/view/flowerDrawings.ts,
     src/view/flowers.ts,
   ]
 tests:
@@ -52,8 +53,12 @@ approved line feel like real work on the landscape.
   turns from its 3D model into a 1700s surveyor's drawing of a tree: an ink elevation (scalloped
   crown and top, hatched on the shaded side, trunk, ground line) on parchment, cut to its outline
   and stood where the tree is, at the tree's size, as two crossed cards so it reads from any side.
-  Dark trees are hatched more densely. A tree goes back to its 3D model as soon as the line moves
-  away from it, and all of them do when the survey is approved or cancelled.
+  Dark trees are hatched more densely. Every flower the line would clear turns into a botanist's
+  drawing of itself, at its true size: a stem with two leaves and a five-petalled bloom in ink,
+  laid over with a pale wash of the flower's own colour and lightly hatched on the shaded side, on
+  cut-out parchment in the same crossed cards. Anything marked goes back to its 3D model as soon
+  as the line moves away from it, and all of it does when the survey is approved or cancelled.
+  The same holds for any kind of thing the works clear: each has its own drawing.
 - **The works' footprint:** what a line fells is everything in the way of its works: the canal's
   cut, and any bridge and re-routed stretch of village path the line needs. A tree or flower
   within its margin (`treeClear`, `flowerClear`) of the edge of any of them is in the way. The
@@ -97,6 +102,11 @@ approved line feel like real work on the landscape.
 - [ ] AC-10: Trees under a bridge the line needs, or on a re-routed stretch of path, are marked
       too, and are cleared with the line's other trees before digging; undo regrows them. (check:
       `tests/clearingPreview.test.ts` › "trees in the way of the path works")
+- [ ] AC-11: While surveying, exactly the flowers the line would clear are drawn as paper flowers,
+      at their true size and with a wash of their colour, in place of their 3D models; moving the
+      line away, cancelling or approving restores them. (check: `tests/clearingPreview.test.ts` ›
+      "flowers the survey would clear"; `tests/flowers.test.ts` › "FlowerField: flowers the survey
+      has marked"; `tests/paperCutouts.test.ts` › "flowerPaper")
 
 ## Tuning
 
@@ -114,8 +124,12 @@ cleared.
 - 2026-12-21: Requested: the survey shows the trees a line would fell as 1700s surveyor drawings,
   standing paper trees of two crossed cards. Trees in the way of the village-path works count,
   and fall with the canal's trees before digging. What is in the way is one test over the works'
-  footprint, for anything the canal clears, so flowers under a bridge or re-route wilt too. The
-  survey shows trees only.
+  footprint, for anything the canal clears, so flowers under a bridge or re-route wilt too.
+- 2026-12-21: Requested: every static thing the works would destroy shows on paper during the
+  survey, flowers next after trees, so the survey no longer shows trees only. Flowers are drawn at
+  true size, one per flower, in ink with a wash of their colour. Kinds are listed once
+  (`CLEARABLE_KINDS`) and drawn by one generic paper view, so a new kind needs a drawing and a
+  list entry.
 
 ## Open questions
 

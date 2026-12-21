@@ -116,3 +116,20 @@ describe('FlowerField', () => {
     expect(scaleOf(f.blooms, 3)).toBe(0);
   });
 });
+
+describe('FlowerField: flowers the survey has marked (nature AC-11)', () => {
+  it('hides a marked standing flower, and draws it again once unmarked', () => {
+    const { game } = meadow();
+    let marked: ReadonlySet<number> = new Set([2, 6]);
+    const f = new FlowerField(game.site, () => marked);
+    for (const m of [f.stems, f.blooms]) {
+      expect(scaleOf(m, 2)).toBe(0);
+      expect(scaleOf(m, 6)).toBe(0);
+      expect(scaleOf(m, 3)).toBeGreaterThan(0);
+    }
+    marked = new Set([6]);
+    f.update(frame());
+    expect(scaleOf(f.stems, 2)).toBeGreaterThan(0);
+    expect(scaleOf(f.blooms, 6)).toBe(0);
+  });
+});

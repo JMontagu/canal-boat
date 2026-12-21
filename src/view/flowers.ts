@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Site } from '../core/site';
-import { FLOWER_COLORS, flowerStage } from '../core/nature';
-import { mulberry32 } from '../core/noise';
+import { FLOWER_COLORS, flowerParams, flowerStage } from '../core/nature';
+import { MARKED, markedState } from './paperCutouts';
 import type { Frame, View } from './view';
 
 const STEM = new THREE.Color('#5a8a3a');
 const STEM_DEAD = new THREE.Color('#6e5a30');
 const BLOOM_DEAD = new THREE.Color('#6b4a2a');
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const UNMARKED: ReadonlySet<number> = new Set();
 
 /**
  * Wildflowers, drawn as instanced stems and blooms. A flower in the way of a canal droops, turns
- * brown and shrinks away, and comes back if the canal is undone.
+ * brown and shrinks away, and comes back if the canal is undone. A standing flower the survey
+ * line would clear is hidden, as `PaperCutouts` draws it on paper instead, and comes back when the
+ * line moves away.
  */
 export class FlowerField implements View {
   readonly group = new THREE.Group();
@@ -30,7 +33,10 @@ export class FlowerField implements View {
   private readonly q = new THREE.Quaternion();
   private readonly col = new THREE.Color();
 
-  constructor(private readonly site: Site) {
+  constructor(
+    private readonly site: Site,
+    private readonly marked: () => ReadonlySet<number> = () => UNMARKED,
+  ) {
     const flowers = site.map.flowers;
     const n = flowers.length;
     const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.34, 4);
@@ -41,15 +47,8 @@ export class FlowerField implements View {
     this.stems = new THREE.InstancedMesh(stemGeo, mat(), n);
     this.blooms = new THREE.InstancedMesh(bloomGeo, mat(), n);
     flowers.forEach((f, i) => {
-      const rand = mulberry32(f.seed);
-      const size = 0.8 + rand() * 0.5;
-      const bloomR = 0.07 + rand() * 0.05;
-      const a = rand() * Math.PI * 2;
-      const color = new THREE.Color(FLOWER_COLORS[f.color] ?? '#ffffff').offsetHSL(
-        (rand() - 0.5) * 0.03,
-        0,
-        (rand() - 0.5) * 0.06,
-      );
+      const { size, bloomR, angle: a, hue, light } = flowerParams(f.seed);
+      const color = new THREE.Color(FLOWER_COLORS[f.color] ?? '#ffffff').offsetHSL(hue, 0, light);
       this.info.push({
         pos: new THREE.Vector3(f.x, site.hm.groundAt(f.x, f.z), f.z),
         size,
@@ -106,8 +105,9 @@ export class FlowerField implements View {
     const site = this.site;
     let changed = false;
     let recoloured = false;
+    const marked = this.marked();
     for (let i = 0; i < this.info.length; i++) {
-      const state = site.nature.flowerState[i] as number;
+      const state = markedState(site.nature.flowerState[i] as number, i, marked);
       if (state === this.applied[i] && state !== 1) continue;
       changed = true;
       const f = this.info[i] as (typeof this.info)[number];
@@ -118,7 +118,7 @@ export class FlowerField implements View {
         this.stems.setColorAt(i, STEM);
         this.blooms.setColorAt(i, f.color);
         recoloured = true;
-      } else if (state === 2) {
+      } else if (state === 2 || state === MARKED) {
         this.stems.setMatrixAt(i, ZERO);
         this.blooms.setMatrixAt(i, ZERO);
       } else {

@@ -132,3 +132,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - The game is now called **Navigation**, a zen canal-building puzzle set in Britain's Canal Mania of the 1790s. The browser tab shows the new name.
 - A logo for Navigation, an engraved seal of a humpbacked bridge over the canal, and a favicon drawn from it for the browser tab.
+- Surveyed flowers: while a survey line is aimed, every wildflower it would clear stands as a small ink drawing of itself, with a pale wash of its own colour, on cut-out parchment at its true size, in place of the 3D flower. Flowers go back to 3D as the line moves away.
+
+  ![Survey line aimed near the lock, with the flowers in its way drawn as small paper flowers washed in their colours, beside a paper tree](docs/changelog/surveyed-flowers.jpg)
