@@ -101,13 +101,17 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - `specs/game-spec-v0.1.md` is the original game spec. Its design pillars still hold; where it
   disagrees with a system or build spec, the newer spec wins.
 - Before changing behaviour, read the system spec in `specs/systems/` and the current build spec in
-  `specs/builds/`. Build against specs with status `agreed`; ask before building from a `stub` or
+  `specs/builds/`. Build against specs with status `adopted`; ask before building from a `stub` or
   `draft`.
 - **Spec first.** A new feature or a behaviour change starts as a change to its system spec only
   (behaviour, acceptance criteria, decisions), which the owner approves before any code is
   written. Scope that comes up while building goes back through the spec the same way.
 - Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
   update the system spec in the same change.
+- **The loop:** a feature goes through `/spec <idea>` (draft with the owner until they adopt it;
+  the adoption is committed straight to `main`, no PR), then `/build` in a fresh context. A Stop
+  hook (`.claude/hooks/handoff.sh`) types `/clear` and `/build` into the iTerm2 session once a
+  spec is adopted. See `.claude/skills/spec` and `.claude/skills/build`.
 
 ## New entities: look-dev before the world
 

@@ -3,3 +3,4 @@ dist
 qa-out
 test-results
 studio-out
+.claude/state/
