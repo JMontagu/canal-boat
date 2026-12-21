@@ -111,7 +111,10 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - **The loop:** a feature goes through `/spec <idea>` (draft with the owner until they adopt it;
   the adoption is committed straight to `main`, no PR), then `/build` in a fresh context. A Stop
   hook (`.claude/hooks/handoff.sh`) types `/clear` and `/build` into the iTerm2 session once a
-  spec is adopted. See `.claude/skills/spec` and `.claude/skills/build`.
+  spec is adopted. While `/spec` runs, `.claude/hooks/spec-guard.py` keeps that session to specs
+  (the code is read only by an Explore sub-agent), and `.claude/hooks/adopt.py` does the adoption
+  once the owner approves it. To lift the guard by hand: `! rm .claude/state/spec-session`. See
+  `.claude/skills/spec` and `.claude/skills/build`.
 
 ## New entities: look-dev before the world
 

@@ -9,27 +9,17 @@ disable-model-invocation: true
 
 The idea: $ARGUMENTS
 
-This is the first half of the loop. The second half is `/build`. Follow these steps in order. Write
-no code in this skill: only spec files change.
+This is the first half of the loop; `/build` is the second. Follow the steps in order.
 
-Explore and refine from the **specs only**. Talk about what the player experiences, not how it is
-built. Don't read `src/` in this conversation (a hook enforces this). The code is read only by the audit sub-agent
-(step 4), once the owner says the spec is ready and before it is adopted.
+Work from the **specs only** and talk about what the player experiences, not how it is built. A
+hook (`.claude/hooks/spec-guard.py`) holds this session to that until Adopt: it allows reads of
+specs and docs, edits to `specs/` only, a short allowlist of Bash commands, and one Explore
+sub-agent for the code audit. If it refuses a call, don't try another way round it.
 
 ## 1. Read
 
-First, turn on the guard, which blocks this conversation from reading code until Adopt
-(`.claude/hooks/spec-guard.sh`; the audit sub-agent is let through):
-`mkdir -p .claude/state && printf '%s\n' '${CLAUDE_SESSION_ID}' > .claude/state/spec-session`
-
-Then `cat .claude/state/spec-session`. If it still reads `${CLAUDE_SESSION_ID}` rather than an id,
-the guard is off: tell the owner in one line and carry on.
-
-- `specs/README.md` and `specs/_template.md`. (`AGENTS.md` is already in context through
-  `CLAUDE.md`, so don't read it again.)
-- Each system spec in `specs/systems/` that the idea touches, and the current build spec in
-  `specs/builds/`.
-- No code yet: the specs are the source for this stage.
+`specs/README.md`, `specs/_template.md`, the system specs the idea touches and the current build
+spec. (`AGENTS.md` is already in context.)
 
 Then decide where the spec goes, and tell the owner in one line:
 
@@ -88,7 +78,7 @@ self-contained prompt. The prompt gives:
 - **Look-dev:** any new entity, or new look, that has to go through the studio first.
 
 Show the owner the report, trimmed to what matters. If a finding is unclear, ask the same agent a
-follow-up with SendMessage. Don't read the code yourself.
+follow-up with SendMessage.
 
 Findings that affect the spec go into it, under Behaviour, Decisions, Out of scope, or the
 `code:` and `tests:` lists. If one changes what the player experiences, ask the owner with
@@ -99,36 +89,20 @@ Then ask with AskUserQuestion, header `Spec`: **Adopt** ("commit it and start th
 **Keep refining** (back to step 3, then audit again). Adopt only when the owner picks **Adopt**
 or says so in plain words.
 
-## 5. Adopt (run exactly this)
+## 5. Adopt
 
-1. `git status --porcelain`. If anything other than the spec files of this session has changed,
-   stop and tell the owner. Don't stash, commit or discard their work.
-2. If you are not on `main`, carry the spec edits over:
-   `git stash push -- <spec files> && git switch main && git pull --ff-only && git stash pop`.
-   On `main`, just `git pull --ff-only`.
-3. In the spec's front matter, set `status: adopted` and `updated: <today>`. Update its row in
-   the Index of `specs/README.md`.
-4. `npx prettier --write <spec files>`.
-5. Commit only those files, straight to `main`. No branch, no PR:
+Run this one command. Claude Code asks the owner to approve it before it runs:
 
-   ```
-   Adopt spec: <id>
+```
+.claude/hooks/adopt.py <spec path> "Co-Authored-By: <the attribution line from the system reminder>"
+```
 
-   <One-line goal.>
+It refuses if files outside `specs/` have changed. Otherwise it gets onto an up-to-date `main`,
+carrying the spec edits over. It sets `status: adopted` and the date, updates the Index row, and
+commits `Adopt spec: <id>` (with the goal and the new ACs) straight to `main` and pushes: no
+branch, no PR. It then leaves the hand-off marker for `/build` and turns the guard off. If it
+fails, show the owner its message and stop.
 
-   - AC-n: <short form>
-   - ...
-
-   Co-Authored-By: <the attribution line from the system reminder>
-   ```
-
-6. `git push origin main`.
-7. Write the hand-off marker. The first line is the spec's path and the second is the adopt
-   commit's full SHA:
-   `mkdir -p .claude/state && printf '%s\n%s\n' specs/systems/<id>.md "$(git rev-parse HEAD)" > .claude/state/pending-build`,
-   and turn off the guard: `rm -f .claude/state/spec-session`.
-8. End the turn with this message, and nothing after it:
-   `Adopted <id> (<short sha>). Clearing context and starting the build…`
-
-When the turn ends, the Stop hook (`.claude/hooks/handoff.sh`) types `/clear` and then `/build`
-into this iTerm2 session. If it can't, it tells the owner to type them.
+On success, end the turn with its last line plus `Clearing context and starting the build…`, and
+nothing after it. The Stop hook (`.claude/hooks/handoff.sh`) then types `/clear` and `/build` into
+this iTerm2 session, or tells the owner to type them.
