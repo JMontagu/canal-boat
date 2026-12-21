@@ -13,10 +13,17 @@ This is the first half of the loop. The second half is `/build`. Follow these st
 no code in this skill: only spec files change.
 
 Explore and refine from the **specs only**. Talk about what the player experiences, not how it is
-built. Don't read `src/` in this conversation. The code is read only by the audit sub-agent
+built. Don't read `src/` in this conversation (a hook enforces this). The code is read only by the audit sub-agent
 (step 4), once the owner says the spec is ready and before it is adopted.
 
 ## 1. Read
+
+First, turn on the guard, which blocks this conversation from reading code until Adopt
+(`.claude/hooks/spec-guard.sh`; the audit sub-agent is let through):
+`mkdir -p .claude/state && printf '%s\n' '${CLAUDE_SESSION_ID}' > .claude/state/spec-session`
+
+Then `cat .claude/state/spec-session`. If it still reads `${CLAUDE_SESSION_ID}` rather than an id,
+the guard is off: tell the owner in one line and carry on.
 
 - `specs/README.md` and `specs/_template.md`. (`AGENTS.md` is already in context through
   `CLAUDE.md`, so don't read it again.)
@@ -118,7 +125,8 @@ or says so in plain words.
 6. `git push origin main`.
 7. Write the hand-off marker. The first line is the spec's path and the second is the adopt
    commit's full SHA:
-   `mkdir -p .claude/state && printf '%s\n%s\n' specs/systems/<id>.md "$(git rev-parse HEAD)" > .claude/state/pending-build`.
+   `mkdir -p .claude/state && printf '%s\n%s\n' specs/systems/<id>.md "$(git rev-parse HEAD)" > .claude/state/pending-build`,
+   and turn off the guard: `rm -f .claude/state/spec-session`.
 8. End the turn with this message, and nothing after it:
    `Adopted <id> (<short sha>). Clearing context and starting the build…`
 
