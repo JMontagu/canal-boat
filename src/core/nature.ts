@@ -1,4 +1,3 @@
-import type { Pt } from './heightmap';
 import { mulberry32 } from './noise';
 
 /** A tree. Its seed decides its size and colour, so a tree looks the same wherever it is drawn. */
@@ -91,31 +90,6 @@ export function flowerStage(
     brown: clamp01((f - 0.15) / 0.55),
     shrink: clamp01((f - 0.7) / 0.3),
   };
-}
-
-/** The indices of the items within `radius` of any of the points, and the nearest point to each. */
-export function findClearing(
-  points: Pt[],
-  items: ReadonlyArray<{ x: number; z: number }>,
-  radius: number,
-  skip?: (i: number) => boolean,
-): Array<{ index: number; nearest: Pt }> {
-  const out: Array<{ index: number; nearest: Pt }> = [];
-  const r2 = radius * radius;
-  items.forEach((it, index) => {
-    if (skip?.(index)) return;
-    let best = r2;
-    let nearest: Pt | null = null;
-    for (const p of points) {
-      const d2 = (p.x - it.x) ** 2 + (p.z - it.z) ** 2;
-      if (d2 < best) {
-        best = d2;
-        nearest = p;
-      }
-    }
-    if (nearest) out.push({ index, nearest });
-  });
-  return out;
 }
 
 /** A small delay, up to `max` seconds, that differs from one item to the next. */

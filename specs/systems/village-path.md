@@ -97,7 +97,9 @@ lived in, and gives the player's line a consequence they can see.
   - where it must, it runs alongside the canal on the bank, at a fixed distance from the water,
     like a towpath;
   - the new line still follows the path rules above (gradient, gentle bends, clear of buildings)
-    and never touches the water.
+    and never touches the water;
+  - it goes through woods rather than round them: trees on the new stretch, or under the bridge,
+    are felled with the line's other trees before digging (nature-and-clearing AC-10).
   - The old stretch of path that the canal swallowed is gone; nothing is drawn in the water.
 - **Any number of crossings:** the canal can cross the path any number of times at different
   places. Each crossing gets its own bridge and its own re-route. Two crossings close together
@@ -113,7 +115,8 @@ lived in, and gives the player's line a consequence they can see.
   zig-zag and stood on its edge across the canal where the bridge will stand, at the bridge's own
   size. The creases show as pressed lines, and the folded panels catch the light differently. No
   survey stake stands inside it. Where the line would re-route the path, the new stretch of path is
-  shown as an inked paper strip laid along the ground. Both move as the line is aimed and go when
+  shown as an inked paper strip laid along the ground. Trees the bridge or the new stretch would
+  fell are drawn as paper trees, like the ones in the canal's way. All of them move as the line is aimed and go when
   the survey is approved or cancelled. They use the survey's ink and paper colours. Crossing the
   path never blocks a survey.
 
@@ -210,6 +213,9 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
 - 2026-12-21: The maximum gradient is 1 in 6, not the 1 in 8 first proposed. The map rises about
   5 units toward every edge, and at 1 in 8 the only way out was a long climbing loop. 1 in 6 is a
   usual limit for an old foot or packhorse track.
+- 2026-12-21: A re-route no longer steers round standing trees: it cuts through them, and they
+  are felled with the line's other trees. The path's plan then does not depend on which trees
+  stand, so the survey's preview is what the masons build, and the survey can mark the trees.
 - 2026-12-21: In the village the path is a street and may turn tightly between the buildings and
   round the green; the minimum radius applies outside it.
 

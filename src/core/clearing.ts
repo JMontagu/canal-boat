@@ -1,6 +1,7 @@
 import type { Config } from './config';
 import type { Pt } from './heightmap';
-import { clearDelay, findClearing, type Flower, type TreeSpec } from './nature';
+import { cutDown, type CutDown, type Footprint } from './footprint';
+import { clearDelay, type Flower, type TreeSpec } from './nature';
 import type { Revised } from './revised';
 
 /** Trees and flowers cleared for one canal line, by index. */
@@ -24,7 +25,7 @@ export class NatureState implements Revised {
   /** Goes up every time trees or flowers start being cleared, are gone or grow back. */
   revision = 0;
   readonly treeState: Uint8Array;
-  /** The time each tree's clearing began, and the way it falls, away from the canal. */
+  /** The time each tree's clearing began, and the way it falls, away from the works. */
   readonly treeT0: Float64Array;
   readonly treeFall: Array<[number, number]>;
   readonly flowerState: Uint8Array;
@@ -48,20 +49,30 @@ export class NatureState implements Revised {
   }
 
   /**
-   * Start clearing the trees and flowers a canal dug along `points` would run through, all at
-   * about the same moment: trees are chopped down, flowers wilt and vanish. Ones already being
-   * cleared or gone are left alone. Null when nothing is in the way.
+   * The trees and flowers standing in the way of works with this footprint: within each kind's
+   * margin of it. Changes nothing, so the survey can ask while the player aims.
    */
-  start(points: Pt[], time: number): Clearing | null {
-    const { canal, nature } = this.cfg;
-    const reach = canal.width / 2 + canal.depth * canal.bankRun;
-    const trees = findClearing(points, this.trees, reach + 0.45, (i) => this.treeState[i] !== 0);
-    const flowers = findClearing(
-      points,
-      this.flowers,
-      reach + 0.25,
-      (i) => this.flowerState[i] !== 0,
-    );
+  inTheWay(footprint: Footprint): { trees: CutDown[]; flowers: CutDown[] } {
+    const { nature } = this.cfg;
+    return {
+      trees: cutDown(footprint, this.trees, nature.treeClear, (i) => this.treeState[i] !== 0),
+      flowers: cutDown(
+        footprint,
+        this.flowers,
+        nature.flowerClear,
+        (i) => this.flowerState[i] !== 0,
+      ),
+    };
+  }
+
+  /**
+   * Start clearing the trees and flowers in the way of works with this footprint, all at about
+   * the same moment: trees are chopped down, flowers wilt and vanish. Ones already being cleared
+   * or gone are left alone. Null when nothing is in the way.
+   */
+  start(footprint: Footprint, time: number): Clearing | null {
+    const { nature } = this.cfg;
+    const { trees, flowers } = this.inTheWay(footprint);
     if (trees.length === 0 && flowers.length === 0) return null;
     const chop = Math.max(0.1, nature.chopTime);
     const wilt = Math.max(0.1, nature.wiltTime);
@@ -72,7 +83,7 @@ export class NatureState implements Revised {
       const t0 = time + clearDelay(t.seed, 0.7);
       this.treeState[index] = 1;
       this.treeT0[index] = t0;
-      // The tree falls away from the canal.
+      // The tree falls away from the works.
       const dx = t.x - nearest.x;
       const dz = t.z - nearest.z;
       const len = Math.hypot(dx, dz);
@@ -92,7 +103,7 @@ export class NatureState implements Revised {
     this.revision++;
     const first = trees[0] ? this.trees[trees[0].index] : undefined;
     const firstFlower = flowers[0] ? this.flowers[flowers[0].index] : undefined;
-    const focus = (first ?? firstFlower ?? points[0]) as Pt;
+    const focus = (first ?? firstFlower) as Pt;
     return { cleared, endTime: end, focus: { x: focus.x, z: focus.z } };
   }
 

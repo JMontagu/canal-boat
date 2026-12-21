@@ -13,13 +13,15 @@ export function previewPathWorks(site: Site, cfg: Config, points: readonly Pt[])
   if (!site.map.path || points.length === 0) return null;
   const from = site.path.length;
   const samples = [...site.path.samples, ...points];
-  const n = site.nature;
-  // Trees the line would clear stand in its cut, which the re-route keeps off anyway.
-  const trees = n.trees.filter((_, i) => n.treeState[i] === 0);
-  return planPathWorks(site.footpath, samples, from, samples.length, cfg, site.map.H, {
-    ...pathAround(site.map),
-    trees,
-  });
+  return planPathWorks(
+    site.footpath,
+    samples,
+    from,
+    samples.length,
+    cfg,
+    site.map.H,
+    pathAround(site.map),
+  );
 }
 
 /** What a survey line would do to the village path, as the survey draws it. */
@@ -53,7 +55,7 @@ export function newStretches(before: readonly Pt[], after: readonly Pt[]): Pt[][
 }
 
 /** A key for a line: its length and every point, so a line aimed elsewhere is planned afresh. */
-function lineKey(points: readonly Pt[], version: number): string {
+export function lineKey(points: readonly Pt[], version: number): string {
   let h = 0;
   for (const p of points)
     h = (Math.imul(h, 31) + Math.round(p.x * 64) * 7 + Math.round(p.z * 64)) | 0;
@@ -68,6 +70,7 @@ function lineKey(points: readonly Pt[], version: number): string {
 export class PathPreview {
   private key = '';
   private sketch: PathSketch | null = null;
+  private plannedWorks: PathWorks | null = null;
   private planned = -Infinity;
 
   constructor(
@@ -83,6 +86,7 @@ export class PathPreview {
     if (!points) {
       this.key = '';
       this.sketch = null;
+      this.plannedWorks = null;
       this.planned = -Infinity;
       return null;
     }
@@ -91,11 +95,17 @@ export class PathPreview {
       this.key = key;
       this.planned = time;
       const works = previewPathWorks(this.site, this.cfg, points);
+      this.plannedWorks = works;
       this.sketch = works && {
         bridges: works.bridges,
         stretches: newStretches(this.site.footpath.points, works.points),
       };
     }
     return this.sketch;
+  }
+
+  /** The works behind the last sketch, as the masons would plan them. Null with no sketch. */
+  get works(): PathWorks | null {
+    return this.plannedWorks;
   }
 }

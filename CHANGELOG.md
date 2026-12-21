@@ -125,3 +125,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Survey preview of path works: while a survey line is aimed across the path, each bridge it would need stands across the line as an inked paper drawing of the arch, cut out and folded into a zig-zag, with any re-routed path as an inked paper strip on the ground. They go when the survey is approved or cancelled. New setting: `survey.previewEvery`.
 
   ![Survey line aimed across the village path, with a folded paper cut-out of the bridge standing across it and the re-routed path](docs/changelog/village-path-survey-preview.jpg)
+
+- Surveyed trees: while a survey line is aimed, every tree it would fell, in the canal's cut, under a bridge it needs or on a re-routed stretch of path, stands as a 1700s surveyor's ink drawing of a tree on cut-out parchment in place of the 3D tree. Trees go back to 3D as the line moves away. On approval, the trees and flowers in the way of the bridges and re-routes fall with the rest, before digging. Re-routed path now goes through woods instead of round them. New settings: `nature.treeClear`, `nature.flowerClear`.
+
+  ![Survey line aimed out from the lock, with a tree in its way drawn as a paper surveyor's tree](docs/changelog/surveyed-trees.jpg)

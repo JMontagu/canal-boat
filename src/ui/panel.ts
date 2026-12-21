@@ -114,6 +114,8 @@ export const PANEL_SCHEMA: Control[] = [
   r('nature', 'flowerDensity', 'Wildflower density (new map)', 0, 3, 0.1),
   r('nature', 'chopTime', 'Tree chopping time (s)', 0.8, 8, 0.1),
   r('nature', 'wiltTime', 'Flower wilting time (s)', 0.5, 6, 0.1),
+  r('nature', 'treeClear', 'Trees felled beyond the works', 0, 2, 0.05),
+  r('nature', 'flowerClear', 'Flowers cleared beyond the works', 0, 2, 0.05),
   b('path', 'enabled', 'Village path (new map)'),
   r('path', 'width', 'Path width', 0.6, 4, 0.1),
   r('path', 'maxGrade', 'Steepest gradient (new map)', 0.05, 0.4, 0.005),
