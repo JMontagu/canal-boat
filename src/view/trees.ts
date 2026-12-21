@@ -2,21 +2,20 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Site } from '../core/site';
 import { treeParams, treeStage } from '../core/nature';
+import { MARKED, markedState } from './paperCutouts';
 import type { Frame, View } from './view';
 
 const LEAF = new THREE.Color('#5f8c46');
 const LEAF_DARK = new THREE.Color('#46703a');
 const TRUNK = new THREE.Color('#5a4330');
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-/** Drawn state of a standing tree the survey has marked: hidden, as it shows on paper instead. */
-const MARKED = 3;
 const UNMARKED: ReadonlySet<number> = new Set();
 
 /**
  * Every tree on the map, drawn with three instanced meshes (trunk, crown, top), so a whole forest
  * costs a handful of draw calls. A tree that is being cleared shakes under the axe, falls away
  * from the canal, lies a moment and fades. One that is gone is shrunk to nothing, and grows back
- * if the canal is undone. A standing tree the survey line would fell is hidden, as `TreeDrawings`
+ * if the canal is undone. A standing tree the survey line would fell is hidden, as `PaperCutouts`
  * draws it on paper instead, and comes back when the line moves away.
  */
 export class TreeField implements View {
@@ -109,8 +108,7 @@ export class TreeField implements View {
     let changed = false;
     const marked = this.marked();
     for (let i = 0; i < this.base.length; i++) {
-      const raw = site.nature.treeState[i] as number;
-      const state = raw === 0 && marked.has(i) ? MARKED : raw;
+      const state = markedState(site.nature.treeState[i] as number, i, marked);
       if (state === this.applied[i] && state !== 1) continue;
       changed = true;
       if (state === 0) {

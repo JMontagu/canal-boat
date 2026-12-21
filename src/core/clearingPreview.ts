@@ -1,3 +1,4 @@
+import { byKind, type ByKind, CLEARABLE_KINDS } from './clearables';
 import type { Config } from './config';
 import { lineFootprint } from './footprint';
 import type { Pt } from './heightmap';
@@ -5,25 +6,24 @@ import type { PathWorks } from './pathBridges';
 import { lineKey } from './pathPreview';
 import type { Site } from './site';
 
-/** What a survey line would cut down, by index. */
+/** What a survey line would cut down: for each kind, the indices of the items it would clear. */
 export interface Felled {
-  trees: ReadonlySet<number>;
-  flowers: ReadonlySet<number>;
-  /** Goes up whenever either set changes, so a view redraws only then. */
+  marked: ByKind<ReadonlySet<number>>;
+  /** Goes up whenever any kind's set changes, so a view redraws only then. */
   revision: number;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 
 /**
- * The trees and flowers a survey line would cut down if approved now (nature AC-9, AC-10): those
+ * What a survey line would cut down if approved now, by kind (nature AC-9, AC-10): those
  * in the way of its cut, and of the bridges and re-routed path it would need. It is worked out
  * the way the line's clearing will be, so the survey marks exactly what then falls.
  */
 export class ClearingPreview {
   private key = '';
   private works: PathWorks | null = null;
-  private felled: Felled = { trees: NONE, flowers: NONE, revision: 0 };
+  private felled: Felled = { marked: byKind(() => NONE), revision: 0 };
 
   constructor(
     private readonly site: Site,
@@ -39,10 +39,9 @@ export class ClearingPreview {
     this.works = works;
     const footprint = lineFootprint(line, works, this.site.footpath.points, this.cfg);
     const way = this.site.nature.inTheWay(footprint);
-    const trees = new Set(way.trees.map((t) => t.index));
-    const flowers = new Set(way.flowers.map((f) => f.index));
-    if (!sameSet(trees, this.felled.trees) || !sameSet(flowers, this.felled.flowers)) {
-      this.felled = { trees, flowers, revision: this.felled.revision + 1 };
+    const marked = byKind((k) => new Set(way[k].map((c) => c.index)));
+    if (CLEARABLE_KINDS.some((k) => !sameSet(marked[k], this.felled.marked[k]))) {
+      this.felled = { marked, revision: this.felled.revision + 1 };
     }
     return this.felled;
   }

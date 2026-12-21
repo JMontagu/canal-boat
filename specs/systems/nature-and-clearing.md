@@ -12,8 +12,10 @@ code:
     src/core/game.ts,
     src/core/clearing.ts,
     src/core/footprint.ts,
+    src/core/clearables.ts,
     src/core/clearingPreview.ts,
     src/view/trees.ts,
+    src/view/paperCutouts.ts,
     src/view/treeDrawings.ts,
     src/view/flowers.ts,
   ]
@@ -27,7 +29,7 @@ tests:
     tests/clearing.test.ts,
     tests/footprint.test.ts,
     tests/clearingPreview.test.ts,
-    tests/treeDrawings.test.ts,
+    tests/paperCutouts.test.ts,
   ]
 ---
 
@@ -91,7 +93,7 @@ approved line feel like real work on the landscape.
 - [ ] AC-9: While surveying, exactly the trees the line would clear are drawn as paper trees in
       place of their 3D models; moving the line away, cancelling or approving restores them.
       (check: `tests/clearingPreview.test.ts` › "what the survey would fell"; `tests/trees.test.ts`
-      › "TreeField: trees the survey has marked"; `tests/treeDrawings.test.ts`)
+      › "TreeField: trees the survey has marked"; `tests/paperCutouts.test.ts`)
 - [ ] AC-10: Trees under a bridge the line needs, or on a re-routed stretch of path, are marked
       too, and are cleared with the line's other trees before digging; undo regrows them. (check:
       `tests/clearingPreview.test.ts` › "trees in the way of the path works")

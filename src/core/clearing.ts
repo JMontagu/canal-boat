@@ -1,3 +1,4 @@
+import { byKind, type ByKind, type ClearableKind } from './clearables';
 import type { Config } from './config';
 import type { Pt } from './heightmap';
 import { cutDown, type CutDown, type Footprint } from './footprint';
@@ -49,20 +50,32 @@ export class NatureState implements Revised {
   }
 
   /**
-   * The trees and flowers standing in the way of works with this footprint: within each kind's
+   * Each kind of thing clearing takes away: its items, how near the works one must stand to be
+   * in the way, and its states (0 standing, 1 being cleared, 2 gone).
+   */
+  private kind(kind: ClearableKind): {
+    items: ReadonlyArray<{ x: number; z: number }>;
+    margin: number;
+    state: Uint8Array;
+  } {
+    const { nature } = this.cfg;
+    switch (kind) {
+      case 'trees':
+        return { items: this.trees, margin: nature.treeClear, state: this.treeState };
+      case 'flowers':
+        return { items: this.flowers, margin: nature.flowerClear, state: this.flowerState };
+    }
+  }
+
+  /**
+   * What stands in the way of works with this footprint, by kind: each item within its kind's
    * margin of it. Changes nothing, so the survey can ask while the player aims.
    */
-  inTheWay(footprint: Footprint): { trees: CutDown[]; flowers: CutDown[] } {
-    const { nature } = this.cfg;
-    return {
-      trees: cutDown(footprint, this.trees, nature.treeClear, (i) => this.treeState[i] !== 0),
-      flowers: cutDown(
-        footprint,
-        this.flowers,
-        nature.flowerClear,
-        (i) => this.flowerState[i] !== 0,
-      ),
-    };
+  inTheWay(footprint: Footprint): ByKind<CutDown[]> {
+    return byKind((k) => {
+      const { items, margin, state } = this.kind(k);
+      return cutDown(footprint, items, margin, (i) => state[i] !== 0);
+    });
   }
 
   /**
