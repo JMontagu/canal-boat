@@ -4,6 +4,7 @@ import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { GRID_N } from '../src/core/heightmap';
 import { generateMap, STUB_SAMPLES } from '../src/core/mapgen';
+import { cutHalfOf } from '../src/core/pathBridges';
 import {
   dig,
   finishDig,
@@ -1262,7 +1263,7 @@ describe('Game: clearing trees and flowers before the digging', () => {
     expect(Array.from(game.site.nature.flowerState.slice(flowers - 3))).toEqual([2, 2, 0]);
   });
 
-  it('starts trees and flowers together, and digs only once the last of them has gone', () => {
+  it('starts trees and flowers together, and digs once the last tree is down (nature AC-12)', () => {
     const probe = makeGame(7).game;
     const { game, cfg } = withNature([besideLine(probe, 10, 0)], [besideLine(probe, 12, 0)]);
     survey(game);
@@ -1275,10 +1276,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
     expect(
       Math.abs((game.site.nature.treeT0[ti] as number) - (game.site.nature.flowerT0[fi] as number)),
     ).toBeLessThan(0.7);
-    const end = Math.max(
-      (game.site.nature.treeT0[ti] as number) + cfg.nature.chopTime,
-      (game.site.nature.flowerT0[fi] as number) + cfg.nature.wiltTime,
-    );
+    // The flowers do not hold up the digging: only the trees do.
+    const end = (game.site.nature.treeT0[ti] as number) + cfg.nature.chopTime;
     while (game.time < end - 0.1) game.update(0.05);
     expect(game.phase).toBe('clearing');
     expect(game.site.path.length).toBe(STUB_SAMPLES);
@@ -1382,9 +1381,61 @@ describe('Game: clearing trees and flowers before the digging', () => {
       return t;
     };
     expect(duration(1, 1)).toBeLessThan(duration(5, 1));
-    expect(duration(1, 1)).toBeLessThan(duration(1, 5));
+    // Wilting flowers do not hold up the digging (nature AC-12).
+    expect(duration(1, 5)).toBeCloseTo(duration(1, 1));
     expect(duration(2, 2)).toBeGreaterThan(2);
     expect(duration(2, 2)).toBeLessThan(2.9);
+  });
+
+  it('digs at once when only flowers are in the way, while they wilt (nature AC-12)', () => {
+    const probe = makeGame(7).game;
+    const { game } = withNature([], [besideLine(probe, 12, 0), besideLine(probe, 20, 1)]);
+    const start = vi.fn();
+    const done = vi.fn();
+    Object.assign(game.events, { onClearStart: start, onClearDone: done });
+    survey(game);
+    game.approveSurvey();
+    expect(game.phase).toBe('digging');
+    expect(start).toHaveBeenCalledWith({ trees: 0, flowers: 2 });
+    expect(done).toHaveBeenCalled();
+    const fi = game.site.map.flowers.length - 2;
+    expect(Array.from(game.site.nature.flowerState.slice(fi))).toEqual([1, 1]);
+    game.update(0.05);
+    expect(game.site.path.length).toBeGreaterThanOrEqual(STUB_SAMPLES);
+    finishDig(game);
+    expect(Array.from(game.site.nature.flowerState.slice(fi))).toEqual([2, 2]);
+    // Undo regrows them; redo clears them again.
+    game.undo();
+    expect(Array.from(game.site.nature.flowerState.slice(fi))).toEqual([0, 0]);
+    game.redo();
+    expect(Array.from(game.site.nature.flowerState.slice(fi))).toEqual([2, 2]);
+  });
+
+  it('has a flower still wilting go at once when the crew digs through it (nature AC-12)', () => {
+    const probe = makeGame(7).game;
+    const flower = besideLine(probe, 14, 0);
+    const { game, cfg } = withNature([besideLine(probe, 6, 0)], [flower], (c) => {
+      c.nature.chopTime = 1;
+      c.nature.wiltTime = 60;
+    });
+    survey(game);
+    game.approveSurvey();
+    expect(game.phase).toBe('clearing');
+    const fi = game.site.map.flowers.length - 1;
+    const t0 = game.site.nature.flowerT0[fi] as number;
+    while (game.phase === 'clearing') game.update(0.05);
+    // The digging starts with the flower still wilting.
+    expect(game.site.nature.flowerState[fi]).toBe(1);
+    const reach = cutHalfOf(cfg.canal) + cfg.nature.flowerClear;
+    const dugTo = (): number =>
+      Math.min(...game.site.path.samples.map((p) => Math.hypot(p.x - flower.x, p.z - flower.z)));
+    expect(dugTo()).toBeGreaterThan(reach);
+    while (game.phase === 'digging' && game.site.nature.flowerState[fi] === 1) game.update(0.05);
+    // Gone as the cut reached it, not before.
+    expect(game.site.nature.flowerState[fi]).toBe(2);
+    expect(dugTo()).toBeLessThanOrEqual(reach + 0.01);
+    expect(dugTo()).toBeGreaterThan(reach - 2);
+    expect(game.time).toBeLessThan(t0 + 60);
   });
 
   it('still lets the player dig the route to the dock through the woods, on several seeds', () => {

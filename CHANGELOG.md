@@ -135,3 +135,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Surveyed flowers: while a survey line is aimed, every wildflower it would clear stands as a small ink drawing of itself, with a pale wash of its own colour, on cut-out parchment at its true size, in place of the 3D flower. Flowers go back to 3D as the line moves away.
 
   ![Survey line aimed near the lock, with the flowers in its way drawn as small paper flowers washed in their colours, beside a paper tree](docs/changelog/surveyed-flowers.jpg)
+
+- Flowers no longer hold up the digging: when a line crosses only flowers, the crew starts at once while they wilt, and a flower still wilting disappears as the cut reaches it. Trees still have to come down first, and the flowers wilt and die meanwhile.

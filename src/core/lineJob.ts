@@ -2,7 +2,8 @@ import type { Activity } from './activity';
 import { BuildQueue } from './buildQueue';
 import { clearedNature, type Change } from './changes';
 import type { Cleared } from './clearing';
-import { lineFootprint } from './footprint';
+import { band, lineFootprint } from './footprint';
+import { cutHalfOf } from './pathBridges';
 import { previewPathWorks } from './pathPreview';
 import type { Config } from './config';
 import { DigCrew, type CrewEvents } from './digCrew';
@@ -14,8 +15,12 @@ import type { Site } from './site';
 export type JobPhase = 'clearing' | 'digging' | 'building';
 
 export interface JobEvents extends CrewEvents {
-  /** The line crosses trees or flowers, which are cleared before the digging starts. */
+  /**
+   * The line crosses trees or flowers, which start to be cleared. The digging waits for the
+   * trees; flowers wilt as it goes on.
+   */
   onClearStart?: (counts: { trees: number; flowers: number }) => void;
+  /** Nothing in the way holds up the digging any more: the crew starts. */
   onClearDone?: () => void;
   /** The crew has finished digging and the masons begin their works. */
   onBuildStart?: () => void;
@@ -47,16 +52,21 @@ export class LineJob implements Activity {
     time: number,
   ) {
     this.crew = new DigCrew(points, site, cfg, events);
-    // Everything in the way of the line's works is cleared first: of its cut, and of any bridges
-    // and re-routed path it will need, as the survey showed them. The digging starts when the
-    // last tree or flower is gone, or at once.
+    // Everything in the way of the line's works starts to be cleared: of its cut, and of any
+    // bridges and re-routed path it will need, as the survey showed them. The digging starts
+    // when the last tree is down, or at once if there are none; flowers wilt meanwhile, and go
+    // at once where the crew digs through them (nature AC-12).
     const works = previewPathWorks(site, cfg, points);
     const c = site.nature.start(lineFootprint(points, works, site.footpath.points, cfg), time);
     if (!c) return;
     this.cleared = c.cleared;
+    events.onClearStart?.({ trees: c.cleared.trees.length, flowers: c.cleared.flowers.length });
+    if (!c.waits) {
+      events.onClearDone?.();
+      return;
+    }
     this.clearing = { endTime: c.endTime, focus: c.focus };
     this.phase = 'clearing';
-    events.onClearStart?.({ trees: c.cleared.trees.length, flowers: c.cleared.flowers.length });
   }
 
   /** Work for `dt` seconds, up to game time `time`. True once the whole line is done. */
@@ -72,13 +82,26 @@ export class LineJob implements Activity {
   }
 
   private step(dt: number, time: number): boolean {
+    this.site.nature.settle(time, this.cleared);
     if (this.clearing && time >= this.clearing.endTime) this.finishClearing();
     if (this.phase === 'building' && this.masons.done(time)) {
       this.masons.clear();
       return true;
     }
-    // The crew does not start until the trees and flowers in the way have been cleared.
-    return this.phase === 'digging' && this.crew.work(dt) && this.finishDigging(time);
+    // The crew does not start until the trees in the way are down.
+    if (this.phase !== 'digging') return false;
+    const from = this.crew.samples.length;
+    const done = this.crew.work(dt);
+    this.digThrough(from);
+    return done && this.finishDigging(time);
+  }
+
+  /** Anything still wilting in the cut the crew has dug since sample `from` is gone at once. */
+  private digThrough(from: number): void {
+    const { samples } = this.crew;
+    if (samples.length === from) return;
+    const dug = samples.slice(Math.max(0, from - 1));
+    this.site.nature.dugThrough([band(dug, cutHalfOf(this.cfg.canal))]);
   }
 
   /** Where the work is at `time`: what is being cleared, the wall being built, or null. */
@@ -109,7 +132,6 @@ export class LineJob implements Activity {
 
   private finishClearing(): void {
     this.clearing = null;
-    this.site.nature.remove(this.cleared);
     this.phase = 'digging';
     this.events.onClearDone?.();
   }
@@ -117,6 +139,8 @@ export class LineJob implements Activity {
   /** The crew has finished. True if the line is done; false while the masons build its works. */
   private finishDigging(time: number): boolean {
     const site = this.site;
+    // Whatever is still wilting off the cut, under a bridge or on a re-route, is gone now.
+    site.nature.remove(this.cleared);
     const to = site.path.length;
     const from = to - this.crew.samples.length;
     if (this.crew.samples.length === 0) return true;

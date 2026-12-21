@@ -38,7 +38,7 @@ describe('nature state, without a game', () => {
     expect(nature.treeT0[0]).toBeGreaterThanOrEqual(3);
   });
 
-  it('fells each tree away from the line, and ends when the last tree and flower are gone', () => {
+  it('fells each tree away from the line, and has the digging wait for the last tree only', () => {
     const { nature } = setup(
       [
         { x: 4, z: 1, seed: 11 },
@@ -53,8 +53,8 @@ describe('nature state, without a game', () => {
     const end = Math.max(
       (nature.treeT0[0] as number) + cfg.nature.chopTime,
       (nature.treeT0[1] as number) + cfg.nature.chopTime,
-      (nature.flowerT0[0] as number) + cfg.nature.wiltTime,
     );
+    expect(c?.waits).toBe(true);
     expect(c?.endTime).toBeCloseTo(end, 9);
     expect(c?.focus).toEqual({ x: 4, z: 1 });
   });
@@ -90,5 +90,43 @@ describe('nature state, without a game', () => {
     expect(nature.standingTrees + nature.standingFlowers).toBe(0);
     nature.regrow((c as NonNullable<typeof c>).cleared);
     expect([nature.treeState[0], nature.flowerState[0]]).toEqual([0, 0]);
+  });
+
+  it('does not hold up the digging for flowers alone (nature AC-12)', () => {
+    const { nature } = setup([], [flower(6, 0.2), flower(12, -0.5, 9)]);
+    const c = nature.start(CUT, 4);
+    expect(c?.cleared).toEqual({ trees: [], flowers: [0, 1] });
+    expect(c?.waits).toBe(false);
+    expect(c?.endTime).toBe(4);
+    expect(c?.focus).toEqual({ x: 6, z: 0.2 });
+  });
+
+  it('settles only what is being cleared and has run its time', () => {
+    const { nature } = setup([{ x: 4, z: 0, seed: 1 }], [flower(6, 0), flower(30, 0, 8)]);
+    const c = nature.start(CUT, 0);
+    if (!c) throw new Error('nothing cleared');
+    const rev = nature.revision;
+    nature.settle(0.1, c.cleared);
+    expect(nature.revision).toBe(rev);
+    const flowerEnd = (nature.flowerT0[0] as number) + cfg.nature.wiltTime;
+    nature.settle(flowerEnd, c.cleared);
+    expect(nature.flowerState[0]).toBe(2);
+    expect(nature.flowerState[1]).toBe(0);
+    expect(nature.revision).toBe(rev + 1);
+    nature.settle(100, c.cleared);
+    expect(nature.treeState[0]).toBe(2);
+  });
+
+  it('has what is still being cleared go at once where the crew digs through it (nature AC-12)', () => {
+    const { nature } = setup([], [flower(3, 0), flower(15, 0, 9), flower(4, 0.1, 10)]);
+    nature.start([band(LINE.slice(0, 18), reach)], 0);
+    // Flower 2 was standing, outside the line, so it is not being cleared.
+    nature.flowerState[2] = 0;
+    const rev = nature.revision;
+    nature.dugThrough([band(LINE.slice(0, 6), reach)]);
+    expect(Array.from(nature.flowerState)).toEqual([2, 1, 0]);
+    expect(nature.revision).toBe(rev + 1);
+    nature.dugThrough([band(LINE.slice(0, 6), reach)]);
+    expect(nature.revision).toBe(rev + 1);
   });
 });
