@@ -2,9 +2,10 @@
 # Spec -> build hand-off (see AGENTS.md "The loop").
 #   handoff.sh stop     Stop hook: once /spec has adopted a spec, type /clear then /build into
 #                       this iTerm2 session.
-#   handoff.sh session  SessionStart hook: remind the owner if a hand-off is still pending.
-# The marker .claude/state/pending-build holds the spec path on its first line; /spec writes it,
-# this script adds a "handed-off" line so it fires once, and /build deletes it.
+#   handoff.sh session  SessionStart hook (startup|clear): mark the marker "fresh", so /build
+#                       knows the spec conversation is gone, and remind the owner.
+# The marker .claude/state/pending-build: line 1 the spec path, line 2 the adopt commit (both by
+# /spec); then "handed-off" (Stop, so it fires once) and "fresh" (SessionStart). /build deletes it.
 
 cat >/dev/null # hook payload on stdin is not needed
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
@@ -34,6 +35,7 @@ stop)
   ' "$it2" "$session" >/dev/null 2>&1 &
   ;;
 session)
+  grep -qx 'fresh' "$marker" || echo 'fresh' >>"$marker"
   say "Adopted spec $spec is waiting to be built: type /build."
   ;;
 esac

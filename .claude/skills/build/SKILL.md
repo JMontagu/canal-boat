@@ -10,15 +10,30 @@ disable-model-invocation: true
 This is the second half of the loop, after `/spec`. It starts from a cleared context: everything
 it needs is in the spec and the repo.
 
-## 1. Find the spec
+## 1. Find the spec, and check it is the one adopted
 
-- If an argument is given, it is the spec: $ARGUMENTS
-- Otherwise, use the first line of `.claude/state/pending-build`.
-- Otherwise, use the spec in `specs/` with `status: adopted` whose last commit is the newest:
-  `git log -1 --format=%ct -- <file>`.
-- Then delete the marker: `rm -f .claude/state/pending-build`.
-- Tell the owner in one line which spec is being built and which ACs are not built yet. If the
-  spec is not `adopted`, stop and suggest `/spec`.
+The spec as adopted is the only brief for this build. Run these checks first, and if any of them
+fails, stop and tell the owner why. Don't guess.
+
+- **Which spec:** if an argument is given, it is the spec: $ARGUMENTS. Otherwise, read
+  `.claude/state/pending-build`: line 1 is the spec path and line 2 is the adopt commit. With no
+  argument and no marker, stop and ask the owner which spec to build. Don't pick one yourself.
+- **Fresh context:** with a marker, it must contain a line `fresh`, which the SessionStart hook
+  adds on `/clear` or at startup. If it is missing, the spec conversation is still in context:
+  stop and tell the owner to type `/clear` and then `/build`. Keep the marker.
+- **Unchanged since adoption:** `git switch main && git pull --ff-only`. Then, with the adopt SHA
+  from the marker (or, given only a path, `git log -1 --format=%H --grep='^Adopt spec:' -- <spec>`),
+  `git diff --quiet <sha> -- <spec>` must succeed. If the spec has changed since adoption, stop
+  and suggest `/spec` to adopt the new text.
+- **Adopted:** the spec's front matter must say `status: adopted`.
+- Only once all of these pass, delete the marker: `rm -f .claude/state/pending-build`.
+- Tell the owner in one line which spec and which adopt commit are being built, and list the ACs
+  that aren't built yet. Those ACs are the whole scope.
+
+**What drives the build:** the spec's Behaviour, ACs, Tuning, Out of scope and Decisions. Where
+they disagree with anything else, the spec wins. That includes notes in memory, other specs and
+what the code does now. `AGENTS.md` decides _how_ to build (layout, seams, conventions, QA), not
+_what_. Memory notes are background only.
 
 ## 2. Plan
 
@@ -44,14 +59,18 @@ it needs is in the spec and the repo.
 
 ## 4. Finish each PR
 
-1. `npm run check` passes.
-2. The final `npm run qa:play` runs before the PR commit. A new mechanic's screenshot goes in
+1. **Scope audit:** go through `git diff main...HEAD` and tie each behaviour change to an AC (or
+   to a refactor it needs). Anything you can't tie to an AC is out of scope: take it out, or ask
+   the owner whether it goes back through `/spec`. Put the AC-to-change table in the PR
+   description.
+2. `npm run check` passes.
+3. The final `npm run qa:play` runs before the PR commit. A new mechanic's screenshot goes in
    `docs/changelog/`, with a line under `## Unreleased` in `CHANGELOG.md` that shows it.
-3. In the spec, fill in each AC's `(check: ...)` with the test that checks it.
-4. `gh stack submit`. The PR description links the spec, lists its ACs with their checks, shows
+4. In the spec, fill in each AC's `(check: ...)` with the test that checks it.
+5. `gh stack submit`. The PR description links the spec, lists its ACs with their checks, shows
    the screenshot from `https://raw.githubusercontent.com/JMontagu/canal-boat/<commit>/docs/changelog/<file>`,
    and ends with the attribution line.
-5. Show the PR in the Browser pane:
+6. Show the PR in the Browser pane:
    `~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<PR URL>'`.
 
 The owner merges. Never merge. Once every AC passes, the last PR sets the spec to

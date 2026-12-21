@@ -80,8 +80,9 @@ be no open questions left, apart from ones the owner chose to leave.
    ```
 
 6. `git push origin main`.
-7. Write the hand-off marker. Its first line is the spec's path:
-   `mkdir -p .claude/state && printf '%s\n' specs/systems/<id>.md > .claude/state/pending-build`.
+7. Write the hand-off marker. The first line is the spec's path and the second is the adopt
+   commit's full SHA:
+   `mkdir -p .claude/state && printf '%s\n%s\n' specs/systems/<id>.md "$(git rev-parse HEAD)" > .claude/state/pending-build`.
 8. End the turn with this message, and nothing after it:
    `Adopted <id> (<short sha>). Clearing context and starting the build…`
 
