@@ -1,7 +1,7 @@
 ---
 id: camera-and-controls
 title: Camera and controls
-status: draft
+status: adopted
 owner:
 updated: 2026-12-23
 baseline: 0.0.13-alpha
