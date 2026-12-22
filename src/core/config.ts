@@ -90,6 +90,16 @@ export interface Config {
     treeClear: number;
     /** A flower this near the edge of the works is cleared. */
     flowerClear: number;
+    /** Tufts of grass per square unit of flat ground. 0 is none. */
+    grassDensity: number;
+    /** Grass starts to thin at this slope, a rise over a run, and is gone where soil shows. */
+    grassSlope: number;
+    /** A tuft's typical height. */
+    grassSize: number;
+    /** Tufts start to thin this far from the camera. */
+    grassNear: number;
+    /** No tufts are drawn this far from the camera or further. */
+    grassFar: number;
   };
   path: {
     /** Draw the village path and build bridges where the canal crosses it. Applies on a new map. */
@@ -170,6 +180,11 @@ export const DEFAULT_CONFIG: Config = {
     wiltTime: 2,
     treeClear: 0.45,
     flowerClear: 0.25,
+    grassDensity: 3,
+    grassSlope: 0.25,
+    grassSize: 0.5,
+    grassNear: 60,
+    grassFar: 110,
   },
   path: {
     enabled: true,

@@ -6,6 +6,27 @@ import { pathWear } from '../core/pathWear';
 import { SOIL_FLATNESS } from '../core/soil';
 import type { Frame, View } from './view';
 
+/**
+ * The grass's colour at a point, from the original ground height there: the low-to-high gradient,
+ * broken up by noise. The terrain and the grass tufts share it, so a tuft is the green it stands on.
+ */
+export const GRASS_GLSL = /* glsl */ `
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec3 grassColor(vec2 xz, float ground, vec3 low, vec3 high) {
+  float n1 = vnoise(xz * 0.35);
+  float n2 = vnoise(xz * 1.7);
+  float hN = clamp((ground - 3.0) / 9.0, 0.0, 1.0);
+  return mix(low, high, smoothstep(0.1, 0.9, hN + 0.35 * (n1 - 0.5))) * (0.9 + 0.2 * n2);
+}
+`;
+
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
 attribute vec2 aPath;
@@ -27,14 +48,7 @@ uniform vec3 uPath;
 varying float vGround;
 varying vec2 vPath;
 varying vec3 vWPos;
-float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+${GRASS_GLSL}
 `;
 
 const FRAG_COLOR = /* glsl */ `
@@ -44,9 +58,7 @@ const FRAG_COLOR = /* glsl */ `
   float flatness = abs(gn.y);
   float n1 = vnoise(vWPos.xz * 0.35);
   float n2 = vnoise(vWPos.xz * 1.7);
-  float hN = clamp((vGround - 3.0) / 9.0, 0.0, 1.0);
-  vec3 grass = mix(uGrassLow, uGrassHigh, smoothstep(0.1, 0.9, hN + 0.35 * (n1 - 0.5)));
-  grass *= 0.9 + 0.2 * n2;
+  vec3 grass = grassColor(vWPos.xz, vGround, uGrassLow, uGrassHigh);
   vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, flatness));
   float cutAmt = vGround - vWPos.y;
   // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
