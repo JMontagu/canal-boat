@@ -53,6 +53,23 @@ export class CameraRig {
     this.apply();
   }
 
+  /** Slide the view over the ground by a world offset, as a pan does: it stops following. */
+  shift(dx: number, dz: number): void {
+    this.following = false;
+    this.target.x += dx;
+    this.target.z += dz;
+    this.clampTarget();
+    this.apply();
+  }
+
+  /** The ground under a point on screen, in normalised device coordinates, or null for sky. */
+  groundAt(nx: number, ny: number): Pt | null {
+    this.camera.updateMatrixWorld();
+    const origin = this.camera.position;
+    const d = new THREE.Vector3(nx, ny, 0.5).unproject(this.camera).sub(origin).normalize();
+    return this.hm.raycast({ x: origin.x, y: origin.y, z: origin.z }, { x: d.x, y: d.y, z: d.z });
+  }
+
   rotate(delta: number): void {
     this.azimuth += delta;
     this.apply();
@@ -60,7 +77,11 @@ export class CameraRig {
 
   /** Positive delta zooms out. */
   zoom(delta: number): void {
-    const f = Math.exp(delta * this.cfg.camera.zoomSpeed);
+    this.zoomBy(Math.exp(delta * this.cfg.camera.zoomSpeed));
+  }
+
+  /** Multiply the distance by `f`, within the zoom limits: above 1 zooms out. */
+  zoomBy(f: number): void {
     // Zooming never cancels following (trackpads send wheel events constantly). It sets the
     // distance the camera keeps while it follows.
     if (this.following)
