@@ -1,9 +1,9 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: draft
+status: adopted
 owner:
-updated: 2026-12-20
+updated: 2026-12-23
 baseline: 0.0.13-alpha
 code:
   [
@@ -11,6 +11,16 @@ code:
     src/view/materials.ts,
     src/view/terrainMesh.ts,
     src/view/sky.ts,
+    src/view/lighting.ts,
+    src/view/trees.ts,
+    src/view/flowers.ts,
+    src/view/grass.ts,
+    src/view/waterMesh.ts,
+    src/view/village.ts,
+    src/core/nature.ts,
+    src/core/config.ts,
+    src/studio/subjects.ts,
+    src/studio/stage.ts,
     src/view/shimmer.ts,
     src/view/inkTextures.ts,
     src/view/goal.ts,
@@ -24,6 +34,12 @@ tests:
     tests/goal.test.ts,
     tests/masonry.test.ts,
     tests/surveyGuide.test.ts,
+    tests/trees.test.ts,
+    tests/flowers.test.ts,
+    tests/paperCutouts.test.ts,
+    tests/reachWash.test.ts,
+    tests/panel.test.ts,
+    tests/fingerprint.test.ts,
   ]
 ---
 
@@ -31,14 +47,76 @@ tests:
 
 ## Goal
 
-A soft, low-poly, painterly 1700s canal-age world: warm daylight, gentle gradients, ink on
-parchment for the surveyor's marks, and contour lines that teach the land's shape without words.
+A Picturesque, painterly 1700s canal-age world: the land looks like an English river landscape in
+oils, after Constable, with ink on parchment for the surveyor's marks, and contour lines that
+teach the land's shape without words. The player should want to stop and look at the view, and see
+their canal become part of the picture.
 
 ## Behaviour
 
+### The Picturesque landscape
+
+The natural world is painted after the four Constable paintings in `docs/reference-art/` (its
+README says what each is for). It is the same land, with the same things in the same places: only
+how it looks changes.
+
+- **What it covers:** the ground (grass, bare soil, dug earth, spoil, the worn path and its scar),
+  trees, wildflowers, grass tufts, water, the sky, and the light and haze over them.
+- **What it leaves alone:** everything drawn on paper or in ink. The survey line, wash, stakes, tags
+  and reach; the paper trees, flowers, bridges and path strips; the undo scrap; the contour ink; and
+  the gilt and wax marks keep their own art style, colours and shapes exactly as they are. Man-made
+  things (buildings, lock, stonework, bridges, boat, people) keep their models and their own
+  colours too; they only stand in the new light, haze and cloud shade.
+  - Paper flowers keep today's washes, even where the blooms themselves become more muted; a bloom
+    keeps its hue, so its drawing still matches it.
+  - Far-off paper softens into the haze, as it does today. Close to, where the player works, its
+    colours are the same as before.
+- **Palette:** earthy and restrained. Greens are olive, moss and sap green, never bright or minty,
+  and break toward ochre in the light and umber in the shade. Earth is warm: ochre, raw sienna and
+  umber. Strong colour is rare and small, as with the red waistcoat in _The Lock_: here, the
+  wildflowers.
+- **Light and shade:** Constable's palette in bright, warm daylight, nearest to the sunlit meadow in
+  _Flatford Mill_. Warm light, cool shadow: sunlit grass is golden green, and shade is coloured and
+  only moderately dark, so ink still reads in it.
+- **Cloud shade:** broad, soft-edged patches of shade drift slowly across the whole map, all the
+  same way and at one steady pace, with sunlit land between them. They fall on everything under
+  them: land, trees, water and buildings. They are faint enough never to be taken for a slope, dug
+  earth or water, slow enough not to draw the eye from the work. They do not fall on the survey's
+  paper and ink. The contour ink, which is part of the ground, dims with it under a cloud as it does
+  under a tree, and still reads. They are only a look: nothing in the game depends on them.
+- **Broken colour:** no large area is one flat colour or a smooth gradient. Ground and foliage are
+  made of dabs of neighbouring colours, like brushwork, at a size that reads from the default
+  camera. The brushwork belongs to the land: it stays put as the camera moves, and never crawls,
+  swims or flickers.
+- **Trees:** full, irregular crowns built of leafy clumps, lit gold-green on the sunny side and dark
+  on the other, with ragged edges rather than hard facets, on leaning, forking trunks of warm
+  brown. There are three kinds: a broad, spreading **oak**, the commonest; a tall, narrow
+  **poplar**; and a soft, silvery **willow**. No two neighbours look like copies. A tree stands
+  where it always did, at the same height. The ground it stands on and the map seed decide its kind: willows and
+  poplars mostly on the low valley ground, oaks on the slopes and hills. The village's trees are
+  the same kinds. In the survey every kind turns into the same paper tree as today.
+- **Wildflowers:** small touches of thick paint: red, white, yellow and a muted blue, set off by the
+  duller ground.
+- **Grass tufts:** strokes of the ground's own colours, some catching the light.
+- **Distance:** far land grows paler, cooler and softer, as in the meadows behind _The Lock_.
+- **Sky:** a big, soft sky of cream and grey cloud with blue between, painted rather than
+  photographic, still, and brightest toward the sun. The clouds show when the player orbits down
+  low; from the default camera, the land ends in a warm, hazy horizon. The camera does not change.
+- **Water:** dark, brown-green and quiet, with soft light from the sky on it and small pale touches
+  where it catches the sun. Still translucent and still easily told from the banks.
+- **Readable first:** the new look never costs the player information. Slopes still read by eye, and
+  the contour ink, survey line, stakes, wash and paper cut-outs stand out from the land at least as
+  clearly as before. Dug earth, path, scar, grass and water stay easy to tell apart. Where the
+  picture and the reading conflict, the reading wins.
+- **Nothing else changes:** where things stand, how big they are to the works, what a line clears,
+  timings, controls and sounds are all as before.
+
+### The rest of the look
+
 - **Light and air:** a fixed warm sun with soft shadows and light fog toward the horizon. The
   terrain receives shadows but does not cast them on itself (no dark patches on flat ground).
-- **Terrain:** grass is a shader gradient from low to high ground, with soil on dug ground. There
+- **Terrain:** grass runs from a low-ground to a high-ground colour, broken up as painted ground
+  (above), with soil on dug ground. There
   are no individual blades, except the grass tufts scattered over the open land (see
   [nature-and-clearing](nature-and-clearing.md)), which take their colour from the same gradient.
 - **Contour ink:** faint ink contour lines drawn in the terrain shader from the original ground,
@@ -79,6 +157,36 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
       `e2e/screenshots`)
 - [ ] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
       stalls longer than half a second. (check: `tests/clock.test.ts`)
+- [ ] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
+      is approved by the owner on its studio contact sheet, compared with the reference art,
+      before it goes into the game. The ground is shown flat and sloped, with soil, spoil and path;
+      the trees as all three kinds; and the sheets under the game's own light, haze and cloud
+      shade. (check: manual, `npm run studio:sheet`)
+- [ ] AC-10: The whole picture is approved by the owner in the game: the opening view, a survey in
+      progress, a dug canal and a full canal. (check: manual, QA playthrough screenshots beside the
+      reference art)
+- [ ] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
+      `npm run fingerprint` before and after, compared with `cmp`)
+- [ ] AC-12: The parchment and ink art is unchanged: its drawings, colours and sizes are the same as
+      before. (check: `tests/surveyGuide.test.ts`, `tests/paperCutouts.test.ts` and
+      `tests/reachWash.test.ts` pass unchanged; the `tree-paper`, `flower-paper`, `reach-wash` and
+      `path-reroute` studio sheets, and a QA survey screenshot, compared before and after, since
+      the tests would not notice a tint from haze or light)
+- [ ] AC-13: Contour ink and survey ink stand out from the new grass, in sun and in shade, at least
+      as strongly as they did from the old. (check: unit test of the contrast between the ink and
+      the ground palette; QA playthrough survey screenshot)
+- [ ] AC-14: The brushwork is fixed to the land: it does not move, crawl or flicker as the camera
+      orbits, pans and zooms. (check: manual, in the game)
+- [ ] AC-15: Changing any natural colour in the tuning panel recolours everything that uses it at
+      once, grass tufts included. (check: unit test)
+- [ ] AC-16: The new look keeps the 60 fps of AC-6, and the QA playthrough still passes on its
+      software renderer with no time limit raised. (check: manual, FPS readout; `npm run qa:play`)
+- [ ] AC-17: Cloud shade drifts steadily across the land at `look.cloudSpeed`, stops where it is at
+      0, and is gone with `look.cloudShade` at 0. (check: unit test)
+- [ ] AC-18: Oaks, poplars and willows all stand on every tested seed, oaks the most, and
+      willows and poplars stand on lower ground on average than oaks; a tree's kind is the same
+      each time for a seed, and undo regrows the same kind. (check: unit test, seeds 1
+      to 12)
 
 ## Tuning
 
@@ -87,9 +195,59 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
 `contours.interval` (1), `opacity`, `fadeIn`, `hold`, `fadeOut`, `alwaysOn`; `map.wireframe`,
 `showFps`.
 
+The Picturesque look, in the `look` group. Starting values are found in the studio, from the
+paintings:
+
+- The existing colours (`grassLow`, `grassHigh`, `soil`, `waterColor`, `pathColor`) and
+  `waterOpacity`, `fogDensity` get new defaults.
+- New: the foliage's light and dark colours, the bark, the sky's blue, cloud and horizon colours,
+  the shadow tint, and the strength and size of the brushwork. Strength 0 gives plain colour.
+- New, for the cloud shade: `cloudShade` (how dark; 0 is off), `cloudSize` (how broad the patches
+  are) and `cloudSpeed` (how fast they drift; 0 holds them still).
+
+All are read when used, never copied into the map, so changing one live recolours the whole world at
+once and nothing about the map is regenerated. The path round the village green follows `pathColor`
+like the rest of the path.
+
+Settings already saved in a browser win over the new defaults, as they always do, so anyone who has
+used the tuning panel sees the old colours until they press **Reset**.
+
 ## Out of scope
 
 - Advanced water shaders (original spec §13); weather; day and night.
+- Any gameplay change, and any change to where natural things grow or how many there are.
+- The parchment and ink art: the survey, the paper cut-outs, the undo scrap and the contour ink.
+- New kinds of natural thing (bushes, reeds, fallen logs, animals), however often Constable
+  painted them.
+- Restyling or recolouring man-made things; a later spec can.
+- Swaying trees and grass, and any wind that varies or follows the land: they wait for the breeze
+  system ([nature-and-clearing](nature-and-clearing.md)). The cloud shade is a simple steady drift,
+  not a part of it.
+- True reflections of trees and buildings in the water.
+- A filter over the whole screen, such as canvas grain or an oil-paint effect: it would paint over
+  the parchment too.
+
+## Decisions
+
+- 2026-12-23: Requested. The natural colours and natural 3D things are refreshed in a Picturesque,
+  painterly style after the Constable paintings in `docs/reference-art/`. It is visual only, and
+  the parchment planning art keeps its own style.
+- 2026-12-23: Nature only: man-made things keep their models and colours.
+- 2026-12-23: Trees come in a few kinds, oak, poplar and willow. The survey's one paper tree stands
+  for them all, so a poplar turns into a round-crowned drawing; accepted, as the parchment art is
+  not to change.
+- 2026-12-23: Constable's palette in sunnier daylight, not his full tonal depth, to stay relaxed
+  and keep the ink readable.
+- 2026-12-23: Requested. A basic cloud mechanism drifts shade slowly across the map, with no
+  breeze system behind it.
+- 2026-12-23: The painted sky stays still while the shade drifts.
+- 2026-12-23: The ground decides a tree's kind: willows and poplars low, oaks on slopes and hills.
+- 2026-12-23: After the code audit: the sky is painted though the default camera shows only its
+  horizon; the clouds reward looking low, and the camera stays as it is.
+- 2026-12-23: After the code audit: paper flowers keep today's colours rather than following the
+  blooms, since the parchment art is not to change.
+- 2026-12-23: After the code audit: the software renderer already runs at only 8 to 10 fps, so the
+  check there is that the QA playthrough still passes, not a frame rate.
 
 ## Open questions
 

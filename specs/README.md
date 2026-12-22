@@ -80,7 +80,7 @@ Each spec has a `status` in its front matter:
 | [village-path](systems/village-path.md)               | adopted |
 | [audio](systems/audio.md)                             | draft   |
 | [tuning-panel](systems/tuning-panel.md)               | draft   |
-| [look-and-feel](systems/look-and-feel.md)             | draft   |
+| [look-and-feel](systems/look-and-feel.md)             | adopted |
 
 ### Process
 
