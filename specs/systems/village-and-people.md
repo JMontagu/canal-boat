@@ -1,9 +1,9 @@
 ---
 id: village-and-people
 title: Village and people
-status: draft
+status: adopted
 owner:
-updated: 2026-12-20
+updated: 2026-12-23
 baseline: 0.0.13-alpha
 code:
   [
@@ -12,6 +12,7 @@ code:
     src/view/people.ts,
     src/view/world.ts,
     src/view/masonry.ts,
+    src/core/config.ts,
   ]
 tests:
   [
@@ -20,6 +21,7 @@ tests:
     tests/people.test.ts,
     tests/world.test.ts,
     tests/masonry.test.ts,
+    qa/playthrough.spec.ts,
   ]
 ---
 
@@ -41,8 +43,11 @@ being built for people, who welcome the boat.
   (adopted, not built yet).
 - The village stays clear of the lock, the dock, both supply canals, the straight line from A to B,
   the hill and the guaranteed route. A survey into it is blocked at the first house.
-- **Stonework:** the supply and outflow canals are lined with stone to the map edge, each with an
-  arch bridge a boat can pass under. There is a quay at the dock with bollards and lamps.
+- **Stonework:** the supply and outflow canals are lined with stone to the map edge, open to the
+  sky: no bridge stands over either of them on a new map, or at any time. Nothing crosses them, so
+  nothing needs one. Where a bridge used to stand, the lining runs on unbroken. There is a quay at the dock with bollards and lamps.
+- The only bridges in the game are the ones the masons build where the player's canal crosses the
+  [village path](village-path.md).
 - **People:** small low-poly figures in period dress (tricorn hats, bonnets and skirts), adults and
   children. Six wait on the quay facing the water as a mixed group, and villagers stand about on the
   green. They sway a little, out of step with each other.
@@ -60,24 +65,41 @@ being built for people, who welcome the boat.
       the village there, on every seed")
 - [ ] AC-3: Village geometry is valid for many seeds. (check: `tests/village.test.ts` › "builds for
       many seeds with no invalid geometry")
-- [ ] AC-4: Stone lining reaches the map edge, with a bridge a boat can pass. (check:
-      `tests/masonry.test.ts`)
+- [ ] AC-4: Stone lining reaches the map edge. (check: `tests/masonry.test.ts`)
 - [ ] AC-5: The dock crowd stands on the quay, clear of the water and the village, and cheers only
       when the boat docks. (check: `tests/people.test.ts` › "dock crowd" tests;
       `tests/world.test.ts` › "World: village and dock crowd" tests)
+- [ ] AC-6: On a new map, no bridge stands over the supply canal or the outflow canal, on every
+      tested seed; the only bridges are the ones built where a dug line crosses the village path.
+      The stone lining has no gap where a bridge stood. (check: `tests/masonry.test.ts`, seeds 1
+      to 12: no bridge over either canal and unbroken lining; QA playthrough's opening screenshot)
+- [ ] AC-7: With the supply and outflow bridges gone, the water still fills the supply and outflow
+      canals inside their stone lining, and the boat still leaves the map along the outflow.
+      (check: existing `tests/waterMesh.test.ts` and `tests/boat.test.ts` still pass; QA
+      playthrough's final screenshot)
 
 ## Tuning
 
-None (the village follows `map.seed`).
+None (the village follows `map.seed`). `path.bridgeHalfSpan` and `path.bridgeWidth` now size only
+the masons' bridges over the path (village-path); they no longer touch the supply and outflow
+canals, and their descriptions in the tuning panel say so.
 
 ## Out of scope
 
 - Villagers walking about, or reacting to anything but the boat docking.
+- Changing the masons' path bridges: they keep the same humpbacked arch the supply and outflow
+  bridges had.
 
 ## Decisions
 
 - 2026-12-20: The village, the stonework and the people are confirmed, replacing the original
   design.
+- 2026-12-23: Requested. The arch bridges over the supply and outflow canals are removed. Nothing
+  crosses those canals (the village path keeps off them), so a bridge there carried nothing and
+  read as a landmark without a purpose. Bridges now mean one thing: the masons carried the path
+  over the player's canal.
+- 2026-12-23: Where each bridge stood, the stone lining runs on unbroken, the same as the rest of
+  the canal; nothing replaces it.
 
 ## Open questions
 
