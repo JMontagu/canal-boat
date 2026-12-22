@@ -82,6 +82,12 @@ Each spec has a `status` in its front matter:
 | [tuning-panel](systems/tuning-panel.md)               | draft   |
 | [look-and-feel](systems/look-and-feel.md)             | draft   |
 
+### Process
+
+| Spec                                          | Status  |
+| --------------------------------------------- | ------- |
+| [build-preflight](process/build-preflight.md) | adopted |
+
 ### Builds
 
 | Spec                                   | Status |
