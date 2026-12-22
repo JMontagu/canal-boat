@@ -4,39 +4,10 @@ import type { Config } from '../core/config';
 import { nearness, scatterGrass, tuftParams, tuftShows, type Tuft } from '../core/grass';
 import { stretchesMoving } from '../core/pathStretches';
 import type { Site } from '../core/site';
+import { BRUSH_GLSL } from './brushwork';
+import { sunlit } from './sunlit';
+import { GRASS_GLSL } from './terrainMesh';
 import type { Frame, View } from './view';
-
-const fract = (v: number): number => v - Math.floor(v);
-const hash21 = (x: number, y: number): number =>
-  fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
-function vnoise(x: number, y: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  let fx = x - ix;
-  let fy = y - iy;
-  fx = fx * fx * (3 - 2 * fx);
-  fy = fy * fy * (3 - 2 * fy);
-  const a = hash21(ix, iy) + (hash21(ix + 1, iy) - hash21(ix, iy)) * fx;
-  const b = hash21(ix, iy + 1) + (hash21(ix + 1, iy + 1) - hash21(ix, iy + 1)) * fx;
-  return a + (b - a) * fy;
-}
-const smooth = (a: number, b: number, v: number): number => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-/**
- * A tuft's place in the terrain's grass colouring (`GRASS_GLSL`), worked out once per tuft rather
- * than per vertex per frame: `mix`, from the low green to the high, and `bright`, the noise that
- * breaks it up. The terrain's shader does the same sums in single precision, so the mottling
- * matches in kind, not exactly.
- */
-export function grassTint(x: number, z: number, ground: number): { mix: number; bright: number } {
-  const n1 = vnoise(x * 0.35, z * 0.35);
-  const n2 = vnoise(x * 1.7, z * 1.7);
-  const hN = Math.min(1, Math.max(0, (ground - 3) / 9));
-  return { mix: smooth(0.1, 0.9, hN + 0.35 * (n1 - 0.5)), bright: 0.9 + 0.2 * n2 };
-}
 
 /**
  * Blades in a tuft, up close and beyond `grassNear`, where a tuft is a few pixels and two blades
@@ -45,6 +16,8 @@ export function grassTint(x: number, z: number, ground: number): { mix: number; 
 const BLADES = 5;
 const FAR_BLADES = 2;
 const BLADE_WIDTH = 0.18;
+/** Tufts of a lighter shade than this (from -0.5 to 0.5) catch the light at their tips. */
+const CATCHES_LIGHT = 0.28;
 
 /**
  * One tuft of height 1 at the origin, as a flat list of triangles: `blades` thin blades round a
@@ -76,12 +49,13 @@ uniform float uSize;
 uniform vec3 uGrassLow;
 uniform vec3 uGrassHigh;
 varying vec3 vTuftColor;
+${BRUSH_GLSL}${GRASS_GLSL}
 `;
 
 /**
  * Each vertex is its tuft's foot (`aBase`) plus its own offset at the tuft's size (`position`),
- * scaled by `grassSize`. `aTuft` is the tuft's rank, colour mix, shade and whether it grows. As
- * `grassFade` in src/core/grass.ts, the tufts of highest rank shrink away first with distance.
+ * scaled by `grassSize`. `aTuft` is the tuft's rank, whether it catches the light, its shade and
+ * whether it grows. Its colour is the ground's, brushed the same, darker at the foot. As `grassFade` in src/core/grass.ts, the tufts of highest rank shrink away first with distance.
  */
 const VERT_BEGIN = /* glsl */ `
 vec3 tuftBase = (modelMatrix * vec4(aBase, 1.0)).xyz;
@@ -90,7 +64,9 @@ float tuftShare = uFar <= uNear ? step(tuftDist, uNear) : clamp((uFar - tuftDist
 float tuftT = clamp((tuftShare - aTuft.x * 0.9) / 0.1, 0.0, 1.0);
 vec3 transformed = aBase + position * uSize * aTuft.w * tuftT * tuftT * (3.0 - 2.0 * tuftT);
 float tuftTip = step(0.001, position.y);
-vTuftColor = mix(uGrassLow, uGrassHigh, aTuft.y) * (0.62 + 0.62 * tuftTip) * (1.0 + 0.24 * (aTuft.z * 2.0 - 1.0));
+vec3 tuftGround = brushed(grassColor(tuftBase.xz, aBase.y, uGrassLow, uGrassHigh), tuftBase.xz);
+vTuftColor = mix(tuftGround, uGrassHigh, 0.6 * aTuft.y * tuftTip)
+  * mix(0.6 + 0.24 * aTuft.z, 1.04 + 0.3 * aTuft.z, tuftTip);
 `;
 
 /** The side of a square tile of tufts, drawn or skipped together. */
@@ -144,16 +120,14 @@ export class GrassField implements View {
     private readonly site: Site,
     cfg: Config,
   ) {
-    this.material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-    this.material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${VERT_DECL}`)
-        .replace('#include <begin_vertex>', VERT_BEGIN);
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTuftColor;')
-        .replace('#include <color_fragment>', 'diffuseColor.rgb = vTuftColor;');
-    };
+    this.material = sunlit(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
+      name: 'grass',
+      uniforms: this.uniforms,
+      vertexDecl: VERT_DECL,
+      vertexBegin: VERT_BEGIN,
+      fragmentDecl: 'varying vec3 vTuftColor;',
+      color: 'diffuseColor.rgb = vTuftColor;',
+    });
     this.update({ dt: 0, time: 0, gameTime: 0, cfg, contourAlpha: 0 });
   }
 
@@ -290,9 +264,6 @@ export class GrassField implements View {
     const scale = new THREE.Matrix4();
     tufts.forEach((t, i) => {
       const p = tuftParams(t.seed);
-      const tint = grassTint(t.x, t.z, heights[i] as number);
-      // The terrain's brightness noise and the tuft's own shade, as one factor about 1.
-      const shade = (tint.bright * (1 + 0.24 * p.shade) - 1) / 0.24;
       // The whole tuft leans a little one way, as grass does, turned with it.
       shear.makeShear(0, 0, p.lean * 0.5, 0, 0, 0);
       scale.makeScale(p.size * 0.9, p.size, p.size * 0.9);
@@ -312,8 +283,8 @@ export class GrassField implements View {
         tuft.set(
           [
             Math.round(t.rank * 255),
-            Math.round(tint.mix * 255),
-            Math.round(Math.min(1, Math.max(0, (shade + 1) / 2)) * 255),
+            p.shade > CATCHES_LIGHT ? 255 : 0,
+            Math.round((p.shade + 0.5) * 255),
             255,
           ],
           j * 4,

@@ -167,7 +167,7 @@ describe('church, trees and the village as a whole', () => {
   });
 
   it('builds every building, the well and the path round the green', () => {
-    const g = createVillage(v, map.hm);
+    const g = createVillage(v);
     expect(g.children.length).toBe(v.houses.length + 1 + 1);
     const b = box(g);
     expect(b.min.y).toBeGreaterThan(LOCK_LEVEL - 4);
@@ -179,7 +179,7 @@ describe('church, trees and the village as a whole', () => {
   it('builds for many seeds with no invalid geometry', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const m = generateMap(seed, 65);
-      const g = createVillage(m.village, m.hm);
+      const g = createVillage(m.village);
       g.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(g);
       for (const x of [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z]) {

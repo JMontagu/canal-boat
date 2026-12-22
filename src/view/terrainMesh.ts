@@ -4,26 +4,19 @@ import type { Heightmap } from '../core/heightmap';
 import type { WornLine } from '../core/pathStretches';
 import { pathWear } from '../core/pathWear';
 import { SOIL_FLATNESS } from '../core/soil';
+import { sunlit } from './sunlit';
 import type { Frame, View } from './view';
 
 /**
- * The grass's colour at a point, from the original ground height there: the low-to-high gradient,
- * broken up by noise. The terrain and the grass tufts share it, so a tuft is the green it stands on.
+ * The grass's colour at a point before the brushwork, from the original ground height there: the
+ * low-to-high gradient, wandering a little. The terrain and the grass tufts share it, and brush it
+ * the same way, so a tuft is the colour it stands on. Needs `BRUSH_GLSL`.
  */
 export const GRASS_GLSL = /* glsl */ `
-float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 vec3 grassColor(vec2 xz, float ground, vec3 low, vec3 high) {
-  float n1 = vnoise(xz * 0.35);
-  float n2 = vnoise(xz * 1.7);
   float hN = clamp((ground - 3.0) / 9.0, 0.0, 1.0);
-  return mix(low, high, smoothstep(0.1, 0.9, hN + 0.35 * (n1 - 0.5))) * (0.9 + 0.2 * n2);
+  float wander = uBrushStrength * 0.7 * (softNoise(xz / 70.0) - 0.42);
+  return mix(low, high, smoothstep(0.1, 0.9, hN + wander));
 }
 `;
 
@@ -32,7 +25,6 @@ attribute float aGround;
 attribute vec2 aPath;
 varying float vGround;
 varying vec2 vPath;
-varying vec3 vWPos;
 `;
 
 const FRAG_DECL = /* glsl */ `
@@ -47,25 +39,23 @@ uniform vec3 uSoil;
 uniform vec3 uPath;
 varying float vGround;
 varying vec2 vPath;
-varying vec3 vWPos;
 ${GRASS_GLSL}
 `;
 
 const FRAG_COLOR = /* glsl */ `
-#include <color_fragment>
 {
-  vec3 gn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
-  float flatness = abs(gn.y);
-  float n1 = vnoise(vWPos.xz * 0.35);
-  float n2 = vnoise(vWPos.xz * 1.7);
-  vec3 grass = grassColor(vWPos.xz, vGround, uGrassLow, uGrassHigh);
-  vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, flatness));
-  float cutAmt = vGround - vWPos.y;
+  vec3 gn = normalize(cross(dFdx(vLand), dFdy(vLand)));
+  float dab = texture2D(uBrush, vLand.xz / 9.0).r;
+  vec3 grass = grassColor(vLand.xz, vGround, uGrassLow, uGrassHigh);
+  // Grass straggles down onto the bare soil of a steep slope, never soil up into the grass.
+  vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, abs(gn.y) + 0.1 * dab));
+  float cutAmt = vGround - vLand.y;
   // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
   // of an old line has the same shape, only fainter (vPath.y).
-  float worn = smoothstep(0.15, 0.75, vPath.x + 0.25 * (n1 - 0.5) + 0.15 * (n2 - 0.5)) * vPath.y;
-  col = mix(col, uPath * (0.88 + 0.22 * n2), worn);
-  col = mix(col, uSoil * (0.85 + 0.3 * n2), smoothstep(0.02, 0.35, cutAmt));
+  float worn = smoothstep(0.15, 0.75, vPath.x + 0.5 * (dab - 0.5)) * vPath.y;
+  col = mix(col, uPath, worn);
+  col = mix(col, uSoil, smoothstep(0.02, 0.35, cutAmt));
+  col = brushed(col, vLand.xz);
   float c = vGround / uInterval;
   float w = fwidth(c);
   float f = abs(fract(c - 0.5) - 0.5);
@@ -136,24 +126,17 @@ export class TerrainMesh implements View {
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.updateNormals(0, 0, n - 1, n - 1);
 
-    this.material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-    this.material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          `#include <common>\n${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
-        )
-        .replace(
-          '#include <begin_vertex>',
-          // The path is worn a little into the ground.
-          '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\ntransformed.y -= ' +
-            'PATH_SINK * aPath.x * aPath.y;\nvWPos = transformed;',
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${FRAG_DECL}`)
-        .replace('#include <color_fragment>', FRAG_COLOR);
-    };
+    this.material = sunlit(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
+      name: 'ground',
+      uniforms: this.uniforms,
+      vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
+      // The path is worn a little into the ground.
+      vertexBegin:
+        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\ntransformed.y -= ' +
+        'PATH_SINK * aPath.x * aPath.y;',
+      fragmentDecl: FRAG_DECL,
+      color: FRAG_COLOR,
+    });
     this.mesh = new THREE.Mesh(geo, this.material);
     // The terrain only receives shadows. Casting them onto itself puts a dark patch over every
     // stretch of flat ground, such as the village clearing, the lock and the dock.

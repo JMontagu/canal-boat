@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import type { Heightmap } from '../core/heightmap';
+import { DEFAULT_CONFIG } from '../core/config';
 import type { House, Village } from '../core/mapgen';
 import { treeParams } from '../core/nature';
 import { mulberry32 } from '../core/noise';
 import { getMaterials, type Materials } from './materials';
+import { brushedMaterial, sunlit } from './sunlit';
+import type { Frame, View } from './view';
 
 /** Height of one storey. */
 export const STOREY = 1.9;
@@ -206,7 +208,7 @@ export function buildHouse(h: House, level: number): THREE.Group {
     bracket.position.set(h.w / 2 - 0.5, BASE + 2.2, front + 0.55);
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(0.55, 0.45, 0.05),
-      new THREE.MeshStandardMaterial({ color: '#7a2b22', roughness: 0.9 }),
+      sunlit(new THREE.MeshStandardMaterial({ color: '#7a2b22', roughness: 0.9 })),
     );
     board.position.set(h.w / 2 - 0.7, BASE + 1.9, front + 0.55);
     g.add(bracket, board);
@@ -310,31 +312,51 @@ export function buildWell(x: number, y: number, z: number): THREE.Group {
   return g;
 }
 
+/** The worn path round the village green, in the village path's own earth. */
+export class GreenPath implements View {
+  readonly mesh: THREE.Mesh;
+  private readonly material: THREE.MeshStandardMaterial;
+
+  constructor(v: Village) {
+    const geo = new THREE.RingGeometry(v.green + 0.9, v.green + 1.7, 48);
+    geo.rotateX(-Math.PI / 2);
+    this.material = brushedMaterial(
+      {
+        color: DEFAULT_CONFIG.look.pathColor,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      },
+      1,
+    );
+    this.mesh = new THREE.Mesh(geo, this.material);
+    this.mesh.position.set(v.center.x, v.level + 0.05, v.center.z);
+    this.mesh.receiveShadow = true;
+  }
+
+  update({ cfg }: Frame): void {
+    this.material.color.set(cfg.look.pathColor);
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 /**
  * The village: houses and a church around a green with a well, and a path round the green. The
  * trees round it belong to the map's tree field. The ground under it is flat, so buildings sit
  * straight on it.
  */
-export function createVillage(v: Village, _hm?: Heightmap): THREE.Group {
+export function createVillage(v: Village, green = new GreenPath(v)): THREE.Group {
   const g = new THREE.Group();
   for (const h of v.houses) {
     g.add(h.kind === 'church' ? buildChurch(h, v.level) : buildHouse(h, v.level));
   }
   g.add(buildWell(v.well.x, v.level, v.well.z));
-  const pathGeo = new THREE.RingGeometry(v.green + 0.9, v.green + 1.7, 48);
-  pathGeo.rotateX(-Math.PI / 2);
-  const path = new THREE.Mesh(
-    pathGeo,
-    new THREE.MeshBasicMaterial({
-      color: '#a28a64',
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
-  );
-  path.position.set(v.center.x, v.level + 0.05, v.center.z);
-  g.add(path);
+  g.add(green.mesh);
   return g;
 }

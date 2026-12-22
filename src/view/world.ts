@@ -24,7 +24,8 @@ import { PaperCutouts } from './paperCutouts';
 import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
 import { TreeField } from './trees';
-import { createVillage } from './village';
+import { createVillage, GreenPath } from './village';
+import { paintedLight } from './sunlit';
 import type { View } from './view';
 import { CanalWater } from './waterMesh';
 
@@ -67,6 +68,7 @@ export class World {
   readonly grass: GrassField;
   readonly quay: THREE.Object3D;
   readonly villageGroup: THREE.Group;
+  private readonly greenPath: GreenPath;
   /** The people waiting on the quay, who cheer when the boat docks. */
   readonly dockCrowd: Crowd;
   readonly villagers: Crowd;
@@ -101,7 +103,8 @@ export class World {
     const stonework = this.buildStonework(game, cfg);
     this.quay = stonework.quay;
     this.group.add(...stonework.objects);
-    this.villageGroup = createVillage(map.village);
+    this.greenPath = new GreenPath(map.village);
+    this.villageGroup = createVillage(map.village, this.greenPath);
     this.trees = new TreeField(game.site, () => game.surveyClearing.marked.trees);
     this.flowers = new FlowerField(game.site, () => game.surveyClearing.marked.flowers);
     this.grass = new GrassField(game.site, cfg);
@@ -141,6 +144,7 @@ export class World {
     // The views, and World's own work that ties several things together: repainting the path
     // into the ground, floating the boat, and the people on the quay cheering it in.
     this.views = [
+      paintedLight,
       this.terrain,
       this.reach,
       {
@@ -155,6 +159,7 @@ export class World {
             this.paintPath(gameTime);
         },
       },
+      this.greenPath,
       this.pathBridges,
       this.lock,
       { update: ({ time }) => this.dockCrowd.update(time, this.cheering) },
@@ -292,6 +297,7 @@ export class World {
     this.piles.dispose();
     this.walls.dispose();
     this.pathBridges.dispose();
+    this.greenPath.dispose();
     this.trees.dispose();
     for (const p of this.paper) p.dispose();
     this.flowers.dispose();

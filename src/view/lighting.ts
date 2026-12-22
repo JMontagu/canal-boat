@@ -6,8 +6,8 @@ import type { Config } from '../core/config';
  * look-dev studio both light with it, so an entity looks the same in both.
  */
 export class Daylight {
-  readonly hemi = new THREE.HemisphereLight('#c3dcec', '#8a7a58', 1.15);
-  readonly sun = new THREE.DirectionalLight('#fff0d2', 2.7);
+  readonly hemi = new THREE.HemisphereLight('#a9b7d2', '#8f7c55', 1.7);
+  readonly sun = new THREE.DirectionalLight('#ffedc8', 2.7);
 
   /** `reach`: how far from the origin the sun's shadows must cover. */
   constructor(reach = 80) {
@@ -29,8 +29,9 @@ export class Daylight {
     return [this.hemi, this.sun, this.sun.target];
   }
 
-  /** Place the sun and soften its shadows as the look settings say. */
+  /** Place the sun, soften its shadows and tint the shade as the look settings say. */
   apply(look: Config['look']): void {
+    this.hemi.color.set(look.shadowTint);
     const az = (look.sunAzimuth * Math.PI) / 180;
     const el = (look.sunElevation * Math.PI) / 180;
     this.sun.position.set(
