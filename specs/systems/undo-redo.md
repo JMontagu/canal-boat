@@ -57,7 +57,8 @@ puzzle to adjust, not a punishment.
   click too, under the lock's nudge).
 - While the opening controls hint shows, the button sits just above it in the same corner, and
   settles to the corner once the hint has faded.
-- Hovering it darkens the ink slightly and shows a pointer cursor. Clicking it never reaches the
+- Hovering it darkens the ink and warms the paper a little, as if the scrap were lifted toward
+  the light, and shows a pointer cursor. Clicking it never reaches the
   world under it: it does not start, approve or cancel a survey, and does not toggle the weir.
 - A line the crew is still working (digging, clearing, building) counts as something to undo, so
   the button shows, dimmed, from the moment the first line is approved.
@@ -132,6 +133,8 @@ contact sheet before it is wired into the game.
   too). One press is one step back, for Z and the button alike.
 - 2026-12-23: While the opening hint shows, the button sits above it in the bottom-left corner.
 - 2026-12-23: The button's click makes the low cancel tap; Z stays silent.
+- 2026-12-23: On hover the paper warms as well as the ink darkening (chosen from three looks in
+  the studio), since darker ink alone hardly shows on the near-black iron-gall ink.
 
 ## Open questions
 

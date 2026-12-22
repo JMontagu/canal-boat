@@ -14,6 +14,8 @@ import { TerrainMesh } from '../view/terrainMesh';
 import { treePaper } from '../view/treeDrawings';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
+import { INK } from '../view/surveyGuide';
+import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
 
 /** One entity set out on the studio's ground: what to add to the scene, and what to frame. */
@@ -36,6 +38,12 @@ export interface StudioSubject {
   /** What the sheet shows, for whoever reviews it. */
   notes: string;
   build(): StudioScene;
+  /**
+   * Something drawn on the screen rather than in the world, such as a button: called once for
+   * each contact-sheet tile (`tile` is its index) with a layer covering that tile, or once with
+   * `tile` -1 and a layer over the whole page when orbiting.
+   */
+  overlay?(layer: HTMLElement, tile: number): void;
 }
 
 /** `n` items in a row along x, `gap` apart, centred on the origin, at depth `z`. */
@@ -47,6 +55,47 @@ function group(...objects: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();
   g.add(...objects);
   return g;
+}
+
+/** Grass over flat ground among three trees and a patch of wildflowers, at the defaults. */
+function grassScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const site = flatSite(
+    {
+      trees: [3, 24, 57].map((seed, i) => ({ x: -4 + i * 4, z: -3 + (i % 2) * 1.5, seed })),
+      flowers: flowers(2).map((f, i) => ({ ...f, x: f.x + 2, z: f.z + (i % 3) * 0.4 })),
+    },
+    cfg,
+  );
+  const terrain = new TerrainMesh(site.hm);
+  const field = new TreeField(site);
+  const blooms = new FlowerField(site);
+  const grass = new GrassField(site, cfg);
+  // Lifted just off the checks, so the terrain does not fight them.
+  const all = group(terrain.mesh, field.group, blooms.group, grass.group);
+  all.position.y = 0.05;
+  return {
+    group: all,
+    views: [terrain, field, blooms, grass],
+    focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
+  };
+}
+
+/** The survey's ink and parchment, as CSS colours. */
+const PAPER_COLOURS = {
+  ink: `#${INK.valid.getHexString()}`,
+  paper: `#${INK.parchment.getHexString()}`,
+};
+
+/** The game's opening controls hint, styled as in index.html, for the studio's screen layers. */
+function openingHint(): HTMLElement {
+  const hint = document.createElement('div');
+  hint.textContent =
+    'Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to ' +
+    'open or reset the water. Z undoes. Press ` for tuning.';
+  hint.style.cssText =
+    'position:absolute;left:14px;right:14px;bottom:12px;font-size:13px;color:#4a4332;opacity:0.8';
+  return hint;
 }
 
 /** Tree seeds that between them show light and dark foliage and the range of sizes. */
@@ -137,6 +186,43 @@ export const SUBJECTS: readonly StudioSubject[] = [
     },
   },
   {
+    id: 'undo-button',
+    title: 'Undo button',
+    notes:
+      'The parchment undo button in the screen’s bottom-left corner, at its in-game size, over ' +
+      'grass in the game’s daylight. Front: full. Three-quarter: dimmed while undo is blocked ' +
+      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker and the paper warmer. In ` +
+      'game, default: full, raised above the opening controls hint. Closest zoom: dimmed, above the ' +
+      'hint.',
+    build: () => grassScene(),
+    overlay: (layer, tile) => {
+      const states: Array<{ look: UndoLook; hover?: boolean; hint?: boolean; caption: string }> = [
+        { look: 'full', caption: 'full' },
+        { look: 'dim', caption: 'dimmed: undo blocked' },
+        { look: 'full', hover: true, caption: 'hovered' },
+        { look: 'full', hint: true, caption: 'above the opening hint' },
+        { look: 'dim', hint: true, caption: 'dimmed, above the hint' },
+      ];
+      const state = states[tile] ?? states[0];
+      if (!state) return;
+      const button = new UndoButton(layer, PAPER_COLOURS, () => {});
+      button.update(60, state.look, DEFAULT_CONFIG);
+      if (state.hover) button.hover(true);
+      if (state.hint) {
+        const hint = openingHint();
+        layer.append(hint);
+        button.lift(hint.offsetHeight + 6, true);
+      }
+      if (tile < 0) return;
+      const caption = document.createElement('div');
+      caption.textContent = state.caption;
+      caption.style.cssText =
+        'position:absolute;right:8px;top:8px;font-size:12px;padding:2px 6px;' +
+        'background:rgba(255,255,255,0.8);border-radius:4px';
+      layer.append(caption);
+    },
+  },
+  {
     id: 'grass',
     title: 'Grass tufts',
     notes:
@@ -144,28 +230,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'grows from, among three trees and a patch of wildflowers. Tufts vary in size, lean and ' +
       'shade. The in-game views show them thinning with distance from the camera (from ' +
       `${DEFAULT_CONFIG.nature.grassNear} to ${DEFAULT_CONFIG.nature.grassFar} units).`,
-    build: () => {
-      const cfg = cloneConfig(DEFAULT_CONFIG);
-      const site = flatSite(
-        {
-          trees: [3, 24, 57].map((seed, i) => ({ x: -4 + i * 4, z: -3 + (i % 2) * 1.5, seed })),
-          flowers: flowers(2).map((f, i) => ({ ...f, x: f.x + 2, z: f.z + (i % 3) * 0.4 })),
-        },
-        cfg,
-      );
-      const terrain = new TerrainMesh(site.hm);
-      const field = new TreeField(site);
-      const blooms = new FlowerField(site);
-      const grass = new GrassField(site, cfg);
-      // Lifted just off the checks, so the terrain does not fight them.
-      const all = group(terrain.mesh, field.group, blooms.group, grass.group);
-      all.position.y = 0.05;
-      return {
-        group: all,
-        views: [terrain, field, blooms, grass],
-        focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
-      };
-    },
+    build: () => grassScene(),
   },
   {
     id: 'path-bridge',

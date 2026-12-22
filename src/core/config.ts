@@ -124,6 +124,12 @@ export interface Config {
     /** Width of a stone arch bridge, along the canal. The supply and outflow bridges apply on a new map. */
     bridgeWidth: number;
   };
+  ui: {
+    /** How long the undo button takes to fade between hidden, dimmed and full, in seconds. */
+    undoFade: number;
+    /** The undo button's opacity while undo is blocked, from 0 to 1. */
+    undoDim: number;
+  };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
 
@@ -197,6 +203,7 @@ export const DEFAULT_CONFIG: Config = {
     bridgeHalfSpan: 5.4,
     bridgeWidth: 3.2,
   },
+  ui: { undoFade: 0.6, undoDim: 0.3 },
   map: { seed: 7, wireframe: false, showFps: true },
 };
 
