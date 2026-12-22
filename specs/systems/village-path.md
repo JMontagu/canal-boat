@@ -1,7 +1,7 @@
 ---
 id: village-path
 title: Village path
-status: agreed
+status: adopted
 owner:
 updated: 2026-12-22
 baseline: 0.0.13-alpha
@@ -285,4 +285,5 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
 
 ## Open questions
 
-- None.
+- The re-route planner takes up to about 0.5 s on some lines. Is that acceptable, or is it worth a
+  budget?

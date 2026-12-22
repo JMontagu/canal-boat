@@ -68,6 +68,9 @@ route round it, so every map is solvable and a careless straight dig fails.
 ## Decisions
 
 - 2026-12-20: Levels are still to come. The single seeded sandbox map is for the alpha only.
+- 2026-12-21: Map generation speed-ups must keep seeded maps byte-identical. Faster searches that
+  change seeded paths (an early stop, a smaller window) need the owner's OK first. Generation takes
+  about 145 ms.
 
 ## Open questions
 

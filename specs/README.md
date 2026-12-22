@@ -29,6 +29,11 @@ affects.
 - 2026-12-20: Additions since the original spec are confirmed as replacing its design: woods,
   wildflowers and clearing; retaining walls; the always-full lock, feeder and outflow canals; the
   village, stonework, people and passengers.
+- 2026-12-22: The status `agreed` is renamed `adopted`. A spec is adopted when the owner says so
+  in `/spec`; the adoption is opened as a PR, and `/build` starts from it.
+- 2026-12-22: An adoption goes through a pull request, not straight to `main`: `main` requires a
+  PR and a passing check. `/build` stacks its PRs on the adoption's, so it need not wait for the
+  merge.
 
 ## Status
 
@@ -38,7 +43,7 @@ Each spec has a `status` in its front matter:
 | ---------- | -------------------------------------------------------- |
 | `stub`     | Placeholder; headings only.                              |
 | `draft`    | Being written; may change.                               |
-| `agreed`   | Ready to build against.                                  |
+| `adopted`  | Adopted by the owner; ready to build against.            |
 | `built`    | Shipped; every acceptance criterion has a passing test.  |
 | `replaced` | No longer current; `replaced_by` names the spec that is. |
 
@@ -60,22 +65,22 @@ Each spec has a `status` in its front matter:
 
 ### Systems
 
-| Spec                                                  | Status |
-| ----------------------------------------------------- | ------ |
-| [map-generation](systems/map-generation.md)           | draft  |
-| [survey](systems/survey.md)                           | draft  |
-| [nature-and-clearing](systems/nature-and-clearing.md) | draft  |
-| [digging](systems/digging.md)                         | draft  |
-| [retaining-walls](systems/retaining-walls.md)         | draft  |
-| [water-and-lock](systems/water-and-lock.md)           | draft  |
-| [boat-and-completion](systems/boat-and-completion.md) | draft  |
-| [undo-redo](systems/undo-redo.md)                     | draft  |
-| [camera-and-controls](systems/camera-and-controls.md) | draft  |
-| [village-and-people](systems/village-and-people.md)   | draft  |
-| [village-path](systems/village-path.md)               | agreed |
-| [audio](systems/audio.md)                             | draft  |
-| [tuning-panel](systems/tuning-panel.md)               | draft  |
-| [look-and-feel](systems/look-and-feel.md)             | draft  |
+| Spec                                                  | Status  |
+| ----------------------------------------------------- | ------- |
+| [map-generation](systems/map-generation.md)           | draft   |
+| [survey](systems/survey.md)                           | draft   |
+| [nature-and-clearing](systems/nature-and-clearing.md) | draft   |
+| [digging](systems/digging.md)                         | draft   |
+| [retaining-walls](systems/retaining-walls.md)         | draft   |
+| [water-and-lock](systems/water-and-lock.md)           | draft   |
+| [boat-and-completion](systems/boat-and-completion.md) | draft   |
+| [undo-redo](systems/undo-redo.md)                     | draft   |
+| [camera-and-controls](systems/camera-and-controls.md) | draft   |
+| [village-and-people](systems/village-and-people.md)   | draft   |
+| [village-path](systems/village-path.md)               | adopted |
+| [audio](systems/audio.md)                             | draft   |
+| [tuning-panel](systems/tuning-panel.md)               | draft   |
+| [look-and-feel](systems/look-and-feel.md)             | draft   |
 
 ### Builds
 
