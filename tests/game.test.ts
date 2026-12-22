@@ -302,12 +302,19 @@ describe('Game: undo and redo', () => {
     expect(game.redo()).toBe(false);
   });
 
-  it('undo cancels a survey in progress', () => {
+  it('undo-redo AC-3: undo cancels a survey in progress and keeps the dug canal', () => {
     const { game, map } = makeGame();
     surveyDig(game, map.route[10] as { x: number; z: number });
+    const dug = game.site.path.length;
+    const revision = game.site.revision;
     game.beginSurvey(game.site.path.end as { x: number; z: number });
-    game.undo();
+    expect(game.undo()).toBe(true);
     expect(game.phase).toBe('idle');
+    expect(game.site.path.length).toBe(dug);
+    expect(game.site.revision).toBe(revision);
+    expect(game.history.canUndo).toBe(true);
+    // A second press then takes back the last line.
+    expect(game.undo()).toBe(true);
     expect(game.site.path.length).toBe(STUB_SAMPLES);
   });
 });

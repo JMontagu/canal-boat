@@ -71,9 +71,9 @@ puzzle to adjust, not a punishment.
 - [ ] AC-2: There is no step limit, and a new action clears redo. (check: `tests/canal.test.ts` ›
       "History" tests; `tests/game.test.ts` › "steps back through every approved line, with no
       limit", "a new line clears redo")
-- [ ] AC-3: Undo during a survey cancels the survey and leaves the dug canal as it was; a second
-      undo takes back the last line. (check: `tests/game.test.ts` › "undo cancels a survey in
-      progress", changed to expect the canal kept)
+- [x] AC-3: Undo during a survey cancels the survey and leaves the dug canal as it was; a second
+      undo takes back the last line. (check: `tests/game.test.ts` › "undo-redo AC-3: undo cancels
+      a survey in progress and keeps the dug canal")
 - [ ] AC-4: Undo and redo are blocked while water is in the canal or work is under way. (check:
       `tests/game.test.ts` › "opens and closes, and blocks digging and undo…", "blocks the lock,
       undo, redo…", "blocks digging, the lock and undo while the masons work")

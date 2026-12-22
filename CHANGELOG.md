@@ -144,3 +144,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Grass: tufts of grass grow over all the open land, thick on the flat and thinning to none on steep bare faces, among the trees and wildflowers. They are never on the village path or its scars. Where the crew digs, or a wall, bridge or re-routed path appears, the grass there goes as the ground changes; undo brings it back. Far from the camera the tufts thin out. New settings: `nature.grassDensity`, `grassSlope`, `grassSize`, `grassNear`, `grassFar`.
 
   ![Seed 7 as the crew starts a line from the lock, with grass over the land and none on the village path](docs/changelog/grass-tufts.jpg)
+
+- Undo during a survey now only cancels the survey: the canal already dug stays. Press Z again to take back the last line.
