@@ -25,6 +25,7 @@ attribute float aGround;
 attribute vec2 aPath;
 varying float vGround;
 varying vec2 vPath;
+varying float vFlat;
 `;
 
 const FRAG_DECL = /* glsl */ `
@@ -39,16 +40,16 @@ uniform vec3 uSoil;
 uniform vec3 uPath;
 varying float vGround;
 varying vec2 vPath;
+varying float vFlat;
 ${GRASS_GLSL}
 `;
 
 const FRAG_COLOR = /* glsl */ `
 {
-  vec3 gn = normalize(cross(dFdx(vLand), dFdy(vLand)));
   float dab = texture2D(uBrush, vLand.xz / 9.0).r;
   vec3 grass = grassColor(vLand.xz, vGround, uGrassLow, uGrassHigh);
   // Grass straggles down onto the bare soil of a steep slope, never soil up into the grass.
-  vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, abs(gn.y) + 0.1 * dab));
+  vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, vFlat + 0.1 * dab));
   float cutAmt = vGround - vLand.y;
   // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
   // of an old line has the same shape, only fainter (vPath.y).
@@ -132,7 +133,7 @@ export class TerrainMesh implements View {
       vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
       // The path is worn a little into the ground.
       vertexBegin:
-        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\ntransformed.y -= ' +
+        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvFlat = normal.y;\ntransformed.y -= ' +
         'PATH_SINK * aPath.x * aPath.y;',
       fragmentDecl: FRAG_DECL,
       color: FRAG_COLOR,

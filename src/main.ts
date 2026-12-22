@@ -13,7 +13,7 @@ import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
-import { createSky, HORIZON } from './view/sky';
+import { createSky } from './view/sky';
 import { guideStateFor, reachHoldFor } from './view/guideState';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
@@ -38,7 +38,7 @@ const canvas = renderer.domElement;
 const banner = document.getElementById('banner') as HTMLElement;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(HORIZON, cfg.look.fogDensity);
+scene.fog = new THREE.FogExp2(cfg.look.skyHorizon, cfg.look.fogDensity);
 const sky = createSky();
 scene.add(sky);
 const daylight = new Daylight();
@@ -48,7 +48,9 @@ scene.add(dust.points);
 
 function applyLook(): void {
   daylight.apply(cfg.look);
-  (scene.fog as THREE.FogExp2).density = cfg.look.fogDensity;
+  const haze = scene.fog as THREE.FogExp2;
+  haze.color.set(cfg.look.skyHorizon);
+  haze.density = cfg.look.fogDensity;
 }
 applyLook();
 store.onChange(applyLook);

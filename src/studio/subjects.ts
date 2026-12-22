@@ -20,6 +20,8 @@ import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
+import { groundScene, skyScene } from './land';
+import type { StudioCamera } from './stage';
 
 /** One entity set out on the studio's ground: what to add to the scene, and what to frame. */
 export interface StudioScene {
@@ -28,6 +30,13 @@ export interface StudioScene {
   views: View[];
   /** The middle of what is shown, and a radius that takes it all in, for the cameras. */
   focus: { center: THREE.Vector3; radius: number };
+  /**
+   * Shown under the game's own sky, haze and cloud shade: on the checks (`true`), or on land of
+   * its own. Left out, it stands on the checks before a plain backdrop, with no clouds.
+   */
+  outdoors?: true | 'own-land';
+  /** Cameras to use instead of the studio's own, such as for the sky. */
+  cameras?: readonly StudioCamera[];
 }
 
 /**
@@ -117,6 +126,23 @@ const flowers = (z = 0): Flower[] =>
   }));
 
 export const SUBJECTS: readonly StudioSubject[] = [
+  {
+    id: 'ground',
+    title: 'Painted ground',
+    notes:
+      'Flat grass running up a hill to a slope steep enough to show soil, with a dug canal, spoil ' +
+      'heaps, the worn path and the scar of an old line, grass tufts and drifting cloud shade.',
+    build: groundScene,
+  },
+  {
+    id: 'sky',
+    title: 'Painted sky',
+    notes:
+      'The sky from the ground: toward the sun, away from it to the slate-grey bank, to either ' +
+      'side, and level with the horizon, where the haze over the land meets it. The game’s default ' +
+      'camera looks down, so players see the sky only when they orbit low.',
+    build: skyScene,
+  },
   {
     id: 'trees',
     title: 'Trees',

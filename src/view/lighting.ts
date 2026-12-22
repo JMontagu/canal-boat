@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 
+/** The way to the sun, a unit vector, from the look settings. */
+export function sunDirection(look: Config['look'], out = new THREE.Vector3()): THREE.Vector3 {
+  const az = (look.sunAzimuth * Math.PI) / 180;
+  const el = (look.sunElevation * Math.PI) / 180;
+  return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+}
+
 /**
  * The game's daylight: a sky-and-ground fill and a warm sun casting soft shadows. The game and the
  * look-dev studio both light with it, so an entity looks the same in both.
@@ -32,13 +39,7 @@ export class Daylight {
   /** Place the sun, soften its shadows and tint the shade as the look settings say. */
   apply(look: Config['look']): void {
     this.hemi.color.set(look.shadowTint);
-    const az = (look.sunAzimuth * Math.PI) / 180;
-    const el = (look.sunElevation * Math.PI) / 180;
-    this.sun.position.set(
-      Math.sin(az) * Math.cos(el) * 160,
-      Math.sin(el) * 160,
-      Math.cos(az) * Math.cos(el) * 160,
-    );
+    sunDirection(look, this.sun.position).multiplyScalar(160);
     this.sun.target.position.set(0, 5, 0);
     this.sun.shadow.radius = look.shadowSoftness;
   }

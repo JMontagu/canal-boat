@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { applyBrushwork, BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { applySky } from './sky';
 import type { View } from './view';
 
 /** What a painted material adds to three's standard shader. */
@@ -81,10 +82,11 @@ export function brushedMaterial(
   });
 }
 
-/** Keeps the brushwork and the clouds at the settings, and drifts the clouds. */
+/** Keeps the brushwork, the sky and the clouds at the settings, and drifts the cloud shade. */
 export const paintedLight: View = {
   update: ({ dt, cfg }) => {
     applyBrushwork(cfg.look);
+    applySky(cfg.look);
     cloudShade.update(dt, cfg.look);
   },
 };
