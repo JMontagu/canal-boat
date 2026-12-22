@@ -27,6 +27,12 @@ and the camera is easy to move on both trackpad and mouse.
   middle-drag pans.
 - Scroll input is classed as mouse or trackpad automatically (whole notches of 50 or more read as a
   mouse wheel), remembered for unclear events, and can be forced in the tuning panel.
+- **Touch:** while the canal end is held, one finger plans the canal (see [survey](survey.md));
+  otherwise a one-finger drag pans the map, as phone players expect. Two fingers always move the
+  camera: dragging pans, pinching zooms and twisting rotates. The land under the fingers stays under them
+  as they pan and pinch, and the view turns by the angle the fingers turn, so no speed setting is
+  needed. The tilt stays where it is. A two-finger touch never starts, approves or re-aims a
+  survey. There is no hover shimmer on touch.
 - **Keys:** arrow keys pan along the view direction, Q and E rotate, Space toggles the weir, Z and
   Shift+Z undo and redo, Esc cancels, and backtick opens the tuning panel.
 - The camera never goes below the horizon, keeps its zoom within limits, and keeps its target on
@@ -34,7 +40,8 @@ and the camera is easy to move on both trackpad and mouse.
 - **Following:** the camera follows the crew, the clearing and the masons while they work, and the
   water front and boat from when the weir opens until the water has drained after it closes.
   Zooming, orbiting and rotating keep following, so the player can look around the boat. Panning
-  stops it until the next work starts or the weir next opens.
+  stops it until the next work starts or the weir next opens. On touch, pinching and twisting keep
+  following and a one- or two-finger pan stops it, in the same way.
 - **Hover:** the weir, boat, dock and village each shimmer faintly when hovered, one at a time.
   The lock and boat show a pointer cursor.
 - On first load a short hint explains the controls, then fades after about 9 seconds.
@@ -54,15 +61,28 @@ and the camera is easy to move on both trackpad and mouse.
 - [ ] AC-6: Hover shimmer picks the right object and fades in and out. (check:
       `tests/world.test.ts` › "knows whether the cursor is over…", "shimmers the weir, the boat…";
       `tests/shimmer.test.ts`)
+- [ ] AC-7: On touch, a two-finger drag pans with the land staying under the fingers, a pinch zooms
+      about the fingers, and a twist rotates by the fingers' angle, all within the limits of AC-1.
+      (check: unit test of the touch camera gestures; e2e with touch emulation)
+- [ ] AC-8: On touch, pinching and twisting keep following and a one- or two-finger pan stops it.
+      (check: unit test, as AC-2)
+- [ ] AC-9: A two-finger touch never starts, approves or re-aims a survey, and digs nothing.
+      (check: unit test)
+- [ ] AC-10: On touch, while the canal end is not held, a one-finger drag pans the map with the land
+      staying under the finger, and starts no survey; while it is held, one finger aims instead.
+      (check: unit test)
 
 ## Tuning
 
 `camera.orbitSpeed`, `panSpeed`, `zoomSpeed`, `minZoom`, `maxZoom`, `inputMode` (auto, trackpad,
-mouse).
+mouse). Touch gestures follow the fingers directly and add no settings.
 
 ## Out of scope
 
-- Touch input (the original spec's mobile phase).
+- Tilting the camera on touch.
+- Redesigning the weir for touch (a tap toggles it as a click does; see survey AC-20), and hover
+  on touch.
+- The tuning panel and the opening hint on touch.
 
 ## Decisions
 
@@ -71,6 +91,9 @@ mouse).
 - 2026-12-21: Following comes from what is under way (`Game.focus`): it starts when something
   starts and stops when it is over. Closing the weir no longer stops it at once: the camera
   stays with the water and the boat until the water has drained.
+- 2026-12-23: Touch camera: two-finger drag pans, pinch zooms, twist rotates, each following the
+  fingers directly. Built with touch surveying (survey AC-10 to AC-19).
+- 2026-12-23: On touch, a one-finger drag pans while the canal end is not held. No tilt on touch.
 
 ## Open questions
 
