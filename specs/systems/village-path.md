@@ -73,7 +73,8 @@ lived in, and gives the player's line a consequence they can see.
   10 to 30 units from the route's start and 14 to 32 from its end. The path runs dead straight
   for 3 units either side of the route there. On a new map there is no bridge at either place: the
   path crosses open ground, and gets a bridge when the player's canal is dug through it, like any
-  other crossing. The path never uses the arch bridges on the supply and outflow canals.
+  other crossing. The path never crosses the supply or outflow canals, which have no bridges
+  ([village-and-people](village-and-people.md)).
 - The path keeps clear of the lock, the dock, the quay and the buildings. It runs through woods and
   wildflowers on a cleared strip, so trees never stand on it.
 - It is drawn as a worn earth track a little wider than a person, ragged at the edges where the
@@ -86,9 +87,8 @@ lived in, and gives the player's line a consequence they can see.
   has dug that line, in the same way as they build retaining walls: in order along the line, at
   the wall speed, with chisel taps, with the camera following them, and with digging, the lock and
   undo blocked until they finish. A line that crosses the path and also needs walls has both built
-  in one pass along the line. The bridge is a humpbacked arch
-  like the ones on the supply and outflow canals, its deck at right angles to the canal, high enough
-  for the boat to pass under.
+  in one pass along the line. The bridge is a humpbacked stone arch, its deck at right angles to
+  the canal, high enough for the boat to pass under.
 - **A short crossing:** where the canal cuts across the path in a stretch no longer than the bridge
   is wide, the bridge stands where the path crossed and the path runs straight over it.
 - **A long crossing:** where the canal runs along the path, or meets it at a shallow angle, for a
@@ -201,8 +201,7 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
   canal.
 - `path.bridgeHalfSpan` (5.4): from the canal's centre line to the end of each abutment.
 - `path.bridgeWidth` (3.2): a bridge's width along the canal. A crossing no longer than this,
-  along the canal, is a short crossing. Both bridge sizes also set the supply and outflow bridges,
-  on a new map.
+  along the canal, is a short crossing.
 - `path.scarStrength` (0.45): how worn the scar of a re-routed path's old line is, as a share of
   the path (0 leaves no trace). Applies at once.
 - `look.pathColor`: the worn earth's colour.
@@ -216,8 +215,9 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 
 The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 
-The bridge's size stays as it was for the supply and outflow bridges, now in config
-(`path.bridgeHalfSpan`, `path.bridgeWidth`) so the core can use it.
+The bridge's size is in config (`path.bridgeHalfSpan`, `path.bridgeWidth`) so the core can use
+it. It was first taken from the supply and outflow bridges, which are now removed
+(village-and-people, 2026-12-23).
 
 ## Out of scope
 
@@ -234,6 +234,7 @@ The bridge's size stays as it was for the supply and outflow bridges, now in con
   alongside the canal if need be.
 - 2026-12-20: The path does not use the arch bridges on the supply and outflow canals. Near the
   start and end it crosses the flat valley floor at right angles to where the canal will likely go.
+  (2026-12-23: those bridges are removed; see village-and-people.)
 - 2026-12-20: The path may leave by the opposite edge or a side edge, but never starts and ends on
   the same edge.
 - 2026-12-20: Bridges are built like retaining walls.
