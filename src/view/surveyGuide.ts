@@ -50,6 +50,11 @@ export interface GuideState {
   heading: Pt | null;
   /** The cursor is over the canal end. */
   endHot: boolean;
+  /**
+   * The end is held on touch and the finger has not aimed yet: a short straight line runs ahead
+   * of it, as when the cursor is over it (survey AC-17).
+   */
+  holdLine: boolean;
   /** The survey line being laid, while surveying. */
   plan: DigPlan | null;
   /** Stakes to stand along the line. */
@@ -340,12 +345,21 @@ export class SurveyGuide {
       );
     }
 
-    // The line: the survey, or the buildable line when hovering the end.
+    // The line: the survey, or the buildable line when hovering the end or holding it on touch.
     let line: Pt[] = [];
     let ink = INK.valid;
     let wash = INK.washValid;
     const plan = state.plan;
-    if (showTool && surveying && plan && plan.status !== 'none') {
+    const straight =
+      showTool &&
+      ((state.phase === 'idle' && state.endHot) || (surveying && state.holdLine)) &&
+      end !== null &&
+      state.heading !== null;
+    if (straight && end && state.heading) {
+      for (let k = 0; k <= HOVER_LINE * 2; k++) {
+        line.push({ x: end.x + state.heading.x * k * 0.5, z: end.z + state.heading.z * k * 0.5 });
+      }
+    } else if (showTool && surveying && plan && plan.status !== 'none') {
       line = [plan.origin, ...plan.points];
       if (plan.status === 'tooTight') {
         ink = INK.tight;
@@ -353,10 +367,6 @@ export class SurveyGuide {
       } else if (plan.status === 'blocked') {
         ink = INK.blocked;
         wash = INK.washBlocked;
-      }
-    } else if (showTool && state.phase === 'idle' && state.endHot && end && state.heading) {
-      for (let k = 0; k <= HOVER_LINE * 2; k++) {
-        line.push({ x: end.x + state.heading.x * k * 0.5, z: end.z + state.heading.z * k * 0.5 });
       }
     }
     this.washMat.color.copy(wash);

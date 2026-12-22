@@ -5,6 +5,8 @@ import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from '../core/nature';
 import { stretchesOf, wornLines, type WornLine } from '../core/pathStretches';
+import { planRoute, type DigPlan, type RouteContext } from '../core/routePlanner';
+import { turnCircles } from '../core/steering';
 import { flowerPaper } from '../view/flowerDrawings';
 import { FlowerField } from '../view/flowers';
 import { GrassField } from '../view/grass';
@@ -14,7 +16,8 @@ import { TerrainMesh } from '../view/terrainMesh';
 import { treePaper } from '../view/treeDrawings';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
-import { INK } from '../view/surveyGuide';
+import { ReachWash } from '../view/reachWash';
+import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
 
@@ -265,6 +268,29 @@ export const SUBJECTS: readonly StudioSubject[] = [
       };
     },
   },
+  {
+    id: 'reach-wash',
+    title: 'Holding the canal end on touch',
+    notes:
+      'The canal end on three patches of grass, the canal heading away from the front camera. ' +
+      'Left: not held, as now. Middle: just picked up on touch: the land the line can reach is ' +
+      'washed in parchment, bounded by the inked turning circles, with a short straight line ' +
+      'ahead. Right: held and aimed into a curve, the wash staying until the survey ends. ' +
+      `Wash at the default opacity (${DEFAULT_CONFIG.survey.reachWash}), turning circles of ` +
+      `${DEFAULT_CONFIG.canal.minRadius} units.`,
+    build: () => {
+      const patches = [
+        reachPatch(-26, false, null),
+        reachPatch(0, true, null),
+        reachPatch(26, true, { x: 9, z: -1 }),
+      ];
+      return {
+        group: group(...patches.map((p) => p.group)),
+        views: patches.flatMap((p) => p.views),
+        focus: { center: new THREE.Vector3(0, 0, 0), radius: 38 },
+      };
+    },
+  },
 ];
 
 /**
@@ -280,6 +306,70 @@ function rerouteAt(z: number, share: number): WornLine[] {
   const rise = DEFAULT_CONFIG.canal.wallRise;
   const stretches = stretchesOf(before, after, [{ at: { x: 0, z: z + 5 }, t0: 10 }], 0);
   return wornLines(after, stretches, share * (10 + rise), rise, DEFAULT_CONFIG.path.scarStrength);
+}
+
+/** The canal end the reach-wash subject holds: near the front of each patch, heading away. */
+const REACH_END: Pt = { x: 0, z: 8 };
+const REACH_HEADING: Pt = { x: 0, z: -1 };
+
+/**
+ * One patch of the reach-wash subject, `x` along: 24 units of flat grass with the canal end on
+ * it, drawn by the game's survey guide and reach wash. `held` holds the end on touch; `aim`, if
+ * given, is where the finger has aimed the line since.
+ */
+function reachPatch(
+  x: number,
+  held: boolean,
+  aim: Pt | null,
+): { group: THREE.Group; views: View[] } {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const hm = new Heightmap(49, 0.5);
+  const terrain = new TerrainMesh(hm);
+  const guide = new SurveyGuide(hm);
+  const wash = new ReachWash(terrain.mesh.geometry);
+  wash.hold = held ? { end: REACH_END, heading: REACH_HEADING } : null;
+  // Shown as it settles once faded in: the sheet draws a single frame.
+  wash.amount = held ? 1 : 0;
+  const prev = { x: REACH_END.x - REACH_HEADING.x, z: REACH_END.z - REACH_HEADING.z };
+  const far = { x: 1e4, z: 1e4 };
+  let plan: DigPlan | null = null;
+  if (held) {
+    const map = flatSite({}, cfg).map;
+    const ctx: RouteContext = { samples: [prev, REACH_END], map: { ...map, hm }, cfg };
+    plan = planRoute(ctx, aim ?? REACH_END, 500, true);
+    if (!plan.circles) plan.circles = turnCircles(REACH_END, prev, cfg.canal.minRadius);
+  }
+  const state: GuideState = {
+    phase: held ? 'surveying' : 'idle',
+    end: REACH_END,
+    heading: REACH_HEADING,
+    endHot: false,
+    holdLine: held && aim === null,
+    plan,
+    flags: [],
+    dockHot: false,
+    dock: far,
+    connected: false,
+    editable: true,
+    pathSketch: null,
+  };
+  const g = group(terrain.mesh, wash.mesh, guide.group);
+  g.position.set(x, 0.05, 0);
+  // The dock's staff and goal column stand far off the patch: hide them.
+  guide.beacon.visible = false;
+  const views: View[] = [
+    terrain,
+    {
+      update: (f) => {
+        guide.update(state, f.cfg, f.time);
+        guide.beacon.visible = false;
+        guide.goal.group.visible = false;
+        guide.dockRing.visible = false;
+      },
+    },
+    wash,
+  ];
+  return { group: g, views };
 }
 
 /** The subject with this id, or undefined. */

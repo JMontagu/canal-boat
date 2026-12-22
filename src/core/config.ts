@@ -46,6 +46,18 @@ export interface Config {
     showGuides: boolean;
     /** Seconds between re-plans of the path works a survey line would need, while it is aimed. */
     previewEvery: number;
+    /** On touch, how close a tap must be to the canal end or the target stake, in screen pixels. */
+    touchSnap: number;
+    /** On touch, how far above the sliding fingertip the target is held, in screen pixels. */
+    touchLift: number;
+    /** The longest a touch can last and still count as a tap, in seconds. */
+    tapTime: number;
+    /** The furthest a touch can move and still count as a tap, in screen pixels. */
+    tapMove: number;
+    /** How strongly the reachable land is washed in parchment while the end is held on touch. */
+    reachWash: number;
+    /** How long the reach wash takes to fade in or out, in seconds. */
+    reachFade: number;
   };
   contours: {
     interval: number;
@@ -157,6 +169,12 @@ export const DEFAULT_CONFIG: Config = {
     deadAngle: 4,
     showGuides: true,
     previewEvery: 0.25,
+    touchSnap: 32,
+    touchLift: 60,
+    tapTime: 0.35,
+    tapMove: 10,
+    reachWash: 0.6,
+    reachFade: 0.35,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {

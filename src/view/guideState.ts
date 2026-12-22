@@ -24,6 +24,7 @@ export function guideStateFor(game: Game, cursor: Pt | null): GuideState {
     end,
     heading: end && prev ? { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl } : null,
     endHot: cursor !== null && game.phase === 'idle' && game.nearEnd(cursor),
+    holdLine: false,
     plan: survey,
     flags,
     dockHot:
