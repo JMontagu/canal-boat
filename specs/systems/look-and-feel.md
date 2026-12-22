@@ -165,8 +165,8 @@ how it looks changes.
 - [ ] AC-10: The whole picture is approved by the owner in the game: the opening view, a survey in
       progress, a dug canal and a full canal. (check: manual, QA playthrough screenshots beside the
       reference art)
-- [ ] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check: `npm run
-    fingerprint` before and after, compared with `cmp`)
+- [ ] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
+      `npm run fingerprint` before and after, compared with `cmp`)
 - [ ] AC-12: The parchment and ink art is unchanged: its drawings, colours and sizes are the same as
       before. (check: `tests/surveyGuide.test.ts`, `tests/paperCutouts.test.ts` and
       `tests/reachWash.test.ts` pass unchanged; the `tree-paper`, `flower-paper`, `reach-wash` and
