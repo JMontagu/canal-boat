@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { byKind } from '../core/clearables';
 import type { Felled } from '../core/clearingPreview';
-import { DEFAULT_CONFIG } from '../core/config';
+import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from '../core/nature';
 import { stretchesOf, wornLines, type WornLine } from '../core/pathStretches';
 import { flowerPaper } from '../view/flowerDrawings';
 import { FlowerField } from '../view/flowers';
+import { GrassField } from '../view/grass';
 import { createArchBridge } from '../view/masonry';
 import { PaperCutouts } from '../view/paperCutouts';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -132,6 +133,37 @@ export const SUBJECTS: readonly StudioSubject[] = [
         group: group(field.group, paper.group),
         views: [field, paper],
         focus: { center: new THREE.Vector3(0, 0.25, 0), radius: 2.2 },
+      };
+    },
+  },
+  {
+    id: 'grass',
+    title: 'Grass tufts',
+    notes:
+      'Grass over 64 units of flat ground at the default density and height, on the terrain it ' +
+      'grows from, among three trees and a patch of wildflowers. Tufts vary in size, lean and ' +
+      'shade. The in-game views show them thinning with distance from the camera (from ' +
+      `${DEFAULT_CONFIG.nature.grassNear} to ${DEFAULT_CONFIG.nature.grassFar} units).`,
+    build: () => {
+      const cfg = cloneConfig(DEFAULT_CONFIG);
+      const site = flatSite(
+        {
+          trees: [3, 24, 57].map((seed, i) => ({ x: -4 + i * 4, z: -3 + (i % 2) * 1.5, seed })),
+          flowers: flowers(2).map((f, i) => ({ ...f, x: f.x + 2, z: f.z + (i % 3) * 0.4 })),
+        },
+        cfg,
+      );
+      const terrain = new TerrainMesh(site.hm);
+      const field = new TreeField(site);
+      const blooms = new FlowerField(site);
+      const grass = new GrassField(site, cfg);
+      // Lifted just off the checks, so the terrain does not fight them.
+      const all = group(terrain.mesh, field.group, blooms.group, grass.group);
+      all.position.y = 0.05;
+      return {
+        group: all,
+        views: [terrain, field, blooms, grass],
+        focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
       };
     },
   },
