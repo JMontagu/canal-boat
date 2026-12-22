@@ -109,7 +109,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
   update the system spec in the same change.
 - **The loop:** a feature goes through `/spec <idea>` (draft with the owner until they adopt it;
-  the adoption is committed straight to `main`, no PR), then `/build` in a fresh context. A Stop
+  the adoption is opened as a one-PR stack, `adopt-<id>`, which the owner merges), then `/build`
+  in a fresh context, stacking its PRs on top of the adoption's. A Stop
   hook (`.claude/hooks/handoff.sh`) types `/clear` and `/build` into the iTerm2 session once a
   spec is adopted. While `/spec` runs, `.claude/hooks/spec-guard.py` keeps that session to specs
   (the code is read only by an Explore sub-agent), and `.claude/hooks/adopt.py` does the adoption

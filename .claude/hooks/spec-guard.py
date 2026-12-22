@@ -10,7 +10,8 @@
   - Agent: Explore only (the code audit). Calls from inside an Explore sub-agent may read
     anything, but not write, and their Bash may not change git or .claude/state.
   - Bash: an allowlist of read-only commands on specs/; no redirects or substitutions.
-    `.claude/hooks/adopt.py` is allowed, but Claude Code asks the owner first.
+    `.claude/hooks/adopt.py` is allowed, with its quoted attribution lines, but Claude Code asks
+    the owner first.
 
 The owner can always lift the guard by hand: `! rm .claude/state/spec-session`. A guard left
 behind by an abandoned /spec only matches its own session, so it blocks nothing elsewhere.
@@ -101,8 +102,10 @@ def tool(data):
 
     if name == 'Bash':
         cmd = inp.get('command', '').strip()
-        if re.fullmatch(ADOPT, cmd) and not re.search(r'[;&|`<>]|\$\(', cmd):
-            out('ask', 'Adopt this spec: commit it to main, push, and start the build?')
+        # The attribution lines carry <email>, so look for shell syntax only outside "...".
+        bare = re.sub(r'"[^"$`\\]*"', '""', cmd)
+        if re.fullmatch(ADOPT, cmd) and not re.search(r'[;&|`<>]|\$\(', bare):
+            out('ask', 'Adopt this spec: commit it on a branch, open its PR, and start the build?')
         if re.search(r'[`<>]|\$\(', cmd):
             out('deny', f'{WHY} No redirects or substitutions while /spec runs.')
         for part in re.split(r'\s*(?:&&|\|\||;|\|)\s*', cmd):

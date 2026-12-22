@@ -30,7 +30,10 @@ affects.
   wildflowers and clearing; retaining walls; the always-full lock, feeder and outflow canals; the
   village, stonework, people and passengers.
 - 2026-12-22: The status `agreed` is renamed `adopted`. A spec is adopted when the owner says so
-  in `/spec`; the adoption is committed straight to `main`, and `/build` starts from it.
+  in `/spec`; the adoption is opened as a PR, and `/build` starts from it.
+- 2026-12-22: An adoption goes through a pull request, not straight to `main`: `main` requires a
+  PR and a passing check. `/build` stacks its PRs on the adoption's, so it need not wait for the
+  merge.
 
 ## Status
 

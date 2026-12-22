@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Explore a game idea with the owner as a system spec, until they adopt it; then commit the adoption to main and hand off to /build in a fresh context.
+description: Explore a game idea with the owner as a system spec, until they adopt it; then open the adoption as a PR and hand off to /build in a fresh context.
 argument-hint: <game idea>
 disable-model-invocation: true
 ---
@@ -94,14 +94,19 @@ or says so in plain words.
 Run this one command. Claude Code asks the owner to approve it before it runs:
 
 ```
-.claude/hooks/adopt.py <spec path> "Co-Authored-By: <the attribution line from the system reminder>"
+.claude/hooks/adopt.py <spec path> "<the commit attribution line>" "<the PR attribution line>"
 ```
 
+Both attribution lines come from the system reminder: the commit's `Co-Authored-By:` line, and the
+line that ends pull request descriptions.
+
 It refuses if files outside `specs/` have changed. Otherwise it gets onto an up-to-date `main`,
-carrying the spec edits over. It sets `status: adopted` and the date, updates the Index row, and
-commits `Adopt spec: <id>` (with the goal and the new ACs) straight to `main` and pushes: no
-branch, no PR. It then leaves the hand-off marker for `/build` and turns the guard off. If it
-fails, show the owner its message and stop.
+carrying the spec edits over. It sets `status: adopted` and the date, and updates the Index row.
+It commits `Adopt spec: <id>` (with the goal and the new ACs) on a new branch, `adopt-<id>`,
+never on `main`, whose rules want a pull request and a passing check. It makes the branch a stack
+of one, pushes it, opens its PR and writes the description. The owner merges it. Then it leaves
+the hand-off marker for `/build` and turns the guard off. If it fails, show the owner its message
+and stop: by then the commit, if made, is safe on its branch and `main` is untouched.
 
 On success, end the turn with its last line plus `Clearing context and starting the build…`, and
 nothing after it. The Stop hook (`.claude/hooks/handoff.sh`) then types `/clear` and `/build` into

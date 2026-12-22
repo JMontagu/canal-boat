@@ -4,8 +4,8 @@
 #                       this iTerm2 session.
 #   handoff.sh session  SessionStart hook (startup|clear): mark the marker "fresh", so /build
 #                       knows the spec conversation is gone, and remind the owner.
-# The marker .claude/state/pending-build: line 1 the spec path, line 2 the adopt commit (both by
-# /spec); then "handed-off" (Stop, so it fires once) and "fresh" (SessionStart). /build deletes it.
+# The marker .claude/state/pending-build: line 1 the spec path, line 2 the adopt commit, line 3 the
+# adoption branch (all by adopt.py); then "handed-off" (Stop, so it fires once) and "fresh" (SessionStart). /build deletes it.
 
 cat >/dev/null # hook payload on stdin is not needed
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
