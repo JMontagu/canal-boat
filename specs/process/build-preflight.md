@@ -1,7 +1,7 @@
 ---
 id: build-preflight
 title: Build pre-flight check
-status: adopted
+status: built
 owner:
 updated: 2026-12-23
 code:
@@ -55,30 +55,29 @@ Seen from the owner's side of `/build`:
 
 ## Acceptance criteria
 
-- [ ] AC-1: With a marker, a fresh session and the adoption PR open, it switches to the
+- [x] AC-1: With a marker, a fresh session and the adoption PR open, it switches to the
       up-to-date adoption branch, deletes the marker, prints the spec, adopt commit and base, and
-      lists the unticked ACs. (check: dry-run test)
-- [ ] AC-2: With the adoption PR merged, or no adoption branch, the base is the up-to-date
-      `main`. (check: dry-run test)
-- [ ] AC-3: With the adoption PR closed without merging, it stops. (check: dry-run test)
-- [ ] AC-4: If the spec has changed since its adopt commit, it stops and suggests `/spec`.
-      (check: dry-run test)
-- [ ] AC-5: If the spec's status is not `adopted`, it stops. (check: dry-run test)
-- [ ] AC-6: Given only a spec path, it finds the adopt commit from the last `Adopt spec:` commit
-      that touched the spec. (check: dry-run test)
-- [ ] AC-7: With no argument and no marker, it stops and asks which spec to build. (check:
-      dry-run test)
-- [ ] AC-8: In a session that is not fresh, it stops and says to type `/clear` then `/build`,
-      with or without a marker. (check: dry-run test)
-- [ ] AC-9: A session counts as fresh only from its start or a `/clear` until the first prompt
-      that is not `/build`. (check: hook test)
-- [ ] AC-10: With uncommitted changes, it stops before switching branch. (check: dry-run test)
-- [ ] AC-11: Every stop prints one line with the reason and what to do, exits non-zero, and
-      leaves the marker, branch and working tree unchanged. (check: dry-run test, for each stop)
-- [ ] AC-12: The build skill's step 1 is this one command and its failure rule, and no longer
-      lists the checks. (check: manual, reading `.claude/skills/build/SKILL.md`)
-- [ ] AC-13: The dry-run tests use a scratch git repo with a stand-in `gh`, need no network, and
-      run in `npm run check`. (check: `npm run check`)
+      lists the unticked ACs. (check: `tests/preflight.test.ts`: "build-preflight AC-1: with the adoption PR open, builds on the up-to-date adoption branch")
+- [x] AC-2: With the adoption PR merged, or no adoption branch, the base is the up-to-date
+      `main`. (check: `tests/preflight.test.ts`: "build-preflight AC-2: with the adoption PR merged, ..." and "... with no adoption branch, ...")
+- [x] AC-3: With the adoption PR closed without merging, it stops. (check: `tests/preflight.test.ts`: "build-preflight AC-3, AC-11: with the adoption PR closed unmerged, it stops")
+- [x] AC-4: If the spec has changed since its adopt commit, it stops and suggests `/spec`.
+      (check: `tests/preflight.test.ts`: "build-preflight AC-4, AC-11: a spec changed since adoption stops and suggests /spec")
+- [x] AC-5: If the spec's status is not `adopted`, it stops. (check: `tests/preflight.test.ts`: "build-preflight AC-5, AC-11: a spec whose status is not adopted stops")
+- [x] AC-6: Given only a spec path, it finds the adopt commit from the last `Adopt spec:` commit
+      that touched the spec. (check: `tests/preflight.test.ts`: "build-preflight AC-6: given only a spec path, it finds the last Adopt spec: commit")
+- [x] AC-7: With no argument and no marker, it stops and asks which spec to build. (check: `tests/preflight.test.ts`: "build-preflight AC-7, AC-11: with no argument and no marker, it asks which spec")
+- [x] AC-8: In a session that is not fresh, it stops and says to type `/clear` then `/build`,
+      with or without a marker. (check: `tests/preflight.test.ts`: "build-preflight AC-8, AC-11: a session that is not fresh stops, marker or not")
+- [x] AC-9: A session counts as fresh only from its start or a `/clear` until the first prompt
+      that is not `/build`. (check: `tests/preflight.test.ts`: "build-preflight AC-9: fresh from session start or /clear until a prompt that is not /build")
+- [x] AC-10: With uncommitted changes, it stops before switching branch. (check: `tests/preflight.test.ts`: "build-preflight AC-10, AC-11: uncommitted changes stop it before switching branch")
+- [x] AC-11: Every stop prints one line with the reason and what to do, exits non-zero, and
+      leaves the marker, branch and working tree unchanged. (check: `tests/preflight.test.ts`: each stop goes through `expectStop`; "build-preflight AC-11: a stop after switching branch switches back")
+- [x] AC-12: The build skill's step 1 is this one command and its failure rule, and no longer
+      lists the checks. (check: manual, reading `.claude/skills/build/SKILL.md`: step 1 is the one command)
+- [x] AC-13: The dry-run tests use a scratch git repo with a stand-in `gh`, need no network, and
+      run in `npm run check`. (check: `npm run check` runs `tests/preflight.test.ts` (scratch repo, stand-in `gh`))
 
 ## Tuning
 

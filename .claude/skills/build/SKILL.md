@@ -10,31 +10,21 @@ disable-model-invocation: true
 This is the second half of the loop, after `/spec`. It starts from a cleared context: everything
 it needs is in the spec and the repo.
 
-## 1. Find the spec, and check it is the one adopted
+## 1. Pre-flight check
 
-The spec as adopted is the only brief for this build. Run these checks first, and if any of them
-fails, stop and tell the owner why. Don't guess.
+The spec as adopted is the only brief for this build. Run one command, with the argument if one
+is given ($ARGUMENTS), or none:
 
-- **Which spec:** if an argument is given, it is the spec: $ARGUMENTS. Otherwise, read
-  `.claude/state/pending-build`: line 1 is the spec path, line 2 the adopt commit and line 3 the
-  adoption branch (`adopt-<id>`). With no argument and no marker, stop and ask the owner which
-  spec to build. Don't pick one yourself.
-- **Fresh context:** with a marker, it must contain a line `fresh`, which the SessionStart hook
-  adds on `/clear` or at startup. If it is missing, the spec conversation is still in context:
-  stop and tell the owner to type `/clear` and then `/build`. Keep the marker.
-- **Where the adoption is:** `git fetch origin`, then find the base to build on. If the adoption
-  PR (`gh pr view adopt-<id> --json state`) is still open, the base is its branch:
-  `git switch adopt-<id> && git pull --ff-only`. If it has merged, or there is no adoption branch,
-  the base is `main`: `git switch main && git pull --ff-only`. If it was closed without merging,
-  stop and tell the owner.
-- **Unchanged since adoption:** on the base, take the adopt SHA from the marker (or, given only a
-  path, `git log -1 --format=%H --grep='^Adopt spec:' -- <spec>`). Then
-  `git diff --quiet <sha> -- <spec>` must succeed. If the spec has changed since adoption, stop and
-  suggest `/spec` to adopt the new text.
-- **Adopted:** the spec's front matter must say `status: adopted`.
-- Only once all of these pass, delete the marker: `rm -f .claude/state/pending-build`.
-- Tell the owner in one line which spec and which adopt commit are being built, and list the ACs
-  that aren't built yet. Those ACs are the whole scope.
+```
+.claude/hooks/preflight.py [spec path]
+```
+
+It checks that this is the right spec, as adopted, built from the right base in a fresh session,
+and gets onto that base (see `specs/process/build-preflight.md`). **If it fails, show the owner
+its message and stop.** Don't work round it or guess.
+
+On success it prints the spec, the adopt commit and the base branch, then the ACs not yet built.
+Tell the owner that in one line, with the list. Those ACs are the whole scope.
 
 **What drives the build:** the spec's Behaviour, ACs, Tuning, Out of scope and Decisions. Where
 they disagree with anything else, the spec wins. That includes notes in memory, other specs and

@@ -2,10 +2,11 @@
 # Spec -> build hand-off (see AGENTS.md "The loop").
 #   handoff.sh stop     Stop hook: once /spec has adopted a spec, type /clear then /build into
 #                       this iTerm2 session.
-#   handoff.sh session  SessionStart hook (startup|clear): mark the marker "fresh", so /build
-#                       knows the spec conversation is gone, and remind the owner.
+#   handoff.sh session  SessionStart hook (startup|clear): remind the owner a spec is waiting.
+#                       (preflight.py --session marks the session fresh, marker or not.)
 # The marker .claude/state/pending-build: line 1 the spec path, line 2 the adopt commit, line 3 the
-# adoption branch (all by adopt.py); then "handed-off" (Stop, so it fires once) and "fresh" (SessionStart). /build deletes it.
+# adoption branch (all by adopt.py); then "handed-off" (Stop, so it fires once). /build's
+# pre-flight check (preflight.py) deletes it.
 
 cat >/dev/null # hook payload on stdin is not needed
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
@@ -35,7 +36,6 @@ stop)
   ' "$it2" "$session" >/dev/null 2>&1 &
   ;;
 session)
-  grep -qx 'fresh' "$marker" || echo 'fresh' >>"$marker"
   say "Adopted spec $spec is waiting to be built: type /build."
   ;;
 esac

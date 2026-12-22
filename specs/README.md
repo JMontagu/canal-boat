@@ -84,9 +84,9 @@ Each spec has a `status` in its front matter:
 
 ### Process
 
-| Spec                                          | Status  |
-| --------------------------------------------- | ------- |
-| [build-preflight](process/build-preflight.md) | adopted |
+| Spec                                          | Status |
+| --------------------------------------------- | ------ |
+| [build-preflight](process/build-preflight.md) | built  |
 
 ### Builds
 
