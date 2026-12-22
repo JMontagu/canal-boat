@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
-import type { Pt } from '../core/heightmap';
 import type { TrackPoint } from '../core/lockRun';
-import { SAMPLE_SPACING } from '../core/mapgen';
 import { stretchesMoving, wornLines } from '../core/pathStretches';
-import { createArchBridge, createQuay, createStoneBanks } from './masonry';
+import { createQuay, createStoneBanks } from './masonry';
 import {
   createDockCrowd,
   createPassengers,
@@ -199,33 +197,20 @@ export class World {
     this.terrain.setPath(lines, this.pathWidth);
   }
 
-  /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */
+  /**
+   * Stone-lined banks along the supply and outflow canals, unbroken to the map edge and open to
+   * the sky, and the quay.
+   */
   private buildStonework(
     game: Game,
     cfg: Config,
   ): { objects: THREE.Object3D[]; quay: THREE.Object3D } {
     const { map } = game.site;
     const style = { halfWidth: cfg.canal.width / 2, level: map.H, depth: cfg.canal.depth };
-    const objects: THREE.Object3D[] = [];
-    const tangent = (pts: Pt[], i: number): Pt => {
-      const a = pts[Math.max(0, i - 1)] as Pt;
-      const b = pts[Math.min(pts.length - 1, i + 1)] as Pt;
-      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      return { x: (b.x - a.x) / len, z: (b.z - a.z) / len };
-    };
-    const size = { halfSpan: cfg.path.bridgeHalfSpan, length: cfg.path.bridgeWidth };
-    // The stone lining stops a hair inside the bridge, so there is no gap.
-    const span = Math.max(1, Math.floor(size.length / 2 / SAMPLE_SPACING));
-    const feederAt = Math.max(span, Math.min(18, map.feeder.length - span - 2));
-    const outflowAt = Math.max(span + 6, map.outflow.length - 17);
-    objects.push(createStoneBanks(map.feeder, style, [[feederAt - span, feederAt + span]]));
-    objects.push(createStoneBanks(map.outflow, style, [[outflowAt - span, outflowAt + span]]));
-    objects.push(
-      createArchBridge(map.feeder[feederAt] as Pt, tangent(map.feeder, feederAt), map.H, size),
-    );
-    objects.push(
-      createArchBridge(map.outflow[outflowAt] as Pt, tangent(map.outflow, outflowAt), map.H, size),
-    );
+    const objects: THREE.Object3D[] = [
+      createStoneBanks(map.feeder, style),
+      createStoneBanks(map.outflow, style),
+    ];
     const quay = createQuay(map.dock.pos, map.dock.dir, map.H, style.halfWidth);
     objects.push(quay);
     return { objects, quay };

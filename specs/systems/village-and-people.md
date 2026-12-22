@@ -1,7 +1,7 @@
 ---
 id: village-and-people
 title: Village and people
-status: adopted
+status: built
 owner:
 updated: 2026-12-23
 baseline: 0.0.13-alpha
@@ -16,7 +16,8 @@ code:
   ]
 tests:
   [
-    tests/mapgen.test.ts,
+    tests/mapgenVillage.test.ts,
+    tests/game.test.ts,
     tests/village.test.ts,
     tests/people.test.ts,
     tests/world.test.ts,
@@ -56,27 +57,31 @@ being built for people, who welcome the boat.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The village has the listed buildings around a green with a well, on flat ground at the
-      lock level, the same for a seed. (check: `tests/mapgen.test.ts` › "village" tests;
+- [x] AC-1: The village has the listed buildings around a green with a well, on flat ground at the
+      lock level, the same for a seed. (check: `tests/mapgenVillage.test.ts` › "village" tests;
       `tests/village.test.ts`)
-- [ ] AC-2: The village never blocks the guaranteed route, and a survey into it is blocked. (check:
-      `tests/mapgen.test.ts` › "never gets near the guaranteed route…"; `tests/game.test.ts` ›
-      "keeps the canal out of the village…", "still lets the player dig the route to the dock with
-      the village there, on every seed")
-- [ ] AC-3: Village geometry is valid for many seeds. (check: `tests/village.test.ts` › "builds for
+- [x] AC-2: The village never blocks the guaranteed route, and a survey into it is blocked. (check:
+      `tests/mapgenVillage.test.ts` › "never gets near the guaranteed route to the dock, so it
+      cannot block the canal"; `tests/game.test.ts` › "keeps the canal out of the village…", "still
+      lets the player dig the route to the dock with the village there, on every seed")
+- [x] AC-3: Village geometry is valid for many seeds. (check: `tests/village.test.ts` › "builds for
       many seeds with no invalid geometry")
-- [ ] AC-4: Stone lining reaches the map edge. (check: `tests/masonry.test.ts`)
-- [ ] AC-5: The dock crowd stands on the quay, clear of the water and the village, and cheers only
+- [x] AC-4: Stone lining reaches the map edge. (check: `tests/masonry.test.ts` › "stone lining
+      runs the whole way (village-and-people AC-4)")
+- [x] AC-5: The dock crowd stands on the quay, clear of the water and the village, and cheers only
       when the boat docks. (check: `tests/people.test.ts` › "dock crowd" tests;
       `tests/world.test.ts` › "World: village and dock crowd" tests)
-- [ ] AC-6: On a new map, no bridge stands over the supply canal or the outflow canal, on every
+- [x] AC-6: On a new map, no bridge stands over the supply canal or the outflow canal, on every
       tested seed; the only bridges are the ones built where a dug line crosses the village path.
-      The stone lining has no gap where a bridge stood. (check: `tests/masonry.test.ts`, seeds 1
-      to 12: no bridge over either canal and unbroken lining; QA playthrough's opening screenshot)
-- [ ] AC-7: With the supply and outflow bridges gone, the water still fills the supply and outflow
+      The stone lining has no gap where a bridge stood. (check: `tests/masonry.test.ts` ›
+      "village-and-people AC-6: on a new map no bridge stands over the supply or outflow canal, and
+      the lining is unbroken, seeds 1 to 12", "village-and-people AC-6: the only bridges are the
+      masons’ where a dug line crosses the village path", "runs unbroken…"; QA playthrough's
+      opening screenshot, `01-hover-end`)
+- [x] AC-7: With the supply and outflow bridges gone, the water still fills the supply and outflow
       canals inside their stone lining, and the boat still leaves the map along the outflow.
       (check: existing `tests/waterMesh.test.ts` and `tests/boat.test.ts` still pass; QA
-      playthrough's final screenshot)
+      playthrough's final screenshot, `19-final`)
 
 ## Tuning
 

@@ -17,14 +17,9 @@ const OUTER = new THREE.Color('#a89d88');
 
 /**
  * Dressed stone lining for a straight run of canal: a vertical wall down each side with a flat
- * coping stone along the top, like the older canals of the 1700s. `skip` lists index ranges where
- * something else, such as a bridge, stands.
+ * coping stone along the top, like the older canals of the 1700s, unbroken from end to end.
  */
-export function createStoneBanks(
-  samples: Pt[],
-  style: BankStyle,
-  skip: Array<[number, number]> = [],
-): THREE.Mesh {
+export function createStoneBanks(samples: Pt[], style: BankStyle): THREE.Mesh {
   const pos: number[] = [];
   const uv: number[] = [];
   const col: number[] = [];
@@ -46,7 +41,6 @@ export function createStoneBanks(
     tz /= len;
     return { p: samples[i] as Pt, nx: -tz, nz: tx };
   };
-  const skipped = (i: number): boolean => skip.some(([a, b]) => i >= a && i < b);
 
   let u = 0;
   for (let i = 0; i < samples.length - 1; i++) {
@@ -55,7 +49,6 @@ export function createStoneBanks(
     const seg = Math.hypot(f1.p.x - f0.p.x, f1.p.z - f0.p.z);
     const u0 = u;
     u += seg;
-    if (skipped(i)) continue;
     const tint = 0.94 + (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.12;
     for (const side of [1, -1]) {
       const at = (f: typeof f0, lateral: number, y: number): [number, number, number] => [
@@ -105,7 +98,7 @@ export interface BridgeSize {
   length: number;
 }
 
-/** The default bridge: its span and width come from the `path` settings. */
+/** The default path bridge: its span and width come from the `path` settings. */
 export const BRIDGE = {
   halfSpan: DEFAULT_CONFIG.path.bridgeHalfSpan,
   length: DEFAULT_CONFIG.path.bridgeWidth,
@@ -126,8 +119,8 @@ export function archHeightAt(x: number): number {
 }
 
 /**
- * A humpbacked stone arch bridge over the canal. The arch opens along the canal, so boats pass
- * under it. Origin is on the canal centreline at ground level, +z along the canal.
+ * A humpbacked stone arch bridge, carrying the village path over the player's canal. The arch
+ * opens along the canal, so boats pass under it. Origin is on the canal centreline at ground level, +z along the canal.
  */
 export function createArchBridge(
   pos: Pt,
