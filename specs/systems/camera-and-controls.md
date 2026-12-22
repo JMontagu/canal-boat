@@ -3,7 +3,7 @@ id: camera-and-controls
 title: Camera and controls
 status: draft
 owner:
-updated: 2026-12-21
+updated: 2026-12-23
 baseline: 0.0.13-alpha
 code: [src/view/cameraRig.ts, src/ui/wheel.ts, src/ui/keys.ts, src/main.ts, src/view/world.ts]
 tests: [tests/cameraRig.test.ts, tests/wheel.test.ts, tests/keys.test.ts, tests/world.test.ts]
@@ -20,7 +20,8 @@ and the camera is easy to move on both trackpad and mouse.
 
 - **Left click** acts on the world: the canal end starts a survey, a second click approves it, and
   the lock or boat toggles the weir. Right-click or Esc cancels a survey. There is no toolbar and no
-  tool selection.
+  tool selection; the one exception is the quiet parchment undo button (see
+  [undo-redo](undo-redo.md)).
 - **Trackpad:** two-finger scroll pans, Option + scroll orbits, pinch zooms.
 - **Mouse:** the wheel zooms; right-drag (or Option/Ctrl + left-drag) orbits; Shift + right-drag or
   middle-drag pans.
