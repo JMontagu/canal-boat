@@ -146,3 +146,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![Seed 7 as the crew starts a line from the lock, with grass over the land and none on the village path](docs/changelog/grass-tufts.jpg)
 
 - Undo during a survey now only cancels the survey: the canal already dug stays. Press Z again to take back the last line.
+
+- Undo button: a small scrap of parchment with an inked arrow curling back on itself sits in the bottom-left corner whenever there is something to undo. Clicking it does what Z does, with a low wooden tap. While undo has to wait (water in the canal, or the crew and masons at work) it fades to a faint ghost; hovered, its ink darkens and the paper warms. New settings: `ui.undoFade`, `ui.undoDim`.
+
+  ![Seed 7 after the first line is dug, with the parchment undo button in the bottom-left corner](docs/changelog/undo-button.jpg)

@@ -58,7 +58,7 @@ another. Changed your mind? Undo takes back a whole surveyed line, trees and all
 | Approve the line                          | Click again                                                    |
 | Cancel the survey                         | Right-click or Esc                                             |
 | Open or close the lock (resets the water) | Click the lock or the boat, or Space                           |
-| Undo / redo a whole line                  | Z / Shift + Z                                                  |
+| Undo / redo a whole line                  | Z (or the parchment scrap, bottom left) / Shift + Z            |
 | Pan                                       | Trackpad two-finger scroll, Shift + right-drag, or arrow keys  |
 | Orbit                                     | Option + scroll, right-drag, or Q and E                        |
 | Zoom                                      | Pinch or mouse wheel                                           |

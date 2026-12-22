@@ -12,6 +12,8 @@ type State = {
   boatS: number;
   docked: boolean;
   piles: number;
+  undoButton: string;
+  undoOpacity: number;
 };
 const state = (page: Page) => page.evaluate(() => window.__canalBoat!.state() as State);
 
@@ -68,6 +70,42 @@ test('survey, approve and watch the canal being dug', async ({ page }) => {
     timeout: 60_000,
   });
   expect((await state(page)).pathLength).toBeGreaterThanOrEqual(start.pathLength);
+});
+
+test('undo-redo AC-11: the undo button does what Z does, and never reaches the world', async ({
+  page,
+}) => {
+  const button = page.locator('.undo-button');
+  const start = await state(page);
+  // Nothing to undo: the button is not there.
+  await expect(button).toBeHidden();
+  await page.evaluate(() => window.__canalBoat!.survey(-30, 10));
+  // A survey in progress: the button shows, and a click cancels it, keeping the canal.
+  await page.waitForFunction(() => window.__canalBoat!.state().undoOpacity === 1);
+  await button.click();
+  expect((await state(page)).phase).toBe('idle');
+  expect((await state(page)).pathLength).toBe(start.pathLength);
+  // A line approved: dimmed while the crew works, and a click then undoes nothing.
+  await page.evaluate(() => window.__canalBoat!.survey(-30, 10));
+  expect(await page.evaluate(() => window.__canalBoat!.approve())).toBe(true);
+  await page.waitForFunction(() => window.__canalBoat!.state().undoButton === 'dim');
+  await button.click();
+  expect((await state(page)).phase).not.toBe('idle');
+  await page.waitForFunction(() => window.__canalBoat!.state().phase === 'idle', undefined, {
+    timeout: 60_000,
+  });
+  const dug = await state(page);
+  expect(dug.pathLength).toBeGreaterThan(start.pathLength);
+  expect(dug.undoButton).toBe('full');
+  await page.waitForFunction(() => window.__canalBoat!.state().undoOpacity === 1);
+  // Full: a click takes back the line, and starts no survey.
+  await button.click();
+  const after = await state(page);
+  expect(after.pathLength).toBe(start.pathLength);
+  expect(after.phase).toBe('idle');
+  expect(after.lock).toBe('closed');
+  await expect(button).toBeHidden();
+  await shot(page, '09-undo-button');
 });
 
 test('a straight dig over the hill stalls at the crest', async ({ page }) => {

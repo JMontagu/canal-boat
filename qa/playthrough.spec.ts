@@ -316,11 +316,13 @@ const steps: Step[] = [
   {
     id: 'undo',
     title: 'First line dug',
-    action: 'Press Z to undo the whole surveyed line.',
+    action: 'Click the parchment undo button in the bottom-left corner to undo the whole line.',
     expect:
-      'The line disappears: the channel, piles and walls are gone and the cleared trees and flowers grow back.',
-    run: async ({ page }) => page.keyboard.press('KeyZ'),
-    check: (after, { start }) => [
+      'A small scrap of parchment with an inked arrow curling back on itself, no words, sits in the bottom-left corner (above the controls hint while it shows), in the survey’s ink and paper (undo-redo AC-12). Clicked, the line disappears: the channel, piles and walls are gone and the cleared trees and flowers grow back, and no survey starts (undo-redo AC-11).',
+    run: async ({ page }) => page.click('.undo-button'),
+    check: (after, { before, start }) => [
+      check('undo button shown full', before?.undoButton === 'full', `${before?.undoButton}`),
+      phaseIs(after, 'idle'),
       check(
         'canal back to its starting length',
         num(after, 'pathLength') === num(start, 'pathLength'),
