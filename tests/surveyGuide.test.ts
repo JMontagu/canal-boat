@@ -49,6 +49,17 @@ describe('SurveyGuide: idle', () => {
     expect(ribbonCount(s.guide)).toBe(HOVER_LINE * 2 * 6);
   });
 
+  it('survey AC-17: while the end is held on touch and not yet aimed, a short straight line runs ahead', () => {
+    const s = setup();
+    s.game.beginSurvey(s.end);
+    s.guide.update({ ...guideStateFor(s.game, null), holdLine: true }, s.cfg, 0);
+    expect(ribbonCount(s.guide)).toBe(HOVER_LINE * 2 * 6);
+    // Once aimed, the survey line shows instead.
+    s.game.updateSurvey(s.ahead(4));
+    s.guide.update({ ...guideStateFor(s.game, null), holdLine: false }, s.cfg, 0);
+    expect(ribbonCount(s.guide)).toBeLessThan(HOVER_LINE * 2 * 6);
+  });
+
   it('does not highlight the end when the cursor is further away than the snap radius', () => {
     const s = setup();
     s.show({ x: s.end.x + END_SNAP_RADIUS + 2, z: s.end.z });
