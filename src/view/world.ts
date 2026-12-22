@@ -20,6 +20,7 @@ import { HoverShimmer } from './shimmer';
 import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
+import { GrassField } from './grass';
 import { PaperCutouts } from './paperCutouts';
 import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
@@ -61,6 +62,8 @@ export class World {
   readonly paper: PaperCutouts[];
   /** Patches of wildflowers, which wilt away when a canal runs through them. */
   readonly flowers: FlowerField;
+  /** Grass tufts over the open land, gone wherever the works change the ground. */
+  readonly grass: GrassField;
   readonly quay: THREE.Object3D;
   readonly villageGroup: THREE.Group;
   /** The people waiting on the quay, who cheer when the boat docks. */
@@ -99,10 +102,16 @@ export class World {
     this.villageGroup = createVillage(map.village);
     this.trees = new TreeField(game.site, () => game.surveyClearing.marked.trees);
     this.flowers = new FlowerField(game.site, () => game.surveyClearing.marked.flowers);
+    this.grass = new GrassField(game.site, cfg);
     this.paper = [treePaper(game.site), flowerPaper(game.site)].map(
       (s) => new PaperCutouts(s, () => game.surveyClearing),
     );
-    this.group.add(this.trees.group, this.flowers.group, ...this.paper.map((p) => p.group));
+    this.group.add(
+      this.trees.group,
+      this.flowers.group,
+      this.grass.group,
+      ...this.paper.map((p) => p.group),
+    );
     this.group.add(this.villageGroup);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
     this.villagers = createVillagers(map.village);
@@ -150,6 +159,7 @@ export class World {
       this.walls,
       this.trees,
       this.flowers,
+      this.grass,
       ...this.paper,
       this.piles,
       { update: ({ time, dt }) => this.placeBoat(time, dt) },
@@ -221,9 +231,14 @@ export class World {
     return { objects, quay };
   }
 
-  update(dt: number, time: number, contourAlpha: number): void {
+  update(
+    dt: number,
+    time: number,
+    contourAlpha: number,
+    eye?: { x: number; y: number; z: number },
+  ): void {
     this.lastTime = time;
-    const frame = { dt, time, gameTime: this.game.time, cfg: this.cfg, contourAlpha };
+    const frame = { dt, time, gameTime: this.game.time, cfg: this.cfg, contourAlpha, eye };
     for (const v of this.views) v.update(frame);
   }
 
@@ -288,6 +303,7 @@ export class World {
     this.trees.dispose();
     for (const p of this.paper) p.dispose();
     this.flowers.dispose();
+    this.grass.dispose();
     for (const s of Object.values(this.shimmers)) s.dispose();
     this.group.removeFromParent();
   }

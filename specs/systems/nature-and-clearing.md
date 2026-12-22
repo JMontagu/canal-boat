@@ -26,6 +26,11 @@ code:
     src/view/view.ts,
     src/view/world.ts,
     src/studio/subjects.ts,
+    src/core/grass.ts,
+    src/core/bareGround.ts,
+    src/core/soil.ts,
+    src/core/pathWear.ts,
+    src/view/grass.ts,
   ]
 tests:
   [
@@ -38,6 +43,9 @@ tests:
     tests/footprint.test.ts,
     tests/clearingPreview.test.ts,
     tests/paperCutouts.test.ts,
+    tests/grass.test.ts,
+    tests/bareGround.test.ts,
+    tests/grassField.test.ts,
   ]
 ---
 
@@ -152,20 +160,25 @@ approved line feel like real work on the landscape.
       `tests/clearing.test.ts` › "does not hold up the digging…", "settles only…", "has what is
       still being cleared go at once…")
 
-- [ ] AC-13: Grass tufts follow the seed, grow over the open land, under and among trees and
+- [x] AC-13: Grass tufts follow the seed, grow over the open land, under and among trees and
       flowers, and thin out as the ground steepens; none stands where the terrain shows bare soil.
-      (check: unit test)
-- [ ] AC-14: No tuft stands on the village path or its scar (while `path.scarStrength` is above
-      0), the canal, the water, spoil, walls, bridges, the
-      lock, the dock and quay, the supply and outflow canals or the buildings. (check: unit test,
-      seeds 1 to 12)
-- [ ] AC-15: Digging, building and a re-routed path remove the tufts under them as the ground
+      (check: `tests/grass.test.ts` › "nature-and-clearing AC-13: grass over the open land")
+- [x] AC-14: No tuft stands on the village path or its scar (while `path.scarStrength` is above
+      0), the canal, the water, spoil, walls, bridges, the lock, the dock and quay, the supply and
+      outflow canals or the buildings. (check: `tests/bareGround.test.ts` › "seed N: no tuft on
+      the path…", seeds 1 to 12, and "grows over a re-route's old line when the scar strength is
+      0")
+- [x] AC-15: Digging, building and a re-routed path remove the tufts under them as the ground
       changes, with no clearing state and no survey drawing; undo restores exactly the same tufts
-      and redo removes them again. (check: unit test)
-- [ ] AC-16: Tufts thin with distance from the camera, and moving the camera never changes where
-      any tuft stands. (check: unit test)
-- [ ] AC-17: Grass is reviewed on its studio sheet, and seen in the game on the QA playthrough.
-      (check: `STUDIO=grass npm run studio:sheet`; QA playthrough screenshot)
+      and redo removes them again. (check: `tests/bareGround.test.ts` › "nature-and-clearing
+      AC-15: the works take the grass as the ground changes"; `tests/grassField.test.ts` › "loses
+      the tufts the crew digs through, and undo brings them back")
+- [x] AC-16: Tufts thin with distance from the camera, and moving the camera never changes where
+      any tuft stands. (check: `tests/grass.test.ts` › "nature-and-clearing AC-16: grass thins
+      with distance from the camera")
+- [x] AC-17: Grass is reviewed on its studio sheet, and seen in the game on the QA playthrough.
+      (check: `STUDIO=grass npm run studio:sheet`, approved by the owner; QA playthrough
+      `wait-dig` screenshot, `docs/changelog/grass-tufts.jpg`)
 
 ## Tuning
 
@@ -175,12 +188,14 @@ cleared.
 
 Grass, in the `nature` group:
 
-- `nature.grassDensity`: tufts per unit of flat ground; 0 turns grass off.
-- `nature.grassSlope`: the slope at which grass starts to thin. It is gone where the terrain
-  turns to bare soil, which the terrain's own soil blend decides, so the two always agree.
-- `nature.grassSize`: a tuft's typical height.
-- `nature.grassNear`, `nature.grassFar`: from the camera, where tufts start to thin and where
-  the last of them has gone. These apply at once, frame by frame.
+- `nature.grassDensity` (3): tufts per unit of flat ground; 0 turns grass off.
+- `nature.grassSlope` (0.25): the slope at which grass starts to thin. It is gone where the
+  terrain turns to bare soil (`src/core/soil.ts`), which the terrain's own soil blend decides, so
+  the two always agree.
+- `nature.grassSize` (0.5): a tuft's typical height.
+- `nature.grassNear` (60), `nature.grassFar` (110): from the camera, where tufts start to thin
+  and where the last of them has gone. Beyond `grassNear` a tuft is drawn with two blades rather
+  than five. These apply at once, frame by frame.
 
 Because grass follows the ground, none of it is stored when the land is dug: where tufts stand is
 worked out from the seed, these settings and the site as it is now. Changing any of them live
@@ -227,6 +242,17 @@ re-grows the whole field at once, the same way for the same seed.
   back over a re-route's old line.
 - 2026-12-22: Tufts thin with distance from the camera to keep 60 fps; their places never depend
   on the camera.
+- 2026-12-23: In the studio, the owner asked for grass more visible from the default distance:
+  tufts 0.5 tall, of broader blades with lighter tips, at 3 per square unit. Approved.
+- 2026-12-23: Beyond `grassNear`, where a tuft is a few pixels, it is drawn with two blades
+  rather than five, so far grass costs less (chosen by the owner). Each tile of tufts is baked
+  into one mesh rather than drawn as instances: the QA's software renderer pays per instance, and
+  fell from 12 to 2 fps; baked, it runs at 10. On a GPU the game holds 60 fps either way.
+- 2026-12-23: Limits accepted: a tuft grows or not by the nearest height-map point (0.5 units
+  apart), so its edge may stand up to 0.35 units onto what it keeps off. Retaining walls stand on
+  the cut's own bank, so the grass under them goes as the crew digs, before the wall rises. The
+  arch bridges on the supply and outflow canals are not kept clear; their abutments are solid to
+  the ground, so tufts there are hidden in the stone.
 
 ## Open questions
 

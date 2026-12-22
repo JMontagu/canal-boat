@@ -140,3 +140,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Re-routed path is built, and the old line stays as a scar: where a dug line re-routes the village path, the new stretch is laid from each end where it leaves the old line, growing along its route from when the masons begin the line until it meets its bridge as the bridge finishes rising. Meanwhile the old line fades to a faint scar of worn ground that stays in the landscape. Undo removes the scar with the re-route. New setting: `path.scarStrength`.
 
   ![Seed 7's canal by the dock, with the village path re-routed over its stone bridge and the old line left beside it as a faint scar](docs/changelog/path-scar.jpg)
+
+- Grass: tufts of grass grow over all the open land, thick on the flat and thinning to none on steep bare faces, among the trees and wildflowers. They are never on the village path or its scars. Where the crew digs, or a wall, bridge or re-routed path appears, the grass there goes as the ground changes; undo brings it back. Far from the camera the tufts thin out. New settings: `nature.grassDensity`, `grassSlope`, `grassSize`, `grassNear`, `grassFar`.
+
+  ![Seed 7 as the crew starts a line from the lock, with grass over the land and none on the village path](docs/changelog/grass-tufts.jpg)
