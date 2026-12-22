@@ -184,10 +184,14 @@ it is still cheap to change, and only then put into the game world.
 
 Look-and-feel build (PR #64), as of 2026-12-23:
 
-- [ ] **Bug, blocks merging:** the QA playthrough fails at `aim-dock` (and so `approve-dock` and
-      `wait-dock`) with the new look. The camera ends up where it does in a passing run, but the click
-      on the canal end starts no survey. It passed before the new look. Cause not known: slow frames under
-      SwiftShader are one suspect, picking the canal end another. Don't raise a time limit (AC-16).
+- [ ] **Bug, dock steps skipped in QA:** with the new look the QA playthrough fails at `aim-dock`, and
+      so at `approve-dock` and `wait-dock`. The camera ends up where it does in a passing run, but
+      the click on the canal end starts no survey. It passed before the new look. Cause not known:
+      slow frames under SwiftShader are one suspect, picking the canal end another, so check by hand
+      that a player can still join the dock. By the owner's decision (2026-12-23) the three steps are
+      kept but don't run (`skip` in `qa/playthrough.spec.ts`). Until they run again, QA does not
+      check joining the dock or the boat mooring, `watch-leave` runs without a joined canal, and
+      AC-16 is not met. To close: fix it with no time limit raised, then take out the `skip`s.
 - [ ] **Bug, older than this build:** dark, jagged-edged patches on flat ground round the lock, dock and
       village. Likely cause, from reading the shader: on ground dead level at a contour's height
       `fwidth` is 0, so the contour ink in `src/view/terrainMesh.ts` fills it instead of drawing a
@@ -200,8 +204,8 @@ Look-and-feel build (PR #64), as of 2026-12-23:
 - [ ] The trees and blooms were simplified for speed after the owner approved their sheets. They match
       at playing distance, but at the closest zoom small dark gaps show between a tree's leaves. Fix
       them, or have the owner accept them, before the in-game review (AC-10).
-- [ ] **Bug, in the QA tooling:** `npm run qa:play` ends with "passed" even when steps fail. Read the
-      `FAILED` lines, not the summary. Recommended: make a failed step fail the run.
+- [ ] `npm run qa:play` ends with "passed" even when steps fail, unless `QA_STRICT=1` is set. Read the
+      `FAILED` and `SKIPPED` lines, not the summary. Recommended: make strict the default.
 - [ ] Still to do for the spec: live-recolour tests for ground, tufts, water and sky (AC-15), the
       in-game survey screenshots (AC-12, AC-13), the brushwork check while the camera moves (AC-14),
       the changelog and each AC's check.
