@@ -139,7 +139,7 @@ test.describe('on a phone-sized touch screen', () => {
   /** Real touch events through the browser, so the game sees touch pointers. */
   async function fingers(page: Page) {
     const cdp = await page.context().newCDPSession(page);
-    const send = (type: string, points: Touch[]) =>
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Touch[]) =>
       cdp.send('Input.dispatchTouchEvent', {
         type,
         touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })),

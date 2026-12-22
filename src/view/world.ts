@@ -16,6 +16,7 @@ import { PathBridges } from './pathBridges';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
 import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
+import { ReachWash } from './reachWash';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
 import { GrassField } from './grass';
@@ -58,6 +59,8 @@ export class World {
   readonly trees: TreeField;
   /** The items the survey line would clear, drawn on paper: one view per kind. */
   readonly paper: PaperCutouts[];
+  /** The land the survey line can reach, washed in parchment while the end is held on touch. */
+  readonly reach: ReachWash;
   /** Patches of wildflowers, which wilt away when a canal runs through them. */
   readonly flowers: FlowerField;
   /** Grass tufts over the open land, gone wherever the works change the ground. */
@@ -92,6 +95,7 @@ export class World {
   ) {
     const { map } = game.site;
     this.terrain = new TerrainMesh(map.hm);
+    this.reach = new ReachWash(this.terrain.mesh.geometry);
     this.paintPath(0);
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
     const stonework = this.buildStonework(game, cfg);
@@ -121,6 +125,7 @@ export class World {
     this.pathBridges = new PathBridges(game.site.footpath);
     this.group.add(
       this.terrain.mesh,
+      this.reach.mesh,
       this.lock.group,
       this.water.group,
       this.piles.mesh,
@@ -137,6 +142,7 @@ export class World {
     // into the ground, floating the boat, and the people on the quay cheering it in.
     this.views = [
       this.terrain,
+      this.reach,
       {
         update: ({ cfg, gameTime }) => {
           if (
@@ -280,6 +286,7 @@ export class World {
   }
 
   dispose(): void {
+    this.reach.dispose();
     this.terrain.dispose();
     this.water.dispose();
     this.piles.dispose();
