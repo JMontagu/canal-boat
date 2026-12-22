@@ -74,7 +74,7 @@ Each spec has a `status` in its front matter:
 | [retaining-walls](systems/retaining-walls.md)         | draft   |
 | [water-and-lock](systems/water-and-lock.md)           | draft   |
 | [boat-and-completion](systems/boat-and-completion.md) | draft   |
-| [undo-redo](systems/undo-redo.md)                     | draft   |
+| [undo-redo](systems/undo-redo.md)                     | adopted |
 | [camera-and-controls](systems/camera-and-controls.md) | draft   |
 | [village-and-people](systems/village-and-people.md)   | draft   |
 | [village-path](systems/village-path.md)               | adopted |
