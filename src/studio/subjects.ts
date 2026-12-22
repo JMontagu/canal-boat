@@ -191,7 +191,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The parchment undo button in the screen’s bottom-left corner, at its in-game size, over ' +
       'grass in the game’s daylight. Front: full. Three-quarter: dimmed while undo is blocked ' +
-      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker. In ` +
+      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker and the paper warmer. In ` +
       'game, default: full, raised above the opening controls hint. Closest zoom: dimmed, above the ' +
       'hint.',
     build: () => grassScene(),

@@ -59,6 +59,7 @@ export class UndoButton {
   private readonly fade = new UndoFade();
   private look: UndoLook = 'hidden';
   private readonly ink: HTMLCanvasElement;
+  private readonly paper: HTMLCanvasElement;
 
   constructor(parent: HTMLElement, colours: { ink: string; paper: string }, onClick: () => void) {
     const el = document.createElement('button');
@@ -93,10 +94,10 @@ export class UndoButton {
       el.append(canvas);
       return canvas;
     };
-    layer('paper', (ctx, s) => drawUndoPaper(ctx, s, colours.paper));
+    this.paper = layer('paper', (ctx, s) => drawUndoPaper(ctx, s, colours.paper));
     const ink = layer('ink', (ctx, s) => drawUndoArrow(ctx, s, colours.ink));
     this.ink = ink;
-    // Hovering darkens the ink a little.
+    // Hovering darkens the ink and warms the paper.
     el.addEventListener('pointerenter', () => this.hover(true));
     el.addEventListener('pointerleave', () => this.hover(false));
     for (const type of ['pointerdown', 'pointerup', 'contextmenu', 'wheel'] as const) {
@@ -111,9 +112,10 @@ export class UndoButton {
     this.el = el;
   }
 
-  /** Darken the ink, as while the pointer is over it. */
+  /** Darken the ink and warm the paper, as while the pointer is over it. */
   hover(on: boolean): void {
     this.ink.style.filter = on ? 'brightness(0.55)' : '';
+    this.paper.style.filter = on ? 'sepia(0.35) saturate(1.4) brightness(1.05)' : '';
   }
 
   /**
