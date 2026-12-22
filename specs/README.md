@@ -69,7 +69,7 @@ Each spec has a `status` in its front matter:
 | ----------------------------------------------------- | ------- |
 | [map-generation](systems/map-generation.md)           | draft   |
 | [survey](systems/survey.md)                           | draft   |
-| [nature-and-clearing](systems/nature-and-clearing.md) | draft   |
+| [nature-and-clearing](systems/nature-and-clearing.md) | adopted |
 | [digging](systems/digging.md)                         | draft   |
 | [retaining-walls](systems/retaining-walls.md)         | draft   |
 | [water-and-lock](systems/water-and-lock.md)           | draft   |
