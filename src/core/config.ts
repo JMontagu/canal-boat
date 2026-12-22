@@ -79,6 +79,26 @@ export interface Config {
     waterOpacity: number;
     /** The worn earth of the village path. */
     pathColor: string;
+    /** The trees' leaves where the sun catches them, and in their depths. */
+    leafLight: string;
+    leafDark: string;
+    bark: string;
+    /** The painted sky: the blue between the clouds, the clouds, and the hazy horizon. */
+    skyBlue: string;
+    skyCloud: string;
+    skyHorizon: string;
+    /** The colour of the light in the shade. */
+    shadowTint: string;
+    /** How strongly the brushwork breaks up the natural colours. 0 is plain colour. */
+    brushStrength: number;
+    /** The size of the brushwork's dabs, as a multiple. */
+    brushSize: number;
+    /** How much of the sun a cloud takes. 0 is no cloud shade. */
+    cloudShade: number;
+    /** How broad the patches of cloud shade are, in units. */
+    cloudSize: number;
+    /** How fast the cloud shade drifts, in units per second. 0 holds it still. */
+    cloudSpeed: number;
   };
   camera: {
     orbitSpeed: number;
@@ -180,14 +200,26 @@ export const DEFAULT_CONFIG: Config = {
   look: {
     sunAzimuth: 40,
     sunElevation: 38,
-    fogDensity: 0.011,
+    fogDensity: 0.01,
     shadowSoftness: 3,
-    grassLow: '#6f9f55',
-    grassHigh: '#c2b46c',
-    soil: '#8a6a4a',
-    waterColor: '#4d9fb5',
-    waterOpacity: 0.72,
-    pathColor: '#a48a66',
+    grassLow: '#9c9c52',
+    grassHigh: '#d2b870',
+    soil: '#776349',
+    waterColor: '#3f4229',
+    waterOpacity: 0.88,
+    pathColor: '#c2a488',
+    leafLight: '#8d9148',
+    leafDark: '#37431f',
+    bark: '#6a5641',
+    skyBlue: '#8ba5c0',
+    skyCloud: '#f4ead6',
+    skyHorizon: '#e8dfcd',
+    shadowTint: '#a9b7d2',
+    brushStrength: 1,
+    brushSize: 1,
+    cloudShade: 0.5,
+    cloudSize: 38,
+    cloudSpeed: 1.2,
   },
   camera: {
     orbitSpeed: 0.005,

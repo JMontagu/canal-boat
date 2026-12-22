@@ -20,6 +20,8 @@ import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
+import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
+import type { StudioCamera } from './stage';
 
 /** One entity set out on the studio's ground: what to add to the scene, and what to frame. */
 export interface StudioScene {
@@ -28,6 +30,13 @@ export interface StudioScene {
   views: View[];
   /** The middle of what is shown, and a radius that takes it all in, for the cameras. */
   focus: { center: THREE.Vector3; radius: number };
+  /**
+   * Shown under the game's own sky, haze and cloud shade: on the checks (`true`), or on land of
+   * its own. Left out, it stands on the checks before a plain backdrop, with no clouds.
+   */
+  outdoors?: true | 'own-land';
+  /** Cameras to use instead of the studio's own, such as for the sky. */
+  cameras?: readonly StudioCamera[];
 }
 
 /**
@@ -81,6 +90,7 @@ function grassScene(): StudioScene {
     group: all,
     views: [terrain, field, blooms, grass],
     focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
+    outdoors: 'own-land',
   };
 }
 
@@ -118,18 +128,45 @@ const flowers = (z = 0): Flower[] =>
 
 export const SUBJECTS: readonly StudioSubject[] = [
   {
+    id: 'ground',
+    title: 'Painted ground',
+    notes:
+      'Flat grass running up a hill to a slope steep enough to show soil, with a dug canal, spoil ' +
+      'heaps, the worn path and the scar of an old line, grass tufts and drifting cloud shade.',
+    build: groundScene,
+  },
+  {
     id: 'trees',
-    title: 'Trees',
-    notes: 'Six woodland trees, light and dark foliage, across the range of sizes.',
-    build: () => {
-      const site = flatSite({ trees: trees() });
-      const field = new TreeField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 2, 0), radius: 16 },
-      };
-    },
+    title: 'Oaks, poplars and willows',
+    notes:
+      'All three kinds, twice each at the front (oak, poplar, willow), with a mixed stand behind. ' +
+      'Heights are the same as before; only the shapes are new.',
+    build: treesScene,
+  },
+  {
+    id: 'flowers',
+    title: 'Wildflowers and grass tufts',
+    notes:
+      'Patches of the six wildflowers in muted colours, each keeping the hue of its paper drawing, ' +
+      'among tufts in the ground’s own colours.',
+    build: flowersScene,
+  },
+  {
+    id: 'water',
+    title: 'Still canal water',
+    notes:
+      'A full canal: still, softly mirroring the painted sky, dark along the banks and brown-green ' +
+      'looking down into it.',
+    build: waterScene,
+  },
+  {
+    id: 'sky',
+    title: 'Painted sky',
+    notes:
+      'The sky from the ground: toward the sun, away from it to the slate-grey bank, to either ' +
+      'side, and level with the horizon, where the haze over the land meets it. The game’s default ' +
+      'camera looks down, so players see the sky only when they orbit low.',
+    build: skyScene,
   },
   {
     id: 'tree-paper',
@@ -151,20 +188,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
         group: group(field.group, paper.group),
         views: [field, paper],
         focus: { center: new THREE.Vector3(0, 2, 0), radius: 17 },
-      };
-    },
-  },
-  {
-    id: 'flowers',
-    title: 'Wildflowers',
-    notes: 'One wildflower of each colour.',
-    build: () => {
-      const site = flatSite({ flowers: flowers() });
-      const field = new FlowerField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 0.25, 0), radius: 2 },
       };
     },
   },

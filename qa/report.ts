@@ -38,6 +38,10 @@ const totalChecks = head.steps.reduce((n, s) => n + s.checks.length, 0);
 /** The playthrough was cut off (a timeout) before its last step: run.json has no final screenshot. */
 const unfinished = !head.finalScreenshot;
 const playthroughOk = failedChecks.length === 0 && allErrors.length === 0 && !unfinished;
+const skipped = head.skipped ?? [];
+const skippedNote = skipped.length
+  ? `${skipped.length} steps skipped, so not checked: ${skipped.map((s) => `${s.index} ${s.id} (${s.reason})`).join(', ')}`
+  : '';
 const verdict = unfinished
   ? 'run stopped early'
   : (review?.verdict ?? (playthroughOk ? 'checks passed' : 'checks failed'));
@@ -209,6 +213,7 @@ const html = `<!DOCTYPE html>
     <div class="stat"><b>${seconds}s</b>playing time</div>
   </div>
   ${stoppedNote ? `<p class="stopped">${esc(stoppedNote)}</p>` : ''}
+  ${skippedNote ? `<p class="stopped">${esc(skippedNote)}</p>` : ''}
   ${
     failedChecks.length
       ? `<h2>Failed checks</h2><ul class="findings">${failedChecks
@@ -254,6 +259,7 @@ md.push(
   '',
 );
 if (stoppedNote) md.push(`> ⚠️ ${stoppedNote}`, '');
+if (skippedNote) md.push(`> ⚠️ ${skippedNote}`, '');
 if (failedChecks.length) {
   md.push('### Failed checks', '');
   for (const { step, check } of failedChecks) {

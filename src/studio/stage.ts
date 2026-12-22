@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DEFAULT_CONFIG } from '../core/config';
 import { Daylight } from '../view/lighting';
+import { createSky } from '../view/sky';
 import type { StudioScene } from './subjects';
 
 /** The ground's two greys: one square is one world unit, so sizes can be read off it. */
@@ -113,19 +114,41 @@ export class Stage {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 900);
   private readonly daylight = new Daylight(24);
+  private readonly checks = checkerGround();
+  private readonly sky = createSky();
 
   constructor() {
     this.scene.background = new THREE.Color(BACKDROP);
     this.daylight.apply(DEFAULT_CONFIG.look);
-    this.scene.add(checkerGround(), ...this.daylight.objects);
+    this.scene.add(this.checks, ...this.daylight.objects);
+  }
+
+  /**
+   * Take the subject outdoors, under the game's own sky and haze, or back to the plain backdrop.
+   * One that brings its own land hides the checks.
+   */
+  private setting(outdoors: StudioScene['outdoors']): void {
+    const { look } = DEFAULT_CONFIG;
+    this.scene.remove(this.sky);
+    if (outdoors) this.scene.add(this.sky);
+    this.scene.fog = outdoors ? new THREE.FogExp2(look.skyHorizon, look.fogDensity) : null;
+    this.checks.visible = outdoors !== 'own-land';
+  }
+
+  render(renderer: THREE.WebGLRenderer): void {
+    this.sky.position.copy(this.camera.position);
+    renderer.render(this.scene, this.camera);
   }
 
   /** Set out `subject` on the ground, casting shadows, in place of whatever was there. */
   show(subject: StudioScene, previous?: StudioScene): void {
     if (previous) this.scene.remove(previous.group);
-    subject.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = true;
-    });
+    this.setting(subject.outdoors);
+    // Views built for the game say for themselves what casts; land that did would shade itself.
+    if (!subject.outdoors)
+      subject.group.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = true;
+      });
     this.scene.add(subject.group);
   }
 }

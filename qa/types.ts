@@ -29,6 +29,8 @@ export type RunRecord = {
   startedAt: string;
   viewport: { width: number; height: number };
   steps: StepRecord[];
+  /** Steps left out on purpose, and why. Missing from older runs. */
+  skipped?: { index: number; id: string; reason: string }[];
   /** Screenshot after the last action. */
   finalScreenshot: string;
   finalState: GameState | null;

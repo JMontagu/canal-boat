@@ -21,14 +21,15 @@ a picture and the spec disagree, the spec wins.
 
 ## Palette
 
-Starting values, to be refined in the studio.
+Starting values, to be refined in the studio. The path began as `#b59d72`, as in the pictures
+below, and was made paler there because it was hard to pick out from the golden grass.
 
 | What             | Setting           | Before    | New       |
 | ---------------- | ----------------- | --------- | --------- |
 | Low grass        | `look.grassLow`   | `#6f9f55` | `#9c9c52` |
 | High grass       | `look.grassHigh`  | `#c2b46c` | `#d0b66e` |
 | Soil and spoil   | `look.soil`       | `#8a6a4a` | `#776349` |
-| Village path     | `look.pathColor`  | `#a48a66` | `#b59d72` |
+| Village path     | `look.pathColor`  | `#a48a66` | `#c2a488` |
 | Water            | `look.waterColor` | `#4d9fb5` | `#3f4229` |
 | Foliage, light   | new               | `#5f8c46` | `#8d9148` |
 | Foliage, dark    | new               | `#46703a` | `#37431f` |
@@ -54,3 +55,15 @@ Wildflowers, in the order of `FLOWER_COLORS`: `#b05870`, `#cfb058`, `#e9e2d2`, `
 | ------------------------------------ | -------------------------------------- | ---------------------------------------- | ----------------------------------- |
 | ![](texture-grass-low.jpg) Low grass | ![](texture-grass-high.jpg) High grass | ![](texture-cloud-shade.jpg) Cloud shade | ![](texture-slope.jpg) Steep ground |
 | ![](texture-soil.jpg) Soil           | ![](texture-path.jpg) Path             | ![](texture-bark.jpg) Bark               | ![](texture-water.jpg) Water        |
+
+## Studio contact sheets
+
+The game's own view code, under its own light, haze and cloud shade (`npm run studio:sheet`), for
+the owner's approval (look-and-feel AC-9).
+
+![Ground](studio/ground.jpg)
+![Trees](studio/trees.jpg)
+![Wildflowers](studio/flowers.jpg)
+![Grass tufts](studio/grass.jpg)
+![Water](studio/water.jpg)
+![Sky](studio/sky.jpg)

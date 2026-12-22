@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { DEFAULT_CONFIG } from '../core/config';
+import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import type { Frame } from '../view/view';
 import { CAMERAS, Stage } from './stage';
+import { paintedLight } from '../view/sunlit';
 import { subject, SUBJECTS, type StudioScene, type StudioSubject } from './subjects';
 
 /**
@@ -64,11 +65,15 @@ function run(s: StudioSubject, sheet: boolean): void {
   const stage = new Stage();
   const scene: StudioScene = s.build();
   stage.show(scene);
+  // Cloud shade falls only on subjects shown outdoors.
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  if (!scene.outdoors) cfg.look.cloudShade = 0;
+  scene.views.unshift(paintedLight);
   const frame = (dt: number, time: number): Frame => ({
     dt,
     time,
     gameTime: time,
-    cfg: DEFAULT_CONFIG,
+    cfg,
     contourAlpha: 0,
   });
   for (const v of scene.views) v.update(frame(0, 0));
@@ -83,8 +88,9 @@ function runSheet(
   s: StudioSubject,
   scene: StudioScene,
 ): void {
+  const cameras = scene.cameras ?? CAMERAS;
   const cols = 3;
-  const rows = Math.ceil((CAMERAS.length + 1) / cols);
+  const rows = Math.ceil((cameras.length + 1) / cols);
   const W = window.innerWidth;
   const H = window.innerHeight;
   renderer.setSize(W, H);
@@ -95,7 +101,7 @@ function runSheet(
     x: (i % cols) * tw,
     y: Math.floor(i / cols) * th,
   });
-  CAMERAS.forEach((c, i) => {
+  cameras.forEach((c, i) => {
     const { x, y } = tile(i);
     if (s.overlay) {
       const layer = el('div', 'layer');
@@ -107,7 +113,7 @@ function runSheet(
     label.style.cssText = `left:${x}px;top:${y}px`;
     ui.append(label);
   });
-  const info = tile(CAMERAS.length);
+  const info = tile(cameras.length);
   const card = el(
     'div',
     'card',
@@ -120,13 +126,13 @@ function runSheet(
   // Draw a few frames, so shadows and textures have settled, then say it is ready.
   let frames = 0;
   const draw = (): void => {
-    CAMERAS.forEach((c, i) => {
+    cameras.forEach((c, i) => {
       const { x, y } = tile(i);
       const gy = H - y - th;
       renderer.setViewport(x, gy, tw, th);
       renderer.setScissor(x, gy, tw, th);
       c.place(stage.camera, scene.focus);
-      renderer.render(stage.scene, stage.camera);
+      stage.render(renderer);
     });
     if (++frames < 3) requestAnimationFrame(draw);
     else window.__studioReady = true;
@@ -150,8 +156,9 @@ function runOrbit(
   };
   resize();
   window.addEventListener('resize', resize);
+  const cameras = scene.cameras ?? CAMERAS;
   const look = (i: number): void => {
-    (CAMERAS[i] ?? CAMERAS[0])?.place(stage.camera, scene.focus);
+    (cameras[i] ?? cameras[0])?.place(stage.camera, scene.focus);
     controls.target.copy(scene.focus.center);
     controls.update();
   };
@@ -164,7 +171,7 @@ function runOrbit(
     'card panel',
     `<b>${s.title}</b><br><span class="muted">${s.notes}</span><br><select>${options}</select><a href="?subject=${s.id}&sheet">contact sheet</a><br>`,
   );
-  CAMERAS.forEach((c, i) => {
+  cameras.forEach((c, i) => {
     const b = el('button', '', c.title);
     b.addEventListener('click', () => look(i));
     panel.append(b);
@@ -186,7 +193,7 @@ function runOrbit(
     time += dt;
     for (const v of scene.views) v.update(frame(dt, time));
     controls.update();
-    renderer.render(stage.scene, stage.camera);
+    stage.render(renderer);
     window.__studioReady = true;
   });
 }

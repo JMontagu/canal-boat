@@ -4,6 +4,7 @@ import type { Site } from '../core/site';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
+import { brushedMaterial, sunlit } from './sunlit';
 import type { Frame, View } from './view';
 
 function box(
@@ -105,12 +106,14 @@ export class BoatModel {
 
   constructor() {
     const mk = (color: string): THREE.MeshStandardMaterial => {
-      const m = new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.9,
-        flatShading: true,
-        transparent: true,
-      });
+      const m = sunlit(
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.9,
+          flatShading: true,
+          transparent: true,
+        }),
+      );
       this.mats.push(m);
       return m;
     };
@@ -160,7 +163,7 @@ export class PileField implements View {
 
   constructor(private readonly site: Site) {
     const geo = new THREE.IcosahedronGeometry(1, 1);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
+    const mat = brushedMaterial({});
     this.mesh = new THREE.InstancedMesh(geo, mat, PileField.MAX);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
