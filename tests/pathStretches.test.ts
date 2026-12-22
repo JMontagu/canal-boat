@@ -8,7 +8,7 @@ import {
   wornLines,
   type WornLine,
 } from '../src/core/pathStretches';
-import { pathWear } from '../src/view/terrainMesh';
+import { pathWear } from '../src/core/pathWear';
 import { makeGame, dig, surveyDig } from './helpers';
 
 /** A straight path along x, and a re-route that bows out to z = 3 for |x| < 5. */
