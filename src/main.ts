@@ -461,7 +461,7 @@ function frame(now: number): void {
   rig.track(game.focus);
   rig.update(dt);
   const alpha = fade.update(dt, cfg.contours);
-  world.update(dt, time, alpha);
+  world.update(dt, time, alpha, rig.camera.position);
   dust.update(dt);
   guide.update(guideStateFor(game, cursor), cfg, time);
   audio.setCanal(

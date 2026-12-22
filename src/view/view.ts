@@ -11,6 +11,11 @@ export interface Frame {
   cfg: Config;
   /** How strongly the contour lines show, from 0 to 1. */
   contourAlpha: number;
+  /**
+   * Where the camera is, for views that draw less far from it. Absent (as in the studio, which
+   * shows several cameras at once), they draw everything and let the shader thin it.
+   */
+  eye?: { x: number; y: number; z: number };
 }
 
 /**

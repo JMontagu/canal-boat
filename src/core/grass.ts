@@ -91,7 +91,7 @@ export function tuftParams(seed: number): {
 }
 
 /** How much of the way the fade with distance is: 1 at `near` or closer, 0 at `far` or beyond. */
-function nearness(dist: number, near: number, far: number): number {
+export function nearness(dist: number, near: number, far: number): number {
   if (far <= near) return dist <= near ? 1 : 0;
   return Math.min(1, Math.max(0, (far - dist) / (far - near)));
 }
@@ -107,3 +107,9 @@ export function grassFade(dist: number, rank: number, near: number, far: number)
   const t = Math.min(1, Math.max(0, (share - from) / 0.1));
   return t * t * (3 - 2 * t);
 }
+
+/**
+ * True if a tuft of `rank` shows at all where the fade has `share` left (`nearness`): the rest are
+ * drawn at size 0, so they need not be drawn.
+ */
+export const tuftShows = (rank: number, share: number): boolean => rank * 0.9 < share;
