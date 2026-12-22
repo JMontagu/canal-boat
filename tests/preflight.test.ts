@@ -1,0 +1,280 @@
+// Dry runs of the /build pre-flight check (.claude/hooks/preflight.py) in a scratch git repo with
+// a bare origin and a stand-in `gh`: no network (build-preflight AC-13).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const SCRIPT = resolve(__dirname, '../.claude/hooks/preflight.py');
+const SPEC = 'specs/process/demo.md';
+
+const specText = (status: string, extra = '') => `---
+id: demo
+status: ${status}
+---
+
+# Demo
+
+## Acceptance criteria
+
+- [x] AC-1: Already built. (check: a test)
+- [ ] AC-2: Still to build,
+      over two lines. (check: another test)
+- [ ] AC-3: Also to build.${extra}
+`;
+
+type PrState = 'OPEN' | 'MERGED' | 'CLOSED' | 'none';
+
+interface Repo {
+  dir: string;
+  work: string;
+  env: NodeJS.ProcessEnv;
+  git: (...args: string[]) => string;
+}
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+/** A clone of a bare origin with a spec adopted on `adopt-demo` (or on main, `noBranch`). */
+function makeRepo(pr: PrState, opts: { noBranch?: boolean } = {}): Repo {
+  const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
+  dirs.push(dir);
+  const work = join(dir, 'work');
+  const bin = join(dir, 'bin');
+  writeFileSync(join(dir, 'gitconfig'), '');
+  execFileSync('mkdir', ['-p', bin]);
+  // Stand-in gh: `gh pr view <branch> --json state --jq .state` prints the PR's state.
+  writeFileSync(
+    join(bin, 'gh'),
+    `#!/bin/sh\n[ "$FAKE_PR" = none ] && { echo "no pull requests found" >&2; exit 1; }\necho "$FAKE_PR"\n`,
+  );
+  chmodSync(join(bin, 'gh'), 0o755);
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+    FAKE_PR: pr,
+    GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_AUTHOR_NAME: 'Test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'Test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+    CLAUDE_PROJECT_DIR: work,
+  };
+  const run = (cwd: string, ...args: string[]) =>
+    execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
+  run(dir, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
+  run(dir, 'clone', '-q', 'origin.git', 'work');
+  const git = (...args: string[]) => run(work, ...args);
+  const write = (path: string, text: string) => {
+    execFileSync('mkdir', ['-p', join(work, path, '..')]);
+    writeFileSync(join(work, path), text);
+  };
+
+  write('.gitignore', '.claude/state/\n');
+  write(SPEC, specText('draft'));
+  git('add', '-A');
+  git('commit', '-q', '-m', 'Draft demo');
+  git('push', '-q', 'origin', 'main');
+
+  if (!opts.noBranch) git('switch', '-q', '-c', 'adopt-demo');
+  write(SPEC, specText('adopted'));
+  git('commit', '-q', '-am', 'Adopt spec: demo');
+  const sha = git('rev-parse', 'HEAD');
+  if (opts.noBranch) {
+    git('push', '-q', 'origin', 'main');
+  } else {
+    git('push', '-q', 'origin', 'adopt-demo');
+    if (pr === 'MERGED') git('push', '-q', 'origin', 'adopt-demo:main');
+    git('switch', '-q', 'main');
+    git('branch', '-q', '-D', 'adopt-demo'); // a fresh clone has only main locally
+  }
+  write('.claude/state/pending-build', `${SPEC}\n${sha}\n${opts.noBranch ? '' : 'adopt-demo'}\n`);
+  write('.claude/state/fresh-session', '');
+  return { dir, work, env, git };
+}
+
+function preflight(repo: Repo, ...args: string[]) {
+  const r = spawnSync('python3', [SCRIPT, ...args], {
+    cwd: repo.work,
+    env: repo.env,
+    encoding: 'utf8',
+  });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+const markerPath = (repo: Repo) => join(repo.work, '.claude/state/pending-build');
+
+/** Marker, branch, HEAD and working tree: what a stop must leave unchanged (AC-11). */
+function snapshot(repo: Repo) {
+  const m = markerPath(repo);
+  return {
+    marker: existsSync(m) ? readFileSync(m, 'utf8') : null,
+    branch: repo.git('branch', '--show-current'),
+    head: repo.git('rev-parse', 'HEAD'),
+    tree: repo.git('status', '--porcelain'),
+  };
+}
+
+/** A stop: one line on stderr, non-zero exit, nothing changed (build-preflight AC-11). */
+function expectStop(repo: Repo, args: string[], reason: RegExp) {
+  const before = snapshot(repo);
+  const r = preflight(repo, ...args);
+  expect(r.code).not.toBe(0);
+  expect(r.out).toBe('');
+  expect(r.err.trim().split('\n')).toHaveLength(1);
+  expect(r.err).toMatch(reason);
+  expect(snapshot(repo)).toEqual(before);
+}
+
+describe('build-preflight', () => {
+  it('build-preflight AC-1: with the adoption PR open, builds on the up-to-date adoption branch', () => {
+    const repo = makeRepo('OPEN');
+    const r = preflight(repo);
+    expect(r.code).toBe(0);
+    expect(repo.git('branch', '--show-current')).toBe('adopt-demo');
+    expect(repo.git('rev-parse', 'HEAD')).toBe(repo.git('rev-parse', 'origin/adopt-demo'));
+    expect(existsSync(markerPath(repo))).toBe(false);
+    const sha = repo.git('rev-parse', 'HEAD').slice(0, 7);
+    const lines = r.out.trim().split('\n');
+    expect(lines[0]).toBe(`Building demo (${SPEC}) from adopt commit ${sha}, on adopt-demo.`);
+    expect(lines.slice(2)).toEqual([
+      '- AC-2: Still to build, over two lines.',
+      '- AC-3: Also to build.',
+    ]);
+  });
+
+  it('build-preflight AC-2: with the adoption PR merged, the base is the up-to-date main', () => {
+    const repo = makeRepo('MERGED');
+    const r = preflight(repo);
+    expect(r.code).toBe(0);
+    expect(repo.git('branch', '--show-current')).toBe('main');
+    expect(repo.git('rev-parse', 'HEAD')).toBe(repo.git('rev-parse', 'origin/main'));
+    expect(r.out).toMatch(/, on main\.\n/);
+  });
+
+  it('build-preflight AC-2: with no adoption branch, the base is the up-to-date main', () => {
+    const repo = makeRepo('none', { noBranch: true });
+    repo.git('reset', '-q', '--hard', 'HEAD~1'); // local main behind origin
+    const r = preflight(repo);
+    expect(r.code).toBe(0);
+    expect(repo.git('rev-parse', 'HEAD')).toBe(repo.git('rev-parse', 'origin/main'));
+    expect(r.out).toMatch(/, on main\.\n/);
+  });
+
+  it('build-preflight AC-3, AC-11: with the adoption PR closed unmerged, it stops', () => {
+    expectStop(makeRepo('CLOSED'), [], /closed without merging.*\/spec/);
+  });
+
+  it('build-preflight AC-4, AC-11: a spec changed since adoption stops and suggests /spec', () => {
+    const repo = makeRepo('OPEN');
+    repo.git('switch', '-q', 'adopt-demo');
+    writeFileSync(join(repo.work, SPEC), specText('adopted', '\n- [ ] AC-4: Snuck in.'));
+    repo.git('commit', '-q', '-am', 'Edit the spec');
+    repo.git('push', '-q', 'origin', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    expectStop(repo, [], /changed since it was adopted.*\/spec specs\/process\/demo\.md/);
+  });
+
+  it('build-preflight AC-5, AC-11: a spec whose status is not adopted stops', () => {
+    const repo = makeRepo('none', { noBranch: true });
+    // Adopted, then set back to draft in a later commit that names itself an adoption.
+    writeFileSync(join(repo.work, SPEC), specText('draft'));
+    repo.git('commit', '-q', '-am', 'Adopt spec: demo (status by hand)');
+    repo.git('push', '-q', 'origin', 'main');
+    writeFileSync(markerPath(repo), `${SPEC}\n${repo.git('rev-parse', 'HEAD')}\n\n`);
+    expectStop(repo, [], /status draft, not adopted/);
+  });
+
+  it('build-preflight AC-6: given only a spec path, it finds the last Adopt spec: commit', () => {
+    const repo = makeRepo('OPEN');
+    rmSync(markerPath(repo));
+    const adopt = repo.git('rev-parse', 'origin/adopt-demo').slice(0, 7);
+    const r = preflight(repo, SPEC);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`from adopt commit ${adopt}, on adopt-demo.`);
+  });
+
+  it('build-preflight AC-6: a later commit that is not an adoption does not count', () => {
+    const repo = makeRepo('none', { noBranch: true });
+    rmSync(markerPath(repo));
+    writeFileSync(join(repo.work, SPEC), specText('adopted', '\n- [ ] AC-4: Snuck in.'));
+    repo.git('commit', '-q', '-am', 'Edit the spec');
+    repo.git('push', '-q', 'origin', 'main');
+    expectStop(repo, [SPEC], /changed since it was adopted/);
+  });
+
+  it('build-preflight AC-7, AC-11: with no argument and no marker, it asks which spec', () => {
+    const repo = makeRepo('OPEN');
+    rmSync(markerPath(repo));
+    expectStop(repo, [], /Which spec\? Type \/build <spec path>/);
+  });
+
+  it('build-preflight AC-8, AC-11: a session that is not fresh stops, marker or not', () => {
+    const repo = makeRepo('OPEN');
+    rmSync(join(repo.work, '.claude/state/fresh-session'));
+    expectStop(repo, [], /not fresh\. Type \/clear, then \/build/);
+    rmSync(markerPath(repo));
+    expectStop(repo, [SPEC], /not fresh\. Type \/clear, then \/build/);
+  });
+
+  it('build-preflight AC-10, AC-11: uncommitted changes stop it before switching branch', () => {
+    const repo = makeRepo('OPEN');
+    writeFileSync(join(repo.work, 'notes.txt'), 'work in progress\n');
+    expectStop(repo, [], /uncommitted changes/);
+  });
+
+  it('build-preflight AC-11: a stop after switching branch switches back', () => {
+    const repo = makeRepo('OPEN');
+    // Local adoption branch has diverged from origin, so it cannot be fast-forwarded.
+    repo.git('switch', '-q', '-c', 'adopt-demo', 'origin/adopt-demo~1');
+    writeFileSync(join(repo.work, 'local.txt'), 'local\n');
+    repo.git('add', 'local.txt');
+    repo.git('commit', '-q', '-m', 'Local commit');
+    repo.git('switch', '-q', 'main');
+    expectStop(repo, [], /adopt-demo cannot be brought up to date/);
+  });
+});
+
+describe('build-preflight freshness hook', () => {
+  const hook = (repo: Repo, flag: string, payload?: object) =>
+    spawnSync('python3', [SCRIPT, flag], {
+      cwd: repo.work,
+      env: repo.env,
+      input: JSON.stringify(payload ?? {}),
+      encoding: 'utf8',
+    }).status;
+  const fresh = (repo: Repo) => existsSync(join(repo.work, '.claude/state/fresh-session'));
+
+  it('build-preflight AC-9: fresh from session start or /clear until a prompt that is not /build', () => {
+    const repo = makeRepo('OPEN');
+    rmSync(join(repo.work, '.claude/state'), { recursive: true });
+    expect(hook(repo, '--session', { source: 'startup' })).toBe(0);
+    expect(fresh(repo)).toBe(true);
+
+    // /build, typed or expanded, keeps it fresh; so does /clear, which starts a new session.
+    for (const p of [
+      { prompt: '/build' },
+      { prompt: '/build specs/process/demo.md' },
+      { command_name: 'build' },
+      { prompt: '/clear' },
+    ]) {
+      expect(hook(repo, '--prompt', p)).toBe(0);
+      expect(fresh(repo)).toBe(true);
+    }
+
+    // Any other prompt, typed or a slash command, ends it.
+    for (const p of [{ prompt: 'hello' }, { prompt: '/builder' }, { command_name: 'spec' }]) {
+      hook(repo, '--session', { source: 'clear' });
+      expect(hook(repo, '--prompt', p)).toBe(0);
+      expect(fresh(repo)).toBe(false);
+    }
+
+    // Once ended, /build does not make it fresh again.
+    expect(hook(repo, '--prompt', { prompt: '/build' })).toBe(0);
+    expect(fresh(repo)).toBe(false);
+  });
+});
