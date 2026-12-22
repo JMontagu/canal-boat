@@ -1,15 +1,59 @@
 import * as THREE from 'three';
-import type { Config } from '../core/config';
+import { DEFAULT_CONFIG, type Config } from '../core/config';
 import type { Site } from '../core/site';
-import { FLOWER_COLORS, flowerParams, flowerStage } from '../core/nature';
+import { flowerParams, flowerStage } from '../core/nature';
+import { mulberry32 } from '../core/noise';
 import { MARKED, markedState } from './paperCutouts';
+import { brushedMaterial } from './sunlit';
 import type { Frame, View } from './view';
 
-const STEM = new THREE.Color('#5a8a3a');
+/**
+ * The blooms as painted, in the order of `FLOWER_COLORS`: the same hues, duller. Their paper
+ * drawings keep `FLOWER_COLORS` itself.
+ */
+export const BLOOM_COLORS = ['#b05870', '#cfb058', '#e9e2d2', '#81779e', '#7d92ab', '#b8674a'];
+/** A stem is this much darker than the grass it stands in. */
+const STEM_SHADE = 0.6;
+/** How much finer a bloom's dabs are than the ground's. */
+const BLOOM_DABS = 26;
 const STEM_DEAD = new THREE.Color('#6e5a30');
 const BLOOM_DEAD = new THREE.Color('#6b4a2a');
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const UNMARKED: ReadonlySet<number> = new Set();
+
+/** A bloom about one unit across: a few rough touches of thick paint round a middle one. */
+function bloomShape(): THREE.BufferGeometry {
+  const rand = mulberry32(77);
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const touches = 5;
+  for (let k = 0; k < touches; k++) {
+    const middle = k === touches - 1;
+    const a = (k / (touches - 1)) * Math.PI * 2 + rand() * 0.9;
+    const out = middle ? 0 : 0.35 + rand() * 0.4;
+    const touch = new THREE.IcosahedronGeometry(0.42 + rand() * 0.3, 1);
+    const p = touch.getAttribute('position') as THREE.BufferAttribute;
+    // Corners that meet move together, so the touch is rough but has no gaps.
+    const rough = new Map<string, number>();
+    for (let i = 0; i < p.count; i++) {
+      const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(2)).join();
+      const by = rough.get(key) ?? 0.72 + rand() * 0.5;
+      rough.set(key, by);
+      p.setXYZ(i, p.getX(i) * by, p.getY(i) * by, p.getZ(i) * by);
+    }
+    touch.scale(1 + rand() * 0.5, 0.5, 0.8);
+    touch.rotateY(rand() * 6);
+    touch.translate(Math.cos(a) * out, middle ? 0.22 : (rand() - 0.5) * 0.35, Math.sin(a) * out);
+    pos.push(...p.array);
+    // The rounded touch's own normals, so it looks daubed rather than cut.
+    nrm.push(...touch.getAttribute('normal').array);
+    touch.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  return g;
+}
 
 /**
  * Wildflowers, drawn as instanced stems and blooms. A flower in the way of a canal droops, turns
@@ -32,6 +76,8 @@ export class FlowerField implements View {
   private readonly tmp = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly col = new THREE.Color();
+  private readonly stem = new THREE.Color();
+  private grass = '';
 
   constructor(
     private readonly site: Site,
@@ -41,14 +87,11 @@ export class FlowerField implements View {
     const n = flowers.length;
     const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.34, 4);
     stemGeo.translate(0, 0.17, 0);
-    const bloomGeo = new THREE.IcosahedronGeometry(1, 0);
-    const mat = (): THREE.MeshStandardMaterial =>
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true });
-    this.stems = new THREE.InstancedMesh(stemGeo, mat(), n);
-    this.blooms = new THREE.InstancedMesh(bloomGeo, mat(), n);
+    this.stems = new THREE.InstancedMesh(stemGeo, brushedMaterial({}), n);
+    this.blooms = new THREE.InstancedMesh(bloomShape(), brushedMaterial({}, BLOOM_DABS), n);
     flowers.forEach((f, i) => {
       const { size, bloomR, angle: a, hue, light } = flowerParams(f.seed);
-      const color = new THREE.Color(FLOWER_COLORS[f.color] ?? '#ffffff').offsetHSL(hue, 0, light);
+      const color = new THREE.Color(BLOOM_COLORS[f.color] ?? '#ffffff').offsetHSL(hue, 0, light);
       this.info.push({
         pos: new THREE.Vector3(f.x, site.hm.groundAt(f.x, f.z), f.z),
         size,
@@ -56,7 +99,7 @@ export class FlowerField implements View {
         dir: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)),
         color,
       });
-      this.stems.setColorAt(i, STEM);
+      this.stems.setColorAt(i, this.stem);
       this.blooms.setColorAt(i, color);
     });
     this.applied = new Uint8Array(n).fill(255);
@@ -65,6 +108,8 @@ export class FlowerField implements View {
       m.count = n;
       this.group.add(m);
     }
+    this.blooms.castShadow = true;
+    this.colorStems(DEFAULT_CONFIG.look.grassLow);
     this.draw(0, site.nature.settings);
   }
 
@@ -97,7 +142,16 @@ export class FlowerField implements View {
     return [stem, bloom];
   }
 
+  /** Match the stems to the low grass, redrawing them all when it changes. */
+  private colorStems(grass: string): void {
+    if (grass === this.grass) return;
+    this.grass = grass;
+    this.stem.set(grass).multiplyScalar(STEM_SHADE);
+    this.applied.fill(255);
+  }
+
   update({ gameTime, cfg }: Frame): void {
+    this.colorStems(cfg.look.grassLow);
     this.draw(gameTime, cfg.nature);
   }
 
@@ -115,7 +169,7 @@ export class FlowerField implements View {
         const [s, b] = this.matrices(i, 0, 1, 1, 0);
         this.stems.setMatrixAt(i, s);
         this.blooms.setMatrixAt(i, b);
-        this.stems.setColorAt(i, STEM);
+        this.stems.setColorAt(i, this.stem);
         this.blooms.setColorAt(i, f.color);
         recoloured = true;
       } else if (state === 2 || state === MARKED) {
@@ -139,7 +193,7 @@ export class FlowerField implements View {
           );
           this.stems.setMatrixAt(i, s);
           this.blooms.setMatrixAt(i, b);
-          this.stems.setColorAt(i, this.col.copy(STEM).lerp(STEM_DEAD, st.brown));
+          this.stems.setColorAt(i, this.col.copy(this.stem).lerp(STEM_DEAD, st.brown));
           this.blooms.setColorAt(i, new THREE.Color().copy(f.color).lerp(BLOOM_DEAD, st.brown));
           recoloured = true;
         }

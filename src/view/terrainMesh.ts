@@ -53,7 +53,7 @@ const FRAG_COLOR = /* glsl */ `
   float cutAmt = vGround - vLand.y;
   // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
   // of an old line has the same shape, only fainter (vPath.y).
-  float worn = smoothstep(0.15, 0.75, vPath.x + 0.5 * (dab - 0.5)) * vPath.y;
+  float worn = smoothstep(0.15, 0.75, vPath.x + 0.35 * (dab - 0.5)) * vPath.y;
   col = mix(col, uPath, worn);
   col = mix(col, uSoil, smoothstep(0.02, 0.35, cutAmt));
   col = brushed(col, vLand.xz);

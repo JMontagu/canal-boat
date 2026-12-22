@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import { wallOffset } from '../core/retaining';
+import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
+import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { SKY_GLSL, SKY_UNIFORMS } from './sky';
 import type { Frame, View } from './view';
 
 const VERT = /* glsl */ `
@@ -20,6 +23,10 @@ void main() {
   #include <fog_vertex>
 }`;
 
+/**
+ * Still canal water: its own brown-green looking down into it, and a soft reflection of the
+ * painted sky toward the far side, kept darker along both banks. It is all but motionless.
+ */
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform float uOpacity;
@@ -27,14 +34,30 @@ uniform float uTime;
 varying vec2 vUv;
 varying float vDepth;
 varying vec3 vWorld;
+${BRUSH_GLSL}
+${CLOUD_GLSL}
+${SKY_GLSL}
 #include <fog_pars_fragment>
 void main() {
-  float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-  float flow = sin(vUv.y * 3.0 - uTime * 1.2 + sin(vUv.x * 6.0) * 1.5) * 0.5 + 0.5;
-  float ripple = sin(vWorld.x * 2.1 + uTime * 0.9) * sin(vWorld.z * 2.3 - uTime * 0.7);
-  vec3 col = uColor * (0.88 + 0.12 * flow + 0.05 * ripple);
-  col += vec3(0.12, 0.14, 0.12) * smoothstep(0.55, 0.95, flow) * 0.5;
-  float a = uOpacity * smoothstep(0.0, 0.2, vDepth) * mix(0.55, 1.0, edge);
+  vec3 view = normalize(cameraPosition - vWorld);
+  float broad = softNoise(vWorld.xz * 0.021) - 0.5;
+  float slow = softNoise(vWorld.xz * 0.06 + 0.4 + uTime * 0.0015) - 0.5;
+  vec3 n = normalize(vec3(slow * 0.05, 1.0, broad * 0.05));
+  float facing = max(dot(n, view), 0.0);
+  float bank = smoothstep(0.0, 0.30, vUv.x) * smoothstep(1.0, 0.70, vUv.x);
+  float shine = (0.10 + 0.80 * pow(1.0 - facing, 2.2)) * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow);
+  vec3 toSky = reflect(-view, n);
+  float glint = smoothstep(0.70, 0.82, softNoise(vec2(vUv.x * 0.10 + 0.6, vUv.y * 0.012)))
+    * pow(max(dot(toSky, uSunDir), 0.0), 3.0);
+  toSky.y = max(toSky.y, 0.05);
+  vec3 col = uColor * (1.0 + 0.35 * broad + 0.25 * slow);
+  // Clear sky counts for more than cloud, so the water keeps cool and is never a grey road.
+  vec3 sky = mix(paintedSky(toSky, 0.35), uSkyBlue, 0.45) * vec3(0.74, 0.82, 0.84);
+  col = mix(col, sky, clamp(shine, 0.0, 0.72));
+  col += vec3(1.0, 0.95, 0.8) * glint * 0.10;
+  col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
+  float edge = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
+  float a = uOpacity * smoothstep(0.0, 0.2, vDepth) * mix(0.62, 1.0, edge);
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -47,13 +70,26 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
     depthWrite: false,
     side: THREE.DoubleSide,
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      { uColor: { value: new THREE.Color() }, uOpacity: { value: 0.7 }, uTime: { value: 0 } },
-    ]),
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...BRUSH_UNIFORMS,
+      ...cloudShade.uniforms,
+      ...SKY_UNIFORMS,
+      uColor: { value: new THREE.Color() },
+      uOpacity: { value: 0.7 },
+      uTime: { value: 0 },
+    },
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
+}
+
+/** Colour the water as the look settings say, at this moment. */
+export function applyWater(m: THREE.ShaderMaterial, look: Config['look'], time: number): void {
+  const u = m.uniforms;
+  (u.uColor?.value as THREE.Color).set(look.waterColor);
+  (u.uOpacity as { value: number }).value = look.waterOpacity;
+  (u.uTime as { value: number }).value = time;
 }
 
 const MAX_SAMPLES = 1000;
@@ -171,10 +207,7 @@ export class CanalWater implements View {
   }
 
   update({ cfg, time }: Frame): void {
-    const u = this.material.uniforms;
-    (u.uColor?.value as THREE.Color).set(cfg.look.waterColor);
-    (u.uOpacity as { value: number }).value = cfg.look.waterOpacity;
-    (u.uTime as { value: number }).value = time;
+    applyWater(this.material, cfg.look, time);
 
     this.updateLockWater(cfg);
     const prof = this.game.lockRun.profile();

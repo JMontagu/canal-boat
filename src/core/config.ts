@@ -207,7 +207,7 @@ export const DEFAULT_CONFIG: Config = {
     soil: '#776349',
     waterColor: '#3f4229',
     waterOpacity: 0.88,
-    pathColor: '#b59d72',
+    pathColor: '#c2a488',
     leafLight: '#8d9148',
     leafDark: '#37431f',
     bark: '#6a5641',

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { DEFAULT_CONFIG } from '../core/config';
 import type { House, Village } from '../core/mapgen';
-import { treeParams } from '../core/nature';
 import { mulberry32 } from '../core/noise';
 import { getMaterials, type Materials } from './materials';
 import { brushedMaterial, sunlit } from './sunlit';
@@ -264,31 +263,6 @@ export function buildChurch(h: House, level: number): THREE.Group {
     louvre.rotation.y = ry;
     g.add(louvre);
   }
-  return g;
-}
-
-/** A broad low-poly tree, built the same way as every tree on the map. */
-export function buildTree(x: number, y: number, z: number, seed: number): THREE.Group {
-  const m = getMaterials();
-  const p = treeParams(seed);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.2, 6), m.trunk);
-  trunk.position.y = 0.6;
-  trunk.castShadow = true;
-  const crown = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(p.crown, 0),
-    p.dark ? m.leafDark : m.leaf,
-  );
-  crown.position.y = 2.0;
-  crown.scale.y = 0.85;
-  crown.rotation.y = p.spin;
-  crown.castShadow = true;
-  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(p.top, 0), p.dark ? m.leaf : m.leafDark);
-  top.position.set(p.topDx, 2.9, p.topDz);
-  top.castShadow = true;
-  g.add(trunk, crown, top);
-  g.scale.setScalar(p.scale);
   return g;
 }
 

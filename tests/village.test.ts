@@ -2,14 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { generateMap, LOCK_LEVEL } from '../src/core/mapgen';
 import { getMaterials } from '../src/view/materials';
-import {
-  buildChurch,
-  buildHouse,
-  buildTree,
-  createVillage,
-  gableRoof,
-  STOREY,
-} from '../src/view/village';
+import { buildChurch, buildHouse, createVillage, gableRoof, STOREY } from '../src/view/village';
 
 const map = generateMap(7, 65);
 const v = map.village;
@@ -158,12 +151,6 @@ describe('church, trees and the village as a whole', () => {
     expect(meshesWith(g, m.tile).length).toBeGreaterThanOrEqual(2);
     expect(box(g).max.y - LOCK_LEVEL).toBeGreaterThan(6);
     expect(reach(g, church.x, church.z)).toBeLessThan(church.radius + 0.8);
-  });
-
-  it('plants trees on the ground at their heights', () => {
-    const t = buildTree(10, 4.2, -3, 9);
-    expect(t.position.toArray()).toEqual([10, 4.2, -3]);
-    expect(box(t).max.y).toBeGreaterThan(4.2 + 2.5);
   });
 
   it('builds every building, the well and the path round the green', () => {

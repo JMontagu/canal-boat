@@ -20,7 +20,7 @@ import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
-import { groundScene, skyScene } from './land';
+import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
 /** One entity set out on the studio's ground: what to add to the scene, and what to frame. */
@@ -90,6 +90,7 @@ function grassScene(): StudioScene {
     group: all,
     views: [terrain, field, blooms, grass],
     focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
+    outdoors: 'own-land',
   };
 }
 
@@ -135,6 +136,30 @@ export const SUBJECTS: readonly StudioSubject[] = [
     build: groundScene,
   },
   {
+    id: 'trees',
+    title: 'Oaks, poplars and willows',
+    notes:
+      'All three kinds, twice each at the front (oak, poplar, willow), with a mixed stand behind. ' +
+      'Heights are the same as before; only the shapes are new.',
+    build: treesScene,
+  },
+  {
+    id: 'flowers',
+    title: 'Wildflowers and grass tufts',
+    notes:
+      'Patches of the six wildflowers in muted colours, each keeping the hue of its paper drawing, ' +
+      'among tufts in the ground’s own colours.',
+    build: flowersScene,
+  },
+  {
+    id: 'water',
+    title: 'Still canal water',
+    notes:
+      'A full canal: still, softly mirroring the painted sky, dark along the banks and brown-green ' +
+      'looking down into it.',
+    build: waterScene,
+  },
+  {
     id: 'sky',
     title: 'Painted sky',
     notes:
@@ -142,20 +167,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'side, and level with the horizon, where the haze over the land meets it. The game’s default ' +
       'camera looks down, so players see the sky only when they orbit low.',
     build: skyScene,
-  },
-  {
-    id: 'trees',
-    title: 'Trees',
-    notes: 'Six woodland trees, light and dark foliage, across the range of sizes.',
-    build: () => {
-      const site = flatSite({ trees: trees() });
-      const field = new TreeField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 2, 0), radius: 16 },
-      };
-    },
   },
   {
     id: 'tree-paper',
@@ -177,20 +188,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
         group: group(field.group, paper.group),
         views: [field, paper],
         focus: { center: new THREE.Vector3(0, 2, 0), radius: 17 },
-      };
-    },
-  },
-  {
-    id: 'flowers',
-    title: 'Wildflowers',
-    notes: 'One wildflower of each colour.',
-    build: () => {
-      const site = flatSite({ flowers: flowers() });
-      const field = new FlowerField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 0.25, 0), radius: 2 },
       };
     },
   },
