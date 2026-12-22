@@ -57,6 +57,7 @@ export const GROUP_TITLES: Record<keyof Config, string> = {
   nature: 'Nature',
   path: 'Village path',
   camera: 'Camera',
+  ui: 'Interface',
   map: 'Map',
 };
 
@@ -130,6 +131,8 @@ export const PANEL_SCHEMA: Control[] = [
   r('path', 'scarStrength', 'Old path scar', 0, 1, 0.05),
   r('path', 'bridgeHalfSpan', 'Bridge half span', 4, 8, 0.1),
   r('path', 'bridgeWidth', 'Bridge width', 2, 6, 0.1),
+  r('ui', 'undoFade', 'Undo button fade (s)', 0.05, 3, 0.05),
+  r('ui', 'undoDim', 'Undo button dimmed', 0, 1, 0.05),
   r('map', 'seed', 'Seed', 1, 99, 1),
   b('map', 'wireframe', 'Wireframe'),
   b('map', 'showFps', 'Show FPS'),

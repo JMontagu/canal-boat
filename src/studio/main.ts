@@ -97,6 +97,12 @@ function runSheet(
   });
   CAMERAS.forEach((c, i) => {
     const { x, y } = tile(i);
+    if (s.overlay) {
+      const layer = el('div', 'layer');
+      layer.style.cssText = `left:${x}px;top:${y}px;width:${tw}px;height:${th}px`;
+      ui.append(layer);
+      s.overlay(layer, i);
+    }
     const label = el('div', 'label', c.title);
     label.style.cssText = `left:${x}px;top:${y}px`;
     ui.append(label);
@@ -167,6 +173,12 @@ function runOrbit(
     location.search = `?subject=${(e.target as HTMLSelectElement).value}`;
   });
   ui.append(panel);
+  if (s.overlay) {
+    const layer = el('div', 'layer');
+    layer.style.cssText = 'inset:0';
+    ui.prepend(layer);
+    s.overlay(layer, -1);
+  }
   const clock = new THREE.Clock();
   let time = 0;
   renderer.setAnimationLoop(() => {
