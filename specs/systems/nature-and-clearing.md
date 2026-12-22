@@ -250,9 +250,9 @@ re-grows the whole field at once, the same way for the same seed.
   fell from 12 to 2 fps; baked, it runs at 10. On a GPU the game holds 60 fps either way.
 - 2026-12-23: Limits accepted: a tuft grows or not by the nearest height-map point (0.5 units
   apart), so its edge may stand up to 0.35 units onto what it keeps off. Retaining walls stand on
-  the cut's own bank, so the grass under them goes as the crew digs, before the wall rises. The
-  arch bridges on the supply and outflow canals are not kept clear; their abutments are solid to
-  the ground, so tufts there are hidden in the stone.
+  the cut's own bank, so the grass under them goes as the crew digs, before the wall rises. (The
+  arch bridges on the supply and outflow canals, whose solid abutments hid the tufts under them,
+  were removed on 2026-12-23: see [village-and-people](village-and-people.md).)
 
 ## Open questions
 
