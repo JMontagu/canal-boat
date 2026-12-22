@@ -1,7 +1,7 @@
 ---
 id: survey
 title: Survey
-status: adopted
+status: built
 owner:
 updated: 2026-12-23
 baseline: 0.0.13-alpha
@@ -101,55 +101,64 @@ both inputs teach the same game.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The canal end is only picked up within the snap radius. (check: `tests/game.test.ts` ›
+- [x] AC-1: The canal end is only picked up within the snap radius. (check: `tests/game.test.ts` ›
       "only picks up the canal end when the cursor is on it")
-- [ ] AC-2: Nothing is dug until the line is approved, and cancelling leaves the canal alone.
+- [x] AC-2: Nothing is dug until the line is approved, and cancelling leaves the canal alone.
       (check: `tests/game.test.ts` › "digs nothing until the line is approved, and cancelling leaves
       the canal alone")
-- [ ] AC-3: A flag stands every two units, the last at the target. (check: `tests/game.test.ts` ›
+- [x] AC-3: A flag stands every two units, the last at the target. (check: `tests/game.test.ts` ›
       "plants a flag every two units along the survey line, with the last at the target")
-- [ ] AC-4: The line never turns tighter than the minimum radius, and refuses targets behind, beside
+- [x] AC-4: The line never turns tighter than the minimum radius, and refuses targets behind, beside
       or inside the turning circle. (check: `tests/game.test.ts` › "minimum turn radius" tests;
       `tests/steering.test.ts`)
-- [ ] AC-5: Out-of-reach and blocked lines are drawn distinctly and cannot be approved. (check:
+- [x] AC-5: Out-of-reach and blocked lines are drawn distinctly and cannot be approved. (check:
       `tests/game.test.ts` › "refuses to approve a line that cannot be dug, and keeps surveying";
       `tests/surveyGuide.test.ts` › "draws the red turning circles…", "draws a blocked line in ochre
       ink…")
-- [ ] AC-6: The dig plan shown is exactly what the crew then digs, and planning does not change the
+- [x] AC-6: The dig plan shown is exactly what the crew then digs, and planning does not change the
       game. (check: `tests/game.test.ts` › "dig plan" tests)
-- [ ] AC-7: Survey gravity behaves as described, including the dead angle and never at the dock.
+- [x] AC-7: Survey gravity behaves as described, including the dead angle and never at the dock.
       (check: `tests/game.test.ts` › "survey gravity" tests; `tests/steering.test.ts` › "gravityFor")
-- [ ] AC-8: The target snaps onto the dock within the dock snap radius. (check: `tests/game.test.ts`
+- [x] AC-8: The target snaps onto the dock within the dock snap radius. (check: `tests/game.test.ts`
       › "snaps the survey target onto the dock when the cursor is near it")
-- [ ] AC-9: No survey can start while water is in the canal. (check: `tests/game.test.ts` › "cannot
+- [x] AC-9: No survey can start while water is in the canal. (check: `tests/game.test.ts` › "cannot
       survey from the end while water is in the canal")
-- [ ] AC-10: On touch, a tap on the canal end, within `survey.touchSnap`, picks it up and starts
-      a survey; a tap elsewhere starts nothing. (check: unit test of the touch survey gestures;
-      e2e with touch emulation)
-- [ ] AC-11: While the end is held, a one-finger slide anywhere on the land aims the line, which
+- [x] AC-10: On touch, a tap on the canal end, within `survey.touchSnap`, picks it up and starts a
+      survey; a tap elsewhere starts nothing. (check: `tests/touchInput.test.ts` › "survey AC-10:
+      …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: tap the canal end…")
+- [x] AC-11: While the end is held, a one-finger slide anywhere on the land aims the line, which
       follows the finger with the same reach, gravity and dock snap as the cursor; a tap away from
-      the target stake puts the target at the tap. (check: unit test)
-- [ ] AC-12: While sliding, the target is held `survey.touchLift` above the fingertip on screen; a
-      tap places it exactly at the tap. (check: unit test)
-- [ ] AC-13: Lifting the finger leaves the line surveyed and not approved, and nothing is dug.
-      (check: unit test)
-- [ ] AC-14: A tap on the target stake, within `survey.touchSnap`, approves the line; a line that
-      cannot be dug is refused and stays surveyed. (check: unit test; e2e with touch emulation)
-- [ ] AC-15: A tap on the canal end while it is held cancels the survey and leaves the canal
-      alone. (check: unit test)
-- [ ] AC-16: A second finger landing during an aim turns it into a camera gesture, puts the line
-      back where it was before that touch, and keeps the end held. (check: unit test)
-- [ ] AC-17: While the end is held, the pick-up look shows; it goes when the survey ends by
-      approving, cancelling or undo. (check: unit test of the view state; studio contact sheet
-      approved by the owner)
-- [ ] AC-18: Mouse and trackpad surveying is unchanged. (check: the existing survey tests and e2e
-      pass unchanged)
-- [ ] AC-19: On a phone-sized screen with touch, the QA playthrough picks up the canal end, aims by
-      sliding and by tapping, and approves a line, using touches only; its screenshot while the
-      end is held shows the parchment wash. (check: QA playthrough step with touch emulation and
-      its screenshot, for the owner's review)
-- [ ] AC-20: On touch, a tap on the lock or boat toggles the weir while the canal end is not held,
-      and aims the line while it is. (check: unit test)
+      the target stake puts the target at the tap. (check: `tests/touchInput.test.ts` › "survey
+      AC-11, AC-12: a slide aims the line…", "survey AC-11: a slide toward the dock snaps onto it",
+      "survey AC-11, AC-12: a tap away from the stake…")
+- [x] AC-12: While sliding, the target is held `survey.touchLift` above the fingertip on screen; a
+      tap places it exactly at the tap. (check: `tests/touchInput.test.ts` › "survey AC-11, AC-12:
+      …", "survey AC-12: the lift is read at each touch")
+- [x] AC-13: Lifting the finger leaves the line surveyed and not approved, and nothing is dug.
+      (check: `tests/touchInput.test.ts` › "survey AC-13: lifting the finger leaves the line
+      surveyed…")
+- [x] AC-14: A tap on the target stake, within `survey.touchSnap`, approves the line; a line that
+      cannot be dug is refused and stays surveyed. (check: `tests/touchInput.test.ts` › "survey
+      AC-14: …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: …")
+- [x] AC-15: A tap on the canal end while it is held cancels the survey and leaves the canal alone.
+      (check: `tests/touchInput.test.ts` › "survey AC-15: a tap on the canal end while held
+      cancels…")
+- [x] AC-16: A second finger landing during an aim turns it into a camera gesture, puts the line
+      back where it was before that touch, and keeps the end held. (check:
+      `tests/touchInput.test.ts` › "survey AC-16: …" (both))
+- [x] AC-17: While the end is held, the pick-up look shows; it goes when the survey ends by
+      approving, cancelling or undo. (check: `tests/touchInput.test.ts` › "survey AC-17: …" (the
+      pick-up look); `tests/reachWash.test.ts`; `tests/surveyGuide.test.ts` › "survey AC-17: …";
+      studio `reach-wash` contact sheet, approved by the owner 2026-12-23)
+- [x] AC-18: Mouse and trackpad surveying is unchanged. (check: the existing survey unit tests,
+      `e2e/sandbox.spec.ts` and the QA playthrough's mouse run pass unchanged)
+- [x] AC-19: On a phone-sized screen with touch, the QA playthrough picks up the canal end, aims by
+      sliding and by tapping, and approves a line, using touches only; its screenshot while the end
+      is held shows the parchment wash. (check: `qa/playthrough.spec.ts` › "QA touch playthrough of
+      seed 7 on a phone"; its `phone-held` screenshot, `docs/changelog/touch-survey-held.jpg`)
+- [x] AC-20: On touch, a tap on the lock or boat toggles the weir while the canal end is not held,
+      and aims the line while it is. (check: `tests/touchInput.test.ts` › "survey AC-20: a tap on
+      the lock works the weir…")
 
 ## Tuning
 

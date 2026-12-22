@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pt } from '../src/core/heightmap';
 import { TouchInput, type Screen, type TouchHost } from '../src/ui/touchInput';
-import { makeGame } from './helpers';
+import * as THREE from 'three';
+import { guideStateFor, reachHoldFor } from '../src/view/guideState';
+import { ReachWash } from '../src/view/reachWash';
+import { frame, makeGame } from './helpers';
 
 /** Pixels to a map unit on the fake screen, which looks straight down with the canal end at C. */
 const K = 10;
@@ -309,5 +312,48 @@ describe('TouchInput: not holding the end', () => {
     expect(s.game.phase).toBe('surveying');
     expect(s.game.survey?.target.x).toBeCloseTo(s.lock.x);
     expect(s.game.survey?.target.z).toBeCloseTo(s.lock.z);
+  });
+});
+
+describe('TouchInput: the pick-up look', () => {
+  /** Is the pick-up look showing, once settled: the reach wash, and the line ahead until aimed? */
+  const look = (s: ReturnType<typeof setup>, wash: ReachWash) => {
+    const state = guideStateFor(s.game, null, s.touch);
+    wash.hold = reachHoldFor(state, s.touch);
+    wash.update(frame({ dt: 10 }));
+    return { wash: wash.mesh.visible, line: state.holdLine };
+  };
+
+  it('survey AC-17: shows while the end is held, and goes when the survey is approved', () => {
+    const s = setup();
+    const wash = new ReachWash(new THREE.PlaneGeometry(1, 1));
+    expect(look(s, wash)).toEqual({ wash: false, line: false });
+    pickUp(s);
+    expect(look(s, wash)).toEqual({ wash: true, line: true });
+    const at = s.ahead(12);
+    s.tap(s.toScreen(at));
+    expect(look(s, wash)).toEqual({ wash: true, line: false });
+    s.tap(s.toScreen(at));
+    expect(look(s, wash)).toEqual({ wash: false, line: false });
+  });
+
+  it('survey AC-17: goes when the survey is cancelled by a tap on the end, or by undo', () => {
+    const s = setup();
+    const wash = new ReachWash(new THREE.PlaneGeometry(1, 1));
+    pickUp(s);
+    expect(look(s, wash).wash).toBe(true);
+    s.tap(s.toScreen(s.end));
+    expect(look(s, wash)).toEqual({ wash: false, line: false });
+    pickUp(s);
+    expect(look(s, wash).wash).toBe(true);
+    s.game.undo();
+    expect(look(s, wash)).toEqual({ wash: false, line: false });
+  });
+
+  it('survey AC-17: a cursor survey shows no pick-up look', () => {
+    const s = setup();
+    const wash = new ReachWash(new THREE.PlaneGeometry(1, 1));
+    s.game.beginSurvey(s.end);
+    expect(look(s, wash)).toEqual({ wash: false, line: false });
   });
 });

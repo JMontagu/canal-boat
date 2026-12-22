@@ -154,3 +154,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The supply and outflow canals no longer have arch bridges: nothing crossed them, so their stone lining now runs unbroken and open to the sky from the lock and the dock to the map edge. The only bridges are the ones the masons build where your canal crosses the village path. The tuning panel's bridge settings are now labelled as path bridges.
 
   ![Seed 7 with the canal open: the outflow runs from the quay to the map edge with no bridge, and the masons' bridge carries the village path over the dug canal](docs/changelog/open-outflow.jpg)
+
+- Touch screens: tap the canal end to pick it up, then slide a finger to aim the survey line (its target held a little above the fingertip, so the finger never hides it) or tap to put the target where you tap. Tap the target stake to dig the line, or tap the canal end to put it down. While the end is held, the land the line can reach is washed in parchment, bounded by the inked turning circles. One finger pans the map while the end is not held; two fingers pan, pinch to zoom and twist to turn the view. A tap on the lock or boat works the weir. Mouse and trackpad play is unchanged. New settings: `survey.touchSnap`, `touchLift`, `tapTime`, `tapMove`, `reachWash`, `reachFade`.
+
+  ![Seed 7 on a phone, the canal end held: the land ahead washed in parchment between the inked turning circles, with a short survey line ahead of the end](docs/changelog/touch-survey-held.jpg)

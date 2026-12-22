@@ -61,16 +61,21 @@ and the camera is easy to move on both trackpad and mouse.
 - [ ] AC-6: Hover shimmer picks the right object and fades in and out. (check:
       `tests/world.test.ts` › "knows whether the cursor is over…", "shimmers the weir, the boat…";
       `tests/shimmer.test.ts`)
-- [ ] AC-7: On touch, a two-finger drag pans with the land staying under the fingers, a pinch zooms
+- [x] AC-7: On touch, a two-finger drag pans with the land staying under the fingers, a pinch zooms
       about the fingers, and a twist rotates by the fingers' angle, all within the limits of AC-1.
-      (check: unit test of the touch camera gestures; e2e with touch emulation)
-- [ ] AC-8: On touch, pinching and twisting keep following and a one- or two-finger pan stops it.
-      (check: unit test, as AC-2)
-- [ ] AC-9: A two-finger touch never starts, approves or re-aims a survey, and digs nothing.
-      (check: unit test)
-- [ ] AC-10: On touch, while the canal end is not held, a one-finger drag pans the map with the land
+      (check: `tests/touchCamera.test.ts` › "camera-and-controls AC-7: …";
+      `tests/touchInput.test.ts` › "camera-and-controls AC-7: two fingers pan once…";
+      `e2e/sandbox.spec.ts` › "camera-and-controls AC-7, AC-10: …")
+- [x] AC-8: On touch, pinching and twisting keep following and a one- or two-finger pan stops it.
+      (check: `tests/touchCamera.test.ts` › "camera-and-controls AC-8: pinching and twisting keep
+      following; a pan stops it")
+- [x] AC-9: A two-finger touch never starts, approves or re-aims a survey, and digs nothing. (check:
+      `tests/touchInput.test.ts` › "camera-and-controls AC-9: a two-finger touch never starts,
+      approves or re-aims a survey")
+- [x] AC-10: On touch, while the canal end is not held, a one-finger drag pans the map with the land
       staying under the finger, and starts no survey; while it is held, one finger aims instead.
-      (check: unit test)
+      (check: `tests/touchCamera.test.ts` › "camera-and-controls AC-10: …";
+      `tests/touchInput.test.ts` › "camera-and-controls AC-10: …" (both))
 
 ## Tuning
 

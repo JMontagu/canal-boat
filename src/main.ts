@@ -14,7 +14,7 @@ import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
 import { createSky, HORIZON } from './view/sky';
-import { guideStateFor } from './view/guideState';
+import { guideStateFor, reachHoldFor } from './view/guideState';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
 import { World } from './view/world';
@@ -526,10 +526,13 @@ function frame(now: number): void {
   // when it starts until it is over.
   rig.track(game.focus);
   rig.update(dt);
+  const guideState = guideStateFor(game, cursor, touch);
+  // While the end is held on touch, the land the line can reach is washed in parchment.
+  world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
   world.update(dt, time, alpha, rig.camera.position);
   dust.update(dt);
-  guide.update(guideStateFor(game, cursor), cfg, time);
+  guide.update(guideState, cfg, time);
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',
