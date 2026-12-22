@@ -4,9 +4,9 @@ import type { Config } from '../core/config';
 import { nearness, scatterGrass, tuftParams, tuftShows, type Tuft } from '../core/grass';
 import { stretchesMoving } from '../core/pathStretches';
 import type { Site } from '../core/site';
-import { BRUSH_GLSL } from './brushwork';
+import { BRUSH_GLSL, dabAt, softAt } from './brushwork';
 import { sunlit } from './sunlit';
-import { GRASS_GLSL } from './terrainMesh';
+import { GRASS_GLSL, GRASS_WANDER } from './terrainMesh';
 import type { Frame, View } from './view';
 
 /**
@@ -43,6 +43,7 @@ export function tuftShape(blades = BLADES): number[] {
 const VERT_DECL = /* glsl */ `
 attribute vec3 aBase;
 attribute vec4 aTuft;
+attribute vec3 aDab;
 uniform float uNear;
 uniform float uFar;
 uniform float uSize;
@@ -55,7 +56,9 @@ ${BRUSH_GLSL}${GRASS_GLSL}
 /**
  * Each vertex is its tuft's foot (`aBase`) plus its own offset at the tuft's size (`position`),
  * scaled by `grassSize`. `aTuft` is the tuft's rank, whether it catches the light, its shade and
- * whether it grows. Its colour is the ground's, brushed the same, darker at the foot. As `grassFade` in src/core/grass.ts, the tufts of highest rank shrink away first with distance.
+ * whether it grows. `aDab` is the tone and warmth of the dab of ground it stands on, and the soft
+ * noise there, so its colour is the ground's, only darker at the foot. As `grassFade` in
+ * src/core/grass.ts, the tufts of highest rank shrink away first with distance.
  */
 const VERT_BEGIN = /* glsl */ `
 vec3 tuftBase = (modelMatrix * vec4(aBase, 1.0)).xyz;
@@ -64,7 +67,7 @@ float tuftShare = uFar <= uNear ? step(tuftDist, uNear) : clamp((uFar - tuftDist
 float tuftT = clamp((tuftShare - aTuft.x * 0.9) / 0.1, 0.0, 1.0);
 vec3 transformed = aBase + position * uSize * aTuft.w * tuftT * tuftT * (3.0 - 2.0 * tuftT);
 float tuftTip = step(0.001, position.y);
-vec3 tuftGround = brushed(grassColor(tuftBase.xz, aBase.y, uGrassLow, uGrassHigh), tuftBase.xz);
+vec3 tuftGround = dabbed(grassColor(aDab.z + 0.5, aBase.y, uGrassLow, uGrassHigh), aDab.x, aDab.y);
 vTuftColor = mix(tuftGround, uGrassHigh, 0.6 * aTuft.y * tuftTip)
   * mix(0.6 + 0.24 * aTuft.z, 1.04 + 0.3 * aTuft.z, tuftTip);
 `;
@@ -78,6 +81,7 @@ interface Baked {
   /** Vertices per tuft. */
   per: number;
   tuft: THREE.BufferAttribute;
+  dab: THREE.BufferAttribute;
 }
 
 /** The tufts of one tile, in order of rank, so the first `count` are the ones that show. */
@@ -103,7 +107,7 @@ interface Tile {
 export class GrassField implements View {
   readonly group = new THREE.Group();
   private tiles: Tile[] = [];
-  private readonly material: THREE.MeshStandardMaterial;
+  private readonly material: THREE.MeshLambertMaterial;
   private readonly uniforms = {
     uNear: { value: 0 },
     uFar: { value: 1 },
@@ -113,6 +117,8 @@ export class GrassField implements View {
   };
   /** The settings the tufts were scattered with. */
   private scattered = { density: -1, slope: -1 };
+  /** The brush size the tufts' dabs were read at. */
+  private dabSize = -1;
   /** What the bare ground was last worked out from. */
   private seen = { revision: -1, time: -Infinity, key: '' };
 
@@ -120,7 +126,7 @@ export class GrassField implements View {
     private readonly site: Site,
     cfg: Config,
   ) {
-    this.material = sunlit(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
+    this.material = sunlit(new THREE.MeshLambertMaterial(), {
       name: 'grass',
       uniforms: this.uniforms,
       vertexDecl: VERT_DECL,
@@ -165,6 +171,7 @@ export class GrassField implements View {
     const n = cfg.nature;
     const s = this.scattered;
     if (n.grassDensity !== s.density || n.grassSlope !== s.slope) this.scatter(cfg);
+    if (cfg.look.brushSize !== this.dabSize) this.readDabs(cfg.look.brushSize);
     if (this.needsBare(cfg, gameTime)) this.markBare(cfg, gameTime);
     const u = this.uniforms;
     u.uNear.value = n.grassNear;
@@ -242,6 +249,26 @@ export class GrassField implements View {
     }
     this.scattered = { density: cfg.nature.grassDensity, slope: cfg.nature.grassSlope };
     this.seen.revision = -1;
+    this.dabSize = -1;
+  }
+
+  /**
+   * Read the dab of ground each tuft stands on. Once for each tuft here, not for each corner of
+   * each blade in every frame in the shader.
+   */
+  private readDabs(brushSize: number): void {
+    const byte = (v: number): number => Math.round(Math.min(1, Math.max(-1, v)) * 127);
+    for (const { tufts, near, far } of this.tiles) {
+      tufts.forEach((t, i) => {
+        const { tone, warmth } = dabAt(t.x, t.z, brushSize);
+        const soft = softAt(t.x / GRASS_WANDER, t.z / GRASS_WANDER) - 0.5;
+        const dab = [byte(tone), byte(warmth), byte(soft)];
+        for (const { per, dab: attr } of [near, far])
+          for (let k = 0; k < per; k++) attr.array.set(dab, (i * per + k) * 3);
+      });
+      near.dab.needsUpdate = far.dab.needsUpdate = true;
+    }
+    this.dabSize = brushSize;
   }
 
   /** Bake a tile's tufts, each its own shape turned, leant and sized, into one mesh. */
@@ -299,12 +326,14 @@ export class GrassField implements View {
     const tuftAttr = new THREE.BufferAttribute(tuft, 4, true);
     tuftAttr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aTuft', tuftAttr);
+    const dab = new THREE.BufferAttribute(new Int8Array(n * 3), 3, true);
+    geo.setAttribute('aDab', dab);
     // The renderer skips a tile off screen, by the tile's bounds rather than its vertices.
     geo.boundingSphere = new THREE.Sphere(center.clone(), radius);
     const mesh = new THREE.Mesh(geo, this.material);
     mesh.castShadow = false;
     mesh.receiveShadow = true;
-    return { mesh, per, tuft: tuftAttr };
+    return { mesh, per, tuft: tuftAttr, dab };
   }
 
   /**

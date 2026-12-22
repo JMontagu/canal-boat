@@ -22,11 +22,10 @@ export function applyTreeColors(look: Config['look']): void {
  * Leaves and bark in one material. `aLeaf` says how lit a corner is and whether it is leaf or
  * bark. A leaf runs from the dark colour to the light one, dab by dab; a willow's are silvered.
  */
-export function treeMaterial(kind: TreeKind): THREE.MeshStandardMaterial {
+export function treeMaterial(kind: TreeKind): THREE.MeshLambertMaterial {
   const textures = leafTextures();
   const willow = kind === 'willow';
-  const mat = new THREE.MeshStandardMaterial({
-    roughness: 1,
+  const mat = new THREE.MeshLambertMaterial({
     map: willow ? textures.hanging : textures.round,
     alphaTest: 0.4,
     side: THREE.DoubleSide,

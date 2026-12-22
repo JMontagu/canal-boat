@@ -36,11 +36,15 @@ class TreeBuilder {
   private readonly nrm: number[] = [];
   private readonly uv: number[] = [];
   private readonly leaf: number[] = [];
-  private readonly index: number[] = [];
+  /** Limbs and cores, then each card in turn into two halves: one half is enough for a shadow. */
+  private readonly solid: number[] = [];
+  private readonly cards: [number[], number[]] = [[], []];
+  private cardCount = 0;
 
   constructor(readonly rand: () => number) {}
 
   private add(
+    into: number[],
     geo: THREE.BufferGeometry,
     m: THREE.Matrix4,
     look: (at: THREE.Vector3, normal: THREE.Vector3, u: number, v: number) => Look,
@@ -62,7 +66,7 @@ class TreeBuilder {
       this.leaf.push(l.tone, l.leaf);
     }
     for (let i = 0; i < (geo.index ?? p).count; i++)
-      this.index.push(first + (geo.index ? geo.index.getX(i) : i));
+      into.push(first + (geo.index ? geo.index.getX(i) : i));
     geo.dispose();
   }
 
@@ -71,6 +75,7 @@ class TreeBuilder {
     const q = new THREE.Quaternion().setFromUnitVectors(UP, along.clone().normalize());
     const middle = from.clone().add(to).multiplyScalar(0.5);
     this.add(
+      this.solid,
       new THREE.CylinderGeometry(r1, r0, along.length(), 6, 1, true),
       new THREE.Matrix4().compose(middle, q, V(1, 1, 1)),
       (_at, normal) => ({ normal, uv: SOLID_UV, tone: 0.5, leaf: 0 }),
@@ -84,7 +89,8 @@ class TreeBuilder {
     normal: (at: THREE.Vector3) => THREE.Vector3,
     tone: (v: number) => number,
   ): void {
-    this.add(new THREE.PlaneGeometry(w, h), m, (at, _n, u, v) => ({
+    const half = this.cards[(this.cardCount++ % 2) as 0 | 1];
+    this.add(half, new THREE.PlaneGeometry(w, h), m, (at, _n, u, v) => ({
       normal: normal(at),
       uv: [0.06 + u * 0.92, 0.06 + v * 0.92],
       tone: tone(v),
@@ -96,15 +102,16 @@ class TreeBuilder {
     const { rand } = this;
     const away = (at: THREE.Vector3): THREE.Vector3 => at.clone().sub(CROWN).normalize();
     const r = radius * 0.8;
+    // The core is nearly all hidden by its leaves, so it is as plain as can be, but lit as round.
     this.add(
-      new THREE.IcosahedronGeometry(1, 1),
+      this.solid,
+      new THREE.IcosahedronGeometry(1, 0),
       new THREE.Matrix4().compose(c, new THREE.Quaternion(), V(r, r * tall, r)),
-      (at, n) => ({
-        normal: n.clone().lerp(away(at), 0.35).normalize(),
-        uv: SOLID_UV,
-        tone: 0.12 + 0.3 * Math.max(0, n.y) + (0.1 * at.y) / 3.9,
-        leaf: 1,
-      }),
+      (at) => {
+        const round = at.clone().sub(c).normalize();
+        const tone = 0.12 + 0.3 * Math.max(0, round.y) + (0.1 * at.y) / 3.9;
+        return { normal: round.lerp(away(at), 0.35).normalize(), uv: SOLID_UV, tone, leaf: 1 };
+      },
     );
     for (let i = 0; i < cards; i++) {
       const y = 1 - (2 * (i + 0.5)) / cards;
@@ -181,7 +188,9 @@ class TreeBuilder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(this.leaf, 2));
-    g.setIndex(this.index);
+    const [half, rest] = this.cards;
+    g.setIndex([...this.solid, ...half, ...rest]);
+    g.userData.shadowCount = this.solid.length + half.length;
     g.computeBoundingBox();
     const top = (g.boundingBox as THREE.Box3).max.y;
     // Positions only: the normals are chosen for the light, and an even scale leaves them be.

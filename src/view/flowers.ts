@@ -31,8 +31,15 @@ function bloomShape(): THREE.BufferGeometry {
     const middle = k === touches - 1;
     const a = (k / (touches - 1)) * Math.PI * 2 + rand() * 0.9;
     const out = middle ? 0 : 0.35 + rand() * 0.4;
-    const touch = new THREE.IcosahedronGeometry(0.42 + rand() * 0.3, 1);
+    const touch = new THREE.IcosahedronGeometry(0.46 + rand() * 0.3, 0);
     const p = touch.getAttribute('position') as THREE.BufferAttribute;
+    // Lit as round, however plain it is: each corner's normal points out from the middle.
+    const n = touch.getAttribute('normal') as THREE.BufferAttribute;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      corner.fromBufferAttribute(p, i).normalize();
+      n.setXYZ(i, corner.x, corner.y, corner.z);
+    }
     // Corners that meet move together, so the touch is rough but has no gaps.
     const rough = new Map<string, number>();
     for (let i = 0; i < p.count; i++) {
@@ -108,7 +115,6 @@ export class FlowerField implements View {
       m.count = n;
       this.group.add(m);
     }
-    this.blooms.castShadow = true;
     this.colorStems(DEFAULT_CONFIG.look.grassLow);
     this.draw(0, site.nature.settings);
   }

@@ -181,3 +181,29 @@ it is still cheap to change, and only then put into the game world.
 - [ ] QA step retries: suggested, not ruled on. Left out so far because a retry would have hidden
       a real slowdown (paper flowers under SwiftShader, PR #26).
 - [ ] QA camera: the mouse wheel has no effect in the `path-scar` step, so its screenshot is wide.
+
+Look-and-feel build (PR #64), as of 2026-12-23:
+
+- [ ] **Bug, blocks merging:** the QA playthrough fails at `aim-dock` (and so `approve-dock` and
+      `wait-dock`) with the new look. The camera ends up where it does in a passing run, but the click
+      on the canal end starts no survey. It passed before the new look. Cause not known: slow frames under
+      SwiftShader are one suspect, picking the canal end another. Don't raise a time limit (AC-16).
+- [ ] **Bug, older than this build:** dark, jagged-edged patches on flat ground round the lock, dock and
+      village. Likely cause, from reading the shader: on ground dead level at a contour's height
+      `fwidth` is 0, so the contour ink in `src/view/terrainMesh.ts` fills it instead of drawing a
+      line. Suggested fix: no ink where the ground has no slope. Needs the owner's go-ahead, as it
+      is outside the spec.
+- [ ] Speed: the opening view takes about 243 ms a frame under SwiftShader, against 109 ms before the
+      new look and 587 ms when it first went in. Trees are about half of it. Recommended next: draw
+      far trees with fewer leaves. On an M4 Pro it runs at 142 fps, against 151 before.
+      A mid-range laptop is not yet measured (AC-6).
+- [ ] The trees and blooms were simplified for speed after the owner approved their sheets. They match
+      at playing distance, but at the closest zoom small dark gaps show between a tree's leaves. Fix
+      them, or have the owner accept them, before the in-game review (AC-10).
+- [ ] **Bug, in the QA tooling:** `npm run qa:play` ends with "passed" even when steps fail. Read the
+      `FAILED` lines, not the summary. Recommended: make a failed step fail the run.
+- [ ] Still to do for the spec: live-recolour tests for ground, tufts, water and sky (AC-15), the
+      in-game survey screenshots (AC-12, AC-13), the brushwork check while the camera moves (AC-14),
+      the changelog and each AC's check.
+- [ ] Recommended: a frame-time benchmark in the repo, so a slowdown shows before the playthrough
+      breaks. The one used here was a throwaway script.

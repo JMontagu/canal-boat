@@ -91,7 +91,8 @@ export function createSky(): THREE.Mesh {
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), mat);
-  sky.renderOrder = -10;
+  // After the land, so only the sky that shows is painted; it is far beyond everything else.
+  sky.renderOrder = 10;
   sky.frustumCulled = false;
   return sky;
 }

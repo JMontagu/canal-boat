@@ -24,7 +24,10 @@ export interface PaintPatch {
  * gets `vLand`, the point's place in the world, and `brushed`, `softNoise` and `sunThrough`.
  * Everything the sun lights goes through here; paper and ink are unlit, so clouds never dim them.
  */
-export function sunlit<T extends THREE.MeshStandardMaterial>(mat: T, patch?: PaintPatch): T {
+export function sunlit<T extends THREE.MeshStandardMaterial | THREE.MeshLambertMaterial>(
+  mat: T,
+  patch?: PaintPatch,
+): T {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, BRUSH_UNIFORMS, cloudShade.uniforms, patch?.uniforms);
     shader.vertexShader = shader.vertexShader

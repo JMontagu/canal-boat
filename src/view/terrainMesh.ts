@@ -7,15 +7,18 @@ import { SOIL_FLATNESS } from '../core/soil';
 import { sunlit } from './sunlit';
 import type { Frame, View } from './view';
 
+/** How many units of land one tile of the noise that the grass's colour wanders by covers. */
+export const GRASS_WANDER = 70;
+
 /**
  * The grass's colour at a point before the brushwork, from the original ground height there: the
- * low-to-high gradient, wandering a little. The terrain and the grass tufts share it, and brush it
+ * low-to-high gradient, wandering a little by the soft noise there. The terrain and the grass tufts share it, and brush it
  * the same way, so a tuft is the colour it stands on. Needs `BRUSH_GLSL`.
  */
 export const GRASS_GLSL = /* glsl */ `
-vec3 grassColor(vec2 xz, float ground, vec3 low, vec3 high) {
+vec3 grassColor(float soft, float ground, vec3 low, vec3 high) {
   float hN = clamp((ground - 3.0) / 9.0, 0.0, 1.0);
-  float wander = uBrushStrength * 0.7 * (softNoise(xz / 70.0) - 0.42);
+  float wander = uBrushStrength * 0.7 * (soft - 0.42);
   return mix(low, high, smoothstep(0.1, 0.9, hN + wander));
 }
 `;
@@ -47,7 +50,7 @@ ${GRASS_GLSL}
 const FRAG_COLOR = /* glsl */ `
 {
   float dab = texture2D(uBrush, vLand.xz / 9.0).r;
-  vec3 grass = grassColor(vLand.xz, vGround, uGrassLow, uGrassHigh);
+  vec3 grass = grassColor(softNoise(vLand.xz / ${GRASS_WANDER.toFixed(1)}), vGround, uGrassLow, uGrassHigh);
   // Grass straggles down onto the bare soil of a steep slope, never soil up into the grass.
   vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, vFlat + 0.1 * dab));
   float cutAmt = vGround - vLand.y;
@@ -76,7 +79,7 @@ export class TerrainMesh implements View {
   readonly mesh: THREE.Mesh;
   private readonly pos: THREE.BufferAttribute;
   private readonly nrm: THREE.BufferAttribute;
-  private readonly material: THREE.MeshStandardMaterial;
+  private readonly material: THREE.MeshLambertMaterial;
   private readonly uniforms = {
     uInterval: { value: 0.5 },
     uContourAlpha: { value: 0 },
@@ -127,7 +130,7 @@ export class TerrainMesh implements View {
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.updateNormals(0, 0, n - 1, n - 1);
 
-    this.material = sunlit(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
+    this.material = sunlit(new THREE.MeshLambertMaterial(), {
       name: 'ground',
       uniforms: this.uniforms,
       vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
@@ -139,6 +142,8 @@ export class TerrainMesh implements View {
       color: FRAG_COLOR,
     });
     this.mesh = new THREE.Mesh(geo, this.material);
+    // After the trees and buildings, so the ground they hide is not painted.
+    this.mesh.renderOrder = 1;
     // The terrain only receives shadows. Casting them onto itself puts a dark patch over every
     // stretch of flat ground, such as the village clearing, the lock and the dock.
     this.mesh.castShadow = false;

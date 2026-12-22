@@ -57,6 +57,11 @@ export class TreeField implements View {
         if (own.length === 0) continue;
         const mesh = new THREE.InstancedMesh(treeShape(kind, v), material, own.length);
         mesh.castShadow = true;
+        // Half of the leaves cast much the same shadow as all of them, for much less drawing.
+        const { geometry } = mesh;
+        mesh.onBeforeShadow = () =>
+          geometry.setDrawRange(0, geometry.userData.shadowCount as number);
+        mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         own.forEach((i, at) => {

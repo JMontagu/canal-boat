@@ -63,7 +63,10 @@ describe('CloudShade', () => {
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       for (const m of [o.material].flat() as THREE.Material[])
-        if (m instanceof THREE.MeshStandardMaterial && !m.userData.sunlit)
+        if (
+          (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial) &&
+          !m.userData.sunlit
+        )
           missed.push(`${o.name || o.geometry.type} ${m.color.getHexString()}`);
     });
     expect([...new Set(missed)]).toEqual([]);
