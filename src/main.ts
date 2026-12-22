@@ -8,12 +8,13 @@ import { AudioEngine } from './ui/audio';
 import { keyAction } from './ui/keys';
 import { wheelAction, type Device } from './ui/wheel';
 import { TuningPanel } from './ui/panel';
+import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
 import { createSky, HORIZON } from './view/sky';
 import { guideStateFor } from './view/guideState';
-import { SurveyGuide } from './view/surveyGuide';
+import { INK, SurveyGuide } from './view/surveyGuide';
 import { World } from './view/world';
 import { frameSteps, MAX_FRAME, MAX_STEP } from './core/clock';
 
@@ -261,6 +262,19 @@ canvas.addEventListener(
   { passive: false },
 );
 
+// The undo button: a click is a press of Z, with the low cancel tap (undo-redo AC-11). Cancelling
+// a survey makes that tap already, and a blocked undo nudges the lock under it.
+const undoButton = new UndoButton(
+  document.body,
+  { ink: `#${INK.valid.getHexString()}`, paper: `#${INK.parchment.getHexString()}` },
+  () => {
+    audio.start();
+    if (game.phase !== 'surveying') audio.tap(330);
+    game.undo();
+    fade.poke();
+  },
+);
+
 const held = new Set<string>();
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
@@ -374,6 +388,8 @@ window.__canalBoat = {
     previewStretches: game.surveyPathSketch?.stretches.length ?? 0,
     markedTrees: game.surveyClearing.marked.trees.size,
     markedFlowers: game.surveyClearing.marked.flowers.size,
+    undoButton: undoButton.state,
+    undoOpacity: undoButton.opacity,
   }),
   digRoute: (fraction = 1) => {
     const route = game.site.map.route;
@@ -436,6 +452,12 @@ let time = 0;
 let frames = 0;
 let fpsT = 0;
 window.setTimeout(() => hint.classList.add('gone'), 9000);
+// While the opening hint shows, the undo button sits just above it, and settles to the corner once
+// the hint has faded.
+undoButton.lift(hint.offsetHeight + 6, true);
+hint.addEventListener('transitionend', () => {
+  if (hint.classList.contains('gone')) undoButton.lift(0);
+});
 
 function frame(now: number): void {
   const elapsed = (now - last) / 1000;
@@ -464,6 +486,7 @@ function frame(now: number): void {
   world.update(dt, time, alpha, rig.camera.position);
   dust.update(dt);
   guide.update(guideStateFor(game, cursor), cfg, time);
+  undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',
     game.lockRun.water.state === 'full',
