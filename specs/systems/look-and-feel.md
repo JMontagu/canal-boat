@@ -39,7 +39,8 @@ parchment for the surveyor's marks, and contour lines that teach the land's shap
 - **Light and air:** a fixed warm sun with soft shadows and light fog toward the horizon. The
   terrain receives shadows but does not cast them on itself (no dark patches on flat ground).
 - **Terrain:** grass is a shader gradient from low to high ground, with soil on dug ground. There
-  are no individual blades.
+  are no individual blades, except the grass tufts scattered over the open land (see
+  [nature-and-clearing](nature-and-clearing.md)), which take their colour from the same gradient.
 - **Contour ink:** faint ink contour lines drawn in the terrain shader from the original ground,
   so the trench and spoil piles do not clutter them. They fade in quickly on camera movement or
   action, hold for about 4 seconds of stillness, then fade out over about 2 seconds. Activity during

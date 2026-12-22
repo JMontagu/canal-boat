@@ -1,9 +1,9 @@
 ---
 id: nature-and-clearing
 title: Nature and clearing
-status: draft
+status: adopted
 owner:
-updated: 2026-12-21
+updated: 2026-12-22
 baseline: 0.0.13-alpha
 code:
   [
@@ -19,6 +19,13 @@ code:
     src/view/treeDrawings.ts,
     src/view/flowerDrawings.ts,
     src/view/flowers.ts,
+    src/core/site.ts,
+    src/core/config.ts,
+    src/core/pathStretches.ts,
+    src/view/terrainMesh.ts,
+    src/view/view.ts,
+    src/view/world.ts,
+    src/studio/subjects.ts,
   ]
 tests:
   [
@@ -49,6 +56,33 @@ approved line feel like real work on the landscape.
   dock, both supply canals, the village clearing and the map edge.
 - **Wildflowers** grow in small mixed-colour patches on gentle ground, away from the canals and
   the village.
+- **Grass tufts** grow from the map seed over all the open land: thick on flat and gentle ground,
+  thinning as the ground steepens, and gone where the slope is steep enough for the terrain to
+  show bare soil, so a tuft always stands on green. They grow
+  among the trees and wildflowers, under and beside them. They are small, low tufts of a few
+  blades, in the terrain's own greens so they sit in the shader's low-to-high gradient, varied a
+  little in size, lean and shade so the land does not look combed.
+- For now the tufts stand still. They will sway once there is a breeze (see Out of scope).
+- **Near and far:** tufts are drawn at full density near the camera and thin out with distance,
+  fading rather than popping, so the land keeps 60 fps. Where they stand does not depend on the
+  camera: moving it back and forth never reshuffles them.
+- **Where grass does not grow:** never on the village path, a re-routed stretch of it, or the scar
+  of its old line, nor on
+  anything built or dug: the canal's cut and banks, the water, spoil piles, retaining walls,
+  bridges and their abutments, the lock, the dock and quay, the supply and outflow canals, the
+  buildings, and the map edge.
+- **Grass follows the ground; it is not cleared.** Grass is not a kind of thing the works clear:
+  it has no clearing state and no survey drawing. While the player aims a line it stays as it is.
+  Where the works change the ground, the grass there is simply gone, when the ground changes:
+  - where the crew digs, the tufts go as the cut reaches them;
+  - where the masons build a wall or bridge, or a re-routed stretch of path is laid, the tufts
+    under it go as it appears;
+  - where a spoil pile is thrown up, the tufts under it go with it;
+  - where a re-route leaves the old line, the tufts there stay gone: the scar is bare. With
+    `path.scarStrength` at 0 there is no scar, and grass grows over the old line like open land.
+    Grass keeps off what actually stands: a wall or bridge built before a size setting changed
+    keeps its grass-free ground at the size it was built.
+    Undo puts the tufts back at once, exactly as they were; redo takes them away again.
 - **Marked in the survey:** while the player aims a survey line, every tree the line would fell
   turns from its 3D model into a 1700s surveyor's drawing of a tree: an ink elevation (scalloped
   crown and top, hatched on the shaded side, trunk, ground line) on parchment, cut to its outline
@@ -118,15 +152,47 @@ approved line feel like real work on the landscape.
       `tests/clearing.test.ts` › "does not hold up the digging…", "settles only…", "has what is
       still being cleared go at once…")
 
+- [ ] AC-13: Grass tufts follow the seed, grow over the open land, under and among trees and
+      flowers, and thin out as the ground steepens; none stands where the terrain shows bare soil.
+      (check: unit test)
+- [ ] AC-14: No tuft stands on the village path or its scar (while `path.scarStrength` is above
+      0), the canal, the water, spoil, walls, bridges, the
+      lock, the dock and quay, the supply and outflow canals or the buildings. (check: unit test,
+      seeds 1 to 12)
+- [ ] AC-15: Digging, building and a re-routed path remove the tufts under them as the ground
+      changes, with no clearing state and no survey drawing; undo restores exactly the same tufts
+      and redo removes them again. (check: unit test)
+- [ ] AC-16: Tufts thin with distance from the camera, and moving the camera never changes where
+      any tuft stands. (check: unit test)
+- [ ] AC-17: Grass is reviewed on its studio sheet, and seen in the game on the QA playthrough.
+      (check: `STUDIO=grass npm run studio:sheet`; QA playthrough screenshot)
+
 ## Tuning
 
 `nature.treeDensity`, `flowerDensity` (both apply on a new map), `chopTime`, `wiltTime`,
 `treeClear` (0.45), `flowerClear` (0.25): how near the edge of the works a tree or flower is
 cleared.
 
+Grass, in the `nature` group:
+
+- `nature.grassDensity`: tufts per unit of flat ground; 0 turns grass off.
+- `nature.grassSlope`: the slope at which grass starts to thin. It is gone where the terrain
+  turns to bare soil, which the terrain's own soil blend decides, so the two always agree.
+- `nature.grassSize`: a tuft's typical height.
+- `nature.grassNear`, `nature.grassFar`: from the camera, where tufts start to thin and where
+  the last of them has gone. These apply at once, frame by frame.
+
+Because grass follows the ground, none of it is stored when the land is dug: where tufts stand is
+worked out from the seed, these settings and the site as it is now. Changing any of them live
+re-grows the whole field at once, the same way for the same seed.
+
 ## Out of scope
 
 - Trees or flowers as an obstacle or cost; regrowth over time.
+- Grass swaying. It will sway in a later breeze system, which also sways the trees, with breezes
+  that move across the map and are shaped by the land.
+- Grass growing back over the canal's banks, spoil or a path's scar over time.
+- Grass as a kind the works clear: no wilting, no paper drawing, no part in the survey.
 
 ## Decisions
 
@@ -144,6 +210,23 @@ cleared.
   die during the trees' wait; with only flowers, digging starts at once; a flower the crew digs
   through mid-wilt disappears. Whether a kind holds up the digging is part of its row in the kind
   table (`blocksDigging`).
+
+- 2026-12-22: Requested: grass tufts everywhere on open land, fewest on steep slopes, never on
+  paths; a new path takes the grass off its line; grass grows among flowers and trees. Grass has
+  no death state and no survey drawing. It is a new entity, so its look is designed in the
+  look-dev studio (subject `grass`) before it goes into the world. It changes
+  [look-and-feel](look-and-feel.md), which said there are no individual blades.
+- 2026-12-22: No grass grows on a path's scar; the scar stays bare.
+- 2026-12-22: Grass stands still for now. Swaying comes with a later breeze system, which also
+  sways the trees and has breezes shaped by the land; that will be its own spec.
+- 2026-12-22: Grass on dug or built ground goes as the ground changes (as the cut reaches it, as
+  a wall, bridge or re-routed path appears), not all at once on approval.
+- 2026-12-22: After the code audit: grass thins with slope and is gone where the terrain shows
+  bare soil on steep faces, rather than leaving odd tufts standing on soil.
+- 2026-12-22: After the code audit: with `path.scarStrength` at 0 there is no scar, so grass grows
+  back over a re-route's old line.
+- 2026-12-22: Tufts thin with distance from the camera to keep 60 fps; their places never depend
+  on the camera.
 
 ## Open questions
 
