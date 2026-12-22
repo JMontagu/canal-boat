@@ -64,6 +64,9 @@ approved line feel like real work on the landscape.
   dock, both supply canals, the village clearing and the map edge.
 - **Wildflowers** grow in small mixed-colour patches on gentle ground, away from the canals and
   the village.
+- **How they look:** trees, wildflowers and grass are painted in the Picturesque style of
+  [look-and-feel](look-and-feel.md). Their survey drawings on parchment are a separate art style
+  and do not follow it.
 - **Grass tufts** grow from the map seed over all the open land: thick on flat and gentle ground,
   thinning as the ground steepens, and gone where the slope is steep enough for the terrain to
   show bare soil, so a tuft always stands on green. They grow
