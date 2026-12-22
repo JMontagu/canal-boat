@@ -117,11 +117,11 @@ export interface Config {
     /** How worn the scar of a re-routed path's old line is, as a share of the path. */
     scarStrength: number;
     /**
-     * Half the length of a stone arch bridge, from the canal's centre line to the end of each
-     * abutment. The supply and outflow bridges apply on a new map.
+     * Half the length of a path bridge the masons build over the player's canal, from the canal's
+     * centre line to the end of each abutment. The supply and outflow canals have no bridges.
      */
     bridgeHalfSpan: number;
-    /** Width of a stone arch bridge, along the canal. The supply and outflow bridges apply on a new map. */
+    /** Width of a path bridge over the player's canal, along the canal. */
     bridgeWidth: number;
   };
   ui: {

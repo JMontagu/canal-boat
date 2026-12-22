@@ -150,3 +150,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Undo button: a small scrap of parchment with an inked arrow curling back on itself sits in the bottom-left corner whenever there is something to undo. Clicking it does what Z does, with a low wooden tap. While undo has to wait (water in the canal, or the crew and masons at work) it fades to a faint ghost; hovered, its ink darkens and the paper warms. New settings: `ui.undoFade`, `ui.undoDim`.
 
   ![Seed 7 after the first line is dug, with the parchment undo button in the bottom-left corner](docs/changelog/undo-button.jpg)
+
+- The supply and outflow canals no longer have arch bridges: nothing crossed them, so their stone lining now runs unbroken and open to the sky from the lock and the dock to the map edge. The only bridges are the ones the masons build where your canal crosses the village path. The tuning panel's bridge settings are now labelled as path bridges.
+
+  ![Seed 7 with the canal open: the outflow runs from the quay to the map edge with no bridge, and the masons' bridge carries the village path over the dug canal](docs/changelog/open-outflow.jpg)

@@ -76,7 +76,7 @@ Each spec has a `status` in its front matter:
 | [boat-and-completion](systems/boat-and-completion.md) | draft   |
 | [undo-redo](systems/undo-redo.md)                     | built   |
 | [camera-and-controls](systems/camera-and-controls.md) | draft   |
-| [village-and-people](systems/village-and-people.md)   | adopted |
+| [village-and-people](systems/village-and-people.md)   | built   |
 | [village-path](systems/village-path.md)               | adopted |
 | [audio](systems/audio.md)                             | draft   |
 | [tuning-panel](systems/tuning-panel.md)               | draft   |
