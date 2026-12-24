@@ -23,7 +23,7 @@ adopted, from the right branch and in a fresh context, and either gets it ready 
 one clear reason. The owner can trust that a build never starts from a stale spec, the wrong
 base or a leftover conversation, and each build spends fewer tokens getting started.
 
-From section 5 of [process-improvements](../process-improvements.md).
+From the first draft of [process-improvements](process-improvements.md).
 
 ## Behaviour
 
