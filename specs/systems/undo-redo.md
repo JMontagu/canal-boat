@@ -1,12 +1,24 @@
 ---
 id: undo-redo
 title: Undo and redo
-status: draft
+status: built
 owner:
-updated: 2026-12-20
+updated: 2026-12-23
 baseline: 0.0.13-alpha
-code: [src/core/canal.ts, src/core/game.ts, src/ui/keys.ts]
-tests: [tests/canal.test.ts, tests/game.test.ts, tests/keys.test.ts]
+code:
+  [
+    src/core/canal.ts,
+    src/core/game.ts,
+    src/core/config.ts,
+    src/ui/keys.ts,
+    src/ui/audio.ts,
+    src/ui/panel.ts,
+    src/view/inkTextures.ts,
+    src/studio/subjects.ts,
+    src/main.ts,
+    index.html,
+  ]
+tests: [tests/canal.test.ts, tests/game.test.ts, tests/keys.test.ts, e2e/]
 ---
 
 # Undo and redo
@@ -22,37 +34,113 @@ puzzle to adjust, not a punishment.
   walls and the cleared trees and flowers are restored exactly. Shift+Z redoes it.
 - History has no step limit and stores changes to the touched cells, not snapshots. A new line
   clears redo. Lock toggles are not part of history.
-- Undo during a survey cancels the survey.
+- Undo during a survey only cancels the survey: the dug canal is left alone. One press is one
+  step back; a second press then takes back the last line.
 - Undo and redo are blocked while water is in the canal, while the crew digs, while trees are
   cleared and while the masons build. The lock nudges to show why.
 - The feeder, lock chamber and outflow canal are never undone.
 
+### Undo button
+
+- A small scrap of parchment sits in the bottom-left corner of the screen, with an ink-drawn arrow
+  curling back on itself, in the same ink and paper as the survey marks. It carries no words.
+- It shows quietly only while there is something to undo: an approved line to take back, or a
+  survey in progress to cancel. With nothing to undo it is not there. It fades in slowly when
+  there comes to be something to undo, and fades away when there is not. It never flashes, bobs
+  or calls attention to itself.
+- While undo is blocked (water in the canal, the crew digging, trees being cleared, the masons
+  building) the button stays but its ink and paper fade to a faint ghost of themselves, and come
+  back to full once undo is possible again. Clicking it while dimmed does what Z does then:
+  nothing is undone, and the lock nudges to show why.
+- Clicking it is exactly the same as pressing Z: it takes back the last line, or cancels a survey
+  in progress. The click sounds the low wooden tap that cancelling a survey makes (a blocked
+  click too, under the lock's nudge).
+- While the opening controls hint shows, the button sits just above it in the same corner, and
+  settles to the corner once the hint has faded.
+- Hovering it darkens the ink and warms the paper a little, as if the scrap were lifted toward
+  the light, and shows a pointer cursor. Clicking it never reaches the world under it: it does
+  not start, approve or cancel a survey, and does not toggle the weir.
+- A line the crew is still working (digging, clearing, building) counts as something to undo, so
+  the button shows, dimmed, from the moment the first line is approved.
+- It keeps to the screen edge, so it never stops the canal end, the lock or the dock being
+  clicked.
+
 ## Acceptance criteria
 
-- [ ] AC-1: Undo restores terrain, path and piles exactly; redo puts the line back. (check:
+- [x] AC-1: Undo restores terrain, path and piles exactly; redo puts the line back. (check:
       `tests/game.test.ts` › "undoes a whole surveyed line at once…", "redo puts the line back")
-- [ ] AC-2: There is no step limit, and a new action clears redo. (check: `tests/canal.test.ts` ›
+- [x] AC-2: There is no step limit, and a new action clears redo. (check: `tests/canal.test.ts` ›
       "History" tests; `tests/game.test.ts` › "steps back through every approved line, with no
       limit", "a new line clears redo")
-- [ ] AC-3: Undo cancels a survey in progress. (check: `tests/game.test.ts` › "undo cancels a survey
-      in progress")
-- [ ] AC-4: Undo and redo are blocked while water is in the canal or work is under way. (check:
+- [x] AC-3: Undo during a survey cancels the survey and leaves the dug canal as it was; a second
+      undo takes back the last line. (check: `tests/game.test.ts` › "undo-redo AC-3: undo cancels
+      a survey in progress and keeps the dug canal")
+- [x] AC-4: Undo and redo are blocked while water is in the canal or work is under way. (check:
       `tests/game.test.ts` › "opens and closes, and blocks digging and undo…", "blocks the lock,
       undo, redo…", "blocks digging, the lock and undo while the masons work")
-- [ ] AC-5: The feeder and outflow canals survive undoing everything. (check: `tests/game.test.ts` ›
+- [x] AC-5: The feeder and outflow canals survive undoing everything. (check: `tests/game.test.ts` ›
       "keeps the feeder canal when everything is undone", "carves the dry outflow canal into the ground and keeps it
       through undo")
-- [ ] AC-6: After a stalled run the player can undo the bad line and succeed. (check:
+- [x] AC-6: After a stalled run the player can undo the bad line and succeed. (check:
       `tests/game.test.ts` › "after a stalled run the player can undo the bad dig and succeed")
-- [ ] AC-7: Z and Shift+Z map to undo and redo. (check: `tests/keys.test.ts`)
+- [x] AC-7: Z and Shift+Z map to undo and redo. (check: `tests/keys.test.ts`)
+- [x] AC-8: The undo button is shown exactly when there is something to undo (an approved line, or
+      a survey in progress) and hidden when there is not, including after undoing everything.
+      (check: `tests/undoButton.test.ts` › "undo-redo AC-8: shown with a line to undo or a survey
+      to cancel, hidden otherwise", "undo-redo AC-8: hidden with water in the canal and no line
+      dug")
+- [x] AC-9: While undo is blocked (water in, digging, clearing, building) the button is dimmed,
+      including while the first line is still being worked, and it returns to full once undo is
+      possible. (check: `tests/undoButton.test.ts` › "undo-redo AC-9: dimmed while the first line
+      is worked, full once it is done", "undo-redo AC-9: dimmed while water is in the canal, full
+      once it has drained")
+- [x] AC-10: The button fades between hidden, dimmed and full over `ui.undoFade` seconds rather
+      than changing at once. (check: `tests/undoButton.test.ts` › "Undo button: the fade", three
+      "undo-redo AC-10" tests)
+- [x] AC-11: Clicking the button does what Z does: undoes the last line, cancels a survey, or,
+      while blocked, undoes nothing and nudges the lock. The click does not reach the world.
+      (check: `e2e/sandbox.spec.ts` › "undo-redo AC-11: the undo button does what Z does, and
+      never reaches the world"; QA playthrough step `undo` clicks it)
+- [x] AC-12: The button is drawn as ink on parchment with no words, sits in the bottom-left corner
+      (above the opening hint while it shows, never overlapping it), and reads as part of the
+      survey's paper look, shown full and dimmed. (check: studio contact sheet
+      `docs/studio/undo-button.jpg`, approved by the owner; QA playthrough screenshots `05-wait-dig`
+      (dimmed) and `06-undo` (full), `docs/changelog/undo-button.jpg`, for the owner's review)
 
 ## Tuning
 
-None.
+`ui.undoFade` (fade time, in seconds, about 0.6) and `ui.undoDim` (opacity while blocked, about
+0.3): both read each frame, so changing either live changes the button at once or on its next
+fade.
+
+## Look-dev
+
+The button is a new look, so it goes through the look-dev studio first: a studio subject shows it
+full and dimmed, at the game's screen sizes, over the game's daylight, and the owner approves the
+contact sheet before it is wired into the game.
 
 ## Out of scope
 
 - Undoing part of a line.
+- A redo button (Shift+Z stays the only redo).
+- A menu, or any other on-screen button.
+
+## Decisions
+
+- 2026-12-23: An undo button is allowed over the world, against the original spec's "no toolbar,
+  nothing sits over the world". It is one quiet, wordless paper scrap that shows only when it can
+  be used, so the world stays the interface.
+- 2026-12-23: The button sits in the bottom-left corner.
+- 2026-12-23: While undo is blocked the button stays, dimmed, rather than hiding; clicking it then
+  nudges the lock, as Z does.
+- 2026-12-23: The button shows during a survey, and clicking it cancels the survey, as Z does.
+- 2026-12-23: The button goes through the look-dev studio before it is put into the game.
+- 2026-12-23: Undo during a survey only cancels the survey (it used to take back the last line
+  too). One press is one step back, for Z and the button alike.
+- 2026-12-23: While the opening hint shows, the button sits above it in the bottom-left corner.
+- 2026-12-23: The button's click makes the low cancel tap; Z stays silent.
+- 2026-12-23: On hover the paper warms as well as the ink darkening (chosen from three looks in
+  the studio), since darker ink alone hardly shows on the near-black iron-gall ink.
 
 ## Open questions
 

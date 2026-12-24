@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { treeParams } from '../src/core/nature';
-import { TreeField } from '../src/view/trees';
-import { buildTree } from '../src/view/village';
+import { TreeField, treeHeight } from '../src/view/trees';
+import { TREE_UNIFORMS } from '../src/view/treeMaterial';
 import { frame, makeGame } from './helpers';
 
 const woody = (seed = 7) =>
@@ -11,27 +11,24 @@ const woody = (seed = 7) =>
     c.nature.flowerDensity = 1;
   });
 
-const matrixOf = (m: THREE.InstancedMesh, i: number): THREE.Matrix4 => {
-  const out = new THREE.Matrix4();
-  m.getMatrixAt(i, out);
-  return out;
-};
-const posOf = (m: THREE.InstancedMesh, i: number): THREE.Vector3 =>
-  new THREE.Vector3().setFromMatrixPosition(matrixOf(m, i));
-const scaleOf = (m: THREE.InstancedMesh, i: number): number =>
-  new THREE.Vector3().setFromMatrixScale(matrixOf(m, i)).x;
+const posOf = (f: TreeField, i: number): THREE.Vector3 =>
+  new THREE.Vector3().setFromMatrixPosition(f.matrixOf(i));
+/** Where the top of a tree is: its shape is one unit high. */
+const topOf = (f: TreeField, i: number): THREE.Vector3 =>
+  new THREE.Vector3(0, 1, 0).applyMatrix4(f.matrixOf(i));
+const scaleOf = (f: TreeField, i: number): number =>
+  new THREE.Vector3().setFromMatrixScale(f.matrixOf(i)).x;
 
 describe('TreeField', () => {
-  it('draws every tree in the map with three instanced meshes', () => {
+  it('draws every tree in the map with a few instanced meshes', () => {
     const { game } = woody();
     const f = new TreeField(game.site);
     const n = game.site.map.trees.length;
     expect(n).toBeGreaterThan(300);
-    for (const m of [f.trunks, f.crowns, f.tops]) {
-      expect(m.count).toBe(n);
-      expect(m.castShadow).toBe(true);
-    }
-    expect(f.group.children).toHaveLength(3);
+    expect(f.meshes.reduce((sum, m) => sum + m.count, 0)).toBe(n);
+    expect(f.meshes.length).toBeLessThanOrEqual(9);
+    expect(f.group.children).toHaveLength(f.meshes.length);
+    for (const m of f.meshes) expect(m.castShadow).toBe(true);
     expect(f.standing).toBe(n);
   });
 
@@ -40,57 +37,43 @@ describe('TreeField', () => {
     const f = new TreeField(game.site);
     for (const i of [0, 5, 100, 200, game.site.map.trees.length - 1]) {
       const t = game.site.map.trees[i] as { x: number; z: number };
-      const p = posOf(f.trunks, i);
+      const p = posOf(f, i);
       expect(p.x).toBeCloseTo(t.x);
       expect(p.z).toBeCloseTo(t.z);
       expect(p.y).toBeCloseTo(game.site.hm.groundAt(t.x, t.z));
     }
   });
 
-  it('looks exactly like the village trees: same size, same colours', () => {
+  it('look-and-feel AC-11: stands every kind of tree as high as trees always were', () => {
     const { game } = woody();
     const f = new TreeField(game.site);
-    for (const i of [0, 3, 8, 13]) {
+    for (let i = 0; i < 60; i++) {
       const t = game.site.map.trees[i] as { x: number; z: number; seed: number };
       const p = treeParams(t.seed);
-      expect(scaleOf(f.trunks, i)).toBeCloseTo(p.scale);
-      const old = buildTree(t.x, 0, t.z, t.seed);
-      expect(old.scale.x).toBeCloseTo(p.scale);
-      const c = new THREE.Color();
-      f.crowns.getColorAt(i, c);
-      const leaf = (old.children[1] as THREE.Mesh).material as THREE.MeshStandardMaterial;
-      expect(c.getHex()).toBe(leaf.color.getHex());
-      const top = new THREE.Color();
-      f.tops.getColorAt(i, top);
-      expect(top.getHex()).toBe(
-        ((old.children[2] as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHex(),
-      );
-      // The crown sits two units up on a standing tree, scaled with the tree.
-      expect(posOf(f.crowns, i).y - posOf(f.trunks, i).y).toBeCloseTo(2 * p.scale);
+      expect(treeHeight(t.seed)).toBeCloseTo((2.9 + p.top) * p.scale);
+      expect(topOf(f, i).y - posOf(f, i).y).toBeCloseTo(treeHeight(t.seed));
     }
+    for (const m of f.meshes) expect(m.geometry.boundingBox?.max.y).toBeCloseTo(1);
   });
 
-  it('mixes light and dark foliage and sizes across the woods', () => {
+  it('look-and-feel AC-15: recolours the leaves and bark live', () => {
     const { game } = woody();
     const f = new TreeField(game.site);
-    const colours = new Set<number>();
-    const sizes = new Set<string>();
-    const c = new THREE.Color();
-    for (let i = 0; i < game.site.map.trees.length; i++) {
-      f.crowns.getColorAt(i, c);
-      colours.add(c.getHex());
-      sizes.add(scaleOf(f.trunks, i).toFixed(2));
-    }
-    expect(colours.size).toBe(2);
-    expect(sizes.size).toBeGreaterThan(10);
+    const fr = frame({ nature: game.site.nature.settings });
+    f.update({
+      ...fr,
+      cfg: { ...fr.cfg, look: { ...fr.cfg.look, leafLight: '#ff0000', bark: '#0000ff' } },
+    });
+    expect(TREE_UNIFORMS.uLeafLight.value.getHexString()).toBe('ff0000');
+    expect(TREE_UNIFORMS.uBark.value.getHexString()).toBe('0000ff');
   });
 
   it('stays upright and still until its turn to be chopped', () => {
     const { game } = woody();
     const f = new TreeField(game.site);
-    const before = matrixOf(f.crowns, 50).clone();
+    const before = f.matrixOf(50).clone();
     f.update(frame({ gameTime: 10, nature: game.site.nature.settings }));
-    expect(matrixOf(f.crowns, 50).equals(before)).toBe(true);
+    expect(f.matrixOf(50).equals(before)).toBe(true);
   });
 
   /** Put a tree into the clearing state by hand, and step the field through its chopping. */
@@ -110,11 +93,11 @@ describe('TreeField', () => {
       field,
       top: (t) => {
         field.update(frame({ gameTime: t, nature: game.site.nature.settings }));
-        return posOf(field.tops, i);
+        return topOf(field, i);
       },
       trunk: (t) => {
         field.update(frame({ gameTime: t, nature: game.site.nature.settings }));
-        return matrixOf(field.trunks, i);
+        return field.matrixOf(i);
       },
     };
   }
@@ -158,30 +141,29 @@ describe('TreeField', () => {
     expect(s3).toBeLessThan(s2);
     game.site.nature.treeState[20] = 2;
     field.update(frame({ gameTime: total + 1, nature: game.site.nature.settings }));
-    expect(scaleOf(field.trunks, 20)).toBe(0);
-    expect(scaleOf(field.crowns, 20)).toBe(0);
+    expect(scaleOf(field, 20)).toBe(0);
     expect(field.standing).toBe(game.site.map.trees.length - 1);
   });
 
   it('grows back when the canal is undone, and leaves the other trees alone throughout', () => {
     const { game, field } = chopOne(20);
-    const other = matrixOf(field.crowns, 21).clone();
+    const other = field.matrixOf(21).clone();
     game.site.nature.treeState[20] = 2;
     field.update(frame({ gameTime: 9, nature: game.site.nature.settings }));
-    expect(scaleOf(field.crowns, 20)).toBe(0);
+    expect(scaleOf(field, 20)).toBe(0);
     game.site.nature.treeState[20] = 0;
     field.update(frame({ gameTime: 9, nature: game.site.nature.settings }));
-    expect(scaleOf(field.crowns, 20)).toBeGreaterThan(1);
-    expect(matrixOf(field.crowns, 21).equals(other)).toBe(true);
+    expect(scaleOf(field, 20)).toBeGreaterThan(1);
+    expect(field.matrixOf(21).equals(other)).toBe(true);
   });
 
   it('takes as long as the chopping time setting says', () => {
     const { game, field } = chopOne(20);
     const nature = { ...game.site.nature.settings, chopTime: 1 };
     field.update(frame({ gameTime: 0.2, nature: nature }));
-    expect(scaleOf(field.trunks, 20)).toBeGreaterThan(0.8);
+    expect(scaleOf(field, 20)).toBeGreaterThan(0.8);
     field.update(frame({ gameTime: 1.2, nature: nature }));
-    expect(scaleOf(field.trunks, 20)).toBe(0);
+    expect(scaleOf(field, 20)).toBe(0);
   });
 });
 
@@ -190,15 +172,13 @@ describe('TreeField: trees the survey has marked (nature AC-9)', () => {
     const { game } = woody();
     let marked: ReadonlySet<number> = new Set([4, 9]);
     const f = new TreeField(game.site, () => marked);
-    for (const m of [f.trunks, f.crowns, f.tops]) {
-      expect(scaleOf(m, 4)).toBe(0);
-      expect(scaleOf(m, 9)).toBe(0);
-      expect(scaleOf(m, 5)).toBeGreaterThan(0);
-    }
+    expect(scaleOf(f, 4)).toBe(0);
+    expect(scaleOf(f, 9)).toBe(0);
+    expect(scaleOf(f, 5)).toBeGreaterThan(0);
     marked = new Set([9]);
     f.update(frame());
-    const p = treeParams((game.site.map.trees[4] as { seed: number }).seed);
-    expect(scaleOf(f.trunks, 4)).toBeCloseTo(p.scale);
-    expect(scaleOf(f.trunks, 9)).toBe(0);
+    const { seed } = game.site.map.trees[4] as { seed: number };
+    expect(scaleOf(f, 4)).toBeCloseTo(treeHeight(seed));
+    expect(scaleOf(f, 9)).toBe(0);
   });
 });

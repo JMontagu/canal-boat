@@ -68,19 +68,25 @@ Each spec has a `status` in its front matter:
 | Spec                                                  | Status  |
 | ----------------------------------------------------- | ------- |
 | [map-generation](systems/map-generation.md)           | draft   |
-| [survey](systems/survey.md)                           | draft   |
+| [survey](systems/survey.md)                           | built   |
 | [nature-and-clearing](systems/nature-and-clearing.md) | adopted |
 | [digging](systems/digging.md)                         | draft   |
 | [retaining-walls](systems/retaining-walls.md)         | draft   |
 | [water-and-lock](systems/water-and-lock.md)           | draft   |
 | [boat-and-completion](systems/boat-and-completion.md) | draft   |
-| [undo-redo](systems/undo-redo.md)                     | draft   |
-| [camera-and-controls](systems/camera-and-controls.md) | draft   |
-| [village-and-people](systems/village-and-people.md)   | draft   |
+| [undo-redo](systems/undo-redo.md)                     | built   |
+| [camera-and-controls](systems/camera-and-controls.md) | adopted |
+| [village-and-people](systems/village-and-people.md)   | built   |
 | [village-path](systems/village-path.md)               | adopted |
 | [audio](systems/audio.md)                             | draft   |
 | [tuning-panel](systems/tuning-panel.md)               | draft   |
-| [look-and-feel](systems/look-and-feel.md)             | draft   |
+| [look-and-feel](systems/look-and-feel.md)             | adopted |
+
+### Process
+
+| Spec                                          | Status |
+| --------------------------------------------- | ------ |
+| [build-preflight](process/build-preflight.md) | built  |
 
 ### Builds
 

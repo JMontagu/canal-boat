@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
-import type { Pt } from '../core/heightmap';
 import type { TrackPoint } from '../core/lockRun';
-import { SAMPLE_SPACING } from '../core/mapgen';
 import { stretchesMoving, wornLines } from '../core/pathStretches';
-import { createArchBridge, createQuay, createStoneBanks } from './masonry';
+import { createQuay, createStoneBanks } from './masonry';
 import {
   createDockCrowd,
   createPassengers,
@@ -18,6 +16,7 @@ import { PathBridges } from './pathBridges';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
 import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
+import { ReachWash } from './reachWash';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
 import { GrassField } from './grass';
@@ -25,7 +24,8 @@ import { PaperCutouts } from './paperCutouts';
 import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
 import { TreeField } from './trees';
-import { createVillage } from './village';
+import { createVillage, GreenPath } from './village';
+import { paintedLight } from './sunlit';
 import type { View } from './view';
 import { CanalWater } from './waterMesh';
 
@@ -60,12 +60,15 @@ export class World {
   readonly trees: TreeField;
   /** The items the survey line would clear, drawn on paper: one view per kind. */
   readonly paper: PaperCutouts[];
+  /** The land the survey line can reach, washed in parchment while the end is held on touch. */
+  readonly reach: ReachWash;
   /** Patches of wildflowers, which wilt away when a canal runs through them. */
   readonly flowers: FlowerField;
   /** Grass tufts over the open land, gone wherever the works change the ground. */
   readonly grass: GrassField;
   readonly quay: THREE.Object3D;
   readonly villageGroup: THREE.Group;
+  private readonly greenPath: GreenPath;
   /** The people waiting on the quay, who cheer when the boat docks. */
   readonly dockCrowd: Crowd;
   readonly villagers: Crowd;
@@ -94,12 +97,14 @@ export class World {
   ) {
     const { map } = game.site;
     this.terrain = new TerrainMesh(map.hm);
+    this.reach = new ReachWash(this.terrain.mesh.geometry);
     this.paintPath(0);
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
     const stonework = this.buildStonework(game, cfg);
     this.quay = stonework.quay;
     this.group.add(...stonework.objects);
-    this.villageGroup = createVillage(map.village);
+    this.greenPath = new GreenPath(map.village);
+    this.villageGroup = createVillage(map.village, this.greenPath);
     this.trees = new TreeField(game.site, () => game.surveyClearing.marked.trees);
     this.flowers = new FlowerField(game.site, () => game.surveyClearing.marked.flowers);
     this.grass = new GrassField(game.site, cfg);
@@ -123,6 +128,7 @@ export class World {
     this.pathBridges = new PathBridges(game.site.footpath);
     this.group.add(
       this.terrain.mesh,
+      this.reach.mesh,
       this.lock.group,
       this.water.group,
       this.piles.mesh,
@@ -138,7 +144,9 @@ export class World {
     // The views, and World's own work that ties several things together: repainting the path
     // into the ground, floating the boat, and the people on the quay cheering it in.
     this.views = [
+      paintedLight,
       this.terrain,
+      this.reach,
       {
         update: ({ cfg, gameTime }) => {
           if (
@@ -151,6 +159,7 @@ export class World {
             this.paintPath(gameTime);
         },
       },
+      this.greenPath,
       this.pathBridges,
       this.lock,
       { update: ({ time }) => this.dockCrowd.update(time, this.cheering) },
@@ -199,33 +208,20 @@ export class World {
     this.terrain.setPath(lines, this.pathWidth);
   }
 
-  /** Stone-lined banks along the supply and outflow canals, arch bridges near the map edge, and the quay. */
+  /**
+   * Stone-lined banks along the supply and outflow canals, unbroken to the map edge and open to
+   * the sky, and the quay.
+   */
   private buildStonework(
     game: Game,
     cfg: Config,
   ): { objects: THREE.Object3D[]; quay: THREE.Object3D } {
     const { map } = game.site;
     const style = { halfWidth: cfg.canal.width / 2, level: map.H, depth: cfg.canal.depth };
-    const objects: THREE.Object3D[] = [];
-    const tangent = (pts: Pt[], i: number): Pt => {
-      const a = pts[Math.max(0, i - 1)] as Pt;
-      const b = pts[Math.min(pts.length - 1, i + 1)] as Pt;
-      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      return { x: (b.x - a.x) / len, z: (b.z - a.z) / len };
-    };
-    const size = { halfSpan: cfg.path.bridgeHalfSpan, length: cfg.path.bridgeWidth };
-    // The stone lining stops a hair inside the bridge, so there is no gap.
-    const span = Math.max(1, Math.floor(size.length / 2 / SAMPLE_SPACING));
-    const feederAt = Math.max(span, Math.min(18, map.feeder.length - span - 2));
-    const outflowAt = Math.max(span + 6, map.outflow.length - 17);
-    objects.push(createStoneBanks(map.feeder, style, [[feederAt - span, feederAt + span]]));
-    objects.push(createStoneBanks(map.outflow, style, [[outflowAt - span, outflowAt + span]]));
-    objects.push(
-      createArchBridge(map.feeder[feederAt] as Pt, tangent(map.feeder, feederAt), map.H, size),
-    );
-    objects.push(
-      createArchBridge(map.outflow[outflowAt] as Pt, tangent(map.outflow, outflowAt), map.H, size),
-    );
+    const objects: THREE.Object3D[] = [
+      createStoneBanks(map.feeder, style),
+      createStoneBanks(map.outflow, style),
+    ];
     const quay = createQuay(map.dock.pos, map.dock.dir, map.H, style.halfWidth);
     objects.push(quay);
     return { objects, quay };
@@ -295,11 +291,13 @@ export class World {
   }
 
   dispose(): void {
+    this.reach.dispose();
     this.terrain.dispose();
     this.water.dispose();
     this.piles.dispose();
     this.walls.dispose();
     this.pathBridges.dispose();
+    this.greenPath.dispose();
     this.trees.dispose();
     for (const p of this.paper) p.dispose();
     this.flowers.dispose();

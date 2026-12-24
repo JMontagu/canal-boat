@@ -378,7 +378,7 @@ describe('World: trees and wildflowers', () => {
     const fi = map.flowers.length - 1;
     const trunkScale = (): number => {
       const m = new THREE.Matrix4();
-      world2.trees.trunks.getMatrixAt(ti, m);
+      world2.trees.matrixOf(ti, m);
       return new THREE.Vector3().setFromMatrixScale(m).x;
     };
     const bloomScale = (): number => {
@@ -394,8 +394,8 @@ describe('World: trees and wildflowers', () => {
       g.update(0.02);
       world2.update(0.02, g.time, 0);
       const m = new THREE.Matrix4();
-      world2.trees.crowns.getMatrixAt(ti, m);
-      const crownY = new THREE.Vector3().setFromMatrixPosition(m).y;
+      world2.trees.matrixOf(ti, m);
+      const crownY = new THREE.Vector3(0, 0.5, 0).applyMatrix4(m).y;
       if (
         treeMoved < 0 &&
         Math.abs(crownY - (map.hm.groundAt(on.x, on.z + 0.4) + 2 * treeParamsScale(77))) > 0.05

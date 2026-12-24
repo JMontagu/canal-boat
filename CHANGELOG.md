@@ -144,3 +144,19 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Grass: tufts of grass grow over all the open land, thick on the flat and thinning to none on steep bare faces, among the trees and wildflowers. They are never on the village path or its scars. Where the crew digs, or a wall, bridge or re-routed path appears, the grass there goes as the ground changes; undo brings it back. Far from the camera the tufts thin out. New settings: `nature.grassDensity`, `grassSlope`, `grassSize`, `grassNear`, `grassFar`.
 
   ![Seed 7 as the crew starts a line from the lock, with grass over the land and none on the village path](docs/changelog/grass-tufts.jpg)
+
+- Undo during a survey now only cancels the survey: the canal already dug stays. Press Z again to take back the last line.
+
+- Undo button: a small scrap of parchment with an inked arrow curling back on itself sits in the bottom-left corner whenever there is something to undo. Clicking it does what Z does, with a low wooden tap. While undo has to wait (water in the canal, or the crew and masons at work) it fades to a faint ghost; hovered, its ink darkens and the paper warms. New settings: `ui.undoFade`, `ui.undoDim`.
+
+  ![Seed 7 after the first line is dug, with the parchment undo button in the bottom-left corner](docs/changelog/undo-button.jpg)
+
+- The supply and outflow canals no longer have arch bridges: nothing crossed them, so their stone lining now runs unbroken and open to the sky from the lock and the dock to the map edge. The only bridges are the ones the masons build where your canal crosses the village path. The tuning panel's bridge settings are now labelled as path bridges.
+
+  ![Seed 7 with the canal open: the outflow runs from the quay to the map edge with no bridge, and the masons' bridge carries the village path over the dug canal](docs/changelog/open-outflow.jpg)
+
+- Touch screens: tap the canal end to pick it up, then slide a finger to aim the survey line (its target held a little above the fingertip, so the finger never hides it) or tap to put the target where you tap. Tap the target stake to dig the line, or tap the canal end to put it down. While the end is held, the land the line can reach is washed in parchment, bounded by the inked turning circles. One finger pans the map while the end is not held; two fingers pan, pinch to zoom and twist to turn the view. A tap on the lock or boat works the weir. Mouse and trackpad play is unchanged. New settings: `survey.touchSnap`, `touchLift`, `tapTime`, `tapMove`, `reachWash`, `reachFade`.
+
+  ![Seed 7 on a phone, the canal end held: the land ahead washed in parchment between the inked turning circles, with a short survey line ahead of the end](docs/changelog/touch-survey-held.jpg)
+
+- Clearer air and livelier clouds: the haze is half as thick, so far-off land shows more clearly, and the patches of cloud shade are smaller and a little darker. Settings you have saved in the tuning panel still win until you press **Reset**.

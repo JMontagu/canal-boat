@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import type { Heightmap } from '../core/heightmap';
+import { DEFAULT_CONFIG } from '../core/config';
 import type { House, Village } from '../core/mapgen';
-import { treeParams } from '../core/nature';
 import { mulberry32 } from '../core/noise';
 import { getMaterials, type Materials } from './materials';
+import { brushedMaterial, sunlit } from './sunlit';
+import type { Frame, View } from './view';
 
 /** Height of one storey. */
 export const STOREY = 1.9;
@@ -206,7 +207,7 @@ export function buildHouse(h: House, level: number): THREE.Group {
     bracket.position.set(h.w / 2 - 0.5, BASE + 2.2, front + 0.55);
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(0.55, 0.45, 0.05),
-      new THREE.MeshStandardMaterial({ color: '#7a2b22', roughness: 0.9 }),
+      sunlit(new THREE.MeshStandardMaterial({ color: '#7a2b22', roughness: 0.9 })),
     );
     board.position.set(h.w / 2 - 0.7, BASE + 1.9, front + 0.55);
     g.add(bracket, board);
@@ -265,31 +266,6 @@ export function buildChurch(h: House, level: number): THREE.Group {
   return g;
 }
 
-/** A broad low-poly tree, built the same way as every tree on the map. */
-export function buildTree(x: number, y: number, z: number, seed: number): THREE.Group {
-  const m = getMaterials();
-  const p = treeParams(seed);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.2, 6), m.trunk);
-  trunk.position.y = 0.6;
-  trunk.castShadow = true;
-  const crown = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(p.crown, 0),
-    p.dark ? m.leafDark : m.leaf,
-  );
-  crown.position.y = 2.0;
-  crown.scale.y = 0.85;
-  crown.rotation.y = p.spin;
-  crown.castShadow = true;
-  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(p.top, 0), p.dark ? m.leaf : m.leafDark);
-  top.position.set(p.topDx, 2.9, p.topDz);
-  top.castShadow = true;
-  g.add(trunk, crown, top);
-  g.scale.setScalar(p.scale);
-  return g;
-}
-
 /** A stone well with a little tiled roof, for the middle of the green. */
 export function buildWell(x: number, y: number, z: number): THREE.Group {
   const m = getMaterials();
@@ -310,31 +286,51 @@ export function buildWell(x: number, y: number, z: number): THREE.Group {
   return g;
 }
 
+/** The worn path round the village green, in the village path's own earth. */
+export class GreenPath implements View {
+  readonly mesh: THREE.Mesh;
+  private readonly material: THREE.MeshStandardMaterial;
+
+  constructor(v: Village) {
+    const geo = new THREE.RingGeometry(v.green + 0.9, v.green + 1.7, 48);
+    geo.rotateX(-Math.PI / 2);
+    this.material = brushedMaterial(
+      {
+        color: DEFAULT_CONFIG.look.pathColor,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      },
+      1,
+    );
+    this.mesh = new THREE.Mesh(geo, this.material);
+    this.mesh.position.set(v.center.x, v.level + 0.05, v.center.z);
+    this.mesh.receiveShadow = true;
+  }
+
+  update({ cfg }: Frame): void {
+    this.material.color.set(cfg.look.pathColor);
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 /**
  * The village: houses and a church around a green with a well, and a path round the green. The
  * trees round it belong to the map's tree field. The ground under it is flat, so buildings sit
  * straight on it.
  */
-export function createVillage(v: Village, _hm?: Heightmap): THREE.Group {
+export function createVillage(v: Village, green = new GreenPath(v)): THREE.Group {
   const g = new THREE.Group();
   for (const h of v.houses) {
     g.add(h.kind === 'church' ? buildChurch(h, v.level) : buildHouse(h, v.level));
   }
   g.add(buildWell(v.well.x, v.level, v.well.z));
-  const pathGeo = new THREE.RingGeometry(v.green + 0.9, v.green + 1.7, 48);
-  pathGeo.rotateX(-Math.PI / 2);
-  const path = new THREE.Mesh(
-    pathGeo,
-    new THREE.MeshBasicMaterial({
-      color: '#a28a64',
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
-  );
-  path.position.set(v.center.x, v.level + 0.05, v.center.z);
-  g.add(path);
+  g.add(green.mesh);
   return g;
 }

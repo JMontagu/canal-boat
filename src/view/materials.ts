@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise';
+import { sunlit } from './sunlit';
 
 /** A tiling texture painted on a canvas. Returns null where there is no DOM, such as in tests. */
 function paint(
@@ -192,9 +193,6 @@ export interface Materials {
   thatch: THREE.MeshStandardMaterial;
   brick: THREE.MeshStandardMaterial;
   glass: THREE.MeshStandardMaterial;
-  leaf: THREE.MeshStandardMaterial;
-  leafDark: THREE.MeshStandardMaterial;
-  trunk: THREE.MeshStandardMaterial;
 }
 
 let cache: Materials | null = null;
@@ -248,9 +246,7 @@ export function getMaterials(): Materials {
       emissive: '#ffcf80',
       emissiveIntensity: 0.12,
     }),
-    leaf: new THREE.MeshStandardMaterial({ color: '#5f8c46', roughness: 1, flatShading: true }),
-    leafDark: new THREE.MeshStandardMaterial({ color: '#46703a', roughness: 1, flatShading: true }),
-    trunk: new THREE.MeshStandardMaterial({ color: '#5a4330', roughness: 1, flatShading: true }),
   };
+  for (const m of Object.values(cache) as THREE.MeshStandardMaterial[]) sunlit(m);
   return cache;
 }

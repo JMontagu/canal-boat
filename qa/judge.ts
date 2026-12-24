@@ -168,6 +168,9 @@ function buildContent(
       (base
         ? ` Baseline: earlier commit ${base.commit}.`
         : ' No baseline run is available, so judge regressions from the diff and specs only.') +
+      (head.skipped?.length
+        ? ` Steps left out on purpose: ${head.skipped.map((s) => `${s.id} (${s.reason})`).join(', ')}.`
+        : '') +
       (head.loadErrors.length ? `\nErrors while loading: ${JSON.stringify(head.loadErrors)}` : ''),
   );
 

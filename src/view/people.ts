@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Pt } from '../core/heightmap';
 import type { Village } from '../core/mapgen';
 import { mulberry32 } from '../core/noise';
+import { sunlit } from './sunlit';
 
 export type PersonKind = 'gentleman' | 'lady' | 'labourer' | 'child' | 'bargee';
 
@@ -16,7 +17,7 @@ const matCache = new Map<string, THREE.MeshStandardMaterial>();
 function mat(color: string): THREE.MeshStandardMaterial {
   let m = matCache.get(color);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true });
+    m = sunlit(new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true }));
     matCache.set(color, m);
   }
   return m;

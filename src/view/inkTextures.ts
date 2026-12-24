@@ -690,3 +690,137 @@ export function flowerDrawingTexture(
     h,
   );
 }
+
+/**
+ * The undo button's scrap of parchment, painted into `ctx` (a square canvas `s` across): a small
+ * torn piece of paper, a little askew, mottled like the survey's paper, in `paper` (a CSS colour).
+ * Transparent outside the tear.
+ */
+export function drawUndoPaper(ctx: CanvasRenderingContext2D, s: number, paper: string): void {
+  const rand = mulberry32(41);
+  const c = s / 2;
+  const tilt = -0.06;
+  // A square with soft corners, its edges torn into short ragged steps.
+  const edge: Array<[number, number]> = [];
+  const half = s * 0.4;
+  const corners: Array<[number, number]> = [
+    [-half, -half],
+    [half, -half],
+    [half, half],
+    [-half, half],
+  ];
+  for (let k = 0; k < 4; k++) {
+    const [ax, ay] = corners[k] as [number, number];
+    const [bx, by] = corners[(k + 1) % 4] as [number, number];
+    const steps = 14;
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      // Round the corners in a little.
+      const inset = Math.max(0, 1 - Math.min(t, 1 - t) * 8) * s * 0.035;
+      const nx = -(by - ay) / (half * 2);
+      const ny = (bx - ax) / (half * 2);
+      const tear = (rand() - 0.5) * s * 0.022 - inset;
+      edge.push([ax + (bx - ax) * t - nx * tear, ay + (by - ay) * t - ny * tear]);
+    }
+  }
+  const at = ([x, y]: [number, number]): [number, number] => [
+    c + x * Math.cos(tilt) - y * Math.sin(tilt),
+    c + x * Math.sin(tilt) + y * Math.cos(tilt),
+  ];
+  const outline = (): void => {
+    ctx.beginPath();
+    edge.forEach((p, i) => {
+      const [x, y] = at(p);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+  };
+  // A soft shadow under the paper, so it lifts off the world behind.
+  ctx.save();
+  ctx.shadowColor = 'rgba(43, 32, 21, 0.28)';
+  ctx.shadowBlur = s * 0.05;
+  ctx.shadowOffsetY = s * 0.015;
+  ctx.fillStyle = paper;
+  outline();
+  ctx.fill();
+  ctx.restore();
+  // Mottling and fibres, kept inside the tear.
+  ctx.save();
+  outline();
+  ctx.clip();
+  for (let i = 0; i < 160; i++) {
+    ctx.fillStyle = `rgba(150, 130, 100, ${0.04 + rand() * 0.08})`;
+    const r = s * (0.004 + rand() * 0.012);
+    ctx.fillRect(rand() * s, rand() * s, r, r);
+  }
+  ctx.lineWidth = Math.max(1, s * 0.006);
+  for (let i = 0; i < 10; i++) {
+    ctx.strokeStyle = `rgba(120, 100, 70, ${0.06 + rand() * 0.06})`;
+    const x = rand() * s;
+    const y = rand() * s;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * s * 0.2, y + (rand() - 0.5) * s * 0.2);
+    ctx.stroke();
+  }
+  // The torn edge darkens a little, as old paper does.
+  const rim = ctx.createRadialGradient(c, c, s * 0.25, c, c, s * 0.52);
+  rim.addColorStop(0, 'rgba(120, 90, 50, 0)');
+  rim.addColorStop(1, 'rgba(120, 90, 50, 0.22)');
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, s, s);
+  ctx.restore();
+}
+
+/**
+ * The undo button's mark, painted into `ctx` (a square canvas `s` across) in `ink` (a CSS
+ * colour): an arrow drawn with a quill, curling up and back over itself, its line swelling and
+ * thinning as a nib does, ending in an open arrowhead. Transparent elsewhere.
+ */
+export function drawUndoArrow(ctx: CanvasRenderingContext2D, s: number, ink: string): void {
+  const c = s / 2;
+  const r = s * 0.2;
+  // The curl: from low on the right, up over the top and round to the lower left.
+  const from = Math.PI * 0.8;
+  const to = -Math.PI * 0.62;
+  const cx = c;
+  const cy = c + s * 0.03;
+  // Angles run clockwise from the top: 0 is the top, π the bottom.
+  const point = (a: number): [number, number] => [
+    cx + Math.sin(a) * r * 1.05,
+    cy - Math.cos(a) * r,
+  ];
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const steps = 48;
+  let [px, py] = point(from);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const [x, y] = point(from + (to - from) * t);
+    // A broad nib held at an angle: wide across the downstroke, fine at the ends.
+    const dir = Math.atan2(y - py, x - px);
+    const broad = Math.abs(Math.sin(dir - Math.PI * 0.25));
+    const taper = Math.min(1, t * 6, (1 - t) * 4 + 0.5);
+    ctx.lineWidth = s * (0.018 + broad * 0.028) * taper;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    px = x;
+    py = y;
+  }
+  // The arrowhead at the curl's end, pointing on along it: two strokes, open like a chevron.
+  const [ex, ey] = point(to);
+  const [bx, by] = point(to + 0.08);
+  const ahead = Math.atan2(ey - by, ex - bx);
+  const len = s * 0.14;
+  ctx.lineWidth = s * 0.038;
+  ctx.beginPath();
+  ctx.moveTo(ex + Math.cos(ahead + 2.5) * len, ey + Math.sin(ahead + 2.5) * len);
+  ctx.lineTo(ex + Math.cos(ahead) * s * 0.012, ey + Math.sin(ahead) * s * 0.012);
+  ctx.lineTo(ex + Math.cos(ahead - 2.4) * len * 0.9, ey + Math.sin(ahead - 2.4) * len * 0.9);
+  ctx.stroke();
+}

@@ -8,12 +8,15 @@ import { AudioEngine } from './ui/audio';
 import { keyAction } from './ui/keys';
 import { wheelAction, type Device } from './ui/wheel';
 import { TuningPanel } from './ui/panel';
+import { TouchInput, type Screen } from './ui/touchInput';
+import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
-import { createSky, HORIZON } from './view/sky';
-import { guideStateFor } from './view/guideState';
-import { SurveyGuide } from './view/surveyGuide';
+import { createSky } from './view/sky';
+import { guideStateFor, reachHoldFor } from './view/guideState';
+import { INK, SurveyGuide } from './view/surveyGuide';
+import { TouchCamera } from './view/touchCamera';
 import { World } from './view/world';
 import { frameSteps, MAX_FRAME, MAX_STEP } from './core/clock';
 
@@ -35,7 +38,7 @@ const canvas = renderer.domElement;
 const banner = document.getElementById('banner') as HTMLElement;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(HORIZON, cfg.look.fogDensity);
+scene.fog = new THREE.FogExp2(cfg.look.skyHorizon, cfg.look.fogDensity);
 const sky = createSky();
 scene.add(sky);
 const daylight = new Daylight();
@@ -45,7 +48,9 @@ scene.add(dust.points);
 
 function applyLook(): void {
   daylight.apply(cfg.look);
-  (scene.fog as THREE.FogExp2).density = cfg.look.fogDensity;
+  const haze = scene.fog as THREE.FogExp2;
+  haze.color.set(cfg.look.skyHorizon);
+  haze.density = cfg.look.fogDensity;
 }
 applyLook();
 store.onChange(applyLook);
@@ -56,6 +61,7 @@ let world!: World;
 let guide!: SurveyGuide;
 let cursor: Pt | null = null;
 let rig!: CameraRig;
+let touchCamera!: TouchCamera;
 let digAccum = 0;
 
 function build(): void {
@@ -120,6 +126,7 @@ function build(): void {
   rig.azimuth = Math.atan2(-dir.x, -dir.z);
   rig.polar = 1.0;
   rig.setDistance(46);
+  touchCamera = new TouchCamera(rig, () => canvas.getBoundingClientRect());
 }
 build();
 
@@ -163,18 +170,44 @@ function setNdc(e: { clientX: number; clientY: number }): void {
 
 function groundAt(e: { clientX: number; clientY: number }): Pt | null {
   setNdc(e);
-  const origin = rig.camera.position;
-  const d = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(rig.camera).sub(origin).normalize();
-  return game.site.hm.raycast(
-    { x: origin.x, y: origin.y, z: origin.z },
-    { x: d.x, y: d.y, z: d.z },
-  );
+  return rig.groundAt(ndc.x, ndc.y);
 }
+
+/** Where a pointer is on the canvas, in CSS pixels from its top left. */
+function local(e: { clientX: number; clientY: number }): Screen {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+// Touch: one finger plans while the canal end is held and otherwise pans; two move the camera.
+const touch = new TouchInput(() => game, cfg, {
+  ground: (s) => touchCamera.ground(s),
+  screen: (p) => {
+    const v = new THREE.Vector3(p.x, game.site.hm.surfaceAt(p.x, p.z), p.z).project(rig.camera);
+    const r = canvas.getBoundingClientRect();
+    if (v.z >= 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
+    return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+  },
+  hitsLockOrBoat: (s) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((s.x / r.width) * 2 - 1, -(s.y / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, rig.camera);
+    return world.hitsLockOrBoat(raycaster);
+  },
+  drag: (from, to) => touchCamera.drag(from, to),
+  twoFinger: (pa, pb, na, nb, panning) => touchCamera.twoFinger(pa, pb, na, nb, panning),
+  poke: () => fade.poke(),
+});
+const seconds = (e: Event): number => e.timeStamp / 1000;
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   audio.start();
   canvas.setPointerCapture(e.pointerId);
+  if (e.pointerType === 'touch') {
+    touch.down(e.pointerId, local(e), seconds(e));
+    return;
+  }
   lastX = lastPokeX = e.clientX;
   lastY = lastPokeY = e.clientY;
   downButton = e.button;
@@ -205,6 +238,10 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') {
+    touch.move(e.pointerId, local(e), seconds(e));
+    return;
+  }
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
   lastX = e.clientX;
@@ -239,12 +276,19 @@ const endDrag = (): void => {
   mode = null;
   downButton = -1;
 };
-canvas.addEventListener('pointerleave', () => {
+canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'touch') return;
   if (mode === null) cursor = null;
   world.setHover(null);
 });
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch') touch.up(e.pointerId, local(e), seconds(e));
+  else endDrag();
+});
+canvas.addEventListener('pointercancel', (e) => {
+  if (e.pointerType === 'touch') touch.cancel(e.pointerId);
+  else endDrag();
+});
 let lastDevice: Device = 'mouse';
 canvas.addEventListener(
   'wheel',
@@ -259,6 +303,19 @@ canvas.addEventListener(
     fade.poke();
   },
   { passive: false },
+);
+
+// The undo button: a click is a press of Z, with the low cancel tap (undo-redo AC-11). Cancelling
+// a survey makes that tap already, and a blocked undo nudges the lock under it.
+const undoButton = new UndoButton(
+  document.body,
+  { ink: `#${INK.valid.getHexString()}`, paper: `#${INK.parchment.getHexString()}` },
+  () => {
+    audio.start();
+    if (game.phase !== 'surveying') audio.tap(330);
+    game.undo();
+    fade.poke();
+  },
 );
 
 const held = new Set<string>();
@@ -374,6 +431,11 @@ window.__canalBoat = {
     previewStretches: game.surveyPathSketch?.stretches.length ?? 0,
     markedTrees: game.surveyClearing.marked.trees.size,
     markedFlowers: game.surveyClearing.marked.flowers.size,
+    undoButton: undoButton.state,
+    undoOpacity: undoButton.opacity,
+    touchHeld: touch.held,
+    touchAimed: touch.aimed,
+    camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
   }),
   digRoute: (fraction = 1) => {
     const route = game.site.map.route;
@@ -436,6 +498,12 @@ let time = 0;
 let frames = 0;
 let fpsT = 0;
 window.setTimeout(() => hint.classList.add('gone'), 9000);
+// While the opening hint shows, the undo button sits just above it, and settles to the corner once
+// the hint has faded.
+undoButton.lift(hint.offsetHeight + 6, true);
+hint.addEventListener('transitionend', () => {
+  if (hint.classList.contains('gone')) undoButton.lift(0);
+});
 
 function frame(now: number): void {
   const elapsed = (now - last) / 1000;
@@ -460,10 +528,14 @@ function frame(now: number): void {
   // when it starts until it is over.
   rig.track(game.focus);
   rig.update(dt);
+  const guideState = guideStateFor(game, cursor, touch);
+  // While the end is held on touch, the land the line can reach is washed in parchment.
+  world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
   world.update(dt, time, alpha, rig.camera.position);
   dust.update(dt);
-  guide.update(guideStateFor(game, cursor), cfg, time);
+  guide.update(guideState, cfg, time);
+  undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',
     game.lockRun.water.state === 'full',

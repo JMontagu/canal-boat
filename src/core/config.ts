@@ -46,6 +46,18 @@ export interface Config {
     showGuides: boolean;
     /** Seconds between re-plans of the path works a survey line would need, while it is aimed. */
     previewEvery: number;
+    /** On touch, how close a tap must be to the canal end or the target stake, in screen pixels. */
+    touchSnap: number;
+    /** On touch, how far above the sliding fingertip the target is held, in screen pixels. */
+    touchLift: number;
+    /** The longest a touch can last and still count as a tap, in seconds. */
+    tapTime: number;
+    /** The furthest a touch can move and still count as a tap, in screen pixels. */
+    tapMove: number;
+    /** How strongly the reachable land is washed in parchment while the end is held on touch. */
+    reachWash: number;
+    /** How long the reach wash takes to fade in or out, in seconds. */
+    reachFade: number;
   };
   contours: {
     interval: number;
@@ -67,6 +79,26 @@ export interface Config {
     waterOpacity: number;
     /** The worn earth of the village path. */
     pathColor: string;
+    /** The trees' leaves where the sun catches them, and in their depths. */
+    leafLight: string;
+    leafDark: string;
+    bark: string;
+    /** The painted sky: the blue between the clouds, the clouds, and the hazy horizon. */
+    skyBlue: string;
+    skyCloud: string;
+    skyHorizon: string;
+    /** The colour of the light in the shade. */
+    shadowTint: string;
+    /** How strongly the brushwork breaks up the natural colours. 0 is plain colour. */
+    brushStrength: number;
+    /** The size of the brushwork's dabs, as a multiple. */
+    brushSize: number;
+    /** How much of the sun a cloud takes. 0 is no cloud shade. */
+    cloudShade: number;
+    /** How broad the patches of cloud shade are, in units. */
+    cloudSize: number;
+    /** How fast the cloud shade drifts, in units per second. 0 holds it still. */
+    cloudSpeed: number;
   };
   camera: {
     orbitSpeed: number;
@@ -117,12 +149,18 @@ export interface Config {
     /** How worn the scar of a re-routed path's old line is, as a share of the path. */
     scarStrength: number;
     /**
-     * Half the length of a stone arch bridge, from the canal's centre line to the end of each
-     * abutment. The supply and outflow bridges apply on a new map.
+     * Half the length of a path bridge the masons build over the player's canal, from the canal's
+     * centre line to the end of each abutment. The supply and outflow canals have no bridges.
      */
     bridgeHalfSpan: number;
-    /** Width of a stone arch bridge, along the canal. The supply and outflow bridges apply on a new map. */
+    /** Width of a path bridge over the player's canal, along the canal. */
     bridgeWidth: number;
+  };
+  ui: {
+    /** How long the undo button takes to fade between hidden, dimmed and full, in seconds. */
+    undoFade: number;
+    /** The undo button's opacity while undo is blocked, from 0 to 1. */
+    undoDim: number;
   };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
@@ -151,19 +189,37 @@ export const DEFAULT_CONFIG: Config = {
     deadAngle: 4,
     showGuides: true,
     previewEvery: 0.25,
+    touchSnap: 32,
+    touchLift: 60,
+    tapTime: 0.35,
+    tapMove: 10,
+    reachWash: 0.6,
+    reachFade: 0.35,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {
     sunAzimuth: 40,
     sunElevation: 38,
-    fogDensity: 0.011,
+    fogDensity: 0.005,
     shadowSoftness: 3,
-    grassLow: '#6f9f55',
-    grassHigh: '#c2b46c',
-    soil: '#8a6a4a',
-    waterColor: '#4d9fb5',
-    waterOpacity: 0.72,
-    pathColor: '#a48a66',
+    grassLow: '#9c9c52',
+    grassHigh: '#d2b870',
+    soil: '#776349',
+    waterColor: '#3f4229',
+    waterOpacity: 0.88,
+    pathColor: '#c2a488',
+    leafLight: '#8d9148',
+    leafDark: '#37431f',
+    bark: '#6a5641',
+    skyBlue: '#8ba5c0',
+    skyCloud: '#f4ead6',
+    skyHorizon: '#e8dfcd',
+    shadowTint: '#a9b7d2',
+    brushStrength: 1,
+    brushSize: 1,
+    cloudShade: 0.6,
+    cloudSize: 20,
+    cloudSpeed: 1.2,
   },
   camera: {
     orbitSpeed: 0.005,
@@ -197,6 +253,7 @@ export const DEFAULT_CONFIG: Config = {
     bridgeHalfSpan: 5.4,
     bridgeWidth: 3.2,
   },
+  ui: { undoFade: 0.6, undoDim: 0.3 },
   map: { seed: 7, wireframe: false, showFps: true },
 };
 

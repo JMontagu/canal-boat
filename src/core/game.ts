@@ -197,8 +197,12 @@ export class Game {
     return flagsAlong(points, from, this.cfg.survey.flagSpacing);
   }
 
+  /**
+   * One step back: cancel the survey in progress, if there is one, and otherwise take back the
+   * last line (undo-redo AC-3).
+   */
   undo(): boolean {
-    this.cancelSurvey();
+    if (this.cancelSurvey()) return true;
     if (this.blocked) {
       this.events.onBlocked?.();
       return false;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLOWER_COLORS } from '../src/core/nature';
-import { FlowerField } from '../src/view/flowers';
+import { BLOOM_COLORS, FlowerField } from '../src/view/flowers';
 import { frame, makeGame } from './helpers';
 
 const meadow = (seed = 7) =>
@@ -43,18 +43,36 @@ describe('FlowerField', () => {
     }
   });
 
-  it('colours the blooms from the flower palette and the stems green', () => {
+  it('paints each bloom in a duller version of its paper drawing, close to its hue', () => {
     const { game } = meadow();
     const f = new FlowerField(game.site);
-    const hues = new Set<string>();
-    for (let i = 0; i < game.site.map.flowers.length; i += 7) {
-      const c = colorOf(f.blooms, i);
-      hues.add(c.getHexString().slice(0, 2));
-      const stem = colorOf(f.stems, i);
-      expect(stem.g).toBeGreaterThan(stem.r);
-    }
-    expect(hues.size).toBeGreaterThan(3);
-    expect(FLOWER_COLORS.length).toBeGreaterThanOrEqual(5);
+    const hsl = (c: THREE.Color) => c.getHSL({ h: 0, s: 0, l: 0 });
+    expect(BLOOM_COLORS).toHaveLength(FLOWER_COLORS.length);
+    BLOOM_COLORS.forEach((c, i) => {
+      const paper = hsl(new THREE.Color(FLOWER_COLORS[i]));
+      const bloom = hsl(new THREE.Color(c));
+      expect(bloom.s).toBeLessThan(paper.s);
+      // The near-white has no hue to speak of.
+      if (i === 2) return;
+      const apart = Math.abs(bloom.h - paper.h);
+      expect(Math.min(apart, 1 - apart)).toBeLessThan(0.05);
+    });
+    const shown = new Set<string>();
+    for (let i = 0; i < game.site.map.flowers.length; i++)
+      shown.add(colorOf(f.blooms, i).getHexString().slice(0, 2));
+    expect(shown.size).toBeGreaterThan(3);
+  });
+
+  it('look-and-feel AC-15: takes the stems from the low grass, live', () => {
+    const { game } = meadow();
+    const f = new FlowerField(game.site);
+    const before = colorOf(f.stems, 3);
+    expect(before.g).toBeGreaterThan(before.b);
+    const fr = frame({ nature: game.site.nature.settings });
+    f.update({ ...fr, cfg: { ...fr.cfg, look: { ...fr.cfg.look, grassLow: '#0000ff' } } });
+    const after = colorOf(f.stems, 3);
+    expect(after.b).toBeGreaterThan(0.3);
+    expect(after.g).toBe(0);
   });
 
   it('droops, browns and then shrinks away when it is cleared', () => {

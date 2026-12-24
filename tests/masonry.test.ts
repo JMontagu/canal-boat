@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LockStructure } from '../src/view/structures';
+import type { Pt } from '../src/core/heightmap';
 import { BRIDGE, createArchBridge, createQuay, createStoneBanks } from '../src/view/masonry';
 import { getMaterials, stoneTexture, timberTexture } from '../src/view/materials';
-import { generateMap } from '../src/core/mapgen';
+import { generateMap, type MapData } from '../src/core/mapgen';
 import { World } from '../src/view/world';
-import { frame, makeGame } from './helpers';
+import { dig, frame, makeGame, surveyDig } from './helpers';
 
 const style = { halfWidth: 1.5, level: 6, depth: 1 };
 const line = Array.from({ length: 21 }, (_, i) => ({ x: i * 0.5, z: 0 }));
@@ -39,17 +40,10 @@ describe('createStoneBanks', () => {
     expect(box.max.x).toBeCloseTo(10);
   });
 
-  it('leaves a gap where a bridge stands', () => {
-    const full = createStoneBanks(line, style);
-    const gap = createStoneBanks(line, style, [[8, 12]]);
-    expect(gap.geometry.getAttribute('position').count).toBeLessThan(
-      full.geometry.getAttribute('position').count,
-    );
-    const pos = gap.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      expect(x <= 4 + 1e-6 || x >= 6 - 1e-6).toBe(true);
-    }
+  it('runs unbroken: every stretch between samples has both walls and their coping (village-and-people AC-6)', () => {
+    const mesh = createStoneBanks(line, style);
+    // Two sides, five quads a side, six vertices a quad, for each of the 20 stretches.
+    expect(mesh.geometry.getAttribute('position').count).toBe((line.length - 1) * 2 * 5 * 6);
   });
 
   it('has no invalid numbers, and a colour and uv for every vertex', () => {
@@ -140,30 +134,97 @@ describe('LockStructure', () => {
   });
 });
 
+/** The stone-lined lines of the map: the supply (feeder) and the outflow canals. */
+const linedCanals = (map: MapData): Array<[string, Pt[]]> => [
+  ['supply', map.feeder],
+  ['outflow', map.outflow],
+];
+
+/** The stone meshes in the world, outside the quay and the lock (which stand on their own canals). */
+function stoneMeshes(world: World): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  world.group.updateMatrixWorld(true);
+  world.group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+    if ((o.material as THREE.Material) !== getMaterials().stone) return;
+    for (let p: THREE.Object3D | null = o; p; p = p.parent)
+      if (p === world.quay || p === world.lock.group) return;
+    out.push(o);
+  });
+  return out;
+}
+
+/** The arch bridges among stone meshes: the arch is an extruded profile. */
+const arches = (stone: THREE.Mesh[]): THREE.Mesh[] =>
+  stone.filter((m) => m.geometry instanceof THREE.ExtrudeGeometry);
+
+/** Samples of `line` that have stone overhead: a ray down from high above meets a stone mesh. */
+function coveredSamples(meshes: THREE.Mesh[], line: Pt[], level: number): number {
+  const ray = new THREE.Raycaster();
+  let covered = 0;
+  for (const p of line) {
+    ray.set(new THREE.Vector3(p.x, level + 50, p.z), new THREE.Vector3(0, -1, 0));
+    if (ray.intersectObjects(meshes, false).some((h) => h.point.y > level + 0.25)) covered++;
+  }
+  return covered;
+}
+
+/** Bank meshes in the world: the stone lining of the supply and outflow canals. */
+function liningOf(world: World): THREE.Mesh[] {
+  return world.group.children.filter(
+    (c) =>
+      c instanceof THREE.Mesh &&
+      c !== world.walls.mesh &&
+      (c.material as THREE.Material) === getMaterials().bank,
+  ) as THREE.Mesh[];
+}
+
 describe('World stonework', () => {
-  it('lines both supply and outflow canals, with a bridge on each and a quay at the dock', () => {
+  it('lines both supply and outflow canals, with a quay at the dock', () => {
     const { game, cfg } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
-    world.group.updateMatrixWorld(true);
-    const banks = world.group.children.filter(
-      (c) =>
-        c instanceof THREE.Mesh &&
-        c !== world.walls.mesh &&
-        (c.material as THREE.Material) === getMaterials().bank,
-    );
-    expect(banks).toHaveLength(2);
-    const bridges = world.group.children.filter(
-      (c) => c instanceof THREE.Mesh && (c.material as THREE.Material) === getMaterials().stone,
-    ) as THREE.Mesh[];
-    expect(bridges).toHaveLength(2);
-    const edge = game.site.hm.halfExtent;
-    for (const b of bridges) {
-      const box = new THREE.Box3().setFromObject(b);
-      expect(box.max.x).toBeLessThan(edge + 3);
-      expect(box.min.x).toBeGreaterThan(-edge - 3);
-      expect(box.max.z).toBeLessThan(edge + 3);
-      expect(box.min.z).toBeGreaterThan(-edge - 3);
+    expect(liningOf(world)).toHaveLength(2);
+    expect(world.quay.children.length).toBeGreaterThan(8);
+  });
+
+  it('village-and-people AC-6: on a new map no bridge stands over the supply or outflow canal, and the lining is unbroken, seeds 1 to 12', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { game, cfg, map } = makeGame(seed, (c) => (c.path.enabled = true));
+      const world = new World(new THREE.Scene(), game, cfg);
+      const stone = stoneMeshes(world);
+      expect(arches(stone), `seed ${seed}: bridges`).toHaveLength(0);
+      for (const [name, line] of linedCanals(map)) {
+        expect(coveredSamples(stone, line, map.H), `seed ${seed} ${name}`).toBe(0);
+      }
+      // One lining per canal, each with every stretch between its samples built.
+      const counts = liningOf(world)
+        .map((m) => m.geometry.getAttribute('position').count)
+        .sort((x, y) => x - y);
+      const expected = linedCanals(map)
+        .map(([, line]) => (line.length - 1) * 2 * 5 * 6)
+        .sort((x, y) => x - y);
+      expect(counts, `seed ${seed}: lining`).toEqual(expected);
+      world.dispose();
     }
+  });
+
+  it('village-and-people AC-6: the only bridges are the masons’ where a dug line crosses the village path', () => {
+    const { game, cfg, map } = makeGame(7, (c) => (c.path.enabled = true));
+    const world = new World(new THREE.Scene(), game, cfg);
+    dig(game, map.route);
+    if (!game.site.connectedToDock) surveyDig(game, game.site.dockPoint);
+    world.update(0, 0, 0);
+    expect(game.site.footpath.bridges.length).toBeGreaterThan(0);
+    const stone = stoneMeshes(world);
+    expect(arches(stone)).toHaveLength(game.site.footpath.bridges.length);
+    for (const m of arches(stone)) {
+      let p: THREE.Object3D | null = m;
+      while (p && p !== world.pathBridges.group) p = p.parent;
+      expect(p).toBe(world.pathBridges.group);
+    }
+    for (const [name, line] of linedCanals(map))
+      expect(coveredSamples(stone, line, map.H), name).toBe(0);
+    world.dispose();
   });
 
   it('builds for many maps without producing invalid geometry', () => {
@@ -179,7 +240,7 @@ describe('World stonework', () => {
   });
 });
 
-describe('stone lining runs the whole way', () => {
+describe('stone lining runs the whole way (village-and-people AC-4)', () => {
   it('reaches right to the map edge at both ends of the supply and outflow canals', () => {
     for (const seed of [1, 2, 3]) {
       const m = generateMap(seed, 65);
@@ -203,40 +264,5 @@ describe('stone lining runs the whole way', () => {
         ).toBeGreaterThan(edge - 0.1);
       }
     }
-  });
-
-  it('stops at the bridge, inside it, so no stretch of canal is left without stone beside the arch', () => {
-    const { game, cfg, map } = makeGame(7);
-    const world = new World(new THREE.Scene(), game, cfg);
-    world.group.updateMatrixWorld(true);
-    const banks = world.group.children.filter(
-      (c) =>
-        c instanceof THREE.Mesh &&
-        c !== world.walls.mesh &&
-        (c.material as THREE.Material) === getMaterials().bank,
-    ) as THREE.Mesh[];
-    const bridges = world.group.children.filter(
-      (c) => c instanceof THREE.Mesh && (c.material as THREE.Material) === getMaterials().stone,
-    ) as THREE.Mesh[];
-    expect(bridges).toHaveLength(2);
-    for (const bridge of bridges) {
-      const centre = new THREE.Box3().setFromObject(bridge).getCenter(new THREE.Vector3());
-      const dir = new THREE.Vector3(0, 0, 1).applyEuler(bridge.rotation);
-      let nearest = Infinity;
-      for (const bank of banks) {
-        const pos = bank.geometry.getAttribute('position') as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) {
-          const dx = pos.getX(i) - centre.x;
-          const dz = pos.getZ(i) - centre.z;
-          const lateral = Math.abs(dx * dir.z - dz * dir.x);
-          if (lateral > 6) continue;
-          const alongCanal = Math.abs(dx * dir.x + dz * dir.z);
-          if (alongCanal < 6) nearest = Math.min(nearest, alongCanal);
-        }
-      }
-      expect(nearest).toBeLessThanOrEqual(BRIDGE.length / 2);
-      expect(nearest).toBeGreaterThan(0.8);
-    }
-    void map;
   });
 });

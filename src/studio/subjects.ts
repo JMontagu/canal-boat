@@ -5,6 +5,8 @@ import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from '../core/nature';
 import { stretchesOf, wornLines, type WornLine } from '../core/pathStretches';
+import { planRoute, type DigPlan, type RouteContext } from '../core/routePlanner';
+import { turnCircles } from '../core/steering';
 import { flowerPaper } from '../view/flowerDrawings';
 import { FlowerField } from '../view/flowers';
 import { GrassField } from '../view/grass';
@@ -14,7 +16,12 @@ import { TerrainMesh } from '../view/terrainMesh';
 import { treePaper } from '../view/treeDrawings';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
+import { ReachWash } from '../view/reachWash';
+import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
+import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { flatSite } from './flatSite';
+import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
+import type { StudioCamera } from './stage';
 
 /** One entity set out on the studio's ground: what to add to the scene, and what to frame. */
 export interface StudioScene {
@@ -23,6 +30,13 @@ export interface StudioScene {
   views: View[];
   /** The middle of what is shown, and a radius that takes it all in, for the cameras. */
   focus: { center: THREE.Vector3; radius: number };
+  /**
+   * Shown under the game's own sky, haze and cloud shade: on the checks (`true`), or on land of
+   * its own. Left out, it stands on the checks before a plain backdrop, with no clouds.
+   */
+  outdoors?: true | 'own-land';
+  /** Cameras to use instead of the studio's own, such as for the sky. */
+  cameras?: readonly StudioCamera[];
 }
 
 /**
@@ -36,6 +50,12 @@ export interface StudioSubject {
   /** What the sheet shows, for whoever reviews it. */
   notes: string;
   build(): StudioScene;
+  /**
+   * Something drawn on the screen rather than in the world, such as a button: called once for
+   * each contact-sheet tile (`tile` is its index) with a layer covering that tile, or once with
+   * `tile` -1 and a layer over the whole page when orbiting.
+   */
+  overlay?(layer: HTMLElement, tile: number): void;
 }
 
 /** `n` items in a row along x, `gap` apart, centred on the origin, at depth `z`. */
@@ -47,6 +67,48 @@ function group(...objects: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();
   g.add(...objects);
   return g;
+}
+
+/** Grass over flat ground among three trees and a patch of wildflowers, at the defaults. */
+function grassScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const site = flatSite(
+    {
+      trees: [3, 24, 57].map((seed, i) => ({ x: -4 + i * 4, z: -3 + (i % 2) * 1.5, seed })),
+      flowers: flowers(2).map((f, i) => ({ ...f, x: f.x + 2, z: f.z + (i % 3) * 0.4 })),
+    },
+    cfg,
+  );
+  const terrain = new TerrainMesh(site.hm);
+  const field = new TreeField(site);
+  const blooms = new FlowerField(site);
+  const grass = new GrassField(site, cfg);
+  // Lifted just off the checks, so the terrain does not fight them.
+  const all = group(terrain.mesh, field.group, blooms.group, grass.group);
+  all.position.y = 0.05;
+  return {
+    group: all,
+    views: [terrain, field, blooms, grass],
+    focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
+    outdoors: 'own-land',
+  };
+}
+
+/** The survey's ink and parchment, as CSS colours. */
+const PAPER_COLOURS = {
+  ink: `#${INK.valid.getHexString()}`,
+  paper: `#${INK.parchment.getHexString()}`,
+};
+
+/** The game's opening controls hint, styled as in index.html, for the studio's screen layers. */
+function openingHint(): HTMLElement {
+  const hint = document.createElement('div');
+  hint.textContent =
+    'Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to ' +
+    'open or reset the water. Z undoes. Press ` for tuning.';
+  hint.style.cssText =
+    'position:absolute;left:14px;right:14px;bottom:12px;font-size:13px;color:#4a4332;opacity:0.8';
+  return hint;
 }
 
 /** Tree seeds that between them show light and dark foliage and the range of sizes. */
@@ -66,18 +128,45 @@ const flowers = (z = 0): Flower[] =>
 
 export const SUBJECTS: readonly StudioSubject[] = [
   {
+    id: 'ground',
+    title: 'Painted ground',
+    notes:
+      'Flat grass running up a hill to a slope steep enough to show soil, with a dug canal, spoil ' +
+      'heaps, the worn path and the scar of an old line, grass tufts and drifting cloud shade.',
+    build: groundScene,
+  },
+  {
     id: 'trees',
-    title: 'Trees',
-    notes: 'Six woodland trees, light and dark foliage, across the range of sizes.',
-    build: () => {
-      const site = flatSite({ trees: trees() });
-      const field = new TreeField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 2, 0), radius: 16 },
-      };
-    },
+    title: 'Oaks, poplars and willows',
+    notes:
+      'All three kinds, twice each at the front (oak, poplar, willow), with a mixed stand behind. ' +
+      'Heights are the same as before; only the shapes are new.',
+    build: treesScene,
+  },
+  {
+    id: 'flowers',
+    title: 'Wildflowers and grass tufts',
+    notes:
+      'Patches of the six wildflowers in muted colours, each keeping the hue of its paper drawing, ' +
+      'among tufts in the ground’s own colours.',
+    build: flowersScene,
+  },
+  {
+    id: 'water',
+    title: 'Still canal water',
+    notes:
+      'A full canal: still, softly mirroring the painted sky, dark along the banks and brown-green ' +
+      'looking down into it.',
+    build: waterScene,
+  },
+  {
+    id: 'sky',
+    title: 'Painted sky',
+    notes:
+      'The sky from the ground: toward the sun, away from it to the slate-grey bank, to either ' +
+      'side, and level with the horizon, where the haze over the land meets it. The game’s default ' +
+      'camera looks down, so players see the sky only when they orbit low.',
+    build: skyScene,
   },
   {
     id: 'tree-paper',
@@ -103,20 +192,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
     },
   },
   {
-    id: 'flowers',
-    title: 'Wildflowers',
-    notes: 'One wildflower of each colour.',
-    build: () => {
-      const site = flatSite({ flowers: flowers() });
-      const field = new FlowerField(site);
-      return {
-        group: field.group,
-        views: [field],
-        focus: { center: new THREE.Vector3(0, 0.25, 0), radius: 2 },
-      };
-    },
-  },
-  {
     id: 'flower-paper',
     title: 'Wildflowers on paper',
     notes:
@@ -137,6 +212,43 @@ export const SUBJECTS: readonly StudioSubject[] = [
     },
   },
   {
+    id: 'undo-button',
+    title: 'Undo button',
+    notes:
+      'The parchment undo button in the screen’s bottom-left corner, at its in-game size, over ' +
+      'grass in the game’s daylight. Front: full. Three-quarter: dimmed while undo is blocked ' +
+      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker and the paper warmer. In ` +
+      'game, default: full, raised above the opening controls hint. Closest zoom: dimmed, above the ' +
+      'hint.',
+    build: () => grassScene(),
+    overlay: (layer, tile) => {
+      const states: Array<{ look: UndoLook; hover?: boolean; hint?: boolean; caption: string }> = [
+        { look: 'full', caption: 'full' },
+        { look: 'dim', caption: 'dimmed: undo blocked' },
+        { look: 'full', hover: true, caption: 'hovered' },
+        { look: 'full', hint: true, caption: 'above the opening hint' },
+        { look: 'dim', hint: true, caption: 'dimmed, above the hint' },
+      ];
+      const state = states[tile] ?? states[0];
+      if (!state) return;
+      const button = new UndoButton(layer, PAPER_COLOURS, () => {});
+      button.update(60, state.look, DEFAULT_CONFIG);
+      if (state.hover) button.hover(true);
+      if (state.hint) {
+        const hint = openingHint();
+        layer.append(hint);
+        button.lift(hint.offsetHeight + 6, true);
+      }
+      if (tile < 0) return;
+      const caption = document.createElement('div');
+      caption.textContent = state.caption;
+      caption.style.cssText =
+        'position:absolute;right:8px;top:8px;font-size:12px;padding:2px 6px;' +
+        'background:rgba(255,255,255,0.8);border-radius:4px';
+      layer.append(caption);
+    },
+  },
+  {
     id: 'grass',
     title: 'Grass tufts',
     notes:
@@ -144,28 +256,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'grows from, among three trees and a patch of wildflowers. Tufts vary in size, lean and ' +
       'shade. The in-game views show them thinning with distance from the camera (from ' +
       `${DEFAULT_CONFIG.nature.grassNear} to ${DEFAULT_CONFIG.nature.grassFar} units).`,
-    build: () => {
-      const cfg = cloneConfig(DEFAULT_CONFIG);
-      const site = flatSite(
-        {
-          trees: [3, 24, 57].map((seed, i) => ({ x: -4 + i * 4, z: -3 + (i % 2) * 1.5, seed })),
-          flowers: flowers(2).map((f, i) => ({ ...f, x: f.x + 2, z: f.z + (i % 3) * 0.4 })),
-        },
-        cfg,
-      );
-      const terrain = new TerrainMesh(site.hm);
-      const field = new TreeField(site);
-      const blooms = new FlowerField(site);
-      const grass = new GrassField(site, cfg);
-      // Lifted just off the checks, so the terrain does not fight them.
-      const all = group(terrain.mesh, field.group, blooms.group, grass.group);
-      all.position.y = 0.05;
-      return {
-        group: all,
-        views: [terrain, field, blooms, grass],
-        focus: { center: new THREE.Vector3(0, 0.3, 0), radius: 5 },
-      };
-    },
+    build: () => grassScene(),
   },
   {
     id: 'path-bridge',
@@ -200,6 +291,29 @@ export const SUBJECTS: readonly StudioSubject[] = [
       };
     },
   },
+  {
+    id: 'reach-wash',
+    title: 'Holding the canal end on touch',
+    notes:
+      'The canal end on three patches of grass, the canal heading away from the front camera. ' +
+      'Left: not held, as now. Middle: just picked up on touch: the land the line can reach is ' +
+      'washed in parchment, bounded by the inked turning circles, with a short straight line ' +
+      'ahead. Right: held and aimed into a curve, the wash staying until the survey ends. ' +
+      `Wash at the default opacity (${DEFAULT_CONFIG.survey.reachWash}), turning circles of ` +
+      `${DEFAULT_CONFIG.canal.minRadius} units.`,
+    build: () => {
+      const patches = [
+        reachPatch(-26, false, null),
+        reachPatch(0, true, null),
+        reachPatch(26, true, { x: 9, z: -1 }),
+      ];
+      return {
+        group: group(...patches.map((p) => p.group)),
+        views: patches.flatMap((p) => p.views),
+        focus: { center: new THREE.Vector3(0, 0, 0), radius: 38 },
+      };
+    },
+  },
 ];
 
 /**
@@ -215,6 +329,70 @@ function rerouteAt(z: number, share: number): WornLine[] {
   const rise = DEFAULT_CONFIG.canal.wallRise;
   const stretches = stretchesOf(before, after, [{ at: { x: 0, z: z + 5 }, t0: 10 }], 0);
   return wornLines(after, stretches, share * (10 + rise), rise, DEFAULT_CONFIG.path.scarStrength);
+}
+
+/** The canal end the reach-wash subject holds: near the front of each patch, heading away. */
+const REACH_END: Pt = { x: 0, z: 8 };
+const REACH_HEADING: Pt = { x: 0, z: -1 };
+
+/**
+ * One patch of the reach-wash subject, `x` along: 24 units of flat grass with the canal end on
+ * it, drawn by the game's survey guide and reach wash. `held` holds the end on touch; `aim`, if
+ * given, is where the finger has aimed the line since.
+ */
+function reachPatch(
+  x: number,
+  held: boolean,
+  aim: Pt | null,
+): { group: THREE.Group; views: View[] } {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const hm = new Heightmap(49, 0.5);
+  const terrain = new TerrainMesh(hm);
+  const guide = new SurveyGuide(hm);
+  const wash = new ReachWash(terrain.mesh.geometry);
+  wash.hold = held ? { end: REACH_END, heading: REACH_HEADING } : null;
+  // Shown as it settles once faded in: the sheet draws a single frame.
+  wash.amount = held ? 1 : 0;
+  const prev = { x: REACH_END.x - REACH_HEADING.x, z: REACH_END.z - REACH_HEADING.z };
+  const far = { x: 1e4, z: 1e4 };
+  let plan: DigPlan | null = null;
+  if (held) {
+    const map = flatSite({}, cfg).map;
+    const ctx: RouteContext = { samples: [prev, REACH_END], map: { ...map, hm }, cfg };
+    plan = planRoute(ctx, aim ?? REACH_END, 500, true);
+    if (!plan.circles) plan.circles = turnCircles(REACH_END, prev, cfg.canal.minRadius);
+  }
+  const state: GuideState = {
+    phase: held ? 'surveying' : 'idle',
+    end: REACH_END,
+    heading: REACH_HEADING,
+    endHot: false,
+    holdLine: held && aim === null,
+    plan,
+    flags: [],
+    dockHot: false,
+    dock: far,
+    connected: false,
+    editable: true,
+    pathSketch: null,
+  };
+  const g = group(terrain.mesh, wash.mesh, guide.group);
+  g.position.set(x, 0.05, 0);
+  // The dock's staff and goal column stand far off the patch: hide them.
+  guide.beacon.visible = false;
+  const views: View[] = [
+    terrain,
+    {
+      update: (f) => {
+        guide.update(state, f.cfg, f.time);
+        guide.beacon.visible = false;
+        guide.goal.group.visible = false;
+        guide.dockRing.visible = false;
+      },
+    },
+    wash,
+  ];
+  return { group: g, views };
 }
 
 /** The subject with this id, or undefined. */
