@@ -200,7 +200,7 @@ export const DEFAULT_CONFIG: Config = {
   look: {
     sunAzimuth: 40,
     sunElevation: 38,
-    fogDensity: 0.01,
+    fogDensity: 0.005,
     shadowSoftness: 3,
     grassLow: '#9c9c52',
     grassHigh: '#d2b870',
@@ -217,8 +217,8 @@ export const DEFAULT_CONFIG: Config = {
     shadowTint: '#a9b7d2',
     brushStrength: 1,
     brushSize: 1,
-    cloudShade: 0.5,
-    cloudSize: 38,
+    cloudShade: 0.6,
+    cloudSize: 20,
     cloudSpeed: 1.2,
   },
   camera: {
