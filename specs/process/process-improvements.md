@@ -135,10 +135,10 @@ again after each new approval, and shown in the PR's description. The look-dev f
       for `AGENTS.md`: what is left points to sections still there)
 - [ ] AC-10: The `/spec` skill runs the audit on Sonnet with the list of risky assumptions, the
       Performance risks part and the step up to Opus, and says one spec to a session. (check: manual,
-      reading the skill, and one real `/spec` run)
-- [ ] AC-11: The template has the criterion form, the count-and-distance slot and the studio-pause
+      reading the skill: done; one real `/spec` run: still to do)
+- [x] AC-11: The template has the criterion form, the count-and-distance slot and the studio-pause
       warning. (check: manual, reading `specs/_template.md`)
-- [ ] AC-12: The `/build` skill says when to stop, and gives the Amendment Brief's form, including
+- [x] AC-12: The `/build` skill says when to stop, and gives the Amendment Brief's form, including
       the finished PRs to merge before adopting again. It says to tick each criterion in the PR that
       meets it, and no longer says to change the spec and carry on. (check: manual, reading the
       skill)
@@ -206,6 +206,10 @@ far, not decisions.
   architecture and spec rules stay, as building correctly comes before spending fewer tokens.
 - 2026-12-26: When a build goes back to `/spec`, its finished stages that still stand are merged
   before the spec is adopted again, so they are not built twice.
+- 2026-12-26 (skills audit, approved by the owner): When `/build` stops, unfinished work is
+  committed on its own branch. If there are no finished PRs to merge and the adoption PR is still
+  open, `/spec` runs from the adoption branch, not `main`. "Keeps failing" means three attempts.
+  The audit's report opens with a verdict on each risky assumption.
 
 ## Open questions
 
