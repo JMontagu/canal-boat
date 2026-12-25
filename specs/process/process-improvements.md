@@ -206,6 +206,10 @@ far, not decisions.
   architecture and spec rules stay, as building correctly comes before spending fewer tokens.
 - 2026-12-26: When a build goes back to `/spec`, its finished stages that still stand are merged
   before the spec is adopted again, so they are not built twice.
+- 2026-12-26 (skills audit, approved by the owner): When `/build` stops, unfinished work is
+  committed on its own branch. If there are no finished PRs to merge and the adoption PR is still
+  open, `/spec` runs from the adoption branch, not `main`. "Keeps failing" means three attempts.
+  The audit's report opens with a verdict on each risky assumption.
 
 ## Open questions
 

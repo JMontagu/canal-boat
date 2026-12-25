@@ -38,19 +38,15 @@ _what_. Memory notes are background only.
 - Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).
+- Show the stages as a checklist, each with its ACs, and tick them off as you go.
 - A new entity, or a new look for one, is a stage of its own that comes first, and the build pauses
   there for the owner's review. Follow `docs/process/look-dev.md`, which also says where the
   approved sheet goes.
 
 ## 3. Build
 
-- Read `docs/process/pull-requests.md` for how stacks work here.
-- Start from the base found in step 1. On the adoption branch, which is already a stack, the first
-  stage is `gh stack add <spec-id>` (or a stage name), so the adoption PR stays the bottom of the
-  stack. On `main`, it is `gh stack init <spec-id>`. Each later stage: `gh stack add <branch>`.
-- Add the feature as its own unit, through the seams (`Activity`, changes for undo, the build
-  queue, `CLEARABLE_KINDS`), not as more code in `Game`. Every tunable number goes in
-  `src/core/config.ts`, and changing it live re-syncs the world.
+- Read `docs/process/pull-requests.md`. If the base is the adoption branch, it is already a stack:
+  add the first stage to it. On `main`, start a new stack.
 - Tests cite ACs: `"<spec-id> AC-n: ..."`. Commit messages cite them too.
 - **Scope:** don't build past the spec, and don't change what it asks for. If it doesn't cover
   something the build needs, stop (see below).
@@ -58,8 +54,8 @@ _what_. Memory notes are background only.
 ### When to stop
 
 Stop when the spec is missing something, contradicts itself or the game, or can't be met, or when
-the same test keeps failing. Don't work round it, and don't weaken the test. Show the owner an
-**Amendment Brief**, under 200 words, with no code or logs:
+the same test still fails after three attempts to fix it. Don't work round it, and don't weaken
+the test. Show the owner an **Amendment Brief**, under 200 words, with no code or logs:
 
 ```
 Amendment Brief: <spec path>
@@ -70,21 +66,27 @@ Options:
 route_to: spec | build
 invalidates: <which of spec, studio and gameplay need approving again, or none>; the rest stands
 Finished PRs that still stand: <PR numbers and their ACs, or none>   (route_to: spec only)
-Next: <for route_to: spec, the steps below>
+Unfinished work: <its branch, or none>   (route_to: spec only)
+Next: <what the owner does, from the steps below>   (route_to: spec only)
 ```
 
 - **`route_to: spec`** if what the player experiences has to change. The brief must make sense
-  pasted straight into `/spec`. It ends with what the owner does next: merge the finished PRs that
-  still stand, with the adoption PR below them; update `main`; then run `/spec` from there with the
-  brief, and adopt the changed spec. The next build then starts from those PRs and sees their ACs
-  ticked. End the build there.
+  pasted straight into `/spec`. First commit any unfinished work on its own stage's branch, without
+  opening a PR: uncommitted changes would block adopting and the next build. Then end the build
+  with the brief. Its last line is what the owner does next:
+  - **With finished PRs that still stand:** merge them, with the adoption PR below them; update
+    `main`; then run `/spec` from there with the brief, and adopt the changed spec. The next build
+    starts from those PRs and sees their ACs ticked.
+  - **With none, and the adoption PR still open:** switch to the adoption branch and run `/spec`
+    there, as `main` doesn't have the adopted text yet.
+  - **With none, and the adoption merged:** update `main` and run `/spec` from there.
 - **`route_to: build`** if the spec is right and only the implementation is wrong. Once the owner
   has chosen an option, carry on in this session.
 
 ## 4. Finish each PR
 
-1. **Scope audit:** go through `git diff main...HEAD` and tie each behaviour change to an AC (or
-   to a refactor it needs). Anything you can't tie to an AC is out of scope: take it out, or stop
+1. **Scope audit:** go through `git diff <branch below>...HEAD`, this stage's changes only, and tie
+   each behaviour change to an AC (or to a refactor it needs). Anything you can't tie to an AC is out of scope: take it out, or stop
    with an Amendment Brief if the build needs it. Put the AC-to-change table in the PR
    description.
 2. `npm run check` passes.

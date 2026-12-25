@@ -77,19 +77,19 @@ report comes back. Call the Agent tool with `subagent_type: Explore`, `model: so
 - a short list of the spec's riskiest assumptions, for the agent to check first: what it takes for
   granted about the game that would change the spec if it were wrong;
 - where to start: the spec's `code:` and `tests:` lists, and the layout and seams in `AGENTS.md`;
-- that the agent is read-only and returns a report of at most about 300 words, with file
-  references (`path:line`), in these five parts:
-
-- **Conflicts:** places where the spec assumes something the code doesn't do, or where the code
-  does something the spec (or the system spec it changes) doesn't describe. Many system specs
-  are still `draft`, so expect some drift.
-- **Already there:** behaviour the spec asks for that the code already has, wholly or in part.
-- **Seams:** which ones the build will need (`Activity`, changes for undo, the build queue,
-  `CLEARABLE_KINDS`, config), and whether `Game` would be tempted to grow.
-- **Look-dev:** any new entity, or new look, that has to go through the studio first.
-- **Performance risks:** how many of a new thing a typical map has, and what each costs to draw;
-  work done every frame rather than on change, and whether it grows with the map; and anything
-  likely to slow QA's software renderer (SwiftShader).
+- that the agent is read-only and returns a report of at most about 400 words, with file
+  references (`path:line`). It opens with a verdict on each risky assumption (holds, wrong or
+  unclear), then has these five parts:
+  - **Conflicts:** places where the spec assumes something the code doesn't do, or where the code
+    does something the spec (or the system spec it changes) doesn't describe. Many system specs
+    are still `draft`, so expect some drift.
+  - **Already there:** behaviour the spec asks for that the code already has, wholly or in part.
+  - **Seams:** which ones the build will need (`Activity`, changes for undo, the build queue,
+    `CLEARABLE_KINDS`, config), and whether `Game` would be tempted to grow.
+  - **Look-dev:** any new entity, or new look, that has to go through the studio first.
+  - **Performance risks:** how many of a new thing a typical map has, and what each costs to draw;
+    work done every frame rather than on change, and whether it grows with the map; and anything
+    likely to slow QA's software renderer (SwiftShader).
 
 Treat the findings as questions to check, not as facts. If one is unclear, ask the same agent a
 follow-up with SendMessage. If one looks doubtful, ask that question again of a new Explore agent
@@ -115,20 +115,8 @@ Run this one command. Claude Code asks the owner to approve it before it runs:
 Both attribution lines come from the system reminder: the commit's `Co-Authored-By:` line, and the
 line that ends pull request descriptions.
 
-It refuses if files outside `specs/` have changed, or if it can't read any acceptance criteria.
-Otherwise it carries the spec edits onto the adoption's branch, sets `status: adopted` and the
-date, updates the Index row, and commits `Adopt spec: <id>` (with the goal and the new ACs). It
-never commits on `main`, whose rules want a pull request and a passing check. The branch depends on
-the spec's last adoption:
-
-- **None yet, or its PR has merged or closed:** a new branch from `main`, `adopt-<id>` (then
-  `adopt-<id>-2` and so on), made a stack of one, with a new PR.
-- **Its PR is still open:** the same branch and PR, with the description rewritten. If other PRs are
-  stacked on it, the last line says to run `gh stack sync`.
-
-The owner merges it. Then it leaves the hand-off marker for `/build` and turns the guard off. If it
-fails, show the owner its message and stop. A stop before the commit leaves everything as it was;
-after it, the commit is safe on its branch and `main` is untouched.
+It commits the spec on its adoption branch, opens or updates the PR for the owner to merge, and
+hands off to `/build`. If it fails, show the owner its message and stop.
 
 On success, end the turn with its last line plus `Clearing context and starting the build…`, and
 nothing after it. The Stop hook (`.claude/hooks/handoff.sh`) then types `/clear` and `/build` into
