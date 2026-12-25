@@ -1,9 +1,9 @@
 ---
 id: process-improvements
 title: Repair and slim the spec-and-build loop
-status: draft
+status: adopted
 owner:
-updated: 2026-12-25
+updated: 2026-12-26
 code:
   [
     .claude/hooks/adopt.py,
@@ -14,6 +14,8 @@ code:
     .claude/skills/build/SKILL.md,
     specs/_template.md,
     AGENTS.md,
+    TODO.md,
+    docs/process/,
   ]
 tests:
   [tests/adopt.test.ts, tests/adoptStops.test.ts, tests/preflight.test.ts, tests/specGuard.test.ts]
@@ -35,10 +37,8 @@ critic, a frame-rate benchmark) are under Later specs, with what is already know
 
 ### Adopting a spec again
 
-Today a spec that has changed since its adoption can get stuck: the pre-flight check says to adopt
-it again, and `adopt.py` then fails. While the first adoption is unmerged, the edits clash with
-`main` and are left half-applied there. Once it has merged, `adopt.py` refuses if the old
-`adopt-<id>` branch is still on GitHub.
+Built (AC-1 to AC-4). Before this, a spec that had changed since its adoption could get stuck: the
+pre-flight check said to adopt it again, and `adopt.py` then failed.
 
 - **While the adoption PR is open,** adopting again adds a new `Adopt spec: <id>` commit to that
   same branch and PR, and rewrites the PR's description to match. If other PRs are stacked on it,
@@ -54,8 +54,8 @@ it again, and `adopt.py` then fails. While the first adoption is unmerged, the e
 
 ### A spec with no readable criteria
 
-Today, acceptance criteria written in another format adopt without a word, and pre-flight then says
-"Every AC is already ticked", so there seems to be nothing to build.
+Built (AC-5). Before this, acceptance criteria written in another format were adopted without a
+word, and pre-flight then said "Every AC is already ticked", as if there were nothing to build.
 
 - `adopt.py` refuses a spec in which it finds no criteria of the form `- [ ] AC-1: ...`, and shows
   that form.
@@ -97,7 +97,15 @@ words with no code or logs:
   right and only the implementation is wrong;
 - `invalidates:` which of spec, studio and gameplay have to be approved again. The rest stands.
 
-For `route_to: spec`, the brief can be pasted straight into `/spec`.
+For `route_to: spec`, the brief can be pasted straight into `/spec`. It also lists the finished
+stages' PRs that still stand. The owner merges those, with the adoption below them, before adopting
+the changed spec, so the next build starts from them and sees their criteria ticked. The brief ends
+by saying to do that, then to update `main` and run `/spec` from there.
+
+For `route_to: build`, the build carries on in the same session once the owner has chosen an option.
+
+So that the ticks can be relied on, `/build` ticks each criterion, and fills in its check, in the
+PR that meets it. The brief replaces the skill's present advice to change the spec and carry on.
 
 ### Studio sheets
 
@@ -120,7 +128,7 @@ again after each new approval, and shown in the PR's description. The look-dev f
 - [x] AC-6: `spec-guard.py` has dry-run tests for what it allows, denies and asks about, for the
       session itself and for the audit's sub-agent. (check: `tests/specGuard.test.ts`)
 - [x] AC-7: The new tests need no network and run in `npm run check`. (check: `npm run check` runs them, in scratch repos with a stand-in `gh`)
-- [ ] AC-8: `AGENTS.md` is under 9 KB, and every rule taken out of it is in `TODO.md` or
+- [ ] AC-8: `AGENTS.md` is under 10 KB (10,000 bytes), and every rule taken out of it is in `TODO.md` or
       `docs/process/`. (check: manual, comparing the text before and after)
 - [ ] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
       for `AGENTS.md`)
@@ -129,8 +137,10 @@ again after each new approval, and shown in the PR's description. The look-dev f
       reading the skill, and one real `/spec` run)
 - [ ] AC-11: The template has the criterion form, the count-and-distance slot and the studio-pause
       warning. (check: manual, reading `specs/_template.md`)
-- [ ] AC-12: The `/build` skill says when to stop, and gives the Amendment Brief's form. (check:
-      manual, reading the skill)
+- [ ] AC-12: The `/build` skill says when to stop, and gives the Amendment Brief's form, including
+      the finished PRs to merge before adopting again. It says to tick each criterion in the PR that
+      meets it, and no longer says to change the spec and carry on. (check: manual, reading the
+      skill)
 - [ ] AC-13: The studio sheet rule is written once, and `AGENTS.md` and the `/build` skill point to
       it. (check: manual, a search for `docs/studio`)
 
@@ -141,7 +151,8 @@ None: this changes no game settings, so nothing goes in `src/core/config.ts`.
 ## Out of scope
 
 - Everything under Later specs.
-- Resuming a half-finished build in a new session.
+- Resuming a half-finished build in a new session. Known limit: once stages with ticked criteria
+  have merged, pre-flight sees the spec as changed and asks for it to be adopted again.
 - Rebasing the PRs stacked on an amended adoption: `gh stack sync` does that.
 - Moving the sheets already in `docs/look-book/studio/`.
 
@@ -186,9 +197,14 @@ far, not decisions.
 - 2026-12-25: The pre-flight script and its fresh-session check, proposed in the first draft, are
   already built ([build-preflight](build-preflight.md)). The one change here is which adoption
   branch it finds (AC-3) and that it stops when there are no criteria (AC-5).
+- 2026-12-26: Any edit to an adopted spec, even formatting, means adopting it again. No exception,
+  since AC-1 and AC-2 make that cheap.
+- 2026-12-26 (code audit): The limit for `AGENTS.md` is 10 KB, not 9 KB. Taking the four sections
+  out leaves 8.7 KB, and the rest is for the pointer lines and the rules every session needs. The
+  architecture and spec rules stay, as building correctly comes before spending fewer tokens.
+- 2026-12-26: When a build goes back to `/spec`, its finished stages that still stand are merged
+  before the spec is adopted again, so they are not built twice.
 
 ## Open questions
 
-- Should a small change skip re-adoption? Any edit to an adopted spec, even formatting, makes
-  pre-flight stop: `look-and-feel` is in that state now, after a two-line formatting commit.
-  Suggested: no exception, since AC-1 and AC-2 make adopting again cheap.
+-
