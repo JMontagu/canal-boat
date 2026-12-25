@@ -20,6 +20,10 @@ import re
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True  # a __pycache__ here would leave the working tree dirty
+from specfile import (AC_FORM, criteria, field, front_matter, newest_adoption,  # noqa: E402
+                      remote_branches)
+
 ROOT = os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()
 STATE = os.path.join(ROOT, '.claude', 'state')
 MARKER = os.path.join(STATE, 'pending-build')
@@ -46,32 +50,6 @@ def git(*args, why):
         last = err.splitlines()[-1] if err else f'git {args[0]} failed'
         fail(f'{why} ({last}).')
     return out
-
-
-def front_matter(text):
-    m = re.match(r'---\n(.*?)\n---\n', text, re.S)
-    return m.group(1) if m else ''
-
-
-def field(front, name):
-    m = re.search(rf'^{name}:\s*(\S+)', front, re.M)
-    return m.group(1) if m else None
-
-
-def unbuilt_acs(text):
-    """The unticked ACs, as '- AC-n: text', without their (check: ...)."""
-    acs, current = [], None
-    for line in text.splitlines() + ['']:
-        if current is not None and re.match(r'^\s{4,}\S', line):
-            current += ' ' + line.strip()
-            continue
-        if current is not None:
-            acs.append('- ' + re.split(r'\s*\(check:', current)[0].strip())
-            current = None
-        m = re.match(r'^\s*- \[ \] (AC-\d+:.*)$', line)
-        if m:
-            current = m.group(1)
-    return acs
 
 
 def read_marker():
@@ -112,9 +90,12 @@ def check(arg):
             spec_id = field(front_matter(open(os.path.join(ROOT, spec)).read()), 'id')
         except FileNotFoundError:  # not on this branch: the id is the file's name
             spec_id = None
-        branch = 'adopt-' + (spec_id or os.path.splitext(os.path.basename(spec))[0])
+        spec_id = spec_id or os.path.splitext(os.path.basename(spec))[0]
+    remote = remote_branches(git('ls-remote', '--heads', 'origin', why='cannot read origin'))
+    if not branch:
+        branch = newest_adoption(remote, spec_id)
     base = 'main'
-    if git('ls-remote', '--heads', 'origin', branch, why='cannot read origin'):
+    if branch in remote:
         code, state, err = run('gh', 'pr', 'view', branch, '--json', 'state', '--jq', '.state')
         if code != 0:
             fail(f'cannot read the PR for {branch} ({err or "gh failed"}).')
@@ -154,6 +135,11 @@ def check(arg):
     if status != 'adopted':
         fail(f'{spec} has status {status or "none"}, not adopted.')
 
+    acs = criteria(text)
+    if not acs:
+        fail(f'{spec} has no acceptance criteria that can be read. Write each one as '
+             f'"{AC_FORM}" and adopt it again with /spec {spec}.')
+
     # Ready.
     start_branch = None
     try:
@@ -162,10 +148,10 @@ def check(arg):
         pass
     spec_id = field(front, 'id') or spec
     print(f'Building {spec_id} ({spec}) from adopt commit {sha[:7]}, on {base}.')
-    acs = unbuilt_acs(text)
-    if acs:
+    unbuilt = [f'- {ac}: {statement}' for ac, ticked, statement in acs if not ticked]
+    if unbuilt:
         print('ACs not yet built (the scope of this build):')
-        print('\n'.join(acs))
+        print('\n'.join(unbuilt))
     else:
         print('Every AC is already ticked.')
 

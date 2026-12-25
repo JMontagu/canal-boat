@@ -8,13 +8,15 @@ code:
   [
     .claude/hooks/adopt.py,
     .claude/hooks/preflight.py,
+    .claude/hooks/specfile.py,
     .claude/hooks/spec-guard.py,
     .claude/skills/spec/SKILL.md,
     .claude/skills/build/SKILL.md,
     specs/_template.md,
     AGENTS.md,
   ]
-tests: [tests/preflight.test.ts]
+tests:
+  [tests/adopt.test.ts, tests/adoptStops.test.ts, tests/preflight.test.ts, tests/specGuard.test.ts]
 ---
 
 # Repair and slim the spec-and-build loop
@@ -45,7 +47,8 @@ it again, and `adopt.py` then fails. While the first adoption is unmerged, the e
   `adopt-<id>-2`, `-3` and so on if that name is taken. Old branches are left alone.
 - **If it was closed without merging,** the same: a new branch from `main`.
 - **Pre-flight finds the right one.** Given only a spec path, it uses the spec's newest adoption
-  branch, not just `adopt-<id>`.
+  branch, not just `adopt-<id>`. If that one was closed without merging, it still stops
+  ([build-preflight](build-preflight.md) AC-3).
 - **Any stop before the commit leaves things as they were:** the same branch, the same uncommitted
   edits, no stash left behind, and one message saying what to do.
 
@@ -104,21 +107,19 @@ again after each new approval, and shown in the PR's description. The look-dev f
 
 ## Acceptance criteria
 
-- [ ] AC-1: With the adoption PR open, adopting an edited spec adds an `Adopt spec:` commit to the
-      same branch and updates that PR, and `/build` then accepts the spec. (check: unit test, scratch
-      repo)
-- [ ] AC-2: With the adoption PR merged or closed and its branch still on GitHub, adopting again
-      makes a new, numbered branch from `main` and leaves the old one alone. (check: unit test, scratch
-      repo)
-- [ ] AC-3: Given only a spec path, pre-flight builds on the spec's newest adoption branch if its PR
-      is open, and otherwise on `main`. (check: unit test, scratch repo)
-- [ ] AC-4: Whenever `adopt.py` stops before its commit, the branch, the uncommitted edits and the
-      stash list are as they were. (check: unit test, scratch repo, one case for each stop)
-- [ ] AC-5: `adopt.py` and pre-flight both stop on a spec with no readable criteria, and show the
-      form to use. (check: unit test, scratch repo)
-- [ ] AC-6: `spec-guard.py` has dry-run tests for what it allows, denies and asks about, for the
-      session itself and for the audit's sub-agent. (check: unit test)
-- [ ] AC-7: The new tests need no network and run in `npm run check`. (check: `npm run check`)
+- [x] AC-1: With the adoption PR open, adopting an edited spec adds an `Adopt spec:` commit to the
+      same branch and updates that PR, and `/build` then accepts the spec. (check: `tests/adopt.test.ts`: "process-improvements AC-1: with the PR open, new text joins it")
+- [x] AC-2: With the adoption PR merged or closed and its branch still on GitHub, adopting again
+      makes a new, numbered branch from `main` and leaves the old one alone. (check: `tests/adopt.test.ts`: "process-improvements AC-2: once merged, ..." and "... once closed unmerged, ...")
+- [x] AC-3: Given only a spec path, pre-flight builds on the spec's newest adoption branch if its PR
+      is open, and on `main` if it has merged. (check: `tests/preflight.test.ts`: "process-improvements AC-3: given only a path, ..." and "... with the newest adoption PR merged, ...")
+- [x] AC-4: Whenever `adopt.py` stops before its commit, the branch, the uncommitted edits and the
+      stash list are as they were. (check: `tests/adoptStops.test.ts`: "process-improvements AC-4: a stop before the commit leaves everything as it was")
+- [x] AC-5: `adopt.py` and pre-flight both stop on a spec with no readable criteria, and show the
+      form to use. (check: `tests/adoptStops.test.ts` and `tests/preflight.test.ts`: "process-improvements AC-5: ...")
+- [x] AC-6: `spec-guard.py` has dry-run tests for what it allows, denies and asks about, for the
+      session itself and for the audit's sub-agent. (check: `tests/specGuard.test.ts`)
+- [x] AC-7: The new tests need no network and run in `npm run check`. (check: `npm run check` runs them, in scratch repos with a stand-in `gh`)
 - [ ] AC-8: `AGENTS.md` is under 9 KB, and every rule taken out of it is in `TODO.md` or
       `docs/process/`. (check: manual, comparing the text before and after)
 - [ ] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
