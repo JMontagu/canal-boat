@@ -18,7 +18,12 @@ code:
     docs/process/,
   ]
 tests:
-  [tests/adopt.test.ts, tests/adoptStops.test.ts, tests/preflight.test.ts, tests/specGuard.test.ts]
+  [
+    tests/tooling/adopt.test.ts,
+    tests/tooling/adoptStops.test.ts,
+    tests/tooling/preflight.test.ts,
+    tests/tooling/specGuard.test.ts,
+  ]
 ---
 
 # Repair and slim the spec-and-build loop
@@ -116,20 +121,20 @@ again after each new approval, and shown in the PR's description. The look-dev f
 ## Acceptance criteria
 
 - [x] AC-1: With the adoption PR open, adopting an edited spec adds an `Adopt spec:` commit to the
-      same branch and updates that PR, and `/build` then accepts the spec. (check: `tests/adopt.test.ts`: "process-improvements AC-1: with the PR open, new text joins it")
+      same branch and updates that PR, and `/build` then accepts the spec. (check: `tests/tooling/adopt.test.ts`: "process-improvements AC-1: with the PR open, new text joins it")
 - [x] AC-2: With the adoption PR merged or closed and its branch still on GitHub, adopting again
-      makes a new, numbered branch from `main` and leaves the old one alone. (check: `tests/adopt.test.ts`: "process-improvements AC-2: once merged, ..." and "... once closed unmerged, ...")
+      makes a new, numbered branch from `main` and leaves the old one alone. (check: `tests/tooling/adopt.test.ts`: "process-improvements AC-2: once merged, ..." and "... once closed unmerged, ...")
 - [x] AC-3: Given only a spec path, pre-flight builds on the spec's newest adoption branch if its PR
-      is open, and on `main` if it has merged. (check: `tests/preflight.test.ts`: "process-improvements AC-3: given only a path, ..." and "... with the newest adoption PR merged, ...")
+      is open, and on `main` if it has merged. (check: `tests/tooling/preflight.test.ts`: "process-improvements AC-3: given only a path, ..." and "... with the newest adoption PR merged, ...")
 - [x] AC-4: Whenever `adopt.py` stops before its commit, the branch, the uncommitted edits and the
-      stash list are as they were. (check: `tests/adoptStops.test.ts`: "process-improvements AC-4: a stop before the commit leaves everything as it was")
+      stash list are as they were. (check: `tests/tooling/adoptStops.test.ts`: "process-improvements AC-4: a stop before the commit leaves everything as it was")
 - [x] AC-5: `adopt.py` and pre-flight both stop on a spec with no readable criteria, and show the
-      form to use. (check: `tests/adoptStops.test.ts` and `tests/preflight.test.ts`: "process-improvements AC-5: ...")
+      form to use. (check: `tests/tooling/adoptStops.test.ts` and `tests/tooling/preflight.test.ts`: "process-improvements AC-5: ...")
 - [x] AC-6: `spec-guard.py` has dry-run tests for what it allows, denies and asks about, for the
-      session itself and for the audit's sub-agent. (check: `tests/specGuard.test.ts`)
+      session itself and for the audit's sub-agent. (check: `tests/tooling/specGuard.test.ts`)
 - [x] AC-7: The new tests need no network and run in `npm run check`. (check: `npm run check` runs them, in scratch repos with a stand-in `gh`)
 - [x] AC-8: `AGENTS.md` is under 10 KB (10,000 bytes), and every rule taken out of it is in `TODO.md` or
-      `docs/process/`. (check: manual, comparing the text before and after: 9,444 bytes, and every
+      `docs/process/`. (check: manual, comparing the text before and after: 9,701 bytes, and every
       line taken out is in one of the new files)
 - [x] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
       for `AGENTS.md`: what is left points to sections still there)
