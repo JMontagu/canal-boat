@@ -128,10 +128,11 @@ again after each new approval, and shown in the PR's description. The look-dev f
 - [x] AC-6: `spec-guard.py` has dry-run tests for what it allows, denies and asks about, for the
       session itself and for the audit's sub-agent. (check: `tests/specGuard.test.ts`)
 - [x] AC-7: The new tests need no network and run in `npm run check`. (check: `npm run check` runs them, in scratch repos with a stand-in `gh`)
-- [ ] AC-8: `AGENTS.md` is under 10 KB (10,000 bytes), and every rule taken out of it is in `TODO.md` or
-      `docs/process/`. (check: manual, comparing the text before and after)
-- [ ] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
-      for `AGENTS.md`)
+- [x] AC-8: `AGENTS.md` is under 10 KB (10,000 bytes), and every rule taken out of it is in `TODO.md` or
+      `docs/process/`. (check: manual, comparing the text before and after: 9,444 bytes, and every
+      line taken out is in one of the new files)
+- [x] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
+      for `AGENTS.md`: what is left points to sections still there)
 - [ ] AC-10: The `/spec` skill runs the audit on Sonnet with the list of risky assumptions, the
       Performance risks part and the step up to Opus, and says one spec to a session. (check: manual,
       reading the skill, and one real `/spec` run)
@@ -141,8 +142,9 @@ again after each new approval, and shown in the PR's description. The look-dev f
       the finished PRs to merge before adopting again. It says to tick each criterion in the PR that
       meets it, and no longer says to change the spec and carry on. (check: manual, reading the
       skill)
-- [ ] AC-13: The studio sheet rule is written once, and `AGENTS.md` and the `/build` skill point to
-      it. (check: manual, a search for `docs/studio`)
+- [x] AC-13: The studio sheet rule is written once, and `AGENTS.md` and the `/build` skill point to
+      it. (check: manual, a search for `docs/studio`: the rule is only in
+      `docs/process/look-dev.md`)
 
 ## Tuning
 

@@ -38,12 +38,13 @@ _what_. Memory notes are background only.
 - Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).
-- A new entity, or a new look for one, goes through the look-dev studio first. Build its studio
-  subject, run `STUDIO=<id> npm run studio:sheet`, and show the owner `studio-out/<id>.jpg`.
-  Don't wire it into the world until the owner is happy with it.
+- A new entity, or a new look for one, is a stage of its own that comes first, and the build pauses
+  there for the owner's review. Follow `docs/process/look-dev.md`, which also says where the
+  approved sheet goes.
 
 ## 3. Build
 
+- Read `docs/process/pull-requests.md` for how stacks work here.
 - Start from the base found in step 1. On the adoption branch, which is already a stack, the first
   stage is `gh stack add <spec-id>` (or a stage name), so the adoption PR stays the bottom of the
   stack. On `main`, it is `gh stack init <spec-id>`. Each later stage: `gh stack add <branch>`.
@@ -61,14 +62,11 @@ _what_. Memory notes are background only.
    the owner whether it goes back through `/spec`. Put the AC-to-change table in the PR
    description.
 2. `npm run check` passes.
-3. The final `npm run qa:play` runs before the PR commit. A new mechanic's screenshot goes in
-   `docs/changelog/`, with a line under `## Unreleased` in `CHANGELOG.md` that shows it.
+3. The final `npm run qa:play` runs before the PR commit. Add the changelog line, and a new
+   mechanic's screenshot, as `docs/process/releases.md` says.
 4. In the spec, fill in each AC's `(check: ...)` with the test that checks it.
-5. `gh stack submit --auto --open` (without `--open` the PRs are drafts), then
-   `gh pr edit <n> --body-file <file>`. The PR description links the spec, lists its ACs with
-   their checks, shows the screenshot from
-   `https://raw.githubusercontent.com/JMontagu/canal-boat/<commit>/docs/changelog/<file>`, and
-   ends with the attribution line.
+5. Open or update the PR as `docs/process/pull-requests.md` says. Its description links the spec,
+   lists its ACs with their checks, shows the screenshot, and ends with the attribution line.
 6. Show the PR in the Browser pane:
    `~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<PR URL>'`.
 

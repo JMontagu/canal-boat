@@ -43,7 +43,8 @@ until it is adopted. Use the template's sections:
   the world ("config drives the world").
 - **Out of scope**, **Decisions** (dated) and **Open questions**.
 - Don't over-fit: record the limits of rare edge cases instead of designing for them.
-- If there is a new entity, say that it goes through the look-dev studio first.
+- If there is a new entity, say that it goes through the look-dev studio first
+  (`docs/process/look-dev.md`).
 
 ## 3. Refine with the owner
 

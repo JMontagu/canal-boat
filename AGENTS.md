@@ -117,22 +117,16 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   once the owner approves it. To lift the guard by hand: `! rm .claude/state/spec-session`. See
   `.claude/skills/spec` and `.claude/skills/build`.
 
-## New entities: look-dev before the world
+## Read when you need it
 
-A new entity, or a change to how one looks, is designed and refined in the look-dev studio while
-it is still cheap to change, and only then put into the game world.
-
-1. **Spec** the entity as for any feature (see Specs).
-2. **Studio:** build its view class so it can be drawn on its own, and add a subject for it to
-   `SUBJECTS` in `src/studio/subjects.ts`: its variants side by side on flat ground
-   (`flatSite`), with a note for the reviewer. Open `/studio.html?subject=<id>` in `npm run dev`
-   to orbit round it.
-3. **Review:** `STUDIO=<id> npm run studio:sheet` saves `studio-out/<id>.jpg`, one contact sheet
-   of every studio camera: front, three-quarter, above, and the player's camera at the game's
-   default distance and closest zoom, on grey-and-white checks (one square is one unit) under the
-   game's daylight. Show the owner the sheet and refine until they are happy with the design.
-4. **World:** only then wire it into the game (`World`, core), and check it there in the QA
-   playthrough; its screenshot is the final check, and goes in the changelog.
+- `docs/process/look-dev.md`: before designing a new entity or changing how one looks. It goes
+  through the look-dev studio, and the owner's review, before the game world.
+- `docs/process/pull-requests.md`: before making a branch or opening, updating or merging a pull
+  request. They are `gh stack` stacks, even a single PR, and the owner merges.
+- `docs/process/releases.md`: before a release, and before committing any change that players will
+  notice, which needs a changelog line in the same commit.
+- `TODO.md`: known bugs, skipped tests and open work. Read it before working on QA, e2e tests, speed
+  or the look.
 
 ## Conventions
 
@@ -146,73 +140,4 @@ it is still cheap to change, and only then put into the game world.
 - **Refactors change no behaviour, and show it:** run `FINGERPRINT_OUT=<file> npm run fingerprint`
   (`tests/fingerprint.test.ts`, a dump of seeds 1-12 played through) before and after, and `cmp`
   the two files. Add to the dump anything new the refactor could change.
-
-## Pull requests
-
-- Open pull requests as stacks with GitHub's `gh stack` extension, even a change that is a single
-  PR. Install it with `gh extension install github/gh-stack`. Don't stack branches by hand:
-  twice, commits were stranded on a branch whose PR had already merged.
-- `gh stack init <branch>` starts a stack on `main`; `gh stack add <branch>` adds a layer, such as
-  one per stage or refactor. `gh stack submit --auto --open` pushes and opens the PRs, linked as
-  a stack (the agent's shell is non-interactive, so pass `--auto`; without `--open` they are
-  drafts). Then write each description with `gh pr edit <n> --body-file <file>`.
-- After anything merges or changes on GitHub, run `gh stack sync`, which rebases each branch onto
-  the one below and retargets the PRs. Check what is still open before pushing more.
-- `gh stack merge` merges the stack, or everything up to one PR, all at once or not at all. The
-  owner merges.
-
-## Releases
-
-- Versions are `0.0.N-alpha`. For a release: bump `package.json`, add
-  `release-notes/<version>.md`, add an entry to `CHANGELOG.md` and `release-manifest.json`,
-  including the passing unit-test count.
-- Between releases, each change that players will notice gets a line under `## Unreleased` at the
-  end of `CHANGELOG.md`, in the same commit. A new gameplay mechanic that the QA playthrough shows
-  also gets that step's screenshot in `docs/changelog/`, shown in the entry. A PR description can
-  show it from `https://raw.githubusercontent.com/JMontagu/canal-boat/<commit>/docs/changelog/<file>`.
-  At a release, the Unreleased entries move under the new version's heading.
 - `reference/` holds the built HTML of 0.0.13-alpha as downloaded. Do not edit it.
-
-## TODO
-
-- [ ] Open design questions and the next milestones.
-- [ ] Performance budgets (frame time, tree and flower counts).
-- [ ] Browsers and hardware the alpha must support.
-- [ ] QA step retries: suggested, not ruled on. Left out so far because a retry would have hidden
-      a real slowdown (paper flowers under SwiftShader, PR #26).
-- [ ] QA camera: the mouse wheel has no effect in the `path-scar` step, so its screenshot is wide.
-
-Look-and-feel build (PR #64), as of 2026-12-23:
-
-- [ ] **Bug, dock steps skipped in QA:** with the new look the QA playthrough fails at `aim-dock`, and
-      so at `approve-dock` and `wait-dock`. The camera ends up where it does in a passing run, but
-      the click on the canal end starts no survey. It passed before the new look. Cause not known:
-      slow frames under SwiftShader are one suspect, picking the canal end another, so check by hand
-      that a player can still join the dock (a route dug through the test hook does join it). A clue: the phone e2e test, "tap the canal end", passes alone but fails the same way on a busy machine, before the new look too, so slow frames can lose a press on the canal end. For touch, a press longer than `survey.tapTime` is no tap; the mouse takes another way in and is not yet explained. By the owner's decision (2026-12-23) the three steps are
-      kept but don't run (`skip` in `qa/playthrough.spec.ts`). Until they run again, QA does not
-      check joining the dock or the boat mooring, `watch-leave` runs without a joined canal, and
-      AC-16 is not met. To close: fix it with no time limit raised, then take out the `skip`s.
-- [ ] **Bug, older than this build:** dark, jagged-edged patches on flat ground round the lock, dock and
-      village. Likely cause, from reading the shader: on ground dead level at a contour's height
-      `fwidth` is 0, so the contour ink in `src/view/terrainMesh.ts` fills it instead of drawing a
-      line. Suggested fix: no ink where the ground has no slope. Needs the owner's go-ahead, as it
-      is outside the spec.
-- [ ] **Bug, older than this build, e2e test skipped:** "plays a full run" in `e2e/sandbox.spec.ts`
-      fails on its last line, with the same numbers before the new look: 210 wet samples expected,
-      247 found. The boat does dock. The check looks out of date, as the water runs on into the
-      outflow canal once joined. Suggested fix: expect at least `pathLength`, as the QA step
-      `wait-dock` does, then take out the `skip`. Until then nothing in e2e checks a full run (AC-7).
-- [ ] Speed: the opening view takes about 243 ms a frame under SwiftShader, against 109 ms before the
-      new look and 587 ms when it first went in. Trees are about half of it. Recommended next: draw
-      far trees with fewer leaves. On an M4 Pro it runs at 142 fps, against 151 before.
-      A mid-range laptop is not yet measured (AC-6).
-- [ ] The trees and blooms were simplified for speed after the owner approved their sheets. They match
-      at playing distance, but at the closest zoom small dark gaps show between a tree's leaves. Fix
-      them, or have the owner accept them, before the in-game review (AC-10).
-- [ ] `npm run qa:play` ends with "passed" even when steps fail, unless `QA_STRICT=1` is set. Read the
-      `FAILED` and `SKIPPED` lines, not the summary. Recommended: make strict the default.
-- [ ] Still to do for the spec: live-recolour tests for ground, tufts, water and sky (AC-15), the
-      in-game survey screenshots (AC-12, AC-13), the brushwork check while the camera moves (AC-14),
-      the changelog and each AC's check.
-- [ ] Recommended: a frame-time benchmark in the repo, so a slowdown shows before the playthrough
-      breaks. The one used here was a throwaway script.
