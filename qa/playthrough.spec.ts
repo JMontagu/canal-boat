@@ -236,7 +236,7 @@ const LAST_STRETCH = 14;
 
 /** Why the steps that join the canal to the dock do not run for now. */
 const DOCK_BUG =
-  'known bug since the painted look (PR #64): the click on the canal end starts no survey; see TODO in AGENTS.md';
+  'known bug since the painted look (PR #64): the click on the canal end starts no survey; see TODO.md';
 
 const steps: Step[] = [
   {
