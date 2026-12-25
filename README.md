@@ -149,3 +149,4 @@ variable picks the model. To run it at any time, use Actions, Nightly QA, Run wo
 - `src/view` is Three.js: terrain mesh and contour shader, water ribbon, lock, dock, boat, camera.
 - `src/ui` is the tuning panel and synthesized audio.
 - `tests` are unit tests for every logic module, including full-run simulations on 12 map seeds.
+  `tests/tooling` tests the scripts agents build with, not the game.

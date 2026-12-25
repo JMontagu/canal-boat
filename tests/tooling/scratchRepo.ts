@@ -94,7 +94,7 @@ export class ScratchRepo {
 
   /** Run one of the real hooks in this repo. */
   hook(name: string, args: string[], opts: { input?: object; env?: NodeJS.ProcessEnv } = {}) {
-    const r = spawnSync('python3', [resolve(__dirname, '../.claude/hooks', name), ...args], {
+    const r = spawnSync('python3', [resolve(__dirname, '../../.claude/hooks', name), ...args], {
       cwd: this.work,
       env: { ...this.env, ...opts.env },
       input: JSON.stringify(opts.input ?? {}),

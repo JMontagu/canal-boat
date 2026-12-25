@@ -18,7 +18,9 @@ how it is played. This file covers how to work on it.
 npm install
 npm run dev          # http://localhost:5173
 npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
-npm test             # unit tests only (Vitest)
+npm test             # all unit tests (Vitest): the two suites below
+npm run test:gameplay  # the game's tests only (--project gameplay)
+npm run test:tooling   # the tests of .claude/hooks only (--project tooling)
 npm run e2e          # Playwright full run; first time: npx playwright install chromium
 npm run studio:sheet # look-dev contact sheets of each studio subject (studio-out/); STUDIO=id,id
 npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
@@ -33,7 +35,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - `src/ui`: tuning panel, input helpers, synthesized audio.
 - `src/main.ts`: wires core, view and ui together.
 - `src/studio` and `studio.html`: the look-dev studio, served by the dev server only (not built).
-- `tests/`: Vitest unit tests (Node environment). `tests/helpers.ts` `makeGame()` builds a seeded
+- `tests/`: Vitest unit tests (Node environment). Tests of the tooling, not the game, go in
+  `tests/tooling/`, and gameplay tests never do. `tests/helpers.ts` `makeGame()` builds a seeded
   game with trees, flowers and the village path off unless a test turns them on.
 - `e2e/`: Playwright, uses software WebGL (SwiftShader) so it runs headless.
 
