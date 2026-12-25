@@ -7,9 +7,6 @@ disable-model-invocation: true
 
 # /build: from adopted spec to PR
 
-This is the second half of the loop, after `/spec`. It starts from a cleared context: everything
-it needs is in the spec and the repo.
-
 ## 1. Pre-flight check
 
 The spec as adopted is the only brief for this build. Run one command, with the argument if one
@@ -19,22 +16,17 @@ is given ($ARGUMENTS), or none:
 .claude/hooks/preflight.py [spec path]
 ```
 
-It checks that this is the right spec, as adopted, built from the right base in a fresh session,
-and gets onto that base (see `specs/process/build-preflight.md`). **If it fails, show the owner
-its message and stop.** Don't work round it or guess.
+**If it fails, show the owner its message and stop.** Don't work round it or guess.
 
-On success it prints the spec, the adopt commit and the base branch, then the ACs not yet built.
-Tell the owner that in one line, with the list. Those ACs are the whole scope.
+On success, tell the owner in one line what it is building and from where, with the list of ACs not
+yet built. Those ACs are the whole scope.
 
-**What drives the build:** the spec's Behaviour, ACs, Tuning, Out of scope and Decisions. Where
-they disagree with anything else, the spec wins. That includes notes in memory, other specs and
-what the code does now. `AGENTS.md` decides _how_ to build (layout, seams, conventions, QA), not
-_what_. Memory notes are background only.
+**The spec wins** over anything it disagrees with: memory notes, other specs, and what the code does
+now. `AGENTS.md` decides _how_ to build, not _what_.
 
 ## 2. Plan
 
-- Read the spec and the code it names. `AGENTS.md` (layout, design principles, seams,
-  conventions) is already in context through `CLAUDE.md`, so don't read it again.
+- Read the spec and the code it names. `AGENTS.md` is already in context.
 - Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).
