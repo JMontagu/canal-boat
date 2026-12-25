@@ -100,13 +100,20 @@ Run this one command. Claude Code asks the owner to approve it before it runs:
 Both attribution lines come from the system reminder: the commit's `Co-Authored-By:` line, and the
 line that ends pull request descriptions.
 
-It refuses if files outside `specs/` have changed. Otherwise it gets onto an up-to-date `main`,
-carrying the spec edits over. It sets `status: adopted` and the date, and updates the Index row.
-It commits `Adopt spec: <id>` (with the goal and the new ACs) on a new branch, `adopt-<id>`,
-never on `main`, whose rules want a pull request and a passing check. It makes the branch a stack
-of one, pushes it, opens its PR and writes the description. The owner merges it. Then it leaves
-the hand-off marker for `/build` and turns the guard off. If it fails, show the owner its message
-and stop: by then the commit, if made, is safe on its branch and `main` is untouched.
+It refuses if files outside `specs/` have changed, or if it can't read any acceptance criteria.
+Otherwise it carries the spec edits onto the adoption's branch, sets `status: adopted` and the
+date, updates the Index row, and commits `Adopt spec: <id>` (with the goal and the new ACs). It
+never commits on `main`, whose rules want a pull request and a passing check. The branch depends on
+the spec's last adoption:
+
+- **None yet, or its PR has merged or closed:** a new branch from `main`, `adopt-<id>` (then
+  `adopt-<id>-2` and so on), made a stack of one, with a new PR.
+- **Its PR is still open:** the same branch and PR, with the description rewritten. If other PRs are
+  stacked on it, the last line says to run `gh stack sync`.
+
+The owner merges it. Then it leaves the hand-off marker for `/build` and turns the guard off. If it
+fails, show the owner its message and stop. A stop before the commit leaves everything as it was;
+after it, the commit is safe on its branch and `main` is untouched.
 
 On success, end the turn with its last line plus `Clearing context and starting the build…`, and
 nothing after it. The Stop hook (`.claude/hooks/handoff.sh`) then types `/clear` and `/build` into

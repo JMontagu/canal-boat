@@ -7,6 +7,7 @@ updated: 2026-12-23
 code:
   [
     .claude/hooks/preflight.py,
+    .claude/hooks/specfile.py,
     .claude/hooks/handoff.sh,
     .claude/settings.json,
     .claude/skills/build/SKILL.md,
@@ -42,11 +43,12 @@ Seen from the owner's side of `/build`:
 - **Clean working tree:** with uncommitted changes, it stops before switching branch.
 - **Base branch:** after fetching, if the adoption PR is open, the base is its branch, brought up
   to date. If it has merged, or there is no adoption branch, the base is `main`, brought up to
-  date. If it was closed without merging, it stops.
+  date. If it was closed without merging, it stops. A spec adopted more than once has numbered
+  branches (`adopt-<id>-2`, ...); given only a path, the newest one counts.
 - **Unchanged since adoption:** the spec on the base must match the adopt commit (from the
   marker, or given only a path, the last `Adopt spec:` commit that touched it). If it has
   changed, it stops and suggests `/spec` to adopt the new text.
-- **Adopted:** the spec must say `status: adopted`.
+- **Adopted:** the spec must say `status: adopted`, and have acceptance criteria that can be read.
 - **On success** it deletes the marker and prints one line naming the spec, the adopt commit and
   the base branch, then the ACs not yet built (those still unticked). Those ACs are the build's
   scope.
@@ -104,6 +106,9 @@ None: this changes no game settings, so nothing goes in `src/core/config.ts`.
 - 2026-12-23 (code audit): The dry-run tests are Vitest tests that run the script with
   `python3`, so they run in `npm run check` and in CI without a second test runner. Resuming or
   compacting a session does not make it fresh.
+
+- 2026-12-25: It finds a spec's newest adoption branch, and stops on a spec with no readable
+  criteria ([process-improvements](process-improvements.md) AC-3, AC-5).
 
 ## Open questions
 

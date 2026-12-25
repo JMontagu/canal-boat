@@ -1,12 +1,10 @@
 // Dry runs of the /build pre-flight check (.claude/hooks/preflight.py) in a scratch git repo with
 // a bare origin and a stand-in `gh`: no network (build-preflight AC-13).
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ScratchRepo, type PrState } from './scratchRepo';
 
-const SCRIPT = resolve(__dirname, '../.claude/hooks/preflight.py');
 const SPEC = 'specs/process/demo.md';
 
 const specText = (status: string, extra = '') => `---
@@ -24,92 +22,47 @@ status: ${status}
 - [ ] AC-3: Also to build.${extra}
 `;
 
-type PrState = 'OPEN' | 'MERGED' | 'CLOSED' | 'none';
-
-interface Repo {
-  dir: string;
-  work: string;
-  env: NodeJS.ProcessEnv;
-  git: (...args: string[]) => string;
-}
-
-const dirs: string[] = [];
+const repos: ScratchRepo[] = [];
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const r of repos.splice(0)) r.remove();
 });
 
 /** A clone of a bare origin with a spec adopted on `adopt-demo` (or on main, `noBranch`). */
-function makeRepo(pr: PrState, opts: { noBranch?: boolean } = {}): Repo {
-  const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
-  dirs.push(dir);
-  const work = join(dir, 'work');
-  const bin = join(dir, 'bin');
-  writeFileSync(join(dir, 'gitconfig'), '');
-  execFileSync('mkdir', ['-p', bin]);
-  // Stand-in gh: `gh pr view <branch> --json state --jq .state` prints the PR's state.
-  writeFileSync(
-    join(bin, 'gh'),
-    `#!/bin/sh\n[ "$FAKE_PR" = none ] && { echo "no pull requests found" >&2; exit 1; }\necho "$FAKE_PR"\n`,
-  );
-  chmodSync(join(bin, 'gh'), 0o755);
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    PATH: `${bin}:${process.env.PATH}`,
-    FAKE_PR: pr,
-    GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_AUTHOR_NAME: 'Test',
-    GIT_AUTHOR_EMAIL: 'test@example.com',
-    GIT_COMMITTER_NAME: 'Test',
-    GIT_COMMITTER_EMAIL: 'test@example.com',
-    CLAUDE_PROJECT_DIR: work,
-  };
-  const run = (cwd: string, ...args: string[]) =>
-    execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
-  run(dir, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
-  run(dir, 'clone', '-q', 'origin.git', 'work');
-  const git = (...args: string[]) => run(work, ...args);
-  const write = (path: string, text: string) => {
-    execFileSync('mkdir', ['-p', join(work, path, '..')]);
-    writeFileSync(join(work, path), text);
-  };
+function makeRepo(pr: PrState | 'none', opts: { noBranch?: boolean } = {}): ScratchRepo {
+  const repo = new ScratchRepo();
+  repos.push(repo);
+  if (pr !== 'none') repo.setPr('adopt-demo', pr);
+  repo.write(SPEC, specText('draft'));
+  repo.git('add', '-A');
+  repo.git('commit', '-q', '-m', 'Draft demo');
+  repo.git('push', '-q', 'origin', 'main');
 
-  write('.gitignore', '.claude/state/\n');
-  write(SPEC, specText('draft'));
-  git('add', '-A');
-  git('commit', '-q', '-m', 'Draft demo');
-  git('push', '-q', 'origin', 'main');
-
-  if (!opts.noBranch) git('switch', '-q', '-c', 'adopt-demo');
-  write(SPEC, specText('adopted'));
-  git('commit', '-q', '-am', 'Adopt spec: demo');
-  const sha = git('rev-parse', 'HEAD');
+  if (!opts.noBranch) repo.git('switch', '-q', '-c', 'adopt-demo');
+  repo.write(SPEC, specText('adopted'));
+  repo.git('commit', '-q', '-am', 'Adopt spec: demo');
+  const sha = repo.git('rev-parse', 'HEAD');
   if (opts.noBranch) {
-    git('push', '-q', 'origin', 'main');
+    repo.git('push', '-q', 'origin', 'main');
   } else {
-    git('push', '-q', 'origin', 'adopt-demo');
-    if (pr === 'MERGED') git('push', '-q', 'origin', 'adopt-demo:main');
-    git('switch', '-q', 'main');
-    git('branch', '-q', '-D', 'adopt-demo'); // a fresh clone has only main locally
+    repo.git('push', '-q', 'origin', 'adopt-demo');
+    if (pr === 'MERGED') repo.git('push', '-q', 'origin', 'adopt-demo:main');
+    repo.git('switch', '-q', 'main');
+    repo.git('branch', '-q', '-D', 'adopt-demo'); // a fresh clone has only main locally
   }
-  write('.claude/state/pending-build', `${SPEC}\n${sha}\n${opts.noBranch ? '' : 'adopt-demo'}\n`);
-  write('.claude/state/fresh-session', '');
-  return { dir, work, env, git };
+  repo.write(
+    '.claude/state/pending-build',
+    `${SPEC}\n${sha}\n${opts.noBranch ? '' : 'adopt-demo'}\n`,
+  );
+  repo.write('.claude/state/fresh-session', '');
+  return repo;
 }
 
-function preflight(repo: Repo, ...args: string[]) {
-  const r = spawnSync('python3', [SCRIPT, ...args], {
-    cwd: repo.work,
-    env: repo.env,
-    encoding: 'utf8',
-  });
-  return { code: r.status, out: r.stdout, err: r.stderr };
-}
+const preflight = (repo: ScratchRepo, ...args: string[]) => repo.hook('preflight.py', args);
 
-const markerPath = (repo: Repo) => join(repo.work, '.claude/state/pending-build');
+const markerPath = (repo: ScratchRepo) => join(repo.work, '.claude/state/pending-build');
 
 /** Marker, branch, HEAD and working tree: what a stop must leave unchanged (AC-11). */
-function snapshot(repo: Repo) {
+function snapshot(repo: ScratchRepo) {
   const m = markerPath(repo);
   return {
     marker: existsSync(m) ? readFileSync(m, 'utf8') : null,
@@ -120,7 +73,7 @@ function snapshot(repo: Repo) {
 }
 
 /** A stop: one line on stderr, non-zero exit, nothing changed (build-preflight AC-11). */
-function expectStop(repo: Repo, args: string[], reason: RegExp) {
+function expectStop(repo: ScratchRepo, args: string[], reason: RegExp) {
   const before = snapshot(repo);
   const r = preflight(repo, ...args);
   expect(r.code).not.toBe(0);
@@ -227,6 +180,45 @@ describe('build-preflight', () => {
     expectStop(repo, [], /uncommitted changes/);
   });
 
+  it('process-improvements AC-3: given only a path, it builds on the newest adoption branch', () => {
+    // The first adoption merged; the spec was then adopted again as adopt-demo-2, ... -10.
+    const repo = makeRepo('MERGED');
+    rmSync(markerPath(repo));
+    repo.git('push', '-q', 'origin', 'origin/main:refs/heads/adopt-demo-2');
+    repo.setPr('adopt-demo-2', 'MERGED');
+    repo.git('switch', '-q', '--no-track', '-c', 'adopt-demo-10', 'origin/main');
+    repo.write(SPEC, specText('adopted', '\n- [ ] AC-4: Added later.'));
+    repo.git('commit', '-q', '-am', 'Adopt spec: demo');
+    repo.git('push', '-q', 'origin', 'adopt-demo-10');
+    repo.git('switch', '-q', 'main');
+    repo.setPr('adopt-demo-10', 'OPEN');
+    // Another spec whose id starts the same is not this one's.
+    repo.git('push', '-q', 'origin', 'origin/main:refs/heads/adopt-demo-song');
+    const r = preflight(repo, SPEC);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/, on adopt-demo-10\.\n/);
+    expect(r.out).toContain('AC-4: Added later.');
+  });
+
+  it('process-improvements AC-3: with the newest adoption PR merged, it builds on main', () => {
+    const repo = makeRepo('MERGED');
+    rmSync(markerPath(repo));
+    repo.git('push', '-q', 'origin', 'origin/main:refs/heads/adopt-demo-2');
+    repo.setPr('adopt-demo-2', 'MERGED');
+    const r = preflight(repo, SPEC);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/, on main\.\n/);
+  });
+
+  it('process-improvements AC-5: a spec with no readable criteria stops', () => {
+    const repo = makeRepo('none', { noBranch: true });
+    repo.write(SPEC, specText('adopted').replace(/- \[.\] (AC-\d+):/g, '- **$1:**'));
+    repo.git('commit', '-q', '-am', 'Adopt spec: demo');
+    repo.git('push', '-q', 'origin', 'main');
+    rmSync(markerPath(repo));
+    expectStop(repo, [SPEC], /no acceptance criteria that can be read.*- \[ \] AC-1:/);
+  });
+
   it('build-preflight AC-11: a stop after switching branch switches back', () => {
     const repo = makeRepo('OPEN');
     // Local adoption branch has diverged from origin, so it cannot be fast-forwarded.
@@ -240,14 +232,9 @@ describe('build-preflight', () => {
 });
 
 describe('build-preflight freshness hook', () => {
-  const hook = (repo: Repo, flag: string, payload?: object) =>
-    spawnSync('python3', [SCRIPT, flag], {
-      cwd: repo.work,
-      env: repo.env,
-      input: JSON.stringify(payload ?? {}),
-      encoding: 'utf8',
-    }).status;
-  const fresh = (repo: Repo) => existsSync(join(repo.work, '.claude/state/fresh-session'));
+  const hook = (repo: ScratchRepo, flag: string, payload?: object) =>
+    repo.hook('preflight.py', [flag], { input: payload }).code;
+  const fresh = (repo: ScratchRepo) => existsSync(join(repo.work, '.claude/state/fresh-session'));
 
   it('build-preflight AC-9: fresh from session start or /clear until a prompt that is not /build', () => {
     const repo = makeRepo('OPEN');
