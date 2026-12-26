@@ -1,6 +1,6 @@
 import type { Config } from './config';
-import { bedAt, edgeOf, type PoundShape } from './earthworks';
-import { distToRect } from './geometry';
+import { acrossAt, bedAt, edgeOf, type PoundShape } from './earthworks';
+import { distToRect, distToSegment, resamplePath, segmentsCross } from './geometry';
 import type { Heightmap, Pt } from './heightmap';
 import type { House } from './mapgen';
 
@@ -15,6 +15,14 @@ const CANAL_EARTH = 0.7;
 const STEP = 0.4;
 /** Canal dug this many samples ago or less (12 units) is the same stretch, not one to keep off. */
 const SAME_STRETCH = 24;
+
+/** How near its line a path that must stay put is kept, and where the wall along it stands. */
+const PATH_KEEP = 0.45;
+const PATH_EARTH = 0.6;
+const PATH_FACE = 0.15;
+
+/** The least a held path may be from the edge of the cut: room for the wall between them. */
+export const holdRoom = (width: number): number => width / 2 + PATH_EARTH + 0.4;
 
 const FREE = 1 << 30;
 const ALWAYS = -(1 << 30);
@@ -45,6 +53,12 @@ export interface KeptPlaces {
  * canals, and canal already dug. A canal's own channel is never held back, only its slopes.
  */
 export class KeepOut {
+  /** Stretches of the village path that stay put, and how wide it is. */
+  private paths: { stretches: ReadonlyArray<readonly Pt[]>; width: number } = {
+    stretches: [],
+    width: 0,
+  };
+
   /** Per grid point, the first canal sample whose channel takes it. */
   private readonly owner: Int32Array;
 
@@ -70,8 +84,19 @@ export class KeepOut {
     this.claim(p, edgeOf(canal), i);
   }
 
-  /** Must the ground at `p` stay as it is beside canal sample `i`? */
-  holds(p: Pt, i: number): boolean {
+  /** The village path stays put along these stretches. */
+  holdPaths(stretches: ReadonlyArray<readonly Pt[]>, width: number): void {
+    this.paths = { stretches, width };
+  }
+
+  /** Must the ground at `p` stay as it is beside canal sample `i`, which is at `from`? */
+  holds(p: Pt, i: number, from: Pt): boolean {
+    const { stretches, width } = this.paths;
+    return this.fixed(p, i) || stretches.some((q) => behindPath(p, from, q, width));
+  }
+
+  /** The same, but only for what never moves: not a path that stays put. */
+  fixed(p: Pt, i = 0): boolean {
     const { hm, places } = this;
     const ix = Math.round(hm.gridX(p.x));
     const iz = Math.round(hm.gridX(p.z));
@@ -90,6 +115,7 @@ export class KeepOut {
       ...this.places.houses.map((h) => this.houseRim(h)),
       ...this.places.canals.flatMap((run) => this.canalRims(run, this.built, false)),
       ...this.canalRims(samples, s, true),
+      ...this.paths.stretches.flatMap((q) => this.pathRims(q)),
     ];
   }
 
@@ -140,6 +166,21 @@ export class KeepOut {
     return out;
   }
 
+  /** Along both sides of a stretch of the village path. */
+  private pathRims(line: readonly Pt[]): Rim[][] {
+    const half = this.paths.width / 2;
+    const pts = resamplePath([...line], STEP);
+    return [1, -1].map((k) =>
+      pts.map((p, i) => {
+        const n = acrossAt(pts, i);
+        const at = (d: number): Pt => ({ x: p.x + n.x * k * d, z: p.z + n.z * k * d });
+        const earth = at(half + PATH_EARTH);
+        const land = this.hm.groundAt(earth.x, earth.z);
+        return { earth, face: at(half + PATH_FACE), land, after: -Infinity };
+      }),
+    );
+  }
+
   /** Along both edges of a canal, whose own banks are the ground that must stay. */
   private canalRims(run: readonly Pt[], s: PoundShape, own: boolean): Rim[][] {
     const edge = edgeOf(s.canal);
@@ -158,4 +199,15 @@ export class KeepOut {
       }),
     );
   }
+}
+
+/** True if `p` is on a stretch of path `width` wide, or on the far side of it from `from`. */
+export function behindPath(p: Pt, from: Pt, stretch: readonly Pt[], width: number): boolean {
+  const near = width / 2 + PATH_KEEP;
+  for (let i = 1; i < stretch.length; i++) {
+    const a = stretch[i - 1] as Pt;
+    const b = stretch[i] as Pt;
+    if (distToSegment(p, a, b) < near || segmentsCross(from, p, a, b)) return true;
+  }
+  return false;
 }

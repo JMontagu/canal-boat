@@ -3,7 +3,7 @@ import { lineFootprint } from '../src/core/footprint';
 import { Game } from '../src/core/game';
 import { dist } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
-import { cutHalfOf } from '../src/core/pathBridges';
+import { edgeOf } from '../src/core/earthworks';
 import { newStretches, previewPathWorks } from '../src/core/pathPreview';
 import { copyMap, finishDig, makeGame } from './helpers';
 
@@ -101,7 +101,7 @@ describe('trees in the way of the path works (nature AC-10)', () => {
       const works = previewPathWorks(game.site, cfg, plan.points);
       const b = works?.bridges[0];
       if (!works || !b) continue;
-      const cut = cutHalfOf(cfg.canal);
+      const cut = edgeOf(cfg.canal);
       const offCut = (p: Pt): boolean => plan.points.every((q) => dist(p, q) > cut + 1.5);
       // On the abutment, beyond the canal's cut.
       const side = b.halfSpan - 0.4;

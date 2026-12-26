@@ -1,3 +1,4 @@
+import type { DeckEnds } from '../core/footpath';
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise';
 
@@ -230,43 +231,84 @@ export function bannerTexture(): THREE.CanvasTexture | null {
   });
 }
 
-/** Width over height of the bridge drawings: as wide as the bridge's span, a quarter as deep. */
+/** Width over height of a level bridge's drawing: as wide as its span, a quarter as deep. */
 export const ELEVATION_ASPECT = 4;
+/** The span the drawing's own heights below are given for. */
+const DRAWN_SPAN = 10.8;
+/** Heights over the foot of the paper, in units: the ground line, and the paper over the crown. */
+export const GROUND_LINE = 0.432;
+const HEADROOM = 0.324;
+/** The parapet over the water, at a level bridge's crown and at its ends. */
+const CROWN = 1.944;
+const END = 0.918;
+/** Over a cutting, how far the parapet always shows above the land, at the crown and the ends. */
+const CROWN_PROUD = 0.5;
+const END_PROUD = 0.35;
+
+/** What a bridge's drawing is drawn for: its span, and the land's height at its ends, if any. */
+export interface BridgeDrawing {
+  span: number;
+  ends?: DeckEnds;
+}
+
+const raised = ({ ends }: BridgeDrawing): boolean => !!ends && Math.max(ends.left, ends.right) > 0;
+
+/** How high the parapet stands over the water: at the crown, and at the left and right ends. */
+function parapetOf(d: BridgeDrawing): { crown: number; left: number; right: number } {
+  const { left = 0, right = 0 } = d.ends ?? {};
+  const crown = Math.max(CROWN, left + CROWN_PROUD, right + CROWN_PROUD);
+  // The higher the land, the nearer the ends come to the crown, and the flatter the hump.
+  const end = (land: number): number =>
+    Math.max(land + END * Math.max(0, 1 - land / 2), land > 0 ? land + END_PROUD : 0);
+  return { crown, left: end(left), right: end(right) };
+}
+
+/** How tall a bridge's drawing stands, in units, for its width. */
+export const drawingHeight = (d: BridgeDrawing): number =>
+  raised(d) ? GROUND_LINE + parapetOf(d).crown + HEADROOM : d.span / ELEVATION_ASPECT;
+
 /** Where a standing bridge drawing is creased, as shares of its width from the left. */
 export const ELEVATION_CREASES = [1 / 3, 2 / 3] as const;
 
 /**
- * The outline of a humpbacked arch bridge seen from the side, in a canvas `w` wide and `h` deep,
- * for a bridge `span` units from end to end: the parapet rising to a crown over the arch, the
- * ends standing on the ground line, and the arch opening.
+ * The outline of a humpbacked arch bridge seen from the side, in a canvas `w` wide and `h` deep:
+ * the parapet rising to a crown over the arch, the foot of the bridge on the ground line, and the
+ * arch opening. Over a cutting its ends stand higher, on the land, so the hump is flatter.
  */
-function elevationOutline(
-  w: number,
-  h: number,
-  span: number,
-): { ground: number; crown: number; end: number; archX: number; archY: number; m: number } {
-  const unit = w / span;
-  const ground = h * 0.84;
+function elevationOutline(w: number, h: number, d: BridgeDrawing) {
+  const unit = w / d.span;
+  // On level ground the whole drawing is scaled with its span.
+  const tall = raised(d) ? unit : w / DRAWN_SPAN;
+  const p = parapetOf(d);
+  const ground = h - GROUND_LINE * tall;
+  const y = (height: number): number => ground - height * tall;
   return {
     ground,
-    crown: h * 0.12,
-    end: h * 0.5,
+    crown: y(p.crown),
+    // The drawing's left is to the right of the way the canal runs.
+    endL: y(p.right),
+    endR: y(p.left),
     // The opening is 1.9 either side of the centre and 1.5 high, as the masons build it.
     archX: 1.9 * unit,
-    archY: Math.min(1.5 * unit, ground - h * 0.3),
+    archY: Math.min(1.5 * unit, 1.458 * tall),
     m: w * 0.02,
+    /** The depth of a level bridge's drawing, which the details are sized by. */
+    scale: 2.7 * tall,
   };
 }
 
-function parapetPath(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  o: ReturnType<typeof elevationOutline>,
-): void {
-  const c = w / 2;
+type Outline = ReturnType<typeof elevationOutline>;
+
+/** The curve of the parapet's top, or of a line `drop` below it, from end to end. */
+function hump(ctx: CanvasRenderingContext2D, w: number, o: Outline, drop = 0): void {
+  const end = (o.endL + o.endR) / 2;
+  ctx.lineTo(o.m, o.endL + drop);
+  ctx.quadraticCurveTo(w / 2, o.crown - (end - o.crown) * 0.4 + drop, w - o.m, o.endR + drop);
+}
+
+function parapetPath(ctx: CanvasRenderingContext2D, w: number, o: Outline): void {
   ctx.moveTo(o.m, o.ground);
-  ctx.lineTo(o.m, o.end);
-  ctx.quadraticCurveTo(c, o.crown - (o.end - o.crown) * 0.4, w - o.m, o.end);
+  hump(ctx, w, o);
   ctx.lineTo(w - o.m, o.ground);
 }
 
@@ -274,13 +316,13 @@ function parapetPath(
  * The paper a bridge's elevation is drawn on, cut out round the bridge with a margin: white, for
  * tinting parchment.
  */
-export function bridgePaperTexture(span: number): THREE.CanvasTexture | null {
+export function bridgePaperTexture(d: BridgeDrawing): THREE.CanvasTexture | null {
   const w = 1024;
-  const h = w / ELEVATION_ASPECT;
+  const h = Math.round((w * drawingHeight(d)) / d.span);
   return paint(
     w,
     (ctx) => {
-      const o = elevationOutline(w, h, span);
+      const o = elevationOutline(w, h, d);
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#ffffff';
       ctx.lineJoin = 'round';
@@ -340,13 +382,13 @@ export function bridgePaperTexture(span: number): THREE.CanvasTexture | null {
  * A bridge's elevation in ink, as a 1780s surveyor would draw it: parapet and string course, the
  * arch ring with its voussoirs, coursed stone in the spandrels, and hatched water under the arch.
  */
-export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null {
+export function bridgeElevationTexture(d: BridgeDrawing): THREE.CanvasTexture | null {
   const w = 1024;
-  const h = w / ELEVATION_ASPECT;
+  const h = Math.round((w * drawingHeight(d)) / d.span);
   return paint(
     w,
     (ctx) => {
-      const o = elevationOutline(w, h, span);
+      const o = elevationOutline(w, h, d);
       const c = w / 2;
       const rand = mulberry32(11);
       nibStyle(ctx, 5);
@@ -356,9 +398,8 @@ export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null
       // String course under the parapet.
       nibStyle(ctx, 2.5);
       ctx.beginPath();
-      const drop = h * 0.09;
-      ctx.moveTo(o.m, o.end + drop);
-      ctx.quadraticCurveTo(c, o.crown - (o.end - o.crown) * 0.4 + drop, w - o.m, o.end + drop);
+      const drop = o.scale * 0.09;
+      hump(ctx, w, o, drop);
       ctx.stroke();
       // The ground line, running on past the bridge's ends.
       nibStyle(ctx, 4);
@@ -369,7 +410,7 @@ export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null
       ctx.lineTo(w, o.ground);
       ctx.stroke();
       // Arch ring: intrados, extrados and the voussoirs between.
-      const ring = h * 0.1;
+      const ring = o.scale * 0.1;
       nibStyle(ctx, 4.5);
       ctx.beginPath();
       ctx.ellipse(c, o.ground, o.archX, o.archY, 0, Math.PI, 0);
@@ -387,8 +428,13 @@ export function bridgeElevationTexture(span: number): THREE.CanvasTexture | null
       }
       // Coursed stone in the spandrels: short broken strokes.
       nibStyle(ctx, 1.6);
-      for (let y = o.ground - h * 0.08; y > o.end + drop + 4; y -= h * 0.08) {
+      for (
+        let y = o.ground - o.scale * 0.08;
+        y > Math.min(o.endL, o.endR) + drop + 4;
+        y -= o.scale * 0.08
+      ) {
         for (const side of [-1, 1]) {
+          if (y <= (side < 0 ? o.endL : o.endR) + drop + 4) continue;
           for (let x = o.m + 12; x < c - o.archX - ring - 10; x += 34 + rand() * 26) {
             const px = side < 0 ? x : w - x;
             ctx.beginPath();

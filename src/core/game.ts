@@ -6,6 +6,7 @@ import type { Pt } from './heightmap';
 import { LineJob, type JobEvents } from './lineJob';
 import { LockRun } from './lockRun';
 import { ClearingPreview, type Felled } from './clearingPreview';
+import type { PathWorks } from './pathBridges';
 import { PathPreview, type PathSketch } from './pathPreview';
 import { SlopePreview } from './slopePreview';
 import type { Slope } from './earthworks';
@@ -117,7 +118,7 @@ export class Game {
 
   /** The slopes of the earthworks the survey line would need. None when not surveying. */
   get surveySlopes(): readonly Slope[] {
-    return this.slopePreview.of(this.survey?.points ?? null);
+    return this.slopePreview.of(this.survey?.points ?? null, this.surveyWorks);
   }
 
   /**
@@ -125,10 +126,12 @@ export class Game {
    * AC-9, AC-10). Empty when not surveying.
    */
   get surveyClearing(): Felled {
-    const points = this.survey?.points ?? null;
-    // Plan the path works first, if they are due, so both previews show the same line.
-    const works = this.surveyPathSketch ? this.pathPreview.works : null;
-    return this.clearingPreview.of(points, works);
+    return this.clearingPreview.of(this.survey?.points ?? null, this.surveyWorks);
+  }
+
+  /** The path works the survey line would need, planned first if they are due. */
+  private get surveyWorks(): PathWorks | null {
+    return this.surveyPathSketch ? this.pathPreview.works : null;
   }
 
   /**

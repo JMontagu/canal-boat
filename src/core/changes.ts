@@ -73,6 +73,26 @@ export function builtBridges(bridges: PathBridge[]): Change {
   };
 }
 
+/** The ground worked out afresh, once what shapes it has changed, on the way named. */
+export function reshapedGround(on: 'apply' | 'revert'): Change {
+  const reshape = (t: ChangeTarget): void => t.pound.reshape();
+  return { apply: () => {}, revert: () => {}, [on]: reshape };
+}
+
+/** Stretches of the village path that stay put, with the canal's slopes held off them. */
+export function heldPath(stretches: ReadonlyArray<readonly Pt[]>): Change {
+  return {
+    apply: (t) => {
+      t.footpath.hold(stretches);
+      t.pound.reshape();
+    },
+    revert: (t) => {
+      t.footpath.release(stretches.length);
+      t.pound.reshape();
+    },
+  };
+}
+
 /** Several changes as one: applied in order, reverted last first. */
 export function allOf(changes: Change[]): Change {
   return {

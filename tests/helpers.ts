@@ -1,4 +1,6 @@
+import { CanalWorks } from '../src/core/canalWorks';
 import { DEFAULT_CONFIG, cloneConfig, type Config } from '../src/core/config';
+import { edgeOf } from '../src/core/earthworks';
 import { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
 import { GRID_N, Heightmap } from '../src/core/heightmap';
@@ -212,4 +214,14 @@ export function frame(f: Partial<Frame> & { nature?: Config['nature'] } = {}): F
   const { nature, ...rest } = f;
   const cfg = rest.cfg ?? (nature ? { ...DEFAULT_CONFIG, nature } : DEFAULT_CONFIG);
   return { dt: 0, time: 0, gameTime: 0, contourAlpha: 0, ...rest, cfg };
+}
+
+/** A canal along `samples` with no slopes, as on level ground, for the path planner. */
+export function levelWorks(samples: readonly Pt[], canal = DEFAULT_CONFIG.canal): CanalWorks {
+  const edge = edgeOf(canal);
+  return new CanalWorks(
+    samples,
+    samples.map(() => ({ left: edge, right: edge })),
+    { level: 0, canal },
+  );
 }

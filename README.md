@@ -76,7 +76,9 @@ Undo and redo wait while the lock is open or the crew is at work.
   climbs, and the water stops where it meets its level. The survey shows the slopes as hachures,
   the short ink strokes old surveyors used, and trees and flowers are cleared as far as they reach.
 - **The village path** is an old footpath that follows the contours. Wherever your canal crosses
-  it, the masons build a bridge at right angles to the canal and re-route the path over it.
+  it, the masons build a bridge at right angles to the canal and re-route the path over it. Earth
+  ramps carry the path up to a bridge over low ground, and a path beside the canal's slopes is moved
+  clear of them.
 - **The village** of houses, an inn, cottages and a church stands round its green on flat ground.
   The canal cannot pass through it.
 - **Sound** is synthesized: chopping, digging, chisel taps, and the lock's windlass ratchet,

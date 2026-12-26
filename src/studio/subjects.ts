@@ -19,7 +19,7 @@ import type { View } from '../view/view';
 import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
-import { cuttingScene, embankmentScene, hachuresScene } from './earth';
+import { cuttingScene, cuttingSurveyScene, embankmentScene, hachuresScene } from './earth';
 import { flatSite } from './flatSite';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
@@ -297,6 +297,16 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'and in down the cutting’s, heavy at the top of the slope. Trees the slopes would reach are ' +
       'on paper. The paper bridge stands at the height it will be built, with its ramps.',
     build: hachuresScene,
+  },
+  {
+    id: 'cutting-survey',
+    title: 'Paper bridges over a cutting',
+    notes:
+      'A survey through land that rises from the water’s level to too high to cut. Each paper bridge ' +
+      'stands where it will be built: its crown as high over the water as now, its ends on the land. ' +
+      'So the higher the land, the longer and flatter the drawing, and the more of it is in ground ' +
+      'still to be dug.',
+    build: cuttingSurveyScene,
   },
   {
     id: 'path-reroute',

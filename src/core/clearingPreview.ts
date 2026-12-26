@@ -42,7 +42,8 @@ export class ClearingPreview {
       works,
       this.site.footpath.points,
       this.cfg,
-      this.site.pound.reachOf(line),
+      this.site.pound.reachOf(line, works?.held),
+      this.site.hm,
     );
     const way = this.site.nature.inTheWay(footprint);
     const marked = byKind((k) => new Set(way[k].map((c) => c.index)));

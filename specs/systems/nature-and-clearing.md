@@ -105,7 +105,8 @@ approved line feel like real work on the landscape.
   as the line moves away from it, and all of it does when the survey is approved or cancelled.
   The same holds for any kind of thing the works clear: each has its own drawing.
 - **The works' footprint:** what a line fells is everything in the way of its works: the canal's
-  cut, with the slopes of its embankments and cuttings (see [pounds](pounds.md) AC-10), and any bridge and re-routed stretch of village path the line needs. A tree or flower
+  cut, with the slopes of its embankments and cuttings (see [pounds](pounds.md) AC-10), and any
+  bridge, with its ramps, and re-routed stretch of village path the line needs. A tree or flower
   within its margin (`treeClear`, `flowerClear`) of the edge of any of them is in the way. The
   survey marks exactly what will be cleared, worked out the same way.
 - **Clearing:** when a line is approved, everything in its works' footprint starts to be

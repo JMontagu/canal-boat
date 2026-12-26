@@ -1,8 +1,8 @@
 import type { Config } from './config';
-import type { Reach } from './earthworks';
-import type { Pt } from './heightmap';
+import { edgeOf, type Reach } from './earthworks';
+import type { Heightmap, Pt } from './heightmap';
 import type { PathWorks } from './pathBridges';
-import { cutHalfOf } from './pathBridges';
+import { rampGround } from './pathRamps';
 import { newStretches } from './pathPreview';
 
 /**
@@ -161,7 +161,9 @@ export function cutDown(
 
 /**
  * The footprint of a canal line along `points`: its cut, with its slopes as far as they `reach` at
- * each point (or only the cut itself, if not given), and, if the line needs village path works, each bridge and each new stretch of path (the path as it was is `before`).
+ * each point (or only the cut itself, if not given), and, if the line needs village path works,
+ * each bridge with its ramps on the land `hm`, and each new stretch of path (the path as it was is
+ * `before`).
  */
 export function lineFootprint(
   points: readonly Pt[],
@@ -169,12 +171,17 @@ export function lineFootprint(
   before: readonly Pt[],
   cfg: Config,
   reach?: readonly Reach[],
+  hm?: Heightmap,
 ): Footprint {
   const shapes: Shape[] = [];
-  if (points.length > 0) shapes.push(band(points, reach ?? cutHalfOf(cfg.canal)));
+  if (points.length > 0) shapes.push(band(points, reach ?? edgeOf(cfg.canal)));
   if (works) {
     for (const b of works.bridges) shapes.push(rect(b.at, b.dir, b.halfSpan, b.width / 2));
     for (const s of newStretches(before, works.points)) shapes.push(band(s, cfg.path.width / 2));
+    for (const r of hm ? works.ramps : []) {
+      const { line, reach: sides } = rampGround(hm as Heightmap, r, cfg.canal);
+      shapes.push(band(line, sides));
+    }
   }
   return shapes;
 }

@@ -22,6 +22,8 @@ export interface PathStretch {
 export interface WornLine {
   points: readonly Pt[];
   strength: number;
+  /** A line the path has left. Earth heaped over it hides it. */
+  left?: boolean;
 }
 
 /** Where a re-route's masons work: a bridge, or the place on the bank they lay a re-route. */
@@ -140,7 +142,7 @@ export function wornLines(
     const g = progress(s, time, rise);
     if (s.kind === 'old') {
       const strength = 1 + (scar - 1) * g;
-      if (strength > 0) out.push({ points: s.points, strength });
+      if (strength > 0) out.push({ points: s.points, strength, left: true });
       continue;
     }
     if (g >= 1) continue;

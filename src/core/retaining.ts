@@ -1,7 +1,7 @@
 import type { BuildItem, Planner } from './buildQueue';
 import type { Change } from './changes';
 import type { Config } from './config';
-import { heldAt, type PoundShape } from './earthworks';
+import { heldAt, type Keep, type PoundShape } from './earthworks';
 import type { Heightmap, Pt } from './heightmap';
 import type { Rim } from './keepOut';
 import type { Revised } from './revised';
@@ -37,7 +37,7 @@ export function planHoldingWalls(
   samples: readonly Pt[],
   s: PoundShape,
   rims: ReadonlyArray<readonly Rim[]>,
-  holds: (p: Pt, i: number) => boolean,
+  holds: Keep,
 ): HoldingPost[][] {
   const runs: HoldingPost[][] = [];
   for (const rim of rims) {
@@ -49,7 +49,7 @@ export function planHoldingWalls(
     for (const r of rim) {
       const h = heldAt(hm, samples, r.earth, r.land, s, r.after);
       // Where two such places meet, the wall runs round the outside of both.
-      if (!h || holds(r.earth, h.i)) end();
+      if (!h || holds(r.earth, h.i, samples[h.i] as Pt)) end();
       else if (h.earth > r.land) {
         const { earth, face: outer } = r;
         run.push({ i: h.i, earth, outer, top: h.earth + PROUD, foot: r.land - FOOTING });

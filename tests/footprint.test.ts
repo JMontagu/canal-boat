@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { band, cutDown, lineFootprint, rect } from '../src/core/footprint';
 import type { PathBridge } from '../src/core/footpath';
-import { cutHalfOf } from '../src/core/pathBridges';
+import { edgeOf } from '../src/core/earthworks';
 
 const line = Array.from({ length: 21 }, (_, i) => ({ x: i, z: 0 }));
 
@@ -71,9 +71,14 @@ describe('footprint: what the works cut down', () => {
       { x: 30, z: 10 },
       { x: 10, z: 20 },
     ];
-    const fp = lineFootprint(line, { points: after, bridges: [bridge], banks: [] }, before, cfg);
+    const fp = lineFootprint(
+      line,
+      { points: after, bridges: [bridge], banks: [], held: [], ramps: [] },
+      before,
+      cfg,
+    );
     expect(fp.length).toBe(3);
-    const cut = cutHalfOf(cfg.canal);
+    const cut = edgeOf(cfg.canal);
     const items = [
       { x: 3, z: cut - 0.1 }, // in the cut
       { x: 10, z: 5.2 }, // on the bridge's abutment, beyond the cut

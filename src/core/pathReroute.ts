@@ -1,8 +1,11 @@
+import type { CanalWorks } from './canalWorks';
 import { deckEnds, onDeck, onDeckLine, type PathBridge } from './footpath';
-import { distToRect, NearPolyline, resamplePath, tightestBend } from './geometry';
-import type { Pt } from './heightmap';
+import { distToRect, resamplePath, segmentsCross, tightestBend } from './geometry';
+import type { Reach } from './earthworks';
+import type { Heightmap, Pt } from './heightmap';
 import { LatticeSearch, type Arrival, type LatticeGround, type Pose } from './latticeSearch';
 import { nearestSample, tangentAt, type PathCrossing } from './pathCrossings';
+import { rampedLand, rampsTo } from './pathRamps';
 import {
   HOUSE_CLEAR,
   inVillage,
@@ -15,12 +18,10 @@ import {
 
 /** What a re-routed stretch of path must work round. */
 export interface PathSurroundings extends Omit<PathContext, 'route'> {
-  /** The whole dug canal, lock to end. */
-  samples: readonly Pt[];
+  /** The whole dug canal, lock to end, with its slopes. */
+  works: CanalWorks;
   /** Bridges already standing, and any planned for this line so far. */
   bridges: readonly PathBridge[];
-  /** How far the canal's cut reaches from its centre line. */
-  cutHalf: number;
   cfg: PathCfg;
 }
 
@@ -42,16 +43,28 @@ const BANK_STARTS = [0, 4, 8, 12];
 /** Arrivals tried at each end. */
 const TRIES = 6;
 
-/** The ground a re-route may use, and a test for it. */
+/**
+ * True if a path at `p` would come nearer than `towpathOffset` to the canal's works, unless it is
+ * on its way off one of the bridges `lanes`.
+ */
+function tooNear(p: Pt, lanes: readonly PathBridge[], sur: PathSurroundings): boolean {
+  const { works, cfg } = sur;
+  if (works.past(p) >= cfg.towpathOffset) return false;
+  return works.pastCut(p) < 0 || !lanes.some((b) => works.inLane(p, b, cfg.towpathOffset));
+}
+
+/**
+ * The ground a re-route may use, and a test for it. It crosses the canal's slopes only on its way
+ * off the bridges `lanes`.
+ */
 function rerouteGround(
   sur: PathSurroundings,
   window: { min: Pt; max: Pt },
+  lanes: readonly PathBridge[],
 ): { ground: LatticeGround; blocked: (p: Pt) => boolean } {
   const off = offLimits(sur);
-  const keep = sur.cutHalf + sur.cfg.towpathOffset;
-  const canal = new NearPolyline(sur.samples as Pt[], keep + 1);
   const blocked = (p: Pt): boolean =>
-    canal.dist(p) < keep || sur.bridges.some((b) => onDeck(p, b, 0.8)) || off(p);
+    tooNear(p, lanes, sur) || sur.bridges.some((b) => onDeck(p, b, 0.8)) || off(p);
   return {
     blocked,
     ground: {
@@ -142,7 +155,7 @@ function relaxJoins(
 /**
  * What is wrong with a re-routed path between points `s` and `e`, if anything: too steep off the
  * bridges, a bend too tight outside the village street, in the water, against a building, or
- * crossing itself.
+ * crossing itself. Gradients are those of `land`, the ground as it was unless given.
  */
 export function rerouteProblems(
   pts: Pt[],
@@ -150,6 +163,7 @@ export function rerouteProblems(
   e: number,
   sur: PathSurroundings,
   grade: number,
+  land: Pick<Heightmap, 'groundAt'> = sur.hm,
 ): string[] {
   const problems: string[] = [];
   // Bends are measured over 3 points either side, so look 3 points further than the joins' reach.
@@ -165,7 +179,7 @@ export function rerouteProblems(
       run.push(p);
       continue;
     }
-    if (run.length > 1) steepest = Math.max(steepest, steepestGrade(sur.hm, run));
+    if (run.length > 1) steepest = Math.max(steepest, steepestGrade(land, run));
     run = [];
   }
   if (steepest > grade * 1.05) problems.push(`gradient ${steepest.toFixed(3)}`);
@@ -174,12 +188,16 @@ export function rerouteProblems(
   // Only the new stretch is held to the water and the buildings: the old line beyond it may meet
   // another crossing of the same line, still to be re-routed.
   const fresh = pts.slice(s, e + 1);
-  const canal = new NearPolyline(sur.samples as Pt[], sur.cutHalf);
-  if (fresh.some((p) => !decked(p) && canal.dist(p) < sur.cutHalf)) problems.push('in the canal');
+  const wet = (p: Pt): boolean => !decked(p) && sur.works.pastCut(p) < 0;
+  if (fresh.some(wet)) problems.push('in the canal');
+  const onSlope = (p: Pt): boolean =>
+    sur.works.past(p) < 0 &&
+    !decked(p) &&
+    !sur.bridges.some((b) => sur.works.inLane(p, b, sur.cfg.towpathOffset));
+  if (fresh.some(onSlope)) problems.push('on the canal’s slope');
   for (const h of sur.village.houses) {
     if (fresh.some((q) => distToRect(q, h) < HOUSE_CLEAR)) problems.push('touches a building');
   }
-  const wet = (p: Pt): boolean => !decked(p) && canal.dist(p) < sur.cutHalf;
   if (crossesOver(pts, s, e, (i) => wet(pts[i - 1] as Pt) || wet(pts[i] as Pt))) {
     problems.push('crosses itself');
   }
@@ -191,13 +209,12 @@ export function rerouteProblems(
  * (ending at point i) for which `skip(i)` holds are left out.
  */
 function crossesOver(pts: Pt[], s: number, e: number, skip: (i: number) => boolean): boolean {
-  const o = (p: Pt, q: Pt, r: Pt): number => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
-  const cross = (a: Pt, b: Pt, c: Pt, d: Pt): boolean =>
-    o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
   for (let i = Math.max(1, s); i <= Math.min(e, pts.length - 1); i++) {
+    const [a, b] = [pts[i - 1] as Pt, pts[i] as Pt];
     for (let j = 1; j < pts.length; j++) {
-      if (Math.abs(i - j) < 2 || (j >= s && j <= e && j < i) || skip(j)) continue;
-      if (cross(pts[i - 1] as Pt, pts[i] as Pt, pts[j - 1] as Pt, pts[j] as Pt)) return true;
+      if (Math.abs(i - j) < 2 || (j >= s && j <= e && j < i)) continue;
+      // Few segments cross, and it is dear to ask which may be left out, so that comes last.
+      if (segmentsCross(a, b, pts[j - 1] as Pt, pts[j] as Pt) && !skip(j)) return true;
     }
   }
   return false;
@@ -226,7 +243,7 @@ export function rerouteOverBridge(
   const lo = Math.max(0, c.a - REJOIN);
   const hi = Math.min(points.length - 1, c.b + REJOIN);
   const window = boxOf([...points.slice(lo, hi + 1), inEnd, outEnd], 8);
-  const { ground, blocked } = rerouteGround(sur, window);
+  const { ground, blocked } = rerouteGround(sur, window, [...sur.bridges, bridge]);
   if (blocked(inEnd) || blocked(outEnd)) return null;
   // The path rejoins its old line beyond the deck's ends, never beside the deck,
   // and far enough beyond them to round off the join.
@@ -240,6 +257,7 @@ export function rerouteOverBridge(
   };
   const search = new LatticeSearch(ground);
   const withDeck = [...sur.bridges, bridge];
+  const { shape } = sur.works;
   // The deck, and a short straight lead on to each end, stay as the search laid them.
   const leads = { ...bridge, halfSpan: bridge.halfSpan + LEAD };
   const fixed = (p: Pt): boolean => onDeck(p, leads, 0.3);
@@ -273,7 +291,12 @@ export function rerouteOverBridge(
           fixed,
         );
         const check = { ...sur, bridges: withDeck };
-        if (rerouteProblems(pts, head.length, end, check, grade).length === 0) {
+        const land = rampedLand(
+          sur.hm,
+          rampsTo(sur.hm, bridge, pts, withDeck, shape, sur.cfg),
+          shape.canal,
+        );
+        if (rerouteProblems(pts, head.length, end, check, grade, land).length === 0) {
           return { points: pts, from: head.length, to: end };
         }
       }
@@ -297,7 +320,7 @@ export function spliceOverBridge(
     [...points.slice(Math.max(0, c.a - REJOIN), c.b + REJOIN), inEnd, outEnd],
     8,
   );
-  const { blocked } = rerouteGround(sur, window);
+  const { blocked } = rerouteGround(sur, window, [...sur.bridges, bridge]);
   const clear = (p: Pt): boolean => blocked(p) || onDeck(p, bridge, LEAD + 1);
   const jIn = rejoinPoints(points, c.a - 1, -1, clear)[0] ?? c.a - 1;
   const jOut = rejoinPoints(points, c.b + 1, 1, clear)[0] ?? c.b + 1;
@@ -331,18 +354,21 @@ export function spliceOverBridge(
 }
 
 /**
- * Push each point from `from` to `to` that is in the canal's cut, and not on a bridge, straight
- * out from the canal to `towpathOffset` beyond the cut, on the side it is on.
+ * Push each point from `from` to `to` that is on the canal's works, and not on a bridge or its way
+ * off, straight out from the canal to `towpathOffset` beyond them, on the side it is on.
  */
 function outOfWater(points: Pt[], from: number, to: number, sur: PathSurroundings): Pt[] {
-  const keep = sur.cutHalf + sur.cfg.towpathOffset;
+  const { samples, reach } = sur.works;
   const push = (p: Pt): Pt => {
-    const k = nearestSample(sur.samples, p);
-    const s = sur.samples[k] as Pt;
-    if (Math.hypot(p.x - s.x, p.z - s.z) >= keep) return p;
-    const t = tangentAt(sur.samples, k);
+    if (!tooNear(p, sur.bridges, sur)) return p;
+    const k = nearestSample(samples, p);
+    const s = samples[k] as Pt;
+    const t = tangentAt(samples, k);
     const across = (p.x - s.x) * -t.z + (p.z - s.z) * t.x;
     const side = across >= 0 ? 1 : -1;
+    const r = reach[k] as Reach;
+    const keep = (side > 0 ? r.left : r.right) + sur.cfg.towpathOffset;
+    if (Math.hypot(p.x - s.x, p.z - s.z) >= keep) return p;
     const along = (p.x - s.x) * t.x + (p.z - s.z) * t.z;
     const at = (d: number): Pt => ({
       x: s.x + t.x * along - t.z * side * d,
@@ -372,7 +398,7 @@ export function rerouteAlongBank(
   const lo = Math.max(0, c.a - REJOIN);
   const hi = Math.min(points.length - 1, c.b + REJOIN);
   const window = boxOf(points.slice(lo, hi + 1), 8);
-  const { ground, blocked } = rerouteGround(sur, window);
+  const { ground, blocked } = rerouteGround(sur, window, sur.bridges);
   const before = rejoinPoints(points, c.a - 1, -1, blocked);
   const after = rejoinPoints(points, c.b + 1, 1, blocked);
   if (before.length === 0 || after.length === 0) return null;

@@ -115,7 +115,7 @@ describe('holding walls', () => {
     const { game, map } = makeGame(7);
     const { pound } = game.site;
     const holds = (p: Pt): boolean =>
-      (pound as unknown as { keepOut: KeepOut }).keepOut.holds(p, 100);
+      (pound as unknown as { keepOut: KeepOut }).keepOut.holds(p, 100, p);
     for (const p of [map.lock.pos, map.dock.pos, ...map.chamber, ...map.feeder, ...map.outflow])
       expect(holds(p)).toBe(true);
     const mid = map.route[Math.floor(map.route.length / 2)] as Pt;

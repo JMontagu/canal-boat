@@ -17,7 +17,7 @@ export function distToPolyline(p: Pt, poly: Pt[]): number {
 }
 
 /** Distance from a point to the segment from `a` to `b`. */
-function distToSegment(p: Pt, a: Pt, b: Pt): number {
+export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   const abx = b.x - a.x;
   const abz = b.z - a.z;
   const len2 = abx * abx + abz * abz;
@@ -68,7 +68,9 @@ export class NearPolyline {
     for (const [start, end, minX, minZ, maxX, maxZ] of this.runs) {
       const dx = Math.max(minX - p.x, 0, p.x - maxX);
       const dz = Math.max(minZ - p.z, 0, p.z - maxZ);
-      if (dx > reach || dz > reach || dx * dx + dz * dz > reach * reach) continue;
+      // Nor can a run further off than the nearest segment so far hold a nearer one.
+      const least = Math.min(reach, best + 1e-6);
+      if (dx > least || dz > least || dx * dx + dz * dz > least * least) continue;
       for (let i = start; i < end; i++) {
         const d = distToSegment(p, this.poly[i - 1] as Pt, this.poly[i] as Pt);
         if (d < best) best = d;
@@ -76,6 +78,12 @@ export class NearPolyline {
     }
     return best < this.limit ? best : Infinity;
   }
+}
+
+/** True if the segments from `a` to `b` and from `c` to `d` cross. */
+export function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const o = (p: Pt, q: Pt, r: Pt): number => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 
 /** Distance from a point to a rotated rectangle (a building's footprint); 0 inside it. */
@@ -173,14 +181,10 @@ export function tightestBend(
 
 /** True if a polyline crosses over itself anywhere. */
 export function selfCrossing(pts: Pt[]): boolean {
-  const cross = (a: Pt, b: Pt, c: Pt, d: Pt): boolean => {
-    const o = (p: Pt, q: Pt, r: Pt): number =>
-      (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
-    return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-  };
   for (let i = 1; i < pts.length; i++) {
     for (let j = i + 2; j < pts.length; j++) {
-      if (cross(pts[i - 1] as Pt, pts[i] as Pt, pts[j - 1] as Pt, pts[j] as Pt)) return true;
+      if (segmentsCross(pts[i - 1] as Pt, pts[i] as Pt, pts[j - 1] as Pt, pts[j] as Pt))
+        return true;
     }
   }
   return false;
