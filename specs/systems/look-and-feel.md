@@ -3,7 +3,7 @@ id: look-and-feel
 title: Look and feel
 status: adopted
 owner:
-updated: 2026-12-23
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code:
   [
@@ -25,6 +25,9 @@ code:
     src/view/inkTextures.ts,
     src/view/goal.ts,
     src/core/contourFade.ts,
+    index.html,
+    src/main.ts,
+    src/ui/panel.ts,
   ]
 tests:
   [
@@ -40,6 +43,7 @@ tests:
     tests/reachWash.test.ts,
     tests/panel.test.ts,
     tests/fingerprint.test.ts,
+    e2e/sandbox.spec.ts,
   ]
 ---
 
@@ -110,6 +114,21 @@ how it looks changes.
   picture and the reading conflict, the reading wins.
 - **Nothing else changes:** where things stand, how big they are to the works, what a line clears,
   timings, controls and sounds are all as before.
+
+### The loading screen
+
+- While the game loads, the player sees a plain parchment page with just the words "Loading..." in
+  ink at its centre. It is still: no game name, progress bar, spinner or tips.
+- It is the first thing the page draws, words included: it shows while the game itself is still
+  downloading, and before the map is built. It covers the window at any size.
+- It stays until the world is drawn behind it, then fades out softly to show the opening view. The
+  player never sees an empty or half-drawn world. It is never held up for show: a fast load shows
+  it only briefly.
+- Clicks, touches and keys made while it shows are ignored, and never reach the game later. The game
+  can be played as soon as the screen starts to fade.
+- The opening controls hint (see [camera-and-controls](camera-and-controls.md)) starts its time
+  when the screen starts to fade, so loading uses up none of it.
+- It shows once per page load. Regenerating the map from the tuning panel does not bring it back.
 
 ### The rest of the look
 
@@ -187,6 +206,15 @@ how it looks changes.
       willows and poplars stand on lower ground on average than oaks; a tree's kind is the same
       each time for a seed, and undo regrows the same kind. (check: unit test, seeds 1
       to 12)
+- [ ] AC-19: The loading screen, words included, shows before any of the game has run, and covers
+      the window. In the built file it comes before the game's code, so it shows during a slow
+      download. (check: e2e step on the built file, with the game's start held back and a
+      screenshot)
+- [ ] AC-20: The loading screen starts to fade only once the world has been drawn, and is gone
+      afterwards, leaving nothing over the game. (check: e2e step)
+- [ ] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
+      soon as the loading screen starts to fade, and the opening hint gets its full time from then.
+      (check: e2e step)
 
 ## Tuning
 
@@ -209,6 +237,10 @@ All are read when used, never copied into the map, so changing one live recolour
 once and nothing about the map is regenerated. The path round the village green follows `pathColor`
 like the rest of the path.
 
+The loading screen adds one: `look.loadingFade` (0.6 s), how long it takes to fade. It is read when
+the fade starts, so a change shows at the next page load; nothing in the world depends on it. At 0
+the screen goes at once, with no fade.
+
 Settings already saved in a browser win over the new defaults, as they always do, so anyone who has
 used the tuning panel sees the old colours until they press **Reset**.
 
@@ -226,6 +258,9 @@ used the tuning panel sees the old colours until they press **Reset**.
 - True reflections of trees and buildings in the water.
 - A filter over the whole screen, such as canvas grain or an oil-paint effect: it would paint over
   the parchment too.
+- Loading progress, a start button or menu, and making the game load faster.
+- A message when the game cannot start, such as in a browser without WebGL: the loading screen
+  simply stays.
 
 ## Decisions
 
@@ -248,6 +283,12 @@ used the tuning panel sees the old colours until they press **Reset**.
   blooms, since the parchment art is not to change.
 - 2026-12-23: After the code audit: the software renderer already runs at only 8 to 10 fps, so the
   check there is that the QA playthrough still passes, not a frame rate.
+- 2026-12-27: Requested. A basic loading screen covers the load, so the player never sees a blank
+  screen.
+- 2026-12-27: It says only "Loading...", not the game's name.
+- 2026-12-27: It fades softly as soon as the world is drawn, with no minimum time.
+- 2026-12-27: After the code audit: clicks and keys made during loading are ignored, not saved up for
+  when the game is ready.
 
 ## Open questions
 
