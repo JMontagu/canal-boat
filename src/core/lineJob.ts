@@ -3,7 +3,6 @@ import { BuildQueue } from './buildQueue';
 import { clearedNature, type Change } from './changes';
 import type { Cleared } from './clearing';
 import { band, lineFootprint } from './footprint';
-import { cutHalfOf } from './pathBridges';
 import { previewPathWorks } from './pathPreview';
 import type { Config } from './config';
 import { DigCrew, type CrewEvents } from './digCrew';
@@ -52,12 +51,15 @@ export class LineJob implements Activity {
     time: number,
   ) {
     this.crew = new DigCrew(points, site, cfg, events);
-    // Everything in the way of the line's works starts to be cleared: of its cut, and of any
-    // bridges and re-routed path it will need, as the survey showed them. The digging starts
+    // Everything in the way of the line's works starts to be cleared: of its cut and slopes, and of
+    // any bridges and re-routed path it will need, as the survey showed them. The digging starts
     // when the last tree is down, or at once if there are none; flowers wilt meanwhile, and go
     // at once where the crew digs through them (nature AC-12).
     const works = previewPathWorks(site, cfg, points);
-    const c = site.nature.start(lineFootprint(points, works, site.footpath.points, cfg), time);
+    const reach = site.pound.reachOf(points);
+    const footprint = lineFootprint(points, works, site.footpath.points, cfg, reach);
+    site.walls.await(site.path.length);
+    const c = site.nature.start(footprint, time);
     if (!c) return;
     this.cleared = c.cleared;
     events.onClearStart?.({ trees: c.cleared.trees.length, flowers: c.cleared.flowers.length });
@@ -96,12 +98,13 @@ export class LineJob implements Activity {
     return done && this.finishDigging(time);
   }
 
-  /** Anything still wilting in the cut the crew has dug since sample `from` is gone at once. */
+  /** Anything still wilting where the crew has dug or heaped since sample `from` is gone at once. */
   private digThrough(from: number): void {
     const { samples } = this.crew;
     if (samples.length === from) return;
     const dug = samples.slice(Math.max(0, from - 1));
-    this.site.nature.dugThrough([band(dug, cutHalfOf(this.cfg.canal))]);
+    const reach = this.site.pound.reachFrom(this.site.path.length - dug.length);
+    this.site.nature.dugThrough([band(dug, reach)]);
   }
 
   /** Where the work is at `time`: what is being cleared, the wall being built, or null. */
@@ -143,6 +146,8 @@ export class LineJob implements Activity {
     site.nature.remove(this.cleared);
     const to = site.path.length;
     const from = to - this.crew.samples.length;
+    // The masons can start on the walls. Any they have none to raise for stand as they are.
+    site.walls.raise(new Map());
     if (this.crew.samples.length === 0) return true;
     const built = this.masons.start(
       site.planners,

@@ -17,7 +17,7 @@ const NONE: ReadonlySet<number> = new Set();
 
 /**
  * What a survey line would cut down if approved now, by kind (nature AC-9, AC-10): those
- * in the way of its cut, and of the bridges and re-routed path it would need. It is worked out
+ * in the way of its cut and its slopes, and of the bridges and re-routed path it would need. It is worked out
  * the way the line's clearing will be, so the survey marks exactly what then falls.
  */
 export class ClearingPreview {
@@ -37,7 +37,13 @@ export class ClearingPreview {
     if (key === this.key && works === this.works) return this.felled;
     this.key = key;
     this.works = works;
-    const footprint = lineFootprint(line, works, this.site.footpath.points, this.cfg);
+    const footprint = lineFootprint(
+      line,
+      works,
+      this.site.footpath.points,
+      this.cfg,
+      this.site.pound.reachOf(line),
+    );
     const way = this.site.nature.inTheWay(footprint);
     const marked = byKind((k) => new Set(way[k].map((c) => c.index)));
     if (CLEARABLE_KINDS.some((k) => !sameSet(marked[k], this.felled.marked[k]))) {

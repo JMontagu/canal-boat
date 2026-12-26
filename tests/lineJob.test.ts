@@ -90,9 +90,9 @@ describe('line job, without the game loop', () => {
     const site = game.site;
     const job = new LineJob(lineAhead(site, 40), site, cfg, {}, 0);
     expect(run(job)).toEqual(['digging', 'building']);
-    expect(site.walls.length).toBeGreaterThan(0);
+    expect(site.walls.runs.length).toBeGreaterThan(0);
     expect(job.flagLine.points).toEqual([]);
     revert(job, site);
-    expect(site.walls.length).toBe(0);
+    expect(site.walls.runs.length).toBe(0);
   });
 });

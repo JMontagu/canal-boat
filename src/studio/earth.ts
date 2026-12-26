@@ -4,7 +4,6 @@ import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import {
   canalSlopes,
   edgeOf,
-  heapAt,
   rampAlong,
   rampSlopes,
   shapeGround,
@@ -13,15 +12,17 @@ import {
   type PoundShape,
 } from '../core/earthworks';
 import { onDeck, type PathBridge } from '../core/footpath';
-import { distToPolyline, distToRect } from '../core/geometry';
+import { distToPolyline } from '../core/geometry';
 import { Heightmap, type Pt } from '../core/heightmap';
+import { KeepOut } from '../core/keepOut';
 import type { House } from '../core/mapgen';
 import type { TreeSpec } from '../core/nature';
+import { planHoldingWalls } from '../core/retaining';
 import type { Site } from '../core/site';
 import { flagsAlong } from '../core/routePlanner';
 import { GrassField } from '../view/grass';
 import { Hachures } from '../view/hachures';
-import { createArchBridge, createHoldingWall, type WallPost } from '../view/masonry';
+import { createArchBridge, createHoldingWall } from '../view/masonry';
 import { PaperCutouts } from '../view/paperCutouts';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -150,45 +151,6 @@ function dugScene(
   return { group, terrain, views: [terrain, water.view, grass] };
 }
 
-/** How near a building an earth slope may come: the wall that holds it stands in this. */
-const WALL_KEEP = 1.0;
-const WALL_EARTH = 1.15;
-const WALL_OUTER = 0.45;
-
-/** The wall round a house wherever the embankment's slope would come nearer than it may. */
-function wallRound(house: House, hm: Heightmap, s: PoundShape): WallPost[] {
-  const crest = edgeOf(s.canal) + s.canal.embankTop;
-  const posts: WallPost[] = [];
-  // Round the three sides toward the canal, corners rounded, the house standing square to it.
-  const spots: Array<{ x: number; z: number; nx: number; nz: number }> = [];
-  const [hw, hd] = [house.w / 2, house.d / 2];
-  for (let z = hd; z > -hd; z -= 0.4) spots.push({ x: -hw, z, nx: -1, nz: 0 });
-  for (let a = 0; a <= 6; a++) {
-    const t = (a / 6) * (Math.PI / 2);
-    spots.push({ x: -hw, z: -hd, nx: -Math.cos(t), nz: -Math.sin(t) });
-  }
-  for (let x = -hw + 0.4; x < hw; x += 0.4) spots.push({ x, z: -hd, nx: 0, nz: -1 });
-  for (let a = 0; a <= 6; a++) {
-    const t = (a / 6) * (Math.PI / 2);
-    spots.push({ x: hw, z: -hd, nx: Math.sin(t), nz: -Math.cos(t) });
-  }
-  for (let z = -hd + 0.4; z <= hd; z += 0.4) spots.push({ x: hw, z, nx: 1, nz: 0 });
-  // Which way the canal lies from the house, along z.
-  const k = house.z > 0 ? 1 : -1;
-  for (const q of spots) {
-    const at = (d: number): Pt => ({
-      x: house.x + q.x + q.nx * d,
-      z: house.z + (q.z + q.nz * d) * k,
-    });
-    const earth = at(WALL_EARTH);
-    const top = heapAt(distToPolyline(earth, LINE), s.level, crest, s.canal);
-    const foot = hm.groundAt(earth.x, earth.z);
-    if (top - foot < 0.05) continue;
-    posts.push({ earth, outer: at(WALL_OUTER), top: top + 0.12, foot: foot - 0.3 });
-  }
-  return posts;
-}
-
 /** An embankment over low ground: alone, held off a house by a wall, and with a bridge. */
 export function embankmentScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
@@ -207,12 +169,15 @@ export function embankmentScene(): StudioScene {
   };
   const bridge = bridgeAt(15);
   const { line, sides } = pathOver(bridge);
-  shapeGround(hm, LINE, rampsTo(bridge, sides, hm, s), s, (p) => distToRect(p, house) < WALL_KEEP);
+  const keepOut = new KeepOut(hm, { houses: [house], canals: [], discs: [] }, s);
+  const holds = (p: Pt, i: number): boolean => keepOut.holds(p, i);
+  const walls = planHoldingWalls(hm, LINE, s, keepOut.rims([], s), holds);
+  shapeGround(hm, LINE, rampsTo(bridge, sides, hm, s), s, holds);
   site.footpath.reroute(line);
   site.footpath.addBridges([bridge]);
   const { group, views } = dugScene(site, cfg, line);
   group.add(
-    createHoldingWall(wallRound(house, hm, s)),
+    ...walls.map((w) => createHoldingWall(w)),
     buildHouse(house, hm.groundAt(house.x, house.z)),
     createArchBridge(bridge.at, bridge.dir, bridge.level),
   );

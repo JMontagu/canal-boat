@@ -204,6 +204,8 @@ once. The wash's shape comes from the reach and `canal.minRadius`, so it follows
 - 2026-12-23: Holding the canal end must show plainly on a phone; a darker ring alone is not
   enough. It shows as the reachable land washed in parchment, bounded by the inked turning
   circles, with a short straight line ahead of the end. Touch only, through the studio first.
+- 2026-12-27: [pounds](pounds.md) (AC-9) adds hachures: ink strokes down the slopes of the
+  embankments and cuttings the line would need, in the line's own ink.
 
 ## Open questions
 

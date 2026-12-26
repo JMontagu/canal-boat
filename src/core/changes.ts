@@ -4,14 +4,14 @@ import type { FootPath, PathBridge } from './footpath';
 import type { PathStretch } from './pathStretches';
 import type { Pt } from './heightmap';
 import type { Pound } from './pound';
-import type { WallSeg } from './retaining';
+import type { HoldingWalls } from './retaining';
 import type { RevisedList } from './revised';
 
 /** The parts of the game that an undoable change can touch. */
 export interface ChangeTarget {
   readonly pound: Pound;
   readonly piles: RevisedList<Pile>;
-  readonly walls: RevisedList<WallSeg>;
+  readonly walls: HoldingWalls;
   readonly nature: NatureState;
   readonly footpath: FootPath;
 }
@@ -48,14 +48,6 @@ export function clearedNature(cleared: Cleared): Change {
   return {
     apply: (t) => t.nature.remove(cleared),
     revert: (t) => t.nature.regrow(cleared),
-  };
-}
-
-/** Retaining walls raised by the masons. Redone, they stand at once at full height. */
-export function builtWalls(walls: WallSeg[]): Change {
-  return {
-    apply: (t) => t.walls.push(...walls.map((w) => ({ ...w, t0: -Infinity }))),
-    revert: (t) => t.walls.dropLast(walls.length),
   };
 }
 

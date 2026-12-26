@@ -38,8 +38,9 @@ export class Hachures {
     this.mesh.renderOrder = 6;
   }
 
-  /** Draw these slopes, one stroke each. The same list again changes nothing. */
-  update(slopes: readonly Slope[]): void {
+  /** Draw these slopes, one stroke each, in this ink. The same list again draws nothing afresh. */
+  update(slopes: readonly Slope[], ink?: THREE.Color): void {
+    if (ink) this.material.color.copy(ink);
     if (slopes === this.slopes) return;
     this.slopes = slopes;
     const pos: number[] = [];

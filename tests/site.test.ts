@@ -22,23 +22,13 @@ describe('site, without a game', () => {
     expect(site.dockPoint).toEqual(map.outflow[0]);
     expect(site.connectedToDock).toBe(false);
     expect(site.piles.items).toEqual([]);
-    expect(site.walls.items).toEqual([]);
+    expect(site.walls.runs).toEqual([]);
   });
 
   it('has the masons plan path bridges only when there is a village path', () => {
-    expect(new Site(mapWith(false), cfg).planners).toHaveLength(0);
+    expect(new Site(mapWith(false), cfg).planners).toHaveLength(1);
     const withPath = new Site(mapWith(true), cfg);
-    expect(withPath.planners).toHaveLength(1);
+    expect(withPath.planners).toHaveLength(2);
     expect(withPath.footpath.points.length).toBeGreaterThan(0);
-  });
-
-  it('masks only the walls that have started to rise', () => {
-    const site = new Site(mapWith(false), cfg);
-    site.walls.push({ i: 3, side: 1, top: 1, bottom: 0, t0: 0 });
-    site.walls.push({ i: 8, side: -1, top: 1, bottom: 0, t0: 5 });
-    const mask = site.wallMask(1, true);
-    expect(mask.get(3)).toBe(1);
-    expect(mask.get(4)).toBe(1);
-    expect(mask.has(8)).toBe(false);
   });
 });

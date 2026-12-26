@@ -27,10 +27,12 @@ const VERT_DECL = /* glsl */ `
 attribute float aGround;
 attribute vec2 aPath;
 attribute float aHeaped;
+attribute float aChannel;
 varying float vGround;
 varying vec2 vPath;
 varying float vFlat;
 varying float vHeaped;
+varying float vChannel;
 `;
 
 const FRAG_DECL = /* glsl */ `
@@ -47,6 +49,7 @@ varying float vGround;
 varying vec2 vPath;
 varying float vFlat;
 varying float vHeaped;
+varying float vChannel;
 ${GRASS_GLSL}
 `;
 
@@ -63,7 +66,8 @@ const FRAG_COLOR = /* glsl */ `
   // of an old line has the same shape, only fainter (vPath.y).
   float worn = smoothstep(0.15, 0.75, vPath.x + 0.35 * (dab - 0.5)) * vPath.y;
   col = mix(col, uPath, worn);
-  col = mix(col, uSoil, smoothstep(0.02, 0.35, cutAmt));
+  // A canal's channel is always bare earth, even where its bed lies just where the land was.
+  col = mix(col, uSoil, max(smoothstep(0.02, 0.35, cutAmt), smoothstep(0.2, 0.5, vChannel)));
   col = brushed(col, vLand.xz);
   float c = vGround / uInterval;
   float w = fwidth(c);
@@ -105,6 +109,8 @@ export class TerrainMesh implements View {
    * how high it is heaped, so a slight bank fades into the grass.
    */
   private readonly heaped: THREE.BufferAttribute;
+  /** How fully the ground is a canal's channel. */
+  private readonly channel: THREE.BufferAttribute;
 
   constructor(private readonly hm: Heightmap) {
     const n = hm.n;
@@ -145,6 +151,9 @@ export class TerrainMesh implements View {
     this.heaped = new THREE.BufferAttribute(new Float32Array(n * n), 1);
     this.heaped.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aHeaped', this.heaped);
+    this.channel = new THREE.BufferAttribute(new Float32Array(hm.channel), 1);
+    this.channel.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aChannel', this.channel);
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.updateNormals(0, 0, n - 1, n - 1);
     this.updateHeaped(0, 0, n - 1, n - 1);
@@ -155,7 +164,7 @@ export class TerrainMesh implements View {
       vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
       // The path is worn a little into the ground.
       vertexBegin:
-        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvHeaped = aHeaped;\nvFlat = normal.y;\ntransformed.y -= ' +
+        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvHeaped = aHeaped;\nvChannel = aChannel;\nvFlat = normal.y;\ntransformed.y -= ' +
         'PATH_SINK * aPath.x * aPath.y;',
       fragmentDecl: FRAG_DECL,
       color: FRAG_COLOR,
@@ -184,13 +193,16 @@ export class TerrainMesh implements View {
       for (let ix = x0; ix <= x1; ix++) {
         const i = iz * n + ix;
         this.pos.array[i * 3 + 1] = this.hm.surface[i] as number;
+        this.channel.array[i] = this.hm.channel[i] as number;
       }
     }
     this.updateNormals(x0, z0, x1, z1);
     this.updateHeaped(x0, z0, x1, z1);
-    this.heaped.clearUpdateRanges();
-    this.heaped.addUpdateRange(z0 * n, (z1 - z0 + 1) * n);
-    this.heaped.needsUpdate = true;
+    for (const attr of [this.heaped, this.channel]) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(z0 * n, (z1 - z0 + 1) * n);
+      attr.needsUpdate = true;
+    }
     const start = z0 * n * 3;
     const count = (z1 - z0 + 1) * n * 3;
     for (const attr of [this.pos, this.nrm]) {

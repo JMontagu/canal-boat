@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DEFAULT_CONFIG } from '../core/config';
+import type { WallPost } from '../core/retaining';
 import type { Pt } from '../core/heightmap';
 import { getMaterials } from './materials';
 
@@ -243,19 +244,30 @@ export function createQuay(
   return g;
 }
 
-/** One place along a holding wall: its face against the earth, its outer face, and its heights. */
-export interface WallPost {
-  earth: Pt;
-  outer: Pt;
-  top: number;
-  foot: number;
-}
-
 /**
  * A small stone wall that holds an earthwork's slope off something that must stay: a coped wall
  * through each post in turn, in the canal's own stone, stepping down as the slope behind it does.
  */
 export function createHoldingWall(posts: readonly WallPost[]): THREE.Mesh {
+  const mesh = new THREE.Mesh(holdingWallGeometry([posts]), getMaterials().bank);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** The posts in the order that turns the wall's faces outward and its coping up, to the light. */
+function outward(posts: readonly WallPost[]): readonly WallPost[] {
+  const [a, b] = posts;
+  if (!a || !b) return posts;
+  const across = { x: a.outer.x - a.earth.x, z: a.outer.z - a.earth.z };
+  const on = { x: b.outer.x - a.outer.x, z: b.outer.z - a.outer.z };
+  return across.z * on.x - across.x * on.z >= 0 ? posts : [...posts].reverse();
+}
+
+/** The stonework of several holding walls, one for each run of posts. */
+export function holdingWallGeometry(
+  runs: ReadonlyArray<readonly WallPost[]>,
+): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const col: number[] = [];
@@ -267,71 +279,71 @@ export function createHoldingWall(posts: readonly WallPost[]): THREE.Mesh {
     }
   };
   const cope = 0.1;
-  let u = 0;
-  posts.forEach((a, i) => {
-    const b = posts[i + 1];
-    const at = (p: Pt, y: number): number[] => [p.x, y, p.z];
-    if (i === 0 || !b) {
+  for (const run of runs) {
+    const posts = outward(run);
+    let u = 0;
+    posts.forEach((a, i) => {
+      const b = posts[i + 1];
+      const at = (p: Pt, y: number): number[] => [p.x, y, p.z];
+      if (i === 0 || !b) {
+        quad(
+          [at(a.earth, a.foot), at(a.earth, a.top), at(a.outer, a.foot), at(a.outer, a.top)],
+          [
+            [0, a.foot],
+            [0, a.top],
+            [0.7, a.foot],
+            [0.7, a.top],
+          ],
+          OUTER,
+          1,
+        );
+      }
+      if (!b) return;
+      const u0 = u;
+      u += Math.hypot(b.outer.x - a.outer.x, b.outer.z - a.outer.z);
+      const tint = 0.94 + (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.12;
+      const face = (pa: Pt, pb: Pt, drop: number, color: THREE.Color): void =>
+        quad(
+          [
+            at(pa, drop ? a.top - drop : a.foot),
+            at(pa, a.top),
+            at(pb, drop ? b.top - drop : b.foot),
+            at(pb, b.top),
+          ],
+          [
+            [u0, drop ? a.top - drop : a.foot],
+            [u0, a.top],
+            [u, drop ? b.top - drop : b.foot],
+            [u, b.top],
+          ],
+          color,
+          tint,
+        );
+      // The coping stands a little proud of the wall's outer face.
+      const proud = (p: WallPost): Pt => ({
+        x: p.outer.x + (p.outer.x - p.earth.x) * 0.1,
+        z: p.outer.z + (p.outer.z - p.earth.z) * 0.1,
+      });
+      face(a.outer, b.outer, 0, WALL);
+      face(a.earth, b.earth, 0, OUTER);
+      face(proud(a), proud(b), cope, COPING);
       quad(
-        [at(a.earth, a.foot), at(a.earth, a.top), at(a.outer, a.foot), at(a.outer, a.top)],
+        [at(a.earth, a.top), at(proud(a), a.top), at(b.earth, b.top), at(proud(b), b.top)],
         [
-          [0, a.foot],
-          [0, a.top],
-          [0.7, a.foot],
-          [0.7, a.top],
+          [u0, 0],
+          [u0, 0.8],
+          [u, 0],
+          [u, 0.8],
         ],
-        OUTER,
-        1,
-      );
-    }
-    if (!b) return;
-    const u0 = u;
-    u += Math.hypot(b.outer.x - a.outer.x, b.outer.z - a.outer.z);
-    const tint = 0.94 + (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.12;
-    const face = (pa: Pt, pb: Pt, drop: number, color: THREE.Color): void =>
-      quad(
-        [
-          at(pa, drop ? a.top - drop : a.foot),
-          at(pa, a.top),
-          at(pb, drop ? b.top - drop : b.foot),
-          at(pb, b.top),
-        ],
-        [
-          [u0, drop ? a.top - drop : a.foot],
-          [u0, a.top],
-          [u, drop ? b.top - drop : b.foot],
-          [u, b.top],
-        ],
-        color,
+        COPING,
         tint,
       );
-    // The coping stands a little proud of the wall's outer face.
-    const proud = (p: WallPost): Pt => ({
-      x: p.outer.x + (p.outer.x - p.earth.x) * 0.1,
-      z: p.outer.z + (p.outer.z - p.earth.z) * 0.1,
     });
-    face(a.outer, b.outer, 0, WALL);
-    face(a.earth, b.earth, 0, OUTER);
-    face(proud(a), proud(b), cope, COPING);
-    quad(
-      [at(a.earth, a.top), at(proud(a), a.top), at(b.earth, b.top), at(proud(b), b.top)],
-      [
-        [u0, 0],
-        [u0, 0.8],
-        [u, 0],
-        [u, 0.8],
-      ],
-      COPING,
-      tint,
-    );
-  });
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, getMaterials().bank);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+  return geo;
 }

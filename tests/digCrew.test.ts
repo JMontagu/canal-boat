@@ -7,7 +7,6 @@ import { generateMap, SAMPLE_SPACING } from '../src/core/mapgen';
 import { Pound } from '../src/core/pound';
 import { planRoute } from '../src/core/routePlanner';
 import { PILE_EVERY } from '../src/core/spoil';
-import type { WallSeg } from '../src/core/retaining';
 import { RevisedList } from '../src/core/revised';
 
 /** A crew set to dig a planned line from the stub, on seed 7, without a game. */
@@ -20,7 +19,7 @@ const crewOnSeed7 = (ahead = 14) => {
   });
   const path = new CanalPath();
   for (const s of map.stub) path.push(s);
-  const pound = new Pound(map.hm, path, map.H, cfg, []);
+  const pound = new Pound(map.hm, path, map.H, cfg, { houses: [], canals: [], discs: [] });
   const site = { hm: map.hm, path, pound, piles: new RevisedList<Pile>(), map };
   const end = path.end as Pt;
   const h = map.lock.dir;
@@ -83,7 +82,7 @@ describe('dig crew, on its own', () => {
     const dugGround = Float32Array.from(site.hm.surface);
     const target = {
       ...site,
-      walls: new RevisedList<WallSeg>(),
+      walls: undefined as never,
       nature: undefined as never,
       footpath: undefined as never,
     };

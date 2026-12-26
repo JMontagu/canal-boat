@@ -3,16 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STUB_START } from '../src/core/mapgen';
 import { wallOffset } from '../src/core/retaining';
 import { CanalWater } from '../src/view/waterMesh';
-import {
-  dig,
-  frame,
-  makeGame,
-  settle,
-  surveyDig,
-  surveyTo,
-  raiseWalls,
-  walledGame,
-} from './helpers';
+import { dig, frame, makeGame, settle, surveyDig } from './helpers';
 
 describe('CanalWater ribbon', () => {
   it('draws nothing while the lock is closed', () => {
@@ -216,52 +207,6 @@ describe('Water running off the map edge', () => {
     const total = (game.lockRun.profile()?.bed.length as number) - 1;
     expect(geo.drawRange.count).toBe(total * 6);
     expect(w.surfaceY.length).toBe(total + 1);
-  });
-});
-
-describe('Water at retaining walls', () => {
-  it('stops at the face of a wall on that bank, and keeps its full width on the other', () => {
-    const { game, cfg } = walledGame();
-    game.toggleLock();
-    settle(game);
-    const w = new CanalWater(game, cfg);
-    w.update(frame({ cfg, time: 1 }));
-    const mask = game.site.wallMask(game.time, game.phase === 'building');
-    const idx = Array.from(mask.keys()).filter((i) => i > 3 && i < 150);
-    expect(idx.length).toBeGreaterThan(10);
-    const pos = (w.group.children[0] as THREE.Mesh).geometry.getAttribute(
-      'position',
-    ) as THREE.BufferAttribute;
-    const face = wallOffset(cfg.canal) - 0.08;
-    let narrowed = 0;
-    for (const i of idx) {
-      const p = game.site.path.samples[i] as { x: number; z: number };
-      const left = Math.hypot(pos.getX(i * 2) - p.x, pos.getZ(i * 2) - p.z);
-      const right = Math.hypot(pos.getX(i * 2 + 1) - p.x, pos.getZ(i * 2 + 1) - p.z);
-      const bits = mask.get(i) as number;
-      if (bits & 1) {
-        expect(left).toBeLessThanOrEqual(face + 1e-4);
-        narrowed++;
-      }
-      if (bits & 2) {
-        expect(right).toBeLessThanOrEqual(face + 1e-4);
-        narrowed++;
-      }
-      if (!(bits & 1)) expect(left).toBeGreaterThan(face);
-      if (!(bits & 2)) expect(right).toBeGreaterThan(face);
-    }
-    expect(narrowed).toBeGreaterThan(10);
-  });
-
-  it('does not hold the water back where no wall has been built yet', () => {
-    const { game } = makeGame(7);
-    raiseWalls(game);
-    surveyTo(game, 20);
-    game.approveSurvey();
-    while (game.phase === 'digging') game.update(0.05);
-    expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeLessThan(
-      game.site.walls.length * 2,
-    );
   });
 });
 

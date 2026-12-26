@@ -13,6 +13,8 @@ import {
   type Crowd,
 } from './people';
 import { PathBridges } from './pathBridges';
+import { Hachures } from './hachures';
+import { INK, inkOf } from './surveyGuide';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
 import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
@@ -55,6 +57,8 @@ export class World {
   readonly water: CanalWater;
   readonly piles: PileField;
   readonly walls: RetainingWalls;
+  /** The slopes the survey line would need, in ink strokes on the land. */
+  readonly hachures: Hachures;
   readonly boat = new BoatModel();
   /** Every tree on the map, which are chopped down when a canal runs through them. */
   readonly trees: TreeField;
@@ -125,6 +129,7 @@ export class World {
     this.water = new CanalWater(game, cfg);
     this.piles = new PileField(game.site);
     this.walls = new RetainingWalls(game);
+    this.hachures = new Hachures(map.hm, INK.valid);
     this.pathBridges = new PathBridges(game.site.footpath);
     this.group.add(
       this.terrain.mesh,
@@ -133,6 +138,7 @@ export class World {
       this.water.group,
       this.piles.mesh,
       this.walls.mesh,
+      this.hachures.mesh,
       this.pathBridges.group,
       this.boat.group,
     );
@@ -166,6 +172,9 @@ export class World {
       { update: ({ time }) => this.villagers.update(time, false) },
       this.water,
       this.walls,
+      {
+        update: () => this.hachures.update(game.surveySlopes, inkOf(game.survey?.status ?? 'none')),
+      },
       this.trees,
       this.flowers,
       this.grass,
@@ -296,6 +305,7 @@ export class World {
     this.water.dispose();
     this.piles.dispose();
     this.walls.dispose();
+    this.hachures.dispose();
     this.pathBridges.dispose();
     this.greenPath.dispose();
     this.trees.dispose();

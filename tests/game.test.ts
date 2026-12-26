@@ -4,7 +4,6 @@ import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { Game } from '../src/core/game';
 import { GRID_N } from '../src/core/heightmap';
 import { generateMap, STUB_SAMPLES } from '../src/core/mapgen';
-import { cutHalfOf } from '../src/core/pathBridges';
 import {
   dig,
   finishDig,
@@ -14,6 +13,7 @@ import {
   surveyDig,
   surveyTo,
   raiseWalls,
+  wallPosts,
 } from './helpers';
 
 describe('Game: surveying', () => {
@@ -767,7 +767,7 @@ describe('Game: the village and clearing flags', () => {
   });
 });
 
-describe('Game: retaining walls', () => {
+describe('Game: holding walls', () => {
   it('digs first, then the masons build their walls, then it is done', () => {
     const { game } = makeGame(7);
     raiseWalls(game);
@@ -787,7 +787,7 @@ describe('Game: retaining walls', () => {
     }
     expect(phases).toEqual(['digging', 'building', 'idle']);
     expect(order).toEqual(['dig', 'build', 'done']);
-    expect(game.site.walls.length).toBeGreaterThan(20);
+    expect(wallPosts(game).length).toBeGreaterThan(10);
     expect(game.history.size).toBe(history + 1);
   });
 
@@ -798,33 +798,16 @@ describe('Game: retaining walls', () => {
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('building');
-    const walls = game.site.walls.items;
+    const walls = wallPosts(game).sort((a, b) => a.i - b.i);
     for (let k = 1; k < walls.length; k++) {
       expect((walls[k] as { t0: number }).t0).toBeGreaterThanOrEqual(
         (walls[k - 1] as { t0: number }).t0,
       );
     }
     const a = walls[0] as { i: number; t0: number };
-    const z = walls.find((w) => w.i === a.i + 10) as { t0: number };
-    expect(z.t0 - a.t0).toBeCloseTo((10 * 0.5) / cfg.canal.wallSpeed, 5);
+    const z = walls.find((w) => w.i === a.i + 6) as { t0: number };
+    expect(z.t0 - a.t0).toBeCloseTo((6 * 0.5) / cfg.canal.wallSpeed, 5);
     expect(a.t0).toBeGreaterThanOrEqual(game.time - 0.1);
-  });
-
-  it('shows only the started walls to the water, and all once built', () => {
-    const { game } = makeGame(7);
-    raiseWalls(game);
-    surveyTo(game, 20);
-    game.approveSurvey();
-    while (game.phase === 'digging') game.update(0.05);
-    const first = game.site.walls.items[0] as { i: number };
-    const last = game.site.walls.items[game.site.walls.length - 1] as { i: number };
-    expect(game.site.wallMask(game.time, game.phase === 'building').has(last.i)).toBe(false);
-    finishDig(game);
-    expect(game.site.wallMask(game.time, game.phase === 'building').has(first.i)).toBe(true);
-    expect(game.site.wallMask(game.time, game.phase === 'building').has(last.i)).toBe(true);
-    expect(game.site.wallMask(game.time, game.phase === 'building').get(first.i)).toBeGreaterThan(
-      0,
-    );
   });
 
   it('blocks digging, the lock and undo while the masons work', () => {
@@ -860,14 +843,14 @@ describe('Game: retaining walls', () => {
     surveyTo(game, 20);
     game.approveSurvey();
     finishDig(game);
-    const count = game.site.walls.length;
+    const before = game.site.walls.runs;
+    const count = wallPosts(game).length;
     expect(count).toBeGreaterThan(0);
     expect(game.undo()).toBe(true);
-    expect(game.site.walls).toHaveLength(0);
+    expect(wallPosts(game)).toHaveLength(0);
     expect(game.redo()).toBe(true);
-    expect(game.site.walls).toHaveLength(count);
-    expect(game.site.walls.items.every((w) => w.t0 === -Infinity)).toBe(true);
-    expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeGreaterThan(count);
+    expect(game.site.walls.runs).toEqual(before);
+    expect(wallPosts(game).every((w) => w.t0 === -Infinity)).toBe(true);
   });
 
   it('builds nothing, and goes straight back to idle, on level ground', () => {
@@ -888,7 +871,7 @@ describe('Game: retaining walls', () => {
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('idle');
     expect(built).not.toHaveBeenCalled();
-    expect(game.site.walls).toHaveLength(0);
+    expect(wallPosts(game)).toHaveLength(0);
   });
 
   it('builds faster when the wall speed is raised', () => {
@@ -1392,6 +1375,7 @@ describe('Game: clearing trees and flowers before the digging', () => {
       c.nature.wiltTime = 60;
     });
     survey(game);
+    const planned = game.site.pound.reachOf(game.survey?.points ?? []);
     game.approveSurvey();
     expect(game.phase).toBe('clearing');
     const fi = game.site.map.flowers.length - 1;
@@ -1399,7 +1383,8 @@ describe('Game: clearing trees and flowers before the digging', () => {
     while (game.phase === 'clearing') game.update(0.05);
     // The digging starts with the flower still wilting.
     expect(game.site.nature.flowerState[fi]).toBe(1);
-    const reach = cutHalfOf(cfg.canal) + cfg.nature.flowerClear;
+    // As far as the works reach by the flower: the cut, and any slope beside it (pounds AC-10).
+    const reach = Math.max(...planned.flatMap((r) => [r.left, r.right])) + cfg.nature.flowerClear;
     const dugTo = (): number =>
       Math.min(...game.site.path.samples.map((p) => Math.hypot(p.x - flower.x, p.z - flower.z)));
     expect(dugTo()).toBeGreaterThan(reach);

@@ -10,9 +10,13 @@ import type { Heightmap, Pt } from './heightmap';
 import { OUTFLOW_CONNECT, type MapData } from './mapgen';
 import { bridgeWorks } from './pathBridges';
 import { Pound } from './pound';
-import { WallMask, type WallSeg } from './retaining';
+import { HoldingWalls, wallWorks } from './retaining';
 import { RevisedList } from './revised';
 import type { RouteContext } from './routePlanner';
+
+/** The ground the stonework of the lock and of the dock takes. No slope may reach it. */
+const LOCK_GROUND = 4;
+const DOCK_GROUND = 4;
 
 /**
  * The map and everything the player's works change on it: the ground, the dug canal, the spoil,
@@ -24,15 +28,14 @@ export class Site implements ChangeTarget, CrewSite {
   /** The canal's level, and the ground shaped to hold its water. */
   readonly pound: Pound;
   readonly piles = new RevisedList<Pile>();
-  /** Retaining walls standing or being built, in order along the canal. */
-  readonly walls = new RevisedList<WallSeg>();
+  /** The walls that hold the canal's slopes off what must stay. */
+  readonly walls = new HoldingWalls(() => this.pound.holdingWalls);
   /** The trees and flowers, and how far each is from being cleared. */
   readonly nature: NatureState;
   /** The village path as it is now, re-routed over its bridges. Empty when there is none. */
   readonly footpath: FootPath;
-  /** What the masons build after each dug line: path bridges, if there is a path. */
+  /** What the masons build after each dug line: holding walls, and path bridges if there is a path. */
   readonly planners: Planner[];
-  private readonly mask = new WallMask();
 
   constructor(
     readonly map: MapData,
@@ -40,9 +43,16 @@ export class Site implements ChangeTarget, CrewSite {
   ) {
     this.nature = new NatureState(map.trees, map.flowers, cfg);
     this.footpath = new FootPath(map.path?.points ?? []);
-    this.planners = map.path ? [bridgeWorks(map)] : [];
+    this.planners = map.path ? [wallWorks, bridgeWorks(map)] : [wallWorks];
     for (const s of map.stub) this.path.push(s);
-    this.pound = new Pound(map.hm, this.path, map.H, cfg, [map.chamber, map.feeder, map.outflow]);
+    this.pound = new Pound(map.hm, this.path, map.H, cfg, {
+      houses: map.village.houses,
+      canals: [map.chamber, map.feeder, map.outflow],
+      discs: [
+        { at: map.lock.pos, radius: LOCK_GROUND },
+        { at: map.dock.pos, radius: DOCK_GROUND },
+      ],
+    });
   }
 
   get hm(): Heightmap {
@@ -63,14 +73,6 @@ export class Site implements ChangeTarget, CrewSite {
   /** What the route planner plans against: the canal so far, the map and the settings. */
   get route(): RouteContext {
     return { samples: this.path.samples, map: this.map, cfg: this.cfg };
-  }
-
-  /**
-   * Which banks have a retaining wall at each canal sample at `time`: bit 1 for the left, bit 2
-   * for the right. Walls still waiting to start are left out. `rising` while the masons build.
-   */
-  wallMask(time: number, rising: boolean): Map<number, number> {
-    return this.mask.of(this.walls, time, rising);
   }
 
   /**

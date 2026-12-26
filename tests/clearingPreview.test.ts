@@ -31,7 +31,9 @@ describe('what the survey would fell (nature AC-9)', () => {
     expect(game.surveyClearing.marked.trees.size).toBe(0);
     const points = aimThroughTrees(game, map.route);
     const felled = game.surveyClearing;
-    const way = game.site.nature.inTheWay(lineFootprint(points, null, [], game.site.route.cfg));
+    const way = game.site.nature.inTheWay(
+      lineFootprint(points, null, [], game.site.route.cfg, game.site.pound.reachOf(points)),
+    );
     expect(sorted(felled.marked.trees)).toEqual(way.trees.map((t) => t.index));
     expect(sorted(felled.marked.flowers)).toEqual(way.flowers.map((f) => f.index));
     // A dry run: nothing has started to fall.

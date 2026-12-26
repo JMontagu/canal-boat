@@ -93,7 +93,7 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   the animation `time`, the play time `gameTime`, the settings and the contour strength. Add it to
   `World`'s list of views, which `World.update` runs in order.
 - **Telling what changed:** each part of `Site` that the works change counts its changes in a
-  `revision` (`Revised`, `src/core/revised.ts`): the canal, the spoil and walls (`RevisedList`s),
+  `revision` (`Revised`, `src/core/revised.ts`): the canal, its ground (`Pound`), the spoil (a `RevisedList`), the holding walls,
   the trees and flowers, and the village path; `Site.revision` sums them. Change a part only
   through its own methods, which count the change, and have a view or cache that redoes work on
   change compare the revision it last saw.

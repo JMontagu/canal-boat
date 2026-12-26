@@ -235,7 +235,6 @@ export class CanalWater implements View {
     const hw = prof.canal.width / 2;
     // One height from end to end: still water is level.
     const y = prof.level + WATER_LIFT;
-    const walls = this.game.site.wallMask(this.game.time, this.game.phase === 'building');
     const stoneFrom = prof.connected
       ? samples.length - this.game.site.map.outflow.length
       : Infinity;
@@ -253,22 +252,17 @@ export class CanalWater implements View {
       const nx = -tz;
       const nz = tx;
       const d = prof.depth[i] as number;
-      const half = hw + d * prof.canal.bankRun * 0.95;
-      // Where a retaining wall stands, the water stops at its face instead of floating past it.
-      let bits = walls.get(i) ?? 0;
+      const full = hw + d * prof.canal.bankRun * 0.95;
       // The outflow canal is lined in stone on both banks, so the water stops at the stone.
-      if (i >= stoneFrom) bits |= 3;
-      const wallHalf = wallOffset(prof.canal) - 0.08;
-      const halfLeft = bits & 1 ? Math.min(half, wallHalf) : half;
-      const halfRight = bits & 2 ? Math.min(half, wallHalf) : half;
+      const half = i >= stoneFrom ? Math.min(full, wallOffset(prof.canal) - 0.08) : full;
       this.surfaceY[i] = y;
       const o = i * 6;
-      this.pos[o] = p.x + nx * halfLeft;
+      this.pos[o] = p.x + nx * half;
       this.pos[o + 1] = y;
-      this.pos[o + 2] = p.z + nz * halfLeft;
-      this.pos[o + 3] = p.x - nx * halfRight;
+      this.pos[o + 2] = p.z + nz * half;
+      this.pos[o + 3] = p.x - nx * half;
       this.pos[o + 4] = y;
-      this.pos[o + 5] = p.z - nz * halfRight;
+      this.pos[o + 5] = p.z - nz * half;
       if (i > 0) v += Math.hypot(p.x - a.x, p.z - a.z);
       this.uv[i * 4] = 0;
       this.uv[i * 4 + 1] = v;

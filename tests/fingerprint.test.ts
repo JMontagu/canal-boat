@@ -67,7 +67,7 @@ it.skipIf(!out)(
             site.path.length,
             hash(site.hm.surface),
             site.piles.items.length,
-            site.walls.items.length,
+            site.walls.runs.flat().length,
             site.footpath.bridges.length,
             hash(new Float64Array(site.footpath.points.flatMap((p) => [p.x, p.z]))),
             Array.from(site.nature.treeState).join(''),

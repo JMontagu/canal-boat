@@ -38,8 +38,7 @@ describe('Site revisions', () => {
       site.nature.revision,
       site.footpath.revision,
     ];
-    // Dig lines along the likely route until one has cleared nature and crossed the path. (Seed 7
-    // is too flat for walls; those are added by hand below.)
+    // Dig lines along the likely route until one has cleared nature and crossed the path.
     const start = parts();
     for (const t of map.route.filter((_, i) => i % 6 === 5)) {
       if (!game.beginSurvey(site.path.end as Pt)) continue;
@@ -49,13 +48,11 @@ describe('Site revisions', () => {
         continue;
       }
       for (let i = 0; i < 3000 && game.working; i++) game.update(0.1);
-      if (parts().every((r, k) => k === 2 || r > (start[k] as number))) break;
+      if (parts().every((r, k) => r > (start[k] as number))) break;
     }
-    site.walls.push({ i: 3, side: 1, top: 1, bottom: 0, t0: 0 });
     const built = parts();
     built.forEach((r, k) => expect(r).toBeGreaterThan(start[k] as number));
     expect(site.revision).toBe(built.reduce((a, b) => a + b));
-    site.walls.dropLast(1);
 
     const before = site.revision;
     game.undo();

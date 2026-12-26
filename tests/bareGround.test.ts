@@ -6,7 +6,6 @@ import { onDeck } from '../src/core/footpath';
 import { scatterGrass } from '../src/core/grass';
 import type { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
-import { wallOffset } from '../src/core/retaining';
 import { finishDig, makeGame, walledGame } from './helpers';
 
 /** A tuft is placed to the nearest grid point, so its edge may be this far off what it keeps off. */
@@ -67,19 +66,19 @@ function distToSeg(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t));
 }
 
-/** Where the wall between canal samples `i` and `i + 1` stands, on its side. */
-function wallLine(game: Game, cfg: Config, i: number, side: 1 | -1): [Pt, Pt] {
-  const s = game.site.path.samples;
-  const at = (k: number): Pt => {
-    const a = s[Math.max(0, k - 1)] as Pt;
-    const b = s[Math.min(s.length - 1, k + 1)] as Pt;
-    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    const o = wallOffset(cfg.canal) * side;
-    const p = s[k] as Pt;
-    return { x: p.x - ((b.z - a.z) / len) * o, z: p.z + ((b.x - a.x) / len) * o };
-  };
-  return [at(i), at(Math.min(i + 1, s.length - 1))];
-}
+/** The middle line of each part of each holding wall, and when that part starts to rise. */
+const wallLines = (game: Game): Array<{ a: Pt; b: Pt; t0: number }> =>
+  game.site.walls.runs.flatMap((run) => {
+    const mid = run.map((p) => ({
+      x: (p.earth.x + p.outer.x) / 2,
+      z: (p.earth.z + p.outer.z) / 2,
+    }));
+    return run.slice(1).map((_, k) => ({
+      a: mid[k] as Pt,
+      b: mid[k + 1] as Pt,
+      t0: game.site.walls.startOf((run[k] as { i: number }).i),
+    }));
+  });
 
 describe('nature-and-clearing AC-14: where grass never grows', () => {
   for (let seed = 1; seed <= 12; seed++) {
@@ -102,10 +101,7 @@ describe('nature-and-clearing AC-14: where grass never grows', () => {
         for (const p of site.piles)
           expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(p.radius - SLACK);
         for (const b of site.footpath.bridges) expect(onDeck(t, b, -SLACK)).toBe(false);
-        for (const w of site.walls) {
-          const [a, b] = wallLine(game, cfg, w.i, w.side);
-          expect(distToSeg(t, a, b)).toBeGreaterThan(0.1);
-        }
+        for (const { a, b } of wallLines(game)) expect(distToSeg(t, a, b)).toBeGreaterThan(0.1);
         expect(Math.hypot(t.x - map.lock.pos.x, t.z - map.lock.pos.z)).toBeGreaterThan(4);
         expect(Math.hypot(t.x - map.dock.pos.x, t.z - map.dock.pos.z)).toBeGreaterThan(6);
         for (const h of map.village.houses) {
@@ -160,26 +156,21 @@ describe('nature-and-clearing AC-15: the works take the grass as the ground chan
     expect(nearEnd(growing(game, cfg))).toBe(0);
   });
 
-  it('goes under a retaining wall when it starts to rise, not before', () => {
-    const { game, cfg: dug } = walledGame();
+  it('goes under a holding wall when it starts to rise, not before', () => {
+    const { game, cfg } = walledGame();
     const { site } = game;
-    // A wall stands on the cut's bank, which is already bare from the digging. With the canal
-    // widened live, the walls stand further out, on undug ground, where only the wall takes the
-    // grass, once it starts to rise.
-    const cfg = { ...dug, canal: { ...dug.canal, width: dug.canal.width + 3 } };
-    const under = (i: number, side: 1 | -1): number[] => {
-      const [a, b] = wallLine(game, cfg, i, side);
-      return gridNear(game, (p) => distToSeg(p, a, b) <= 0.3);
-    };
-    const wall = site.walls.items.find((w) => {
+    const walls = wallLines(game);
+    const under = (w: { a: Pt; b: Pt }): number[] =>
+      gridNear(game, (p) => distToSeg(p, w.a, w.b) <= 0.3);
+    // Most of a wall stands on ground already bare, by the slope or the house.
+    const wall = walls.find((w) => {
       const before = bareGround(site, cfg, w.t0 - 0.01);
-      return under(w.i, w.side).some((k) => before[k] === 0);
+      return under(w).some((k) => before[k] === 0);
     });
     expect(wall).toBeDefined();
     if (!wall) return;
-    const cells = under(wall.i, wall.side);
     const after = bareGround(site, cfg, wall.t0 + 0.01);
-    expect(cells.every((k) => after[k] === 1)).toBe(true);
+    expect(under(wall).every((k) => after[k] === 1)).toBe(true);
   });
 
   it('goes under a path bridge as it rises, and off a re-routed stretch as it is laid', () => {

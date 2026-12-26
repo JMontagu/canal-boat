@@ -77,6 +77,25 @@ describe('stonework at earthworks', () => {
     expect(box.min.y).toBeCloseTo(-0.3);
     expect(box.max.x).toBeCloseTo(2);
   });
+
+  it('turns a holding wall’s coping up to the light, whichever way its posts run', () => {
+    const posts = [0, 1, 2].map((x) => ({
+      earth: { x, z: 0 },
+      outer: { x, z: 0.7 },
+      top: 1,
+      foot: -0.3,
+    }));
+    for (const run of [posts, [...posts].reverse()]) {
+      const geo = createHoldingWall(run).geometry;
+      const pos = geo.getAttribute('position');
+      const normal = geo.getAttribute('normal');
+      const up: number[] = [];
+      for (let i = 0; i < pos.count; i += 3)
+        if ([0, 1, 2].every((k) => Math.abs(pos.getY(i + k) - 1) < 1e-6)) up.push(normal.getY(i));
+      expect(up.length).toBeGreaterThan(0);
+      expect(Math.min(...up)).toBeGreaterThan(0.99);
+    }
+  });
 });
 
 describe('PathCutouts on ramps', () => {
