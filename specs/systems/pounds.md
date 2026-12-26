@@ -95,6 +95,8 @@ What the crew does depends on how far the land is from the water's level:
 
 ### Both
 
+- **Always bare earth:** the canal's bed and banks are dirt from edge to edge, whatever the height of
+  the land it crosses, with no grass, flowers or path showing in it.
 - **Trees and flowers:** the works' footprint reaches to the foot of an embankment's slopes and the
   top of a cutting's banks, so a line clears more there than on level land. While the player aims,
   every tree and flower in that footprint turns into its paper drawing, standing among the
@@ -206,6 +208,8 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - [ ] AC-18: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
       longer than 0.5 s, today's slowest. (check: manual, timed on the 12 tested seeds before and
       after, in the PR)
+- [x] AC-19: The canal's bed and banks are always bare earth, even where the bed lies just where the
+      land was. (check: unit test: `tests/pound.test.ts` › "pounds AC-19")
 
 ## Tuning
 
@@ -259,6 +263,8 @@ The earthworks are part of the ground, so they need no simpler version at a dist
   it is accepted rather than tuned for.
 - 2026-12-27 (build): A holding wall's coping is lit from above, so it is lighter than on the first
   approved sheet. The owner accepted it, and the sheet is updated.
+- 2026-12-27 (owner, from play): The canal must always be dirt (AC-19). The bed was painted as grass
+  where it lay just where the land had been.
 
 ## Open questions
 

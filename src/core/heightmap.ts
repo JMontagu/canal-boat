@@ -20,6 +20,11 @@ export interface DirtyRect {
 export class Heightmap {
   readonly original: Float32Array;
   readonly surface: Float32Array;
+  /**
+   * How fully each point is a canal's channel, 0 to 1. The bed can lie just where the land was, so
+   * the heights alone don't tell what is dug.
+   */
+  readonly channel: Float32Array;
   private dirtyRect: DirtyRect | null = null;
 
   constructor(
@@ -29,6 +34,7 @@ export class Heightmap {
   ) {
     this.original = original ?? new Float32Array(n * n);
     this.surface = new Float32Array(this.original);
+    this.channel = new Float32Array(n * n);
   }
 
   get halfExtent(): number {

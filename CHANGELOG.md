@@ -161,7 +161,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - Clearer air and livelier clouds: the haze is half as thick, so far-off land shows more clearly, and the patches of cloud shade are smaller and a little darker. Settings you have saved in the tuning panel still win until you press **Reset**.
 
-- Level water: the canal now keeps the lock's level from end to end, whether filling, full or draining. Where the land dips, the crew banks the canal up on an embankment of bare earth, and where it rises a little, they cut it through, so the water runs on. A line over too deep a drop is blocked, in ochre, and over land too high to cut the bed still climbs and the water stops short. Embankments replace the retaining walls on low banks. New settings: `canal.maxEmbankment`, `maxCutting`, `embankTop`, `embankRun`; `canal.wallTolerance` is gone.
+- Level water: the canal now keeps the lock's level from end to end, whether filling, full or draining. Where the land dips, the crew banks the canal up on an embankment of bare earth, and where it rises a little, they cut it through, so the water runs on. The canal's bed and banks are always bare earth, whatever land they cross. A line over too deep a drop is blocked, in ochre, and over land too high to cut the bed still climbs and the water stops short. Embankments replace the retaining walls on low banks. New settings: `canal.maxEmbankment`, `maxCutting`, `embankTop`, `embankRun`; `canal.wallTolerance` is gone.
 
   ![Seed 7 with the lock open: level water runs from the lock under the masons' bridge, held by low banks of bare earth where the ground dips](docs/changelog/level-water.jpg)
 

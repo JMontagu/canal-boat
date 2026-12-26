@@ -18,6 +18,9 @@ export interface Heap extends Pt {
 
 /** The furthest a slope is followed from the canal, so a slope that never lands still ends. */
 const FAR = 16;
+/** A channel fades in over this width at its edge, where it is this much channel. */
+const RIM = 0.75;
+export const RIM_AT = 1 / 3;
 /** A slope lower than this is no earthwork: the land is about level with the water. */
 export const MIN_SLOPE = 0.05;
 
@@ -169,24 +172,33 @@ function walk(from: number, landed: (d: number) => boolean): number {
 export class EarthField {
   private readonly heap: Float32Array;
   private readonly cut: Float32Array;
+  private readonly channel: Float32Array;
   /** True once a slope has been held back from ground that must stay. */
   held = false;
 
   constructor(private readonly hm: Heightmap) {
     this.heap = new Float32Array(hm.n * hm.n).fill(-Infinity);
     this.cut = new Float32Array(hm.n * hm.n).fill(Infinity);
+    this.channel = new Float32Array(hm.n * hm.n);
   }
 
   clear(): void {
     this.heap.fill(-Infinity);
     this.cut.fill(Infinity);
+    this.channel.fill(0);
     this.held = false;
   }
 
-  /** The height of the ground at a grid point: heaped up where it is low, then cut. */
-  heightOf(idx: number): number {
-    const land = Math.max(this.hm.original[idx] as number, this.heap[idx] as number);
-    return Math.min(land, this.cut[idx] as number);
+  /** Shape the ground at a grid point: heaped up where it is low, then cut. */
+  settle(idx: number): void {
+    const { hm } = this;
+    const land = Math.max(hm.original[idx] as number, this.heap[idx] as number);
+    const h = Math.min(land, this.cut[idx] as number);
+    const channel = this.channel[idx] as number;
+    if (hm.surface[idx] === h && hm.channel[idx] === channel) return;
+    hm.surface[idx] = h;
+    hm.channel[idx] = channel;
+    hm.markIndexDirty(idx);
   }
 
   /**
@@ -217,6 +229,8 @@ export class EarthField {
     const reach = Math.max(...sides.flatMap((q) => [q.heap, q.cut]));
     around(hm, p, reach, (idx, d, dx, dz) => {
       const side = sides[dx * left.x + dz * left.z >= 0 ? 0 : 1] as { heap: number; cut: number };
+      const inside = Math.min(1, Math.max(0, (edge - d) / RIM + RIM_AT));
+      this.channel[idx] = Math.max(this.channel[idx] as number, inside);
       const heap = d <= side.heap ? heapAt(d, s.level, crest, s.canal) : -Infinity;
       const cut = d <= side.cut ? cutAt(d, bed, s.canal) : Infinity;
       if (keep && d > edge) {
@@ -276,13 +290,6 @@ function around(
   }
 }
 
-/** Set a grid point's ground, if it has changed. */
-export function setGround(hm: Heightmap, idx: number, h: number): void {
-  if (hm.surface[idx] === h) return;
-  hm.surface[idx] = h;
-  hm.markIndexDirty(idx);
-}
-
 /**
  * Shape the ground for a canal along `samples`, and any `ramp` beside it, in one go. Its slopes
  * leave the ground that `keep` holds for as it is, as beyond a holding wall.
@@ -298,7 +305,7 @@ export function shapeGround(
   samples.forEach((_, i) => field.addSample(samples, i, s, keep));
   field.addRamp(ramp, s);
   for (let idx = 0; idx < hm.surface.length; idx++) {
-    setGround(hm, idx, field.heightOf(idx));
+    field.settle(idx);
   }
 }
 

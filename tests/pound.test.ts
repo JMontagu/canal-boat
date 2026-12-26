@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, type Config } from '../src/core/config';
+import { bareGround } from '../src/core/bareGround';
 import { bedAt, edgeOf } from '../src/core/earthworks';
 import type { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
 import { STUB_SAMPLES } from '../src/core/mapgen';
+import { TerrainMesh } from '../src/view/terrainMesh';
 import { CanalWater } from '../src/view/waterMesh';
 import {
   dig,
@@ -277,5 +279,35 @@ describe('pounds: undo, redo and live settings', () => {
         bedAt(game.site.hm.groundAt(p.x, p.z), s),
         4,
       );
+  });
+});
+
+describe('pounds: the canal is always bare earth', () => {
+  it('pounds AC-19: over land at any height, bed and banks are soil with no grass, and undo grows it back', () => {
+    // At -1 the bed lies just where the land was.
+    for (const height of [-1.4, -1, -0.7, -0.3, 0, 1.2, 4]) {
+      const { game, cfg } = dugOver(height);
+      const { hm, path } = game.site;
+      const terrain = new TerrainMesh(hm);
+      const channel = terrain.mesh.geometry.getAttribute('aChannel');
+      const bare = bareGround(game.site, cfg, game.time);
+      const dug = path.samples.slice(STUB_SAMPLES);
+      const inCanal: number[] = [];
+      for (let idx = 0; idx < hm.surface.length; idx++) {
+        const p = { x: hm.worldOf(idx % hm.n), z: hm.worldOf(Math.floor(idx / hm.n)) };
+        if (Math.min(...dug.map((q) => Math.hypot(q.x - p.x, q.z - p.z))) <= edgeOf(cfg.canal))
+          inCanal.push(idx);
+      }
+      expect(inCanal.length).toBeGreaterThan(400);
+      for (const idx of inCanal) {
+        expect(channel.getX(idx)).toBeGreaterThan(0.33);
+        expect(bare[idx]).toBe(1);
+      }
+      game.undo();
+      terrain.sync();
+      const ahead = inCanal.filter((idx) => hm.channel[idx] === 0);
+      expect(ahead.length).toBeGreaterThan(300);
+      for (const idx of ahead) expect(channel.getX(idx)).toBe(0);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import type { Config } from './config';
+import { RIM_AT } from './earthworks';
 import { onDeck } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import { wornLines } from './pathStretches';
@@ -32,7 +33,8 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
   const n = hm.n;
   const bare = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++) {
-    if (Math.abs((hm.surface[i] as number) - (hm.original[i] as number)) > DUG) bare[i] = 1;
+    const moved = Math.abs((hm.surface[i] as number) - (hm.original[i] as number));
+    if (moved > DUG || (hm.channel[i] as number) >= RIM_AT) bare[i] = 1;
   }
   const disc = (c: Pt, r: number): void =>
     mark(hm, bare, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);

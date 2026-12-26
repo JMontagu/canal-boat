@@ -4,7 +4,6 @@ import {
   canalReach,
   canalSlopes,
   EarthField,
-  setGround,
   type Keep,
   type PoundShape,
   type Reach,
@@ -85,7 +84,7 @@ export class Pound implements Revised {
   dig(p: Pt): void {
     this.follow();
     this.path.push(p);
-    this.add(this.path.length - 1, (idx) => setGround(this.hm, idx, this.field.heightOf(idx)));
+    this.add(this.path.length - 1, (idx) => this.field.settle(idx));
   }
 
   /** Take the last `count` samples away, and put the land back. */
@@ -112,8 +111,7 @@ export class Pound implements Revised {
     for (const run of this.places.canals)
       run.forEach((_, i) => this.field.addSample(run, i, this.builtShape));
     this.path.samples.forEach((_, i) => this.add(i));
-    for (let idx = 0; idx < this.hm.surface.length; idx++)
-      setGround(this.hm, idx, this.field.heightOf(idx));
+    for (let idx = 0; idx < this.hm.surface.length; idx++) this.field.settle(idx);
   }
 
   /** Shape the ground for canal sample `i`, which from now on is canal already dug. */
