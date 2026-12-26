@@ -73,6 +73,7 @@ Each spec has a `status` in its front matter:
 | [digging](systems/digging.md)                         | draft   |
 | [retaining-walls](systems/retaining-walls.md)         | draft   |
 | [water-and-lock](systems/water-and-lock.md)           | draft   |
+| [pounds](systems/pounds.md)                           | adopted |
 | [boat-and-completion](systems/boat-and-completion.md) | draft   |
 | [undo-redo](systems/undo-redo.md)                     | built   |
 | [camera-and-controls](systems/camera-and-controls.md) | adopted |

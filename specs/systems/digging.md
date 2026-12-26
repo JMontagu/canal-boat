@@ -72,6 +72,8 @@ and the canal's slope follows the land they chose to cross.
 - 2026-12-20: The crew digs approved survey lines (see [survey](survey.md)). The original spec's
   drag-to-dig, and its "soil peels away under the cursor" feel, are retired. The tactile pillar now
   lives in the crew's work: dust, dig sounds and the canal forming along the line.
+- 2026-12-27: [pounds](pounds.md) replaces the Profile rule and AC-1 (a bed at a constant depth below
+  the ground, and digging that never raises it), and brings embankments and cuttings into scope.
 
 ## Open questions
 

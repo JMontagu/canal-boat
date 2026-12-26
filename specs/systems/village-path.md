@@ -281,6 +281,8 @@ it. It was first taken from the supply and outflow bridges, which are now remove
   is built like the bridge: it extends along its route to meet the bridge, timed to the bridge's
   rise so they finish together. It starts when the masons begin the line, not when the bridge
   starts to rise: the rise alone (0.7 s) would make it a dash rather than building.
+- 2026-12-27: [pounds](pounds.md) adds how the path meets embankments and cuttings: ramps, longer
+  bridges, re-routes clear of the slopes, and holding walls where there is no way round.
 - 2026-12-22: The scar's strength is 0.45, not the 0.25 first proposed: at 0.25 it could not be
   seen from the game's default camera.
 

@@ -83,6 +83,9 @@ first crest, so the player can read why a route works or fails.
 
 - 2026-12-20: The always-full lock chamber, the feeder (supply) canal and the outflow canal are
   confirmed, replacing the original spec's lock at A.
+- 2026-12-27: [pounds](pounds.md) replaces the Level water rule: the water is level because the bed
+  is, and its surface is never lowered to follow the land. A straight dig still stalls on the hill
+  (AC-10), but only where the land is too high to cut.
 
 ## Open questions
 
