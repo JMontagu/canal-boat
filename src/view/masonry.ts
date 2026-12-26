@@ -96,6 +96,8 @@ export function createStoneBanks(samples: Pt[], style: BankStyle): THREE.Mesh {
 export interface BridgeSize {
   halfSpan: number;
   length: number;
+  /** Heights of the land over the water where the deck ends, left and right of the canal's way. */
+  ends?: { left: number; right: number };
 }
 
 /** The default path bridge: its span and width come from the `path` settings. */
@@ -129,8 +131,9 @@ export function createArchBridge(
   size: BridgeSize = BRIDGE,
 ): THREE.Mesh {
   const shape = new THREE.Shape();
-  const { halfSpan } = size;
-  const { deck } = BRIDGE;
+  const { halfSpan, ends = { left: 0, right: 0 } } = size;
+  // The crown is as high over the water as on level ground, and never below the land.
+  const deck = Math.max(BRIDGE.deck, ends.left, ends.right);
   shape.moveTo(-halfSpan, -1);
   const { halfWidth: aw, spring, rise } = ARCH;
   shape.lineTo(-aw, -1);
@@ -142,10 +145,10 @@ export function createArchBridge(
   }
   shape.lineTo(aw, -1);
   shape.lineTo(halfSpan, -1);
-  shape.lineTo(halfSpan, 0);
+  shape.lineTo(halfSpan, ends.right);
   shape.lineTo(2.6, deck);
   shape.lineTo(-2.6, deck);
-  shape.lineTo(-halfSpan, 0);
+  shape.lineTo(-halfSpan, ends.left);
   shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, { depth: size.length, bevelEnabled: false });
   geo.translate(0, 0, -size.length / 2);
@@ -238,4 +241,97 @@ export function createQuay(
   for (const z of [-2.8, -0.9, 0.9, 2.8])
     g.add(box(0.2, 0.9, 0.2, mats.darkTimber, side * (edge - 0.1), -0.05, z));
   return g;
+}
+
+/** One place along a holding wall: its face against the earth, its outer face, and its heights. */
+export interface WallPost {
+  earth: Pt;
+  outer: Pt;
+  top: number;
+  foot: number;
+}
+
+/**
+ * A small stone wall that holds an earthwork's slope off something that must stay: a coped wall
+ * through each post in turn, in the canal's own stone, stepping down as the slope behind it does.
+ */
+export function createHoldingWall(posts: readonly WallPost[]): THREE.Mesh {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  const quad = (c: number[][], uvs: number[][], color: THREE.Color, tint: number): void => {
+    for (const k of [0, 1, 2, 1, 3, 2]) {
+      pos.push(...(c[k] as number[]));
+      uv.push(...(uvs[k] as number[]));
+      col.push(color.r * tint, color.g * tint, color.b * tint);
+    }
+  };
+  const cope = 0.1;
+  let u = 0;
+  posts.forEach((a, i) => {
+    const b = posts[i + 1];
+    const at = (p: Pt, y: number): number[] => [p.x, y, p.z];
+    if (i === 0 || !b) {
+      quad(
+        [at(a.earth, a.foot), at(a.earth, a.top), at(a.outer, a.foot), at(a.outer, a.top)],
+        [
+          [0, a.foot],
+          [0, a.top],
+          [0.7, a.foot],
+          [0.7, a.top],
+        ],
+        OUTER,
+        1,
+      );
+    }
+    if (!b) return;
+    const u0 = u;
+    u += Math.hypot(b.outer.x - a.outer.x, b.outer.z - a.outer.z);
+    const tint = 0.94 + (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.12;
+    const face = (pa: Pt, pb: Pt, drop: number, color: THREE.Color): void =>
+      quad(
+        [
+          at(pa, drop ? a.top - drop : a.foot),
+          at(pa, a.top),
+          at(pb, drop ? b.top - drop : b.foot),
+          at(pb, b.top),
+        ],
+        [
+          [u0, drop ? a.top - drop : a.foot],
+          [u0, a.top],
+          [u, drop ? b.top - drop : b.foot],
+          [u, b.top],
+        ],
+        color,
+        tint,
+      );
+    // The coping stands a little proud of the wall's outer face.
+    const proud = (p: WallPost): Pt => ({
+      x: p.outer.x + (p.outer.x - p.earth.x) * 0.1,
+      z: p.outer.z + (p.outer.z - p.earth.z) * 0.1,
+    });
+    face(a.outer, b.outer, 0, WALL);
+    face(a.earth, b.earth, 0, OUTER);
+    face(proud(a), proud(b), cope, COPING);
+    quad(
+      [at(a.earth, a.top), at(proud(a), a.top), at(b.earth, b.top), at(proud(b), b.top)],
+      [
+        [u0, 0],
+        [u0, 0.8],
+        [u, 0],
+        [u, 0.8],
+      ],
+      COPING,
+      tint,
+    );
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, getMaterials().bank);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }

@@ -26,9 +26,11 @@ vec3 grassColor(float soft, float ground, vec3 low, vec3 high) {
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
 attribute vec2 aPath;
+attribute float aHeaped;
 varying float vGround;
 varying vec2 vPath;
 varying float vFlat;
+varying float vHeaped;
 `;
 
 const FRAG_DECL = /* glsl */ `
@@ -44,6 +46,7 @@ uniform vec3 uPath;
 varying float vGround;
 varying vec2 vPath;
 varying float vFlat;
+varying float vHeaped;
 ${GRASS_GLSL}
 `;
 
@@ -54,6 +57,8 @@ const FRAG_COLOR = /* glsl */ `
   // Grass straggles down onto the bare soil of a steep slope, never soil up into the grass.
   vec3 col = mix(uSoil * 0.9, grass, smoothstep(SOIL_BARE, SOIL_GRASS, vFlat + 0.1 * dab));
   float cutAmt = vGround - vLand.y;
+  // Earth heaped up is bare, and a path may run over it.
+  col = mix(col, uSoil, max(smoothstep(0.02, 0.25, -cutAmt), smoothstep(0.2, 0.5, vHeaped)));
   // The village path: worn earth, ragged at the edges where the grass grows back over it. A scar
   // of an old line has the same shape, only fainter (vPath.y).
   float worn = smoothstep(0.15, 0.75, vPath.x + 0.35 * (dab - 0.5)) * vPath.y;
@@ -67,6 +72,9 @@ const FRAG_COLOR = /* glsl */ `
   diffuseColor.rgb = mix(col, uInk, line * uContourAlpha);
 }
 `;
+
+/** Ground raised by more than this is an earthwork, and bare. */
+const HEAPED = 0.02;
 
 /** How far the middle of the village path is worn into the ground. */
 export const PATH_SINK = 0.05;
@@ -90,6 +98,8 @@ export class TerrainMesh implements View {
     uPath: { value: new THREE.Color() },
   };
   private readonly wear: THREE.BufferAttribute;
+  /** 1 where heaped earth meets the cut beside it, so a bank is bare right down to its bed. */
+  private readonly heaped: THREE.BufferAttribute;
 
   constructor(private readonly hm: Heightmap) {
     const n = hm.n;
@@ -127,8 +137,12 @@ export class TerrainMesh implements View {
     geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1));
     this.wear = new THREE.BufferAttribute(new Float32Array(n * n * 2), 2);
     geo.setAttribute('aPath', this.wear);
+    this.heaped = new THREE.BufferAttribute(new Float32Array(n * n), 1);
+    this.heaped.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aHeaped', this.heaped);
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.updateNormals(0, 0, n - 1, n - 1);
+    this.updateHeaped(0, 0, n - 1, n - 1);
 
     this.material = sunlit(new THREE.MeshLambertMaterial(), {
       name: 'ground',
@@ -136,7 +150,7 @@ export class TerrainMesh implements View {
       vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
       // The path is worn a little into the ground.
       vertexBegin:
-        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvFlat = normal.y;\ntransformed.y -= ' +
+        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvHeaped = aHeaped;\nvFlat = normal.y;\ntransformed.y -= ' +
         'PATH_SINK * aPath.x * aPath.y;',
       fragmentDecl: FRAG_DECL,
       color: FRAG_COLOR,
@@ -168,6 +182,10 @@ export class TerrainMesh implements View {
       }
     }
     this.updateNormals(x0, z0, x1, z1);
+    this.updateHeaped(x0, z0, x1, z1);
+    this.heaped.clearUpdateRanges();
+    this.heaped.addUpdateRange(z0 * n, (z1 - z0 + 1) * n);
+    this.heaped.needsUpdate = true;
     const start = z0 * n * 3;
     const count = (z1 - z0 + 1) * n * 3;
     for (const attr of [this.pos, this.nrm]) {
@@ -202,6 +220,25 @@ export class TerrainMesh implements View {
   dispose(): void {
     this.mesh.geometry.dispose();
     this.material.dispose();
+  }
+
+  private updateHeaped(x0: number, z0: number, x1: number, z1: number): void {
+    const { n, surface, original } = this.hm;
+    /** 1 on earth heaped up, -1 where the ground is cut, 0 on untouched land. */
+    const worked = (ix: number, iz: number): number => {
+      if (ix < 0 || iz < 0 || ix >= n || iz >= n) return 0;
+      const d = (surface[iz * n + ix] as number) - (original[iz * n + ix] as number);
+      return d > HEAPED ? 1 : d < 0 ? -1 : 0;
+    };
+    for (let iz = z0; iz <= z1; iz++) {
+      for (let ix = x0; ix <= x1; ix++) {
+        const here = worked(ix, iz);
+        let on = false;
+        for (let dz = -1; dz <= 1 && here !== 0 && !on; dz++)
+          for (let dx = -1; dx <= 1 && !on; dx++) on = worked(ix + dx, iz + dz) === -here;
+        this.heaped.array[iz * n + ix] = on ? 1 : 0;
+      }
+    }
   }
 
   private updateNormals(x0: number, z0: number, x1: number, z1: number): void {
