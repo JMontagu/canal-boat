@@ -46,7 +46,12 @@ tests:
     tests/reachWash.test.ts,
     tests/panel.test.ts,
     tests/fingerprint.test.ts,
+    tests/brushwork.test.ts,
+    tests/cloudShade.test.ts,
+    tests/liveColours.test.ts,
     tests/loadingScreen.test.ts,
+    tests/treeKinds.test.ts,
+    tests/world.test.ts,
     e2e/loading.spec.ts,
     e2e/sandbox.spec.ts,
   ]
@@ -165,21 +170,21 @@ how it looks changes.
 
 ## Acceptance criteria
 
-- [ ] AC-1: Contours start hidden, fade in quickly on activity, hold, then fade out, and can be set
+- [x] AC-1: Contours start hidden, fade in quickly on activity, hold, then fade out, and can be set
       always on. (check: `tests/contourFade.test.ts`)
-- [ ] AC-2: The terrain does not shadow itself. (check: `tests/world.test.ts` › "does not let the
+- [x] AC-2: The terrain does not shadow itself. (check: `tests/world.test.ts` › "does not let the
       terrain cast shadows on itself…")
-- [ ] AC-3: The goal column glows additively, brightens on snap, and goes out once joined. (check:
+- [x] AC-3: The goal column glows additively, brightens on snap, and goes out once joined. (check:
       `tests/goal.test.ts`)
-- [ ] AC-4: Hover shimmer is faint, additive, and leaves the object alone. (check:
+- [x] AC-4: Hover shimmer is faint, additive, and leaves the object alone. (check:
       `tests/shimmer.test.ts`)
-- [ ] AC-5: Survey marks use ink and paper colours, not signal colours. (check:
+- [x] AC-5: Survey marks use ink and paper colours, not signal colours. (check:
       `tests/surveyGuide.test.ts` › "uses ink and paper colours, not signal colours")
 - [ ] AC-6: Steady 60 fps on a mid-range laptop through a full run. (check: manual, using the FPS
       readout)
 - [ ] AC-7: Screenshots of a full run are saved as evidence. (check: `npm run e2e`, saved to
       `e2e/screenshots`)
-- [ ] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
+- [x] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
       stalls longer than half a second. (check: `tests/clock.test.ts`)
 - [ ] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
       is approved by the owner on its studio contact sheet, compared with the reference art,
@@ -189,28 +194,30 @@ how it looks changes.
 - [ ] AC-10: The whole picture is approved by the owner in the game: the opening view, a survey in
       progress, a dug canal and a full canal. (check: manual, QA playthrough screenshots beside the
       reference art)
-- [ ] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
-      `npm run fingerprint` before and after, compared with `cmp`)
+- [x] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
+      `npm run fingerprint`, compared with `cmp`: the same before and after PR #64, PR #65 and the
+      2026-12-27 build)
 - [ ] AC-12: The parchment and ink art is unchanged: its drawings, colours and sizes are the same as
       before. (check: `tests/surveyGuide.test.ts`, `tests/paperCutouts.test.ts` and
       `tests/reachWash.test.ts` pass unchanged; the `tree-paper`, `flower-paper`, `reach-wash` and
       `path-reroute` studio sheets, and a QA survey screenshot, compared before and after, since
       the tests would not notice a tint from haze or light)
-- [ ] AC-13: Contour ink and survey ink stand out from the new grass, in sun and in shade, at least
-      as strongly as they did from the old. (check: unit test of the contrast between the ink and
-      the ground palette; QA playthrough survey screenshot)
+- [x] AC-13: Contour ink and survey ink stand out from the new grass, in sun and in shade, at least
+      as strongly as they did from the old. (check: `tests/brushwork.test.ts` › "look-and-feel
+      AC-13…"; QA screenshots `04-approve` and `10-cancel-path-survey`)
 - [ ] AC-14: The brushwork is fixed to the land: it does not move, crawl or flicker as the camera
       orbits, pans and zooms. (check: manual, in the game)
-- [ ] AC-15: Changing any natural colour in the tuning panel recolours everything that uses it at
-      once, grass tufts included. (check: unit test)
+- [x] AC-15: Changing any natural colour in the tuning panel recolours everything that uses it at
+      once, grass tufts included. (check: `tests/liveColours.test.ts`; flower stems in
+      `tests/flowers.test.ts` › "look-and-feel AC-15…")
 - [ ] AC-16: The new look keeps the 60 fps of AC-6, and the QA playthrough still passes on its
       software renderer with no time limit raised. (check: manual, FPS readout; `npm run qa:play`)
-- [ ] AC-17: Cloud shade drifts steadily across the land at `look.cloudSpeed`, stops where it is at
-      0, and is gone with `look.cloudShade` at 0. (check: unit test)
-- [ ] AC-18: Oaks, poplars and willows all stand on every tested seed, oaks the most, and
-      willows and poplars stand on lower ground on average than oaks; a tree's kind is the same
-      each time for a seed, and undo regrows the same kind. (check: unit test, seeds 1
-      to 12)
+- [x] AC-17: Cloud shade drifts steadily across the land at `look.cloudSpeed`, stops where it is at
+      0, and is gone with `look.cloudShade` at 0. (check: `tests/cloudShade.test.ts` ›
+      "look-and-feel AC-17…")
+- [x] AC-18: Oaks, poplars and willows all stand on every tested seed, oaks the most, and willows
+      and poplars stand on lower ground on average than oaks; a tree's kind is the same each time
+      for a seed, and undo regrows the same kind. (check: `tests/treeKinds.test.ts`)
 - [x] AC-19: The loading screen, words included, shows before any of the game has run, and covers
       the window. In the built file it comes before the game's code, so it shows during a slow
       download. (check: `e2e/loading.spec.ts` › "look-and-feel AC-19…", on the built file with the
