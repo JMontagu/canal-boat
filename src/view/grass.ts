@@ -345,7 +345,8 @@ export class GrassField implements View {
     if (site.revision !== seen.revision || bareKey(cfg) !== seen.key) return true;
     if (time === seen.time) return false;
     const started = (t0: number): boolean => t0 > seen.time && t0 <= time;
-    if (site.walls.items.some((w) => started(w.t0))) return true;
+    if (site.walls.runs.some((run) => run.some((p) => started(site.walls.startOf(p.i)))))
+      return true;
     if (site.footpath.bridges.some((b) => started(b.t0))) return true;
     return stretchesMoving(site.footpath.stretches, seen.time, cfg.canal.wallRise);
   }

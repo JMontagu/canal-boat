@@ -7,6 +7,8 @@ import { LineJob, type JobEvents } from './lineJob';
 import { LockRun } from './lockRun';
 import { ClearingPreview, type Felled } from './clearingPreview';
 import { PathPreview, type PathSketch } from './pathPreview';
+import { SlopePreview } from './slopePreview';
+import type { Slope } from './earthworks';
 import type { MapData } from './mapgen';
 import { flagsAlong, noPlan, planRoute, type DigPlan } from './routePlanner';
 import { Site } from './site';
@@ -15,7 +17,7 @@ import { Surveyor } from './surveyor';
 /**
  * idle: nothing planned. surveying: a line of flags follows the cursor. clearing: trees are being
  * chopped and flowers wilt to clear the way, before the digging starts. digging: the crew is at
- * work. building: the masons are raising their works, such as retaining walls and bridges.
+ * work. building: the masons are raising their works, such as holding walls and bridges.
  */
 export type Phase = 'idle' | 'surveying' | 'clearing' | 'digging' | 'building';
 
@@ -52,6 +54,7 @@ export class Game {
   private readonly surveyor: Surveyor;
   private readonly pathPreview: PathPreview;
   private readonly clearingPreview: ClearingPreview;
+  private readonly slopePreview: SlopePreview;
   /**
    * What runs over time, stepped in this order: the water and the boat, always, then the approved
    * line being worked, from clearing to the masons' last stone, if there is one.
@@ -76,6 +79,7 @@ export class Game {
     );
     this.pathPreview = new PathPreview(this.site, cfg);
     this.clearingPreview = new ClearingPreview(this.site, cfg);
+    this.slopePreview = new SlopePreview(this.site);
   }
 
   get phase(): Phase {
@@ -109,6 +113,11 @@ export class Game {
    */
   get surveyPathSketch(): PathSketch | null {
     return this.pathPreview.of(this.survey?.points ?? null, this.time);
+  }
+
+  /** The slopes of the earthworks the survey line would need. None when not surveying. */
+  get surveySlopes(): readonly Slope[] {
+    return this.slopePreview.of(this.survey?.points ?? null);
   }
 
   /**

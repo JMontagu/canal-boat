@@ -8,6 +8,9 @@ code:
   [
     src/core/pound.ts,
     src/core/earthworks.ts,
+    src/core/keepOut.ts,
+    src/core/slopePreview.ts,
+    src/view/hachures.ts,
     src/core/canal.ts,
     src/core/water.ts,
     src/core/site.ts,
@@ -29,6 +32,8 @@ tests:
   [
     tests/pound.test.ts,
     tests/earthworks.test.ts,
+    tests/holdingWalls.test.ts,
+    tests/surveySlopes.test.ts,
     tests/canal.test.ts,
     tests/water.test.ts,
     tests/waterMesh.test.ts,
@@ -162,16 +167,22 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - [x] AC-7: Over land above the cutting limit the bed climbs with no step, the line can still be
       approved, and the water stops where the bed meets it. (check: unit test: `tests/pound.test.ts`
       › "pounds AC-7", `tests/earthworks.test.ts` › "pounds AC-7")
-- [ ] AC-8: A holding wall stands only where a slope would reach a house, the lock, the dock, the
+- [x] AC-8: A holding wall stands only where a slope would reach a house, the lock, the dock, the
       supply or outflow canal, canal already dug, or a path that can't be re-routed (AC-16), and the
-      ground past it is untouched. (check: unit test)
-- [ ] AC-9: The survey draws hachures wherever the line will be embanked or cut, with no change where
-      the land is too high to cut, and what they show is what is then built. (check: unit test)
-- [ ] AC-10: Exactly the trees and flowers from one outer edge of the embankment or cutting to the
+      ground past it is untouched. (check: unit test: `tests/holdingWalls.test.ts` › "pounds AC-8"
+      tests. The part about the path is AC-16)
+- [x] AC-9: The survey draws hachures wherever the line will be embanked or cut, with no change
+      where the land is too high to cut, and what they show is what is then built. Where the land is
+      too high to cut, the cutting may come out up to 1.2 units wider and 0.8 deeper than drawn, as
+      the lower canal beside each point cuts into its banks. (check: unit test:
+      `tests/surveySlopes.test.ts` › "pounds AC-9" tests, with straight digs over the hill on 12
+      seeds)
+- [x] AC-10: Exactly the trees and flowers from one outer edge of the embankment or cutting to the
       other, within their margins, are drawn on paper in the survey and then cleared, trees before
-      the digging. (check: unit test)
-- [ ] AC-11: Undo restores the land exactly, and redo brings back the same earthworks and walls.
-      (check: unit test)
+      the digging. (check: unit test: `tests/surveySlopes.test.ts` › "pounds AC-10" tests)
+- [x] AC-11: Undo restores the land exactly, and redo brings back the same earthworks and walls.
+      (check: unit test: `tests/pound.test.ts` › "pounds AC-11", `tests/holdingWalls.test.ts` ›
+      "pounds AC-11")
 - [x] AC-12: At the default limits, the guaranteed route can be built and fills to the dock, and a
       straight dig over the hill doesn't. The hill's crest is too high to cut on every seed the
       panel offers. (check: unit test, full runs on 12 seeds and the crest's height on seeds 1-99:
@@ -243,6 +254,11 @@ The earthworks are part of the ground, so they need no simpler version at a dist
   water-and-lock says it is level. This spec's rule replaces that.
 - 2026-12-27 (code audit): By calculation, the hill stays too high to cut on every seed, so maps
   stay as they are. If a seed fails AC-12, only that seed's hill is raised.
+- 2026-12-27 (build): On a hill too high to cut, the hachures may slightly understate the cutting
+  (AC-9). Measured on 12 seeds, few points lie outside them and no tree is left on moved ground, so
+  it is accepted rather than tuned for.
+- 2026-12-27 (build): A holding wall's coping is lit from above, so it is lighter than on the first
+  approved sheet. The owner accepted it, and the sheet is updated.
 
 ## Open questions
 

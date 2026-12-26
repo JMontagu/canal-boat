@@ -339,7 +339,10 @@ describe('World: passengers, mooring and retaining walls', () => {
     const world = new World(new THREE.Scene(), game, cfg);
     world.update(1 / 60, 1, 0);
     expect(world.group.children).toContain(world.walls.mesh);
-    expect(world.walls.mesh.userData.segments).toBe(game.site.walls.length);
+    expect(world.walls.mesh.userData.segments).toBe(
+      game.site.walls.runs.reduce((n, r) => n + r.length - 1, 0),
+    );
+    expect(world.walls.mesh.userData.segments).toBeGreaterThan(5);
   });
 });
 

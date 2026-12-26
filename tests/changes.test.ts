@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   allOf,
   builtBridges,
-  builtWalls,
   clearedNature,
   dugSamples,
   reroutedPath,
   spoilPiles,
 } from '../src/core/changes';
 import type { PathBridge } from '../src/core/footpath';
-import type { WallSeg } from '../src/core/retaining';
 import { makeGame } from './helpers';
 
 describe('reversible changes', () => {
@@ -52,17 +50,6 @@ describe('reversible changes', () => {
       game.site.nature.treeState[3],
       game.site.nature.flowerState[2],
     ]).toEqual([0, 0, 0]);
-  });
-
-  it('walls come down when reverted, and stand at once at full height when reapplied', () => {
-    const { game } = makeGame(7);
-    const walls: WallSeg[] = [{ i: 3, side: 1, top: 7, bottom: 5, t0: 12 }];
-    game.site.walls.push(...walls);
-    const c = builtWalls(walls);
-    c.revert(game.site);
-    expect(game.site.walls.items).toEqual([]);
-    c.apply(game.site);
-    expect(game.site.walls.items).toEqual([{ ...walls[0], t0: -Infinity }]);
   });
 
   it('a re-routed path goes back to its old line and forward to its new one (village-path AC-11)', () => {

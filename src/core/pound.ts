@@ -1,7 +1,18 @@
 import type { CanalPath } from './canal';
 import type { Config } from './config';
-import { EarthField, setGround, type PoundShape } from './earthworks';
+import {
+  canalReach,
+  canalSlopes,
+  EarthField,
+  setGround,
+  type Keep,
+  type PoundShape,
+  type Reach,
+  type Slope,
+} from './earthworks';
 import type { Heightmap, Pt } from './heightmap';
+import { KeepOut, type KeptPlaces } from './keepOut';
+import { planHoldingWalls, type HoldingPost } from './retaining';
 import type { Revised } from './revised';
 
 /** The settings that shape the ground round a canal. */
@@ -24,24 +35,57 @@ export class Pound implements Revised {
     /** The water's level. */
     readonly level: number,
     private readonly cfg: Config,
-    /** The canals that come with the map, whose stonework is built to the settings then. */
-    private readonly built: ReadonlyArray<readonly Pt[]>,
+    /** What the map comes with. Its canals' stonework is built to the settings then. */
+    private readonly places: KeptPlaces,
   ) {
     this.field = new EarthField(hm);
     this.shaped = { ...cfg.canal };
     this.builtShape = { level, canal: { ...cfg.canal } };
+    this.keepOut = new KeepOut(hm, places, this.builtShape);
     this.rebuild();
   }
 
   private readonly builtShape: PoundShape;
+  /** What the slopes must keep off. */
+  private readonly keepOut: KeepOut;
+  private readonly keep: Keep = (p, i) => this.keepOut.holds(p, i);
+  private walls: { runs: HoldingPost[][]; key: string } = { runs: [], key: '' };
+
+  /** The walls that hold the canal's slopes off what must stay, as it is dug now. */
+  get holdingWalls(): HoldingPost[][] {
+    const key = `${this.path.revision}:${this.revision}`;
+    if (key !== this.walls.key) {
+      const { samples } = this.path;
+      const rims = this.field.held ? this.keepOut.rims(samples, this.shape) : [];
+      const runs = planHoldingWalls(this.hm, samples, this.shape, rims, this.keep);
+      this.walls = { runs, key };
+    }
+    return this.walls.runs;
+  }
+
+  /** The slopes that digging on along `points` would make. */
+  slopesOf(points: readonly Pt[]): Slope[] {
+    const { samples } = this.path;
+    const all = [...samples, ...points];
+    return canalSlopes(this.hm, all, this.shape, samples.length, this.keep);
+  }
+
+  /** How far from its centre line the works of digging on along `points` would reach. */
+  reachOf(points: readonly Pt[]): Reach[] {
+    const { samples } = this.path;
+    return canalReach(this.hm, [...samples, ...points], this.shape, samples.length, this.keep);
+  }
+
+  /** How far the works of the canal already dug reach, from sample `from` on. */
+  reachFrom(from: number): Reach[] {
+    return canalReach(this.hm, this.path.samples, this.shape, from, this.keep);
+  }
 
   /** Dig the canal on to `p`, and shape the ground there. */
   dig(p: Pt): void {
     this.follow();
     this.path.push(p);
-    this.field.addSample(this.path.samples, this.path.length - 1, this.shape, (idx) =>
-      setGround(this.hm, idx, this.field.heightOf(idx)),
-    );
+    this.add(this.path.length - 1, (idx) => setGround(this.hm, idx, this.field.heightOf(idx)));
   }
 
   /** Take the last `count` samples away, and put the land back. */
@@ -64,11 +108,18 @@ export class Pound implements Revised {
   private rebuild(): void {
     this.shaped = { ...this.cfg.canal };
     this.field.clear();
-    for (const run of this.built)
+    this.keepOut.reset();
+    for (const run of this.places.canals)
       run.forEach((_, i) => this.field.addSample(run, i, this.builtShape));
-    const { samples } = this.path;
-    samples.forEach((_, i) => this.field.addSample(samples, i, this.shape));
+    this.path.samples.forEach((_, i) => this.add(i));
     for (let idx = 0; idx < this.hm.surface.length; idx++)
       setGround(this.hm, idx, this.field.heightOf(idx));
+  }
+
+  /** Shape the ground for canal sample `i`, which from now on is canal already dug. */
+  private add(i: number, touched?: (idx: number) => void): void {
+    const { samples } = this.path;
+    this.field.addSample(samples, i, this.shape, this.keep, touched);
+    this.keepOut.dug(samples[i] as Pt, i, this.shaped);
   }
 }

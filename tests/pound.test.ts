@@ -9,38 +9,14 @@ import {
   dig,
   finishDig,
   frame,
+  landAhead,
   makeGame,
   settle,
   straightLine,
   surveyDig,
   surveyTo,
+  swell,
 } from './helpers';
-
-/** Set the land across the canal's first stretch to `rise(u)` over the water, `u` units ahead. */
-function landAhead(game: Game, rise: (u: number, lat: number) => number): void {
-  const { hm, map, path } = game.site;
-  const end = path.end as Pt;
-  const h = map.lock.dir;
-  for (let idx = 0; idx < hm.original.length; idx++) {
-    const x = hm.worldOf(idx % hm.n) - end.x;
-    const z = hm.worldOf(Math.floor(idx / hm.n)) - end.z;
-    const u = x * h.x + z * h.z;
-    if (u < 0) continue;
-    hm.original[idx] = map.H + rise(u, x * -h.z + z * h.x);
-    hm.surface[idx] = hm.original[idx] as number;
-  }
-}
-
-/** A hump or hollow `height` high between 6 and 22 units ahead, level ground beyond. */
-const swell =
-  (height: number) =>
-  (u: number): number => {
-    const ease = (t: number): number => {
-      const c = Math.min(1, Math.max(0, t));
-      return c * c * (3 - 2 * c);
-    };
-    return height * ease((u - 4) / 5) * ease((24 - u) / 5);
-  };
 
 /** A game with a line dug 30 units ahead over that land. */
 function dugOver(height: number, tweak?: (c: Config) => void): ReturnType<typeof makeGame> {

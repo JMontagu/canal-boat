@@ -1,4 +1,5 @@
 import type { Config } from './config';
+import type { Reach } from './earthworks';
 import type { Pt } from './heightmap';
 import type { PathWorks } from './pathBridges';
 import { cutHalfOf } from './pathBridges';
@@ -31,8 +32,25 @@ function onSegment(p: Pt, a: Pt, b: Pt): Pt {
 /** Segments per run in a band; a run whose box is out of reach is skipped. */
 const RUN = 8;
 
-/** A band `halfWidth` either side of a line: the canal's cut, or a stretch of path. */
-export function band(points: readonly Pt[], halfWidth: number): Shape {
+/**
+ * A band `halfWidth` either side of a line: a stretch of path, or the canal's cut. Given how far it
+ * reaches at each point instead, it is that wide there on each side: the canal with its slopes.
+ */
+export function band(points: readonly Pt[], width: number | readonly Reach[]): Shape {
+  const reach = typeof width === 'number' ? null : width;
+  const halfWidth =
+    typeof width === 'number' ? width : Math.max(...width.flatMap((r) => [r.left, r.right]));
+  /** How far the band is short of its full width beside `at`, on the segment ending at point `i`. */
+  const short = (p: Pt, at: Pt, i: number): number => {
+    if (!reach) return 0;
+    const a = line[i - 1] as Pt;
+    const b = line[i] as Pt;
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const t = len === 0 ? 0 : Math.hypot(at.x - a.x, at.z - a.z) / len;
+    const side = (b.x - a.x) * (p.z - at.z) - (b.z - a.z) * (p.x - at.x) >= 0 ? 'left' : 'right';
+    const [ra, rb] = [reach[i - 1] as Reach, (reach[i] ?? reach[i - 1]) as Reach];
+    return halfWidth - (ra[side] + (rb[side] - ra[side]) * t);
+  };
   // A lone point is a segment of no length.
   const line = points.length === 1 ? [points[0] as Pt, points[0] as Pt] : points;
   // Per run: its first and last segment, then its box: minX, minZ, maxX, maxZ.
@@ -52,10 +70,11 @@ export function band(points: readonly Pt[], halfWidth: number): Shape {
     }
     runs.push([start, end, minX, minZ, maxX, maxZ]);
   }
-  const closest = (p: Pt, limit: number): { d: number; at: Pt | null } => {
+  const closest = (p: Pt, limit: number): { d: number; at: Pt | null; i: number } => {
     const r = halfWidth + limit;
     let best = r * r;
     let at: Pt | null = null;
+    let seg = 0;
     for (const [start, end, minX, minZ, maxX, maxZ] of runs) {
       const dx = Math.max(minX - p.x, 0, p.x - maxX);
       const dz = Math.max(minZ - p.z, 0, p.z - maxZ);
@@ -66,13 +85,17 @@ export function band(points: readonly Pt[], halfWidth: number): Shape {
         if (d2 < best) {
           best = d2;
           at = q;
+          seg = i;
         }
       }
     }
-    return at ? { d: Math.sqrt(best), at } : { d: Infinity, at: null };
+    return at ? { d: Math.sqrt(best), at, i: seg } : { d: Infinity, at: null, i: 0 };
   };
   return {
-    gap: (p, limit) => closest(p, limit).d - halfWidth,
+    gap: (p, limit) => {
+      const { d, at, i } = closest(p, limit);
+      return at ? d - halfWidth + short(p, at, i) : Infinity;
+    },
     nearest: (p) => closest(p, Infinity).at ?? (line[0] as Pt),
   };
 }
@@ -137,17 +160,18 @@ export function cutDown(
 }
 
 /**
- * The footprint of a canal line along `points`: its cut, and, if the line needs village path
- * works, each bridge and each new stretch of path (the path as it was is `before`).
+ * The footprint of a canal line along `points`: its cut, with its slopes as far as they `reach` at
+ * each point (or only the cut itself, if not given), and, if the line needs village path works, each bridge and each new stretch of path (the path as it was is `before`).
  */
 export function lineFootprint(
   points: readonly Pt[],
   works: PathWorks | null,
   before: readonly Pt[],
   cfg: Config,
+  reach?: readonly Reach[],
 ): Footprint {
   const shapes: Shape[] = [];
-  if (points.length > 0) shapes.push(band(points, cutHalfOf(cfg.canal)));
+  if (points.length > 0) shapes.push(band(points, reach ?? cutHalfOf(cfg.canal)));
   if (works) {
     for (const b of works.bridges) shapes.push(rect(b.at, b.dir, b.halfSpan, b.width / 2));
     for (const s of newStretches(before, works.points)) shapes.push(band(s, cfg.path.width / 2));

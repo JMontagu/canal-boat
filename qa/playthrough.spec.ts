@@ -268,7 +268,7 @@ const steps: Step[] = [
     title: 'Survey started',
     action: 'Move the mouse out along the route to aim the survey line.',
     expect:
-      'Survey ink on a parchment wash follows the mouse, with stakes and paper tags, turning no tighter than the minimum radius; dark ink where it can be dug. Each tree the line would fell stands as an ink drawing of a tree on cut-out parchment in place of the 3D tree (nature AC-9), and each flower it would clear as a small ink drawing with a pale wash of its colour, at its true size, in place of the 3D flower (nature AC-11).',
+      'Survey ink on a parchment wash follows the mouse, with stakes and paper tags, turning no tighter than the minimum radius; dark ink where it can be dug. Where the line would be embanked or cut, short ink strokes (hachures) run down the slopes beside it (pounds AC-9). Each tree the line would fell stands as an ink drawing of a tree on cut-out parchment in place of the 3D tree (nature AC-9), and each flower it would clear as a small ink drawing with a pale wash of its colour, at its true size, in place of the 3D flower (nature AC-11).',
     run: async ({ page }) => moveTo(page, (await points(page)).route[FIRST_AIM]!),
     check: (after) => [
       phaseIs(after, 'surveying'),
@@ -306,7 +306,7 @@ const steps: Step[] = [
     title: 'Crew at work',
     action: 'Wait for the crew (and masons, if needed) to finish this line.',
     expect:
-      'A dug channel along the line, spoil piles beside it, flags gone where the canal reached them, retaining walls wherever a bank is too low.',
+      'A dug channel along the line, spoil piles beside it, flags gone where the canal reached them, low banks of bare earth where the ground dips, and level water-side edges.',
     settleMs: 1500,
     run: async ({ page }) =>
       void (await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 90_000)),
@@ -416,7 +416,7 @@ const steps: Step[] = [
     action:
       'Fast-forward: survey and dig most of the guaranteed route through the test hook, leaving the last stretch to the dock.',
     expect:
-      'Most of the route is dug, curving around the hill, with spoil piles and stone walls where needed.',
+      'Most of the route is dug, curving around the hill, with spoil piles, and embankments and cuttings where the land needs them.',
     settleMs: 300,
     run: async ({ page }) => {
       const { route } = await points(page);

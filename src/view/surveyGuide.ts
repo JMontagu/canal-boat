@@ -35,6 +35,10 @@ export const INK = {
   stake: new THREE.Color('#3a2a1c'),
 };
 
+/** The ink a survey line is drawn in: iron-gall, or a colour that says why it can't be dug. */
+export const inkOf = (status: DigPlan['status']): THREE.Color =>
+  status === 'tooTight' ? INK.tight : status === 'blocked' ? INK.blocked : INK.valid;
+
 const MAX_POINTS = 700;
 const MAX_FLAGS = 320;
 const CIRCLE_POINTS = 72;
@@ -361,13 +365,9 @@ export class SurveyGuide {
       }
     } else if (showTool && surveying && plan && plan.status !== 'none') {
       line = [plan.origin, ...plan.points];
-      if (plan.status === 'tooTight') {
-        ink = INK.tight;
-        wash = INK.washTight;
-      } else if (plan.status === 'blocked') {
-        ink = INK.blocked;
-        wash = INK.washBlocked;
-      }
+      ink = inkOf(plan.status);
+      if (plan.status === 'tooTight') wash = INK.washTight;
+      else if (plan.status === 'blocked') wash = INK.washBlocked;
     }
     this.washMat.color.copy(wash);
     this.inkMat.color.copy(ink);

@@ -164,3 +164,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Level water: the canal now keeps the lock's level from end to end, whether filling, full or draining. Where the land dips, the crew banks the canal up on an embankment of bare earth, and where it rises a little, they cut it through, so the water runs on. A line over too deep a drop is blocked, in ochre, and over land too high to cut the bed still climbs and the water stops short. Embankments replace the retaining walls on low banks. New settings: `canal.maxEmbankment`, `maxCutting`, `embankTop`, `embankRun`; `canal.wallTolerance` is gone.
 
   ![Seed 7 with the lock open: level water runs from the lock under the masons' bridge, held by low banks of bare earth where the ground dips](docs/changelog/level-water.jpg)
+
+- Hachures in the survey: where a line would be banked up or cut through, short ink strokes run down the slopes beside it, as old surveyors drew them, so you see how much land the works will take before you approve. Trees and flowers are now drawn on paper, and cleared, as far as those slopes reach. Where a slope would run into a house or another canal, the masons hold it back with a small stone wall.
+
+  ![Seed 7 with a survey line aimed across the village path: fine ink strokes run down the slopes either side of the line, beside a paper tree and the paper bridge](docs/changelog/survey-hachures.jpg)

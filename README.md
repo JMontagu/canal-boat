@@ -73,7 +73,8 @@ Undo and redo wait while the lock is open or the crew is at work.
   felled trees and flowers back.
 - **Level water:** the canal keeps the lock's level from end to end. Embankments carry it over
   dips and cuttings take it through rises, up to 1.5 units each way. Over higher land the bed
-  climbs, and the water stops where it meets its level.
+  climbs, and the water stops where it meets its level. The survey shows the slopes as hachures,
+  the short ink strokes old surveyors used, and trees and flowers are cleared as far as they reach.
 - **The village path** is an old footpath that follows the contours. Wherever your canal crosses
   it, the masons build a bridge at right angles to the canal and re-route the path over it.
 - **The village** of houses, an inn, cottages and a church stands round its green on flat ground.

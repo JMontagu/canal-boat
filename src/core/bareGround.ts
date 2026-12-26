@@ -3,7 +3,7 @@ import { onDeck } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import { wornLines } from './pathStretches';
 import { pathWear } from './pathWear';
-import { wallOffset } from './retaining';
+import type { HoldingPost } from './retaining';
 import type { Site } from './site';
 
 /** Ground lowered or raised by more than this is worked: a canal, its banks or an embankment. */
@@ -60,17 +60,18 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
 
   for (const p of site.piles) disc(p, p.radius);
 
-  const samples = site.path.samples;
-  const offset = wallOffset(cfg.canal);
-  for (const w of site.walls) {
-    if (w.t0 > time) continue;
-    const a = samples[w.i];
-    const b = samples[w.i + 1] ?? a;
-    if (!a || !b) continue;
-    const [p, q] = [atSide(samples, w.i, w.side, offset), atSide(samples, w.i + 1, w.side, offset)];
-    const mid = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
-    const reach = Math.hypot(q.x - p.x, q.z - p.z) / 2 + WALL_HALF;
-    mark(hm, bare, mid, reach, (x, z) => distToSeg(x, z, p, q) <= WALL_HALF);
+  for (const run of site.walls.runs) {
+    run.slice(1).forEach((b, k) => {
+      const a = run[k] as HoldingPost;
+      if (site.walls.startOf(a.i) > time) return;
+      const [p, q] = [a, b].map((w) => ({
+        x: (w.earth.x + w.outer.x) / 2,
+        z: (w.earth.z + w.outer.z) / 2,
+      })) as [Pt, Pt];
+      const mid = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+      const reach = Math.hypot(q.x - p.x, q.z - p.z) / 2 + WALL_HALF;
+      mark(hm, bare, mid, reach, (x, z) => distToSeg(x, z, p, q) <= WALL_HALF);
+    });
   }
 
   disc(map.lock.pos, LOCK_CLEAR);
@@ -111,17 +112,6 @@ function mark(
       if (inside(hm.worldOf(ix), hm.worldOf(iz))) bare[iz * n + ix] = 1;
     }
   }
-}
-
-/** The point `offset` to one side of canal sample `i`, as a retaining wall stands. */
-function atSide(samples: readonly Pt[], i: number, side: 1 | -1, offset: number): Pt {
-  const a = samples[Math.max(0, i - 1)] as Pt;
-  const b = samples[Math.min(samples.length - 1, i + 1)] as Pt;
-  const p = samples[i] as Pt;
-  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-  const nx = -(b.z - a.z) / len;
-  const nz = (b.x - a.x) / len;
-  return { x: p.x + nx * side * offset, z: p.z + nz * side * offset };
 }
 
 function distToSeg(x: number, z: number, a: Pt, b: Pt): number {

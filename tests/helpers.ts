@@ -1,10 +1,9 @@
-import { builtWalls } from '../src/core/changes';
 import { DEFAULT_CONFIG, cloneConfig, type Config } from '../src/core/config';
 import { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
 import { GRID_N, Heightmap } from '../src/core/heightmap';
-import { generateMap, type MapData, type MapOptions } from '../src/core/mapgen';
-import type { WallSeg } from '../src/core/retaining';
+import { generateMap, type House, type MapData, type MapOptions } from '../src/core/mapgen';
+import type { HoldingPost } from '../src/core/retaining';
 import type { Frame } from '../src/view/view';
 
 /** Generated maps, by seed, grid size and options. Each test file has its own. */
@@ -132,24 +131,60 @@ export function settle(game: Game, maxSeconds = 120): void {
   }
 }
 
-/**
- * Have the masons raise a wall along the left bank of every line dug from now on, whatever the
- * land, for tests of how walls are built, drawn and undone.
- */
-export function raiseWalls(game: Game): void {
-  game.site.planners.push((line) => {
-    const walls: WallSeg[] = [];
-    for (let i = Math.max(0, line.from - 1); i < line.to - 1; i++)
-      walls.push({ i, side: 1, top: line.H + 0.2, bottom: line.H - 1.3, t0: 0 });
-    return {
-      items: walls,
-      place: () => {
-        line.target.walls.push(...walls);
-        return builtWalls(walls);
-      },
-    };
-  });
+/** Set the land across the canal's first stretch to `rise(u)` over the water, `u` units ahead. */
+export function landAhead(game: Game, rise: (u: number, lat: number) => number): void {
+  const { hm, map, path } = game.site;
+  const end = path.end as Pt;
+  const h = map.lock.dir;
+  for (let idx = 0; idx < hm.original.length; idx++) {
+    const x = hm.worldOf(idx % hm.n) - end.x;
+    const z = hm.worldOf(Math.floor(idx / hm.n)) - end.z;
+    const u = x * h.x + z * h.z;
+    if (u < 0) continue;
+    hm.original[idx] = map.H + rise(u, x * -h.z + z * h.x);
+    hm.surface[idx] = hm.original[idx] as number;
+  }
 }
+
+/** A hump or hollow `height` high between about 9 and 19 units ahead, level ground beyond. */
+export const swell =
+  (height: number) =>
+  (u: number): number => {
+    const ease = (t: number): number => {
+      const c = Math.min(1, Math.max(0, t));
+      return c * c * (3 - 2 * c);
+    };
+    return height * ease((u - 4) / 5) * ease((24 - u) / 5);
+  };
+
+/**
+ * Put a house close on the right of the canal's first stretch, 12 units ahead of its end, where the
+ * land lies `height` from the water, so a line dug past it needs a holding wall.
+ */
+export function raiseWalls(game: Game, height = -1.1): House {
+  const { map, path } = game.site;
+  landAhead(game, swell(height));
+  const end = path.end as Pt;
+  const h = map.lock.dir;
+  const house: House = {
+    x: end.x + h.x * 12 + h.z * 6.5,
+    z: end.z + h.z * 12 - h.x * 6.5,
+    yaw: Math.atan2(-h.z, h.x),
+    w: 4.6,
+    d: 3.6,
+    kind: 'house',
+    radius: 3.2,
+    seed: 5,
+  };
+  map.village.houses.push(house);
+  return house;
+}
+
+/** Every post of the holding walls, with when it starts to rise. */
+export const wallPosts = (game: Game): Array<HoldingPost & { t0: number }> => {
+  const { walls } = game.site;
+  return walls.runs.flat().map((p) => ({ ...p, t0: walls.startOf(p.i) }));
+};
 
 /** Start a survey from the canal end toward a point `ahead` units along the lock's heading. */
 export function surveyTo(game: Game, ahead: number): void {
@@ -159,7 +194,7 @@ export function surveyTo(game: Game, ahead: number): void {
   game.updateSurvey({ x: end.x + h.x * ahead, z: end.z + h.z * ahead });
 }
 
-/** A game with a first stretch of canal dug and a wall built along its left bank. */
+/** A game with a first stretch of canal dug past a house, held off it by a wall. */
 export function walledGame(seed = 7): ReturnType<typeof makeGame> {
   const g = makeGame(seed);
   raiseWalls(g.game);

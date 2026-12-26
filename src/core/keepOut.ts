@@ -1,0 +1,161 @@
+import type { Config } from './config';
+import { bedAt, edgeOf, type PoundShape } from './earthworks';
+import { distToRect } from './geometry';
+import type { Heightmap, Pt } from './heightmap';
+import type { House } from './mapgen';
+
+/** How near a building an earth slope may come. The wall that holds it stands in this gap. */
+const HOUSE_KEEP = 1;
+/** Where that wall's faces stand: the one against the earth, and the one toward the building. */
+const HOUSE_EARTH = 1.15;
+const HOUSE_FACE = 0.45;
+/** The same for a wall along another canal, from that canal's edge. */
+const CANAL_EARTH = 0.7;
+/** Spacing of the points a wall may stand at. */
+const STEP = 0.4;
+/** Canal dug this many samples ago or less (12 units) is the same stretch, not one to keep off. */
+const SAME_STRETCH = 24;
+
+const FREE = 1 << 30;
+const ALWAYS = -(1 << 30);
+
+/** A place on the edge of something that must stay, where a holding wall may stand. */
+export interface Rim {
+  /** Just outside, where an earth slope would come to. */
+  earth: Pt;
+  /** Just inside, toward what must stay. */
+  face: Pt;
+  /** Height of the ground that must stay. */
+  land: number;
+  /** Only canal samples after this one keep off it: it is the canal itself, dug earlier. */
+  after: number;
+}
+
+/** What the map comes with that an earth slope must keep off. */
+export interface KeptPlaces {
+  houses: readonly House[];
+  /** The supply and outflow canals and the lock chamber. */
+  canals: ReadonlyArray<readonly Pt[]>;
+  /** The lock and the dock, each with the ground its stonework takes. */
+  discs: ReadonlyArray<{ at: Pt; radius: number }>;
+}
+
+/**
+ * The places an earth slope may not reach: buildings, the lock, the dock, the supply and outflow
+ * canals, and canal already dug. A canal's own channel is never held back, only its slopes.
+ */
+export class KeepOut {
+  /** Per grid point, the first canal sample whose channel takes it. */
+  private readonly owner: Int32Array;
+
+  constructor(
+    private readonly hm: Heightmap,
+    private readonly places: KeptPlaces,
+    private readonly built: PoundShape,
+  ) {
+    this.owner = new Int32Array(hm.n * hm.n);
+    this.reset();
+  }
+
+  /** Forget the dug canal; what the map comes with stays. */
+  reset(): void {
+    this.owner.fill(FREE);
+    for (const run of this.places.canals)
+      for (const p of run) this.claim(p, edgeOf(this.built.canal), ALWAYS);
+    for (const d of this.places.discs) this.claim(d.at, d.radius, ALWAYS);
+  }
+
+  /** Canal sample `i` is dug at `p`. */
+  dug(p: Pt, i: number, canal: Config['canal']): void {
+    this.claim(p, edgeOf(canal), i);
+  }
+
+  /** Must the ground at `p` stay as it is beside canal sample `i`? */
+  holds(p: Pt, i: number): boolean {
+    const { hm, places } = this;
+    const ix = Math.round(hm.gridX(p.x));
+    const iz = Math.round(hm.gridX(p.z));
+    if (ix < 0 || iz < 0 || ix >= hm.n || iz >= hm.n) return false;
+    if ((this.owner[hm.index(ix, iz)] as number) < i - SAME_STRETCH) return true;
+    return places.houses.some((h) => {
+      const r = h.radius + HOUSE_KEEP;
+      if (Math.abs(p.x - h.x) > r || Math.abs(p.z - h.z) > r) return false;
+      return distToRect(p, h) < HOUSE_KEEP;
+    });
+  }
+
+  /** The edges a wall may stand along, each a line of places in order. */
+  rims(samples: readonly Pt[], s: PoundShape): Rim[][] {
+    return [
+      ...this.places.houses.map((h) => this.houseRim(h)),
+      ...this.places.canals.flatMap((run) => this.canalRims(run, this.built, false)),
+      ...this.canalRims(samples, s, true),
+    ];
+  }
+
+  private claim(p: Pt, radius: number, by: number): void {
+    const { hm } = this;
+    const lo = (v: number): number => Math.max(0, Math.ceil(hm.gridX(v - radius)));
+    const hi = (v: number): number => Math.min(hm.n - 1, Math.floor(hm.gridX(v + radius)));
+    for (let iz = lo(p.z); iz <= hi(p.z); iz++) {
+      for (let ix = lo(p.x); ix <= hi(p.x); ix++) {
+        if (Math.hypot(hm.worldOf(ix) - p.x, hm.worldOf(iz) - p.z) > radius) continue;
+        const idx = hm.index(ix, iz);
+        this.owner[idx] = Math.min(this.owner[idx] as number, by);
+      }
+    }
+  }
+
+  /** Right round a building, its corners rounded, and back to the start. */
+  private houseRim(h: House): Rim[] {
+    const c = Math.cos(h.yaw);
+    const s = Math.sin(h.yaw);
+    const out: Rim[] = [];
+    // `x`, `z` on the wall of the building and `nx`, `nz` away from it, in its own axes.
+    const add = (x: number, z: number, nx: number, nz: number): void => {
+      const at = (d: number): Pt => {
+        const lx = x + nx * d;
+        const lz = z + nz * d;
+        return { x: h.x + lx * c + lz * s, z: h.z - lx * s + lz * c };
+      };
+      const earth = at(HOUSE_EARTH);
+      const land = this.hm.groundAt(earth.x, earth.z);
+      out.push({ earth, face: at(HOUSE_FACE), land, after: -Infinity });
+    };
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      const [nx, nz] = [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+      const [out1, half] = k % 2 === 0 ? [h.w / 2, h.d / 2] : [h.d / 2, h.w / 2];
+      const n = Math.max(1, Math.round((2 * half) / STEP));
+      for (let j = 0; j <= n; j++) {
+        const t = -half + (2 * half * j) / n;
+        add(nx * out1 - nz * t, nz * out1 + nx * t, nx, nz);
+      }
+      for (let j = 1; j < 6; j++) {
+        const b = a + (j / 6) * (Math.PI / 2);
+        add(nx * out1 - nz * half, nz * out1 + nx * half, Math.cos(b), Math.sin(b));
+      }
+    }
+    out.push(out[0] as Rim);
+    return out;
+  }
+
+  /** Along both edges of a canal, whose own banks are the ground that must stay. */
+  private canalRims(run: readonly Pt[], s: PoundShape, own: boolean): Rim[][] {
+    const edge = edgeOf(s.canal);
+    return [1, -1].map((k) =>
+      run.map((p, i) => {
+        const a = run[Math.max(0, i - 1)] as Pt;
+        const b = run[Math.min(run.length - 1, i + 1)] as Pt;
+        const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const n = { x: (-(b.z - a.z) / len) * k, z: ((b.x - a.x) / len) * k };
+        const at = (d: number): Pt => ({ x: p.x + n.x * d, z: p.z + n.z * d });
+        const earth = at(edge + CANAL_EARTH);
+        const rim = bedAt(this.hm.groundAt(p.x, p.z), s) + s.canal.depth;
+        const ground = this.hm.groundAt(earth.x, earth.z);
+        const land = Math.max(rim, Math.min(ground, rim + CANAL_EARTH / s.canal.bankRun));
+        return { earth, face: at(edge), land, after: own ? i + SAME_STRETCH : -Infinity };
+      }),
+    );
+  }
+}
