@@ -197,7 +197,7 @@ how it looks changes.
 - [x] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
       `npm run fingerprint`, compared with `cmp`: the same before and after PR #64, PR #65 and the
       2026-12-27 build)
-- [ ] AC-12: The parchment and ink art is unchanged: its drawings, colours and sizes are the same as
+- [x] AC-12: The parchment and ink art is unchanged: its drawings, colours and sizes are the same as
       before. (check: `tests/surveyGuide.test.ts`, `tests/paperCutouts.test.ts` and
       `tests/reachWash.test.ts` pass unchanged; the `tree-paper`, `flower-paper`, `reach-wash` and
       `path-reroute` studio sheets, and a QA survey screenshot, compared before and after, since
