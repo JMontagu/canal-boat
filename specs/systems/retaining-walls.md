@@ -68,6 +68,8 @@ masons raise a stone wall, so the canal stays believable on side slopes.
 
 - 2026-12-20: Retaining walls are confirmed as the answer to floating water, replacing the
   original design.
+- 2026-12-27: Embankments replace these walls on low banks. A small wall stays only where an
+  embankment's slope would run into something protected (see [pounds](pounds.md)).
 
 ## Open questions
 
