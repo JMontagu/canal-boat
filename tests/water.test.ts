@@ -38,42 +38,44 @@ describe('computeReach', () => {
 });
 
 describe('cellDepth', () => {
-  it('caps depth at the canal depth so water never shows above the banks', () => {
-    expect(cellDepth(H, 2, 1, T)).toBe(1);
-  });
-
-  it('is shallower where the bed is near the level', () => {
-    expect(cellDepth(H, 5.5, 1, T)).toBeCloseTo(0.5);
+  it('is the water over the bed, shallower where the bed is near the level', () => {
+    expect(cellDepth(H, 5, T)).toBe(1);
+    expect(cellDepth(H, 5.5, T)).toBeCloseTo(0.5);
   });
 
   it('is zero when dry', () => {
-    expect(cellDepth(H, 6, 1, T)).toBe(0);
-    expect(cellDepth(H, 7, 1, T)).toBe(0);
+    expect(cellDepth(H, 6, T)).toBe(0);
+    expect(cellDepth(H, 7, T)).toBe(0);
   });
 });
 
 describe('waterProfile', () => {
   const bed = [5, 5, 5, 5, 5, 5, 5, 5];
   it('has no water before the front starts', () => {
-    expect(Array.from(waterProfile(bed, H, 1, T, 8, 0, 1)).every((d) => d === 0)).toBe(true);
+    expect(Array.from(waterProfile(bed, H, 1, T, 8, 0, 1).depth).every((d) => d === 0)).toBe(true);
   });
 
-  it('softens the front and leaves cells past it dry', () => {
+  it('pounds AC-1: fades the front in at the water’s own level, and leaves cells past it dry', () => {
     const p = waterProfile(bed, H, 1, T, 8, 6, 1);
-    expect(p[0]).toBe(1);
-    expect(p[2] as number).toBeGreaterThan(p[3] as number);
-    expect(p[7]).toBe(0);
+    expect(p.level).toBe(H);
+    expect(p.shown[0]).toBe(1);
+    expect(p.shown[2] as number).toBeGreaterThan(p.shown[3] as number);
+    expect(p.depth[2]).toBe(p.depth[3]);
+    expect(p.depth[7]).toBe(0);
   });
 
   it('never draws water beyond the reach', () => {
     const p = waterProfile(bed, H, 1, T, 3, 8, 1);
-    expect(p[3]).toBe(0);
-    expect(p[2]).toBe(1);
+    expect(p.depth[3]).toBe(0);
+    expect(p.depth[2]).toBe(1);
   });
 
-  it('scales with the drain level', () => {
-    const p = waterProfile(bed, H, 1, T, 8, 8, 0.5);
-    expect(p[0]).toBeCloseTo(0.5);
+  it('pounds AC-1: sinks as one level as it drains, leaving the shallows first', () => {
+    const p = waterProfile([5, 5.6, 5.2], H, 1, T, 3, 8, 0.5);
+    expect(p.level).toBeCloseTo(5.5);
+    expect(p.depth[0]).toBeCloseTo(0.5);
+    expect(p.depth[1]).toBe(0);
+    expect(p.depth[2]).toBeCloseTo(0.3);
   });
 });
 

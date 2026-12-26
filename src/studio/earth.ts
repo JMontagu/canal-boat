@@ -3,7 +3,6 @@ import { byKind } from '../core/clearables';
 import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import {
   canalSlopes,
-  EARTH_SHAPE,
   edgeOf,
   heapAt,
   rampAlong,
@@ -49,7 +48,6 @@ const RAMP_HALF = DEFAULT_CONFIG.path.width / 2 + 0.4;
 const shapeOf = (cfg: Config): PoundShape => ({
   level: MEADOW,
   canal: cfg.canal,
-  earth: EARTH_SHAPE,
 });
 
 /** Country whose height over the water is `rise` at each point, with a little roll to it. */
@@ -159,7 +157,7 @@ const WALL_OUTER = 0.45;
 
 /** The wall round a house wherever the embankment's slope would come nearer than it may. */
 function wallRound(house: House, hm: Heightmap, s: PoundShape): WallPost[] {
-  const crest = edgeOf(s.canal) + s.earth.topWidth;
+  const crest = edgeOf(s.canal) + s.canal.embankTop;
   const posts: WallPost[] = [];
   // Round the three sides toward the canal, corners rounded, the house standing square to it.
   const spots: Array<{ x: number; z: number; nx: number; nz: number }> = [];
@@ -183,7 +181,7 @@ function wallRound(house: House, hm: Heightmap, s: PoundShape): WallPost[] {
       z: house.z + (q.z + q.nz * d) * k,
     });
     const earth = at(WALL_EARTH);
-    const top = heapAt(distToPolyline(earth, LINE), s.level, crest, s.earth);
+    const top = heapAt(distToPolyline(earth, LINE), s.level, crest, s.canal);
     const foot = hm.groundAt(earth.x, earth.z);
     if (top - foot < 0.05) continue;
     posts.push({ earth, outer: at(WALL_OUTER), top: top + 0.12, foot: foot - 0.3 });
@@ -307,7 +305,7 @@ export function hachuresScene(): StudioScene {
   const canal = canalSlopes(hm, survey, s);
   const onThisDeck = (p: Pt): boolean => onDeck(p, bridge, 0.3);
   const slopes = [
-    ...uncovered(canal, hm, ramps, [onThisDeck], s.earth),
+    ...uncovered(canal, hm, ramps, [onThisDeck], s.canal),
     ...rampSlopes(hm, ramps, survey, s),
   ];
   // Every tree within the works' reach is on paper; the rest stand as they are.

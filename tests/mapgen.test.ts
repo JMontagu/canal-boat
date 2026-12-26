@@ -48,9 +48,23 @@ describe('generateMap', () => {
   });
 });
 
+it('pounds AC-12: the hill’s crest is too high to cut on every seed the panel offers', () => {
+  const { depth, maxCutting } = DEFAULT_CONFIG.canal;
+  for (let seed = 1; seed <= 99; seed++) {
+    const m = generateMap(seed, 129, {
+      treeDensity: 0,
+      flowerDensity: 0,
+      path: { ...DEFAULT_CONFIG.path, enabled: false },
+    });
+    const crest = m.hm.groundAt(m.hill.x, m.hill.z) - m.H;
+    // Past the limit the bed climbs, and the water stops where the bed meets its level.
+    expect(crest, `seed ${seed}`).toBeGreaterThan(maxCutting + depth);
+  }
+});
+
 describe('map playability across seeds', () => {
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-    it(`seed ${seed}: the route fills to the dock and a straight dig stalls`, () => {
+    it(`seed ${seed}: the route fills to the dock and a straight dig stalls (pounds AC-12)`, () => {
       // With the village path on, which never blocks the route (village-path AC-7).
       const good = makeGame(seed, (c) => (c.path.enabled = true));
       expect(good.map.path).not.toBeNull();

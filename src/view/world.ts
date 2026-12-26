@@ -312,14 +312,12 @@ export class World {
     const tp = this.pointAt(game.lockRun.boat.s);
     let y = this.game.site.map.H - BOAT_SINK;
     if (prof && tp.sample >= 0) {
-      const waterY = (i: number): number => (prof.bed[i] as number) + (prof.depth[i] as number);
       const bedY = (i: number): number => prof.bed[i] as number;
       const i0 = Math.max(0, tp.sample);
       const i1 = Math.min(prof.bed.length - 1, tp.sample + 1);
       const f = tp.sample < 0 ? 0 : tp.t;
-      const wy = waterY(i0) + (waterY(Math.max(i1, 0)) - waterY(i0)) * f;
       const by = bedY(i0) + (bedY(Math.max(i1, 0)) - bedY(i0)) * f;
-      y = Math.max(wy - BOAT_SINK, by);
+      y = Math.max(prof.level - BOAT_SINK, by);
     }
     // Moored, the boat edges across to the quay so the passengers can step ashore.
     const moored = game.lockRun.boat.phase === 'moored';

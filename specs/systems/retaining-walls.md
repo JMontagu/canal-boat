@@ -3,7 +3,7 @@ id: retaining-walls
 title: Retaining walls
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code: [src/core/retaining.ts, src/core/game.ts, src/view/retainingWalls.ts, src/view/masonry.ts]
 tests:
@@ -14,17 +14,14 @@ tests:
 
 ## Goal
 
-Water must never look as if it floats above the land. Where a bank is too low to hold the water,
-masons raise a stone wall, so the canal stays believable on side slopes.
+Where earth can't be sloped, masons raise a stone wall to hold it, so the canal stays believable
+in tight spots.
 
 ## Behaviour
 
-- After the crew digs a line, the game finds banks where the ground is more than a tolerance below
-  the water's edge. These are only ever on the downhill bank.
-- It plans continuous walls there: short gaps between floating stretches are bridged, each end is
-  extended a little, and single stray spots are dropped. The same ground always gives the same plan.
-- Each wall stands just outside the water, at the same offset the stone banks use, from below the
-  low ground to a little above the water.
+- Low banks are embanked, not walled. A wall stands only where a slope would run into something that
+  must stay: which places, and how the walls are planned, is in [pounds](pounds.md) (AC-8). Until
+  that part of pounds is built, no line needs a wall.
 - The masons raise the walls in order along the canal, at the wall speed, each stretch rising over
   the rise time, with chisel taps. The camera follows the masons.
 - The water stops at the face of a built wall and keeps its full width on the other bank. A wall
@@ -35,13 +32,8 @@ masons raise a stone wall, so the canal stays believable on side slopes.
 
 ## Acceptance criteria
 
-- [ ] AC-1: No walls on level ground or gentle slopes the banks can follow. (check:
-      `tests/retaining.test.ts` › "finds nothing on level ground", "finds nothing on a gentle
-      slope…"; `tests/game.test.ts` › "builds nothing, and goes straight back to idle, on level
-      ground")
-- [ ] AC-2: Walls go on the downhill bank only, as one continuous run. (check:
-      `tests/retaining.test.ts` › "plans a continuous wall along the downhill bank only";
-      `tests/game.test.ts` › "builds on the downhill bank only")
+- AC-1 and AC-2 (walls along low, downhill banks) are retired: pounds AC-3, AC-4 and AC-8 replace
+  them.
 - [ ] AC-3: The order is dig, then build, then idle; walls rise in order at the wall speed. (check:
       `tests/game.test.ts` › "digs first, then the masons build walls…", "raises the walls in
       order…")
@@ -52,17 +44,16 @@ masons raise a stone wall, so the canal stays believable on side slopes.
 - [ ] AC-6: Undo and redo remove and restore walls with their line. (check: `tests/game.test.ts` ›
       "is undone together with the line…"; `tests/retainingWalls.test.ts` › "keeps the walls when
       the line is undone and redone…")
-- [ ] AC-7: A stricter tolerance raises more walls; a faster wall speed builds faster. (check:
-      `tests/game.test.ts` › "raises more walls when the tolerance is stricter", "builds faster
-      when the wall speed is raised")
+- [ ] AC-7: A faster wall speed builds faster. (check: `tests/game.test.ts` › "builds faster when the
+      wall speed is raised")
 
 ## Tuning
 
-`canal.wallSpeed`, `wallRise`, `wallTolerance`.
+`canal.wallSpeed`, `wallRise`.
 
 ## Out of scope
 
-- Embankments, and walls as a player-placed structure.
+- Walls as a player-placed structure.
 
 ## Decisions
 

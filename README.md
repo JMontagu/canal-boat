@@ -10,9 +10,9 @@ before his neighbours do.
 
 You are one of those lords, with an Act of Parliament, a gang of navvies and a company of masons.
 Lay your line across the hills in iron-gall ink, and your crew fells the woods, digs the cut and
-heaps the spoil, while the masons raise stone walls and humpbacked bridges wherever the land
-demands it. Each line is a small puzzle: the canal can only turn so tight, banks too low won't
-hold water, and the village and its old footpath are in the way. When the canal reaches the dock,
+heaps the spoil, banking the canal up over dips and cutting it through rises, while the masons
+raise humpbacked bridges. Each line is a small puzzle: the canal can only turn so tight, it can't
+cross a deep drop or climb a high hill, and the village and its old footpath are in the way. When the canal reaches the dock,
 open the lock, let the water in, and watch the first boat sail the whole way to a cheering quay.
 
 The race is the backdrop, not the pace. There is no timer and no score: just the land, the line
@@ -35,8 +35,8 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    village path, a folded paper drawing of the bridge it needs stands across it, with the path's
    new line laid out in paper.
 3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
-   masons build retaining walls where a bank is too low to hold the water and a stone bridge
-   wherever the canal crosses the path.
+   masons build a stone bridge wherever the canal crosses the path. Low ground is banked up to
+   hold the water, and a small rise is cut through; a line over too deep a drop is blocked.
 4. **Reach the dock.** Aim at the compass rose under the column of light. When the canal joins
    the dock, the rose is sealed in red wax.
 5. **Open the lock.** The water runs in, the boat sails under your bridges, its passengers go
@@ -71,8 +71,9 @@ Undo and redo wait while the lock is open or the crew is at work.
 - **Woods and wildflowers** grow from the seed: sparse on flat ground, thick on slopes and up
   the hills, kept clear of the lock, the dock, the supply canals and the village. Undo grows
   felled trees and flowers back.
-- **Retaining walls** go up along any bank where the ground is too low to meet the water, so the
-  water never floats; it stops at the wall face.
+- **Level water:** the canal keeps the lock's level from end to end. Embankments carry it over
+  dips and cuttings take it through rises, up to 1.5 units each way. Over higher land the bed
+  climbs, and the water stops where it meets its level.
 - **The village path** is an old footpath that follows the contours. Wherever your canal crosses
   it, the masons build a bridge at right angles to the canal and re-route the path over it.
 - **The village** of houses, an inn, cottages and a church stands round its green on flat ground.

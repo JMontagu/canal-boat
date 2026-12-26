@@ -3,7 +3,6 @@ import { DEFAULT_CONFIG } from '../src/core/config';
 import {
   bedAt,
   canalSlopes,
-  EARTH_SHAPE,
   edgeOf,
   rampAlong,
   rampSlopes,
@@ -14,9 +13,9 @@ import {
 import { Heightmap, type Pt } from '../src/core/heightmap';
 
 const LEVEL = 6;
-const s: PoundShape = { level: LEVEL, canal: DEFAULT_CONFIG.canal, earth: EARTH_SHAPE };
+const s: PoundShape = { level: LEVEL, canal: DEFAULT_CONFIG.canal };
 const edge = edgeOf(s.canal);
-const crest = edge + EARTH_SHAPE.topWidth;
+const crest = edge + s.canal.embankTop;
 
 /** Land at `rise(x, z)` over the water, 64 units square. */
 function land(rise: (x: number, z: number) => number): Heightmap {
@@ -39,7 +38,7 @@ describe('the shape of a pound', () => {
 
   it('pounds AC-7: climbs with land too high to cut, with no step where it starts', () => {
     expect(bedAt(LEVEL + 1.501, s) - bedAt(LEVEL + 1.499, s)).toBeLessThan(0.002);
-    expect(bedAt(LEVEL + 4, s)).toBeCloseTo(LEVEL + 4 - EARTH_SHAPE.maxCutting - s.canal.depth);
+    expect(bedAt(LEVEL + 4, s)).toBeCloseTo(LEVEL + 4 - s.canal.maxCutting - s.canal.depth);
   });
 
   it('pounds AC-4: embanks low land, level on top and sloping down to the land', () => {
@@ -49,8 +48,8 @@ describe('the shape of a pound', () => {
     for (const side of [1, -1]) {
       expect(hm.surfaceAt(0, side * 3)).toBeCloseTo(LEVEL);
       expect(hm.surfaceAt(0, side * 3.5)).toBeCloseTo(LEVEL);
-      expect(hm.surfaceAt(0, side * 5)).toBeCloseTo(LEVEL - (5 - crest) / EARTH_SHAPE.sideRun, 2);
-      expect(hm.surfaceAt(0, side * (crest + EARTH_SHAPE.sideRun + 0.5))).toBe(LEVEL - 1);
+      expect(hm.surfaceAt(0, side * 5)).toBeCloseTo(LEVEL - (5 - crest) / s.canal.embankRun, 2);
+      expect(hm.surfaceAt(0, side * (crest + s.canal.embankRun + 0.5))).toBe(LEVEL - 1);
     }
   });
 
@@ -103,7 +102,7 @@ describe('the slopes the survey draws', () => {
     for (const q of slopes) {
       expect(q.kind).toBe('embankment');
       expect(Math.abs(q.top.z)).toBeCloseTo(crest);
-      expect(Math.abs(Math.abs(q.foot.z) - (crest + EARTH_SHAPE.sideRun))).toBeLessThan(0.11);
+      expect(Math.abs(Math.abs(q.foot.z) - (crest + s.canal.embankRun))).toBeLessThan(0.11);
     }
   });
 
@@ -148,7 +147,7 @@ describe('the slopes the survey draws', () => {
       1 / 6,
       1.2,
     );
-    const left = uncovered(all, hm, ramp, [(p) => Math.abs(p.x + 10) < 1.6], s.earth);
+    const left = uncovered(all, hm, ramp, [(p) => Math.abs(p.x + 10) < 1.6], s.canal);
     expect(left.length).toBeLessThan(all.length);
     expect(left.some((q) => q.top.z > 0 && Math.abs(q.top.x) < 1)).toBe(false);
     expect(left.some((q) => Math.abs(q.top.x + 10) < 1)).toBe(false);

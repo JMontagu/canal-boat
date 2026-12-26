@@ -3,7 +3,7 @@ id: digging
 title: Digging
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code:
   [
@@ -13,7 +13,7 @@ code:
     src/view/people.ts,
     src/view/terrainMesh.ts,
   ]
-tests: [tests/canal.test.ts, tests/game.test.ts]
+tests: [tests/canal.test.ts, tests/digCrew.test.ts, tests/pound.test.ts, tests/game.test.ts]
 ---
 
 # Digging
@@ -31,8 +31,9 @@ and the canal's slope follows the land they chose to cross.
   drops into the canal, then the game returns to idle (or goes on to the masons; see
   [retaining-walls](retaining-walls.md)).
 - **Profile:** a fixed-width channel with a flat bed across half the width and sloped banks up to
-  the ground. The bed sits a fixed depth below the _original_ ground, so the canal follows the
-  land's slope at a constant depth. Digging never raises the ground and is idempotent.
+  the ground. The bed sits a fixed depth below the water's level, and the land is banked up or cut
+  through to suit (see [pounds](pounds.md)). The ground is worked out from the lines dug and the
+  settings, so it is the same in whatever order it is dug.
 - **Spoil piles** are decorative bumps at a fixed clearance beside the canal, kept off the feeder
   canal and the houses. They do not affect water or digging.
 - Dust puffs and a soft dig sound play as the crew works; the contour ink fades in; the camera
@@ -41,9 +42,9 @@ and the canal's slope follows the land they chose to cross.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The bed lies a fixed depth below the original ground, flat across half the width with
-      banks sloping to the ground, at a constant depth on sloping land. (check:
-      `tests/canal.test.ts` › "carveSample" tests)
+- [ ] AC-1: The bed lies a fixed depth below the water's level, flat across half the width with
+      banks sloping to the ground. (check: `tests/pound.test.ts` › "pounds AC-2";
+      `tests/earthworks.test.ts` › "the shape of a pound" tests)
 - [ ] AC-2: The crew digs exactly the surveyed line, from the canal end, then returns to idle.
       (check: `tests/game.test.ts` › "digs exactly the surveyed line and then returns to idle")
 - [ ] AC-3: Digging never goes faster than the dig speed, and faster when it is raised. (check:
@@ -64,7 +65,7 @@ and the canal's slope follows the land they chose to cross.
 
 ## Out of scope
 
-- Cuttings, variable depth, embankments, tunnels, carrying and filling with spoil (original spec
+- Variable depth, tunnels, carrying and filling with spoil (original spec
   §13).
 
 ## Decisions

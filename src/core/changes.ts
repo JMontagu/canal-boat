@@ -1,15 +1,15 @@
-import { applyCells, type CanalPath, type Pile } from './canal';
+import type { Pile } from './canal';
 import type { Cleared, NatureState } from './clearing';
 import type { FootPath, PathBridge } from './footpath';
 import type { PathStretch } from './pathStretches';
-import type { Heightmap, Pt } from './heightmap';
+import type { Pt } from './heightmap';
+import type { Pound } from './pound';
 import type { WallSeg } from './retaining';
 import type { RevisedList } from './revised';
 
 /** The parts of the game that an undoable change can touch. */
 export interface ChangeTarget {
-  readonly hm: Heightmap;
-  readonly path: CanalPath;
+  readonly pound: Pound;
   readonly piles: RevisedList<Pile>;
   readonly walls: RevisedList<WallSeg>;
   readonly nature: NatureState;
@@ -25,21 +25,13 @@ export interface Change {
   revert(target: ChangeTarget): void;
 }
 
-/** Ground cut away by the crew: each touched cell's height before and after. */
-export function cutCells(cells: Int32Array, before: Float32Array, after: Float32Array): Change {
-  return {
-    apply: (t) => applyCells(t.hm, cells, after),
-    revert: (t) => applyCells(t.hm, cells, before),
-  };
-}
-
-/** Samples added to the end of the canal. */
+/** Samples added to the end of the canal, and the ground shaped for them. */
 export function dugSamples(samples: Pt[]): Change {
   return {
     apply: (t) => {
-      for (const s of samples) t.path.push(s);
+      for (const s of samples) t.pound.dig(s);
     },
-    revert: (t) => t.path.popMany(samples.length),
+    revert: (t) => t.pound.undig(samples.length),
   };
 }
 

@@ -4,7 +4,13 @@ import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { SAMPLE_SPACING, type MapData } from './mapgen';
-import { boatStopDistance, computeReach, waterProfile, WaterPlayback } from './water';
+import {
+  boatStopDistance,
+  computeReach,
+  waterProfile,
+  WaterPlayback,
+  type WaterState,
+} from './water';
 
 /** The canal as it stood when the lock opened. Editing is blocked until the water has drained. */
 interface Snapshot {
@@ -18,6 +24,8 @@ interface Snapshot {
   /** Distance along the track (lock centre, then each sample) of each sample. */
   dist: number[];
   wetCount: number;
+  /** The canal's shape then: a change waits until the water has drained (pounds, Tuning). */
+  canal: Config['canal'];
   /** Farthest the boat's centre may travel. */
   boatReach: number;
 }
@@ -37,14 +45,15 @@ export interface LockRunEvents {
   onDocked?: () => void;
 }
 
-/** Bed height and drawn water depth for each sample, for the views. */
-export interface WaterProfile {
+/** The water along the canal, and the bed under it, for the views. */
+export interface WaterProfile extends WaterState {
   samples: Pt[];
   connected: boolean;
   bed: number[];
-  depth: Float32Array;
   wetCount: number;
   dist: number[];
+  /** The canal's shape when the lock opened. */
+  canal: Config['canal'];
 }
 
 /**
@@ -108,7 +117,16 @@ export class LockRun implements Activity {
     );
     // The boat moors at the end of the dug canal, at the dock, even though the water runs on.
     if (connected) boatReach = Math.min(boatReach, cum[dug.length - 1] as number);
-    this.snap = { samples, connected, dugCount: dug.length, bed, dist: cum, wetCount, boatReach };
+    this.snap = {
+      samples,
+      connected,
+      dugCount: dug.length,
+      bed,
+      dist: cum,
+      wetCount,
+      boatReach,
+      canal: { ...canal },
+    };
     this.water.open(wetCount);
     return true;
   }
@@ -158,14 +176,14 @@ export class LockRun implements Activity {
     return !wasArrived && this.boat.arrived;
   }
 
-  /** Bed height and drawn water depth for each sample, from the snapshot taken at lock open. */
+  /** The water now, along the canal as it was when the lock opened. */
   profile(): WaterProfile | null {
     const snap = this.snap;
     if (!snap) return null;
-    const depth = waterProfile(
+    const water = waterProfile(
       snap.bed,
       this.map.H,
-      this.cfg.canal.depth,
+      snap.canal.depth,
       this.cfg.water.dryThreshold,
       snap.wetCount,
       this.water.fill,
@@ -175,7 +193,8 @@ export class LockRun implements Activity {
       samples: snap.samples,
       connected: snap.connected,
       bed: snap.bed,
-      depth,
+      canal: snap.canal,
+      ...water,
       wetCount: snap.wetCount,
       dist: snap.dist,
     };

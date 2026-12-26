@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { STUB_START } from '../src/core/mapgen';
 import { wallOffset } from '../src/core/retaining';
 import { CanalWater } from '../src/view/waterMesh';
-import { dig, frame, makeGame, settle, surveyDig, surveyTo, tilt, walledGame } from './helpers';
+import {
+  dig,
+  frame,
+  makeGame,
+  settle,
+  surveyDig,
+  surveyTo,
+  raiseWalls,
+  walledGame,
+} from './helpers';
 
 describe('CanalWater ribbon', () => {
   it('draws nothing while the lock is closed', () => {
@@ -246,8 +255,8 @@ describe('Water at retaining walls', () => {
 
   it('does not hold the water back where no wall has been built yet', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.site.wallMask(game.time, game.phase === 'building').size).toBeLessThan(

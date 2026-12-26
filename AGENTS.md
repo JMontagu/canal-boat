@@ -45,8 +45,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - **Config drives the world.** Everything should derive from the settings in
   `src/core/config.ts` when it is used, so that changing a setting live re-syncs every part of the
   world it touches. Store the player's decisions (the lines dug), not results worked out from
-  settings at the time. Some older code still copies settings when it digs or builds (the carved
-  ground, bridge sizes, stonework); don't add more, and when adding a setting, check that
+  settings at the time. The ground is worked out this way (`Pound`, `src/core/pound.ts`). Some
+  older code still copies settings when it builds (bridge sizes, stonework); don't add more, and when adding a setting, check that
   changing it live updates the world.
 - **One generic kind per thing the canal destroys.** Anything the works clear away is handled by
   kind, never as a special case (see "Shown on paper in the survey" below, and

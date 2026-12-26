@@ -246,6 +246,8 @@ export class Game {
 
   update(dt: number): void {
     this.time += dt;
+    // The ground follows the settings, but not while water stands on it.
+    if (!this.lockRun.water.blocksEditing) this.site.pound.follow();
     for (const a of [...this.running]) {
       if (!a.update(dt, this.time)) continue;
       // Done: drop it, and record what it changed as one undo step.

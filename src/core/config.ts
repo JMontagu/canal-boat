@@ -13,8 +13,14 @@ export interface Config {
     wallSpeed: number;
     /** How long each stretch of wall takes to rise, in seconds. */
     wallRise: number;
-    /** A bank counts as floating water when the ground is this far below the water's edge. */
-    wallTolerance: number;
+    /** The furthest the land may lie below the water: a line over lower land is blocked. */
+    maxEmbankment: number;
+    /** The furthest the land may rise above the water and still be cut through level. */
+    maxCutting: number;
+    /** Width of an embankment's level top, from the canal's edge to where its side starts. */
+    embankTop: number;
+    /** How far an embankment's sides run out for each unit of height. */
+    embankRun: number;
   };
   water: { frontSpeed: number; drainTime: number; dryThreshold: number };
   boat: {
@@ -175,7 +181,10 @@ export const DEFAULT_CONFIG: Config = {
     digSpeed: 10,
     wallSpeed: 14,
     wallRise: 0.7,
-    wallTolerance: 0.15,
+    maxEmbankment: 1.5,
+    maxCutting: 1.5,
+    embankTop: 1.2,
+    embankRun: 2,
   },
   water: { frontSpeed: 9.5, drainTime: 4, dryThreshold: 0.05 },
   boat: { speed: 3.5, delay: 3, bowClearance: 1.8, minDepth: 0.6, unloadTime: 3.5 },

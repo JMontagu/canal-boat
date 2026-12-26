@@ -1,6 +1,7 @@
 import type { Planner } from './buildQueue';
 import { allOf, builtBridges, reroutedPath, type Change } from './changes';
 import type { Config } from './config';
+import { edgeOf } from './earthworks';
 import { onDeck, type PathBridge } from './footpath';
 import type { Pt } from './heightmap';
 import type { MapData } from './mapgen';
@@ -28,8 +29,7 @@ const MAX_CROSSINGS = 12;
 const MAX_SITES = 6;
 
 /** The canal's cut: how far it reaches from its centre line. */
-export const cutHalfOf = (canal: Config['canal']): number =>
-  canal.width / 2 + canal.depth * canal.bankRun;
+export const cutHalfOf = edgeOf;
 
 /** A bridge at canal sample `k`, unless it would stand on or against another. */
 function bridgeAt(

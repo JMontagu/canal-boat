@@ -75,6 +75,8 @@ const FRAG_COLOR = /* glsl */ `
 
 /** Ground raised by more than this is an earthwork, and bare. */
 const HEAPED = 0.02;
+/** Earth heaped this high beside the cut is marked in full. */
+const HEAPED_FULL = 0.5;
 
 /** How far the middle of the village path is worn into the ground. */
 export const PATH_SINK = 0.05;
@@ -98,7 +100,10 @@ export class TerrainMesh implements View {
     uPath: { value: new THREE.Color() },
   };
   private readonly wear: THREE.BufferAttribute;
-  /** 1 where heaped earth meets the cut beside it, so a bank is bare right down to its bed. */
+  /**
+   * Where heaped earth meets the cut beside it, so a bank is bare right down to its bed: 0 to 1 by
+   * how high it is heaped, so a slight bank fades into the grass.
+   */
   private readonly heaped: THREE.BufferAttribute;
 
   constructor(private readonly hm: Heightmap) {
@@ -224,19 +229,25 @@ export class TerrainMesh implements View {
 
   private updateHeaped(x0: number, z0: number, x1: number, z1: number): void {
     const { n, surface, original } = this.hm;
-    /** 1 on earth heaped up, -1 where the ground is cut, 0 on untouched land. */
+    /** How far earth is heaped up (above 0) or cut away (below 0) at a grid point. */
     const worked = (ix: number, iz: number): number => {
       if (ix < 0 || iz < 0 || ix >= n || iz >= n) return 0;
       const d = (surface[iz * n + ix] as number) - (original[iz * n + ix] as number);
-      return d > HEAPED ? 1 : d < 0 ? -1 : 0;
+      return d > HEAPED || d < 0 ? d : 0;
     };
     for (let iz = z0; iz <= z1; iz++) {
       for (let ix = x0; ix <= x1; ix++) {
         const here = worked(ix, iz);
-        let on = false;
-        for (let dz = -1; dz <= 1 && here !== 0 && !on; dz++)
-          for (let dx = -1; dx <= 1 && !on; dx++) on = worked(ix + dx, iz + dz) === -here;
-        this.heaped.array[iz * n + ix] = on ? 1 : 0;
+        let heap = Math.max(0, here);
+        let meets = false;
+        for (let dz = -1; dz <= 1 && here !== 0; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const there = worked(ix + dx, iz + dz);
+            heap = Math.max(heap, there);
+            meets ||= here * there < 0;
+          }
+        }
+        this.heaped.array[iz * n + ix] = meets ? Math.min(1, heap / HEAPED_FULL) : 0;
       }
     }
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import type { Pt } from '../src/core/heightmap';
 import { lookOpacity, undoLook, UndoFade, type UndoLook } from '../src/ui/undoButton';
-import { dig, makeGame, settle, surveyDig, surveyTo, tilt } from './helpers';
+import { dig, makeGame, settle, surveyDig, surveyTo, raiseWalls } from './helpers';
 
 describe('Undo button: when it shows', () => {
   it('undo-redo AC-8: shown with a line to undo or a survey to cancel, hidden otherwise', () => {
@@ -33,8 +33,8 @@ describe('Undo button: when it shows', () => {
   it('undo-redo AC-9: dimmed while the first line is worked, full once it is done', () => {
     // Sloping ground, so the masons have walls to build after the digging.
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     expect(game.approveSurvey()).toBe(true);
     const phases = new Set<string>();
     while (game.phase !== 'idle') {
