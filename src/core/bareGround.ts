@@ -6,7 +6,7 @@ import { pathWear } from './pathWear';
 import { wallOffset } from './retaining';
 import type { Site } from './site';
 
-/** Ground lowered by more than this is dug: the canal's cut and banks, and the water in it. */
+/** Ground lowered or raised by more than this is worked: a canal, its banks or an embankment. */
 const DUG = 0.02;
 /** How worn by the path the ground must be for grass not to grow, of its track's shape. */
 const WORN = 0.1;
@@ -32,7 +32,7 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
   const n = hm.n;
   const bare = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++) {
-    if ((hm.surface[i] as number) < (hm.original[i] as number) - DUG) bare[i] = 1;
+    if (Math.abs((hm.surface[i] as number) - (hm.original[i] as number)) > DUG) bare[i] = 1;
   }
   const disc = (c: Pt, r: number): void =>
     mark(hm, bare, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);

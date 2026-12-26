@@ -1,0 +1,394 @@
+import * as THREE from 'three';
+import { byKind } from '../core/clearables';
+import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
+import {
+  canalSlopes,
+  EARTH_SHAPE,
+  edgeOf,
+  heapAt,
+  rampAlong,
+  rampSlopes,
+  shapeGround,
+  uncovered,
+  type Heap,
+  type PoundShape,
+} from '../core/earthworks';
+import { onDeck, type PathBridge } from '../core/footpath';
+import { distToPolyline, distToRect } from '../core/geometry';
+import { Heightmap, type Pt } from '../core/heightmap';
+import type { House } from '../core/mapgen';
+import type { TreeSpec } from '../core/nature';
+import type { Site } from '../core/site';
+import { flagsAlong } from '../core/routePlanner';
+import { GrassField } from '../view/grass';
+import { Hachures } from '../view/hachures';
+import { createArchBridge, createHoldingWall, type WallPost } from '../view/masonry';
+import { PaperCutouts } from '../view/paperCutouts';
+import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
+import { TerrainMesh } from '../view/terrainMesh';
+import { treePaper } from '../view/treeDrawings';
+import { TreeField } from '../view/trees';
+import type { View } from '../view/view';
+import { buildHouse } from '../view/village';
+import { flatSite } from './flatSite';
+import { ease, fullWater, MEADOW, N, SPACING } from './land';
+import type { StudioCamera } from './stage';
+import type { StudioScene } from './subjects';
+
+/** The canal of every earthworks scene: right across the country, with a slow bend. */
+const LINE: Pt[] = Array.from({ length: 129 }, (_, i) => {
+  const x = -32 + i * 0.5;
+  return { x, z: 1.2 * Math.sin(x * 0.1) };
+});
+
+const lineZ = (x: number): number => 1.2 * Math.sin(x * 0.1);
+
+/** Half the width of a ramp's level top: the path, and a verge either side. */
+const RAMP_HALF = DEFAULT_CONFIG.path.width / 2 + 0.4;
+
+const shapeOf = (cfg: Config): PoundShape => ({
+  level: MEADOW,
+  canal: cfg.canal,
+  earth: EARTH_SHAPE,
+});
+
+/** Country whose height over the water is `rise` at each point, with a little roll to it. */
+function land(rise: (x: number, z: number) => number): Heightmap {
+  const hm = new Heightmap(N, SPACING);
+  const h = new Float32Array(N * N);
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      const x = hm.worldOf(ix);
+      const z = hm.worldOf(iz);
+      h[hm.index(ix, iz)] = MEADOW + rise(x, z);
+    }
+  }
+  return new Heightmap(N, SPACING, h);
+}
+
+/** A swell of 1 between x `a` and `b`, easing in and out over `soft`. */
+const swell = (x: number, a: number, b: number, soft: number): number =>
+  ease(a - soft, a, x) * (1 - ease(b, b + soft, x));
+
+/** Low ground under the whole canal but its ends, lower to the front, as on a valley's side. */
+const lowGround = (x: number, z: number): number =>
+  -swell(x, -22, 22, 7) * (1.05 + 0.012 * z + 0.12 * Math.sin(x * 0.35 + z * 0.2));
+
+/** A broad rise across the canal, higher to the back. */
+const highGround = (x: number, z: number): number =>
+  swell(x, -20, 20, 9) * (1.2 - 0.02 * z + 0.1 * Math.sin(x * 0.3 + z * 0.25));
+
+/** A bridge over the canal at `x`, reaching `halfSpan` either way. */
+function bridgeAt(x: number, halfSpan: number = DEFAULT_CONFIG.path.bridgeHalfSpan): PathBridge {
+  const len = Math.hypot(1, 0.12 * Math.cos(x * 0.1));
+  return {
+    i: LINE.findIndex((p) => p.x >= x),
+    at: { x, z: lineZ(x) },
+    dir: { x: 1 / len, z: (0.12 * Math.cos(x * 0.1)) / len },
+    halfSpan,
+    width: DEFAULT_CONFIG.path.bridgeWidth,
+    level: MEADOW,
+    t0: -Infinity,
+  };
+}
+
+/** The path over a bridge: square across it, then away in a slow bend each side. */
+function pathOver(b: PathBridge): { line: Pt[]; sides: [Pt[], Pt[]] } {
+  const n = { x: -b.dir.z, z: b.dir.x };
+  const side = (k: 1 | -1): Pt[] => {
+    const out: Pt[] = [];
+    for (let d = 0; d < 34; d += 0.5) {
+      const bend = 0.012 * Math.max(0, d - b.halfSpan - 2) ** 2;
+      out.push({
+        x: b.at.x + n.x * k * d + b.dir.x * k * bend,
+        z: b.at.z + n.z * k * d + b.dir.z * k * bend,
+      });
+    }
+    return out;
+  };
+  const sides: [Pt[], Pt[]] = [side(1), side(-1)];
+  return { line: [...sides[1].slice(1).reverse(), ...sides[0]], sides };
+}
+
+/** The earth that carries a path up to each end of its bridge, level under the bridge itself. */
+function rampsTo(b: PathBridge, sides: [Pt[], Pt[]], hm: Heightmap, s: PoundShape): Heap[] {
+  return sides.flatMap((side) => {
+    const off = side.filter((p) => !onDeck(p, b, -0.01));
+    const under = side.filter((p) => onDeck(p, b, -0.01));
+    return [
+      ...under.map((p) => ({ ...p, top: s.level, half: b.width / 2 })),
+      ...rampAlong(hm, off, s.level, DEFAULT_CONFIG.path.maxGrade, RAMP_HALF),
+    ];
+  });
+}
+
+/** Look from `from` at `at`, both given from the water's level. */
+const view = (
+  id: string,
+  title: string,
+  at: [number, number, number],
+  from: [number, number, number],
+): StudioCamera => ({
+  id,
+  title,
+  place: (camera) => {
+    camera.position.set(from[0], MEADOW + from[1], from[2]);
+    camera.lookAt(at[0], MEADOW + at[1], at[2]);
+  },
+});
+
+/** The dug ground of a scene: its terrain, water, grass and painted path. */
+function dugScene(
+  site: Site,
+  cfg: Config,
+  path: Pt[],
+): { group: THREE.Group; views: View[]; terrain: TerrainMesh } {
+  const terrain = new TerrainMesh(site.hm);
+  terrain.setPath([{ points: path, strength: 1 }], cfg.path.width);
+  const water = fullWater(LINE, MEADOW + 0.02);
+  const grass = new GrassField(site, cfg);
+  const group = new THREE.Group();
+  group.add(terrain.mesh, water.mesh, grass.group);
+  return { group, terrain, views: [terrain, water.view, grass] };
+}
+
+/** How near a building an earth slope may come: the wall that holds it stands in this. */
+const WALL_KEEP = 1.0;
+const WALL_EARTH = 1.15;
+const WALL_OUTER = 0.45;
+
+/** The wall round a house wherever the embankment's slope would come nearer than it may. */
+function wallRound(house: House, hm: Heightmap, s: PoundShape): WallPost[] {
+  const crest = edgeOf(s.canal) + s.earth.topWidth;
+  const posts: WallPost[] = [];
+  // Round the three sides toward the canal, corners rounded, the house standing square to it.
+  const spots: Array<{ x: number; z: number; nx: number; nz: number }> = [];
+  const [hw, hd] = [house.w / 2, house.d / 2];
+  for (let z = hd; z > -hd; z -= 0.4) spots.push({ x: -hw, z, nx: -1, nz: 0 });
+  for (let a = 0; a <= 6; a++) {
+    const t = (a / 6) * (Math.PI / 2);
+    spots.push({ x: -hw, z: -hd, nx: -Math.cos(t), nz: -Math.sin(t) });
+  }
+  for (let x = -hw + 0.4; x < hw; x += 0.4) spots.push({ x, z: -hd, nx: 0, nz: -1 });
+  for (let a = 0; a <= 6; a++) {
+    const t = (a / 6) * (Math.PI / 2);
+    spots.push({ x: hw, z: -hd, nx: Math.sin(t), nz: -Math.cos(t) });
+  }
+  for (let z = -hd + 0.4; z <= hd; z += 0.4) spots.push({ x: hw, z, nx: 1, nz: 0 });
+  // Which way the canal lies from the house, along z.
+  const k = house.z > 0 ? 1 : -1;
+  for (const q of spots) {
+    const at = (d: number): Pt => ({
+      x: house.x + q.x + q.nx * d,
+      z: house.z + (q.z + q.nz * d) * k,
+    });
+    const earth = at(WALL_EARTH);
+    const top = heapAt(distToPolyline(earth, LINE), s.level, crest, s.earth);
+    const foot = hm.groundAt(earth.x, earth.z);
+    if (top - foot < 0.05) continue;
+    posts.push({ earth, outer: at(WALL_OUTER), top: top + 0.12, foot: foot - 0.3 });
+  }
+  return posts;
+}
+
+/** An embankment over low ground: alone, held off a house by a wall, and with a bridge. */
+export function embankmentScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const s = shapeOf(cfg);
+  const site = flatSite({}, cfg, land(lowGround));
+  const { hm } = site;
+  const house: House = {
+    x: 0,
+    z: -7,
+    yaw: Math.PI,
+    w: 4.6,
+    d: 3.6,
+    kind: 'house',
+    radius: 3.2,
+    seed: 5,
+  };
+  const bridge = bridgeAt(15);
+  const { line, sides } = pathOver(bridge);
+  shapeGround(hm, LINE, rampsTo(bridge, sides, hm, s), s, (p) => distToRect(p, house) < WALL_KEEP);
+  site.footpath.reroute(line);
+  site.footpath.addBridges([bridge]);
+  const { group, views } = dugScene(site, cfg, line);
+  group.add(
+    createHoldingWall(wallRound(house, hm, s)),
+    buildHouse(house, hm.groundAt(house.x, house.z)),
+    createArchBridge(bridge.at, bridge.dir, bridge.level),
+  );
+  return {
+    group,
+    views,
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
+    outdoors: 'own-land',
+    cameras: [
+      view('alone', 'Alone', [-14, -0.4, 0], [-22, 5, 14]),
+      view('wall', 'With a holding wall', [0.6, -0.5, -4.6], [9.5, 5, -5.5]),
+      view('bridge', 'With a bridge and its ramps', [15, 0, 1], [28, 6, 15]),
+      view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
+      view('game-closest', 'In game: closest zoom (8 units)', [-12, 0, 3], [-7.5, 4.6, 7.8]),
+    ],
+  };
+}
+
+/** A cutting through a rise: alone, and with a bridge from edge to edge. */
+export function cuttingScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const s = shapeOf(cfg);
+  const site = flatSite({}, cfg, land(highGround));
+  const { hm } = site;
+  // Where the bridge stands, how far up the land the cutting's banks reach on the higher side.
+  const at = bridgeAt(12);
+  const slopes = canalSlopes(hm, LINE, s).filter(
+    (q) => Math.hypot(q.foot.x - at.at.x, q.foot.z - at.at.z) < 5,
+  );
+  const reach = Math.max(...slopes.map((q) => distToPolyline(q.top, LINE)));
+  const bridge = bridgeAt(12, Math.max(cfg.path.bridgeHalfSpan, reach + 0.4));
+  const { line } = pathOver(bridge);
+  shapeGround(hm, LINE, [], s);
+  site.footpath.reroute(line);
+  site.footpath.addBridges([bridge]);
+  const { group, views } = dugScene(site, cfg, line);
+  const n = { x: -bridge.dir.z, z: bridge.dir.x };
+  const end = (k: number): number =>
+    hm.groundAt(bridge.at.x + n.x * k * bridge.halfSpan, bridge.at.z + n.z * k * bridge.halfSpan) -
+    s.level;
+  group.add(
+    createArchBridge(bridge.at, bridge.dir, bridge.level, {
+      halfSpan: bridge.halfSpan,
+      length: bridge.width,
+      ends: { left: end(1), right: end(-1) },
+    }),
+  );
+  return {
+    group,
+    views,
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
+    outdoors: 'own-land',
+    cameras: [
+      view('alone', 'Alone', [-9, 0.3, 0], [-24, 7, 9]),
+      view('along', 'Alone, from over the water', [-6, 0.2, -1], [-26, 3.4, -0.6]),
+      view('bridge', 'With a bridge', [12, 0.6, 0.5], [3, 5, 12]),
+      view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
+      view('game-closest', 'In game: closest zoom (8 units)', [-6, 0.5, 1], [-1.5, 5.1, 5.8]),
+    ],
+  };
+}
+
+/** A survey line over a dip and then a rise, with hachures, paper trees and a paper bridge. */
+export function hachuresScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const s = shapeOf(cfg);
+  const rise = (x: number, z: number): number =>
+    swell(x, -26, -8, 6) * lowGround(-14, z) + swell(x, 9, 24, 6) * highGround(4, z);
+  const trees: TreeSpec[] = (
+    [
+      [-25, 5.2],
+      [-21.5, -5.4],
+      [-6.5, 5],
+      [-9, -9.5],
+      [-24, 11],
+      [7.5, -4.6],
+      [11.5, 5],
+      [18.5, -4.4],
+      [15, 9.5],
+      [22.5, 8],
+      [13, -10],
+    ] as Array<[number, number]>
+  ).map(([x, z], i) => ({ x, z, seed: 24 + i * 16 }));
+  const site = flatSite({ trees }, cfg, land(rise));
+  const { hm } = site;
+  const bridge = bridgeAt(-15);
+  const { line, sides } = pathOver(bridge);
+  const ramps = rampsTo(bridge, sides, hm, s);
+  const survey = LINE.slice(8, 121);
+  const canal = canalSlopes(hm, survey, s);
+  const onThisDeck = (p: Pt): boolean => onDeck(p, bridge, 0.3);
+  const slopes = [
+    ...uncovered(canal, hm, ramps, [onThisDeck], s.earth),
+    ...rampSlopes(hm, ramps, survey, s),
+  ];
+  // Every tree within the works' reach is on paper; the rest stand as they are.
+  const crest = edgeOf(cfg.canal);
+  const taken = new Set(
+    trees.flatMap((t, i) => {
+      const reach = Math.max(
+        crest,
+        ...canal
+          .filter((q) => Math.hypot(q.top.x - t.x, q.top.z - t.z) < 8)
+          .map((q) => distToPolyline(q.kind === 'cutting' ? q.top : q.foot, survey)),
+      );
+      return distToPolyline(t, survey) < reach + cfg.nature.treeClear ? [i] : [];
+    }),
+  );
+  const terrain = new TerrainMesh(hm);
+  terrain.setPath([{ points: line, strength: 1 }], cfg.path.width);
+  const field = new TreeField(site, () => taken);
+  const paper = new PaperCutouts(treePaper(site), () => ({
+    marked: byKind((k) => (k === 'trees' ? taken : new Set<number>())),
+    revision: 1,
+  }));
+  const hachures = new Hachures(hm, INK.valid);
+  hachures.update(slopes);
+  const guide = new SurveyGuide(hm);
+  const far = { x: 1e4, z: 1e4 };
+  const origin = survey[0] as Pt;
+  const target = survey[survey.length - 1] as Pt;
+  const last = ramps.map((h) => h.z);
+  const state: GuideState = {
+    phase: 'surveying',
+    end: origin,
+    heading: { x: 1, z: 0 },
+    endHot: false,
+    holdLine: false,
+    plan: {
+      status: 'ok',
+      points: survey.slice(1),
+      origin,
+      target,
+      circles: null,
+      blockedAt: null,
+      pull: 0,
+    },
+    flags: flagsAlong(survey, 0, cfg.survey.flagSpacing).filter((p) => !onThisDeck(p)),
+    dockHot: false,
+    dock: far,
+    connected: false,
+    editable: true,
+    pathSketch: {
+      bridges: [bridge],
+      stretches: [line.filter((p) => p.z > Math.min(...last) - 1 && p.z < Math.max(...last) + 1)],
+      ramps,
+    },
+  };
+  const group = new THREE.Group();
+  group.add(terrain.mesh, field.group, paper.group, hachures.mesh, guide.group);
+  return {
+    group,
+    views: [
+      terrain,
+      field,
+      paper,
+      {
+        update: (f) => {
+          guide.update(state, f.cfg, f.time);
+          // The dock stands far off the scene.
+          guide.beacon.visible = false;
+          guide.goal.group.visible = false;
+          guide.dockRing.visible = false;
+        },
+      },
+    ],
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
+    outdoors: 'own-land',
+    cameras: [
+      view('embankment', 'An embankment to come', [-18, -0.5, 1], [-27, 8, 15]),
+      view('cutting', 'A cutting to come', [15, 1, 0], [7, 9, 14]),
+      view('bridge', 'A bridge and its ramps to come', [-15, 0, 1], [-3, 7.5, 13]),
+      view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
+      view('game-closest', 'In game: closest zoom (8 units)', [-22, -0.5, 4], [-17.5, 4.1, 8.8]),
+    ],
+  };
+}

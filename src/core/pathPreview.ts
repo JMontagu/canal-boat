@@ -1,4 +1,5 @@
 import type { Config } from './config';
+import type { Heap } from './earthworks';
 import type { PathBridge } from './footpath';
 import type { Pt } from './heightmap';
 import { pathAround, planPathWorks, type PathWorks } from './pathBridges';
@@ -30,6 +31,11 @@ export interface PathSketch {
   bridges: PathBridge[];
   /** Each new stretch of path, joined at both ends to the path as it is. */
   stretches: Pt[][];
+  /**
+   * The earth ramps that carry the path up to bridges on an embankment. Given, the drawings stand
+   * and lie at the heights they will be built; the game does not plan any yet.
+   */
+  ramps?: readonly Heap[];
 }
 
 const ptKey = (p: Pt): string => `${Math.round(p.x * 1000)},${Math.round(p.z * 1000)}`;

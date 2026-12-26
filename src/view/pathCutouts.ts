@@ -190,7 +190,8 @@ export class PathCutouts {
         const u = u0 + ((u1 - u0) * i) / PANEL_COLUMNS;
         const p = at((u - 0.5) * span);
         // Stood a little into the ground, so no gap shows under it on a slope.
-        const y = this.hm.surfaceAt(p.x, p.z) - 0.05;
+        const land = this.hm.surfaceAt(p.x, p.z);
+        const y = (this.sketch?.ramps ? Math.max(land, b.level) : land) - 0.05;
         pos.push(p.x, y, p.z, p.x, y + height, p.z);
         uv.push(u, 0, u, 1);
         colour.push(light, light, light, light, light, light);
@@ -210,6 +211,17 @@ export class PathCutouts {
     this.add(geo.clone(), this.inkMat, 9);
   }
 
+  /** The height of the ramp that carries the path at `p`, or -Infinity off any ramp. */
+  private rampAt(p: Pt): number {
+    let best = -Infinity;
+    let near = 1;
+    for (const h of this.sketch?.ramps ?? []) {
+      const d = Math.hypot(h.x - p.x, h.z - p.z);
+      if (d < near) [best, near] = [h.top, d];
+    }
+    return best;
+  }
+
   /** A re-routed stretch: a paper strip along it, its edges inked in pecked lines. */
   private addStretch(pts: Pt[], pathWidth: number): void {
     if (pts.length < 2) return;
@@ -225,7 +237,7 @@ export class PathCutouts {
       const n = normals[i] as Pt;
       const x = p.x + n.x * lat;
       const z = p.z + n.z * lat;
-      return [x, this.hm.surfaceAt(x, z) + lift, z];
+      return [x, Math.max(this.hm.surfaceAt(x, z), this.rampAt(p)) + lift, z];
     };
     const paper: number[] = [];
     const ink: number[] = [];

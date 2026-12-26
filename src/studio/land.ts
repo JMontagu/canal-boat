@@ -17,12 +17,12 @@ import type { StudioCamera } from './stage';
 import type { StudioScene } from './subjects';
 
 /** The studio's piece of country, 64 units square, at the game's grid spacing. */
-const N = 129;
-const SPACING = 0.5;
+export const N = 129;
+export const SPACING = 0.5;
 /** The height of its low meadow, as on the game's valley floors. */
 export const MEADOW = 3.3;
 
-const ease = (a: number, b: number, v: number): number => {
+export const ease = (a: number, b: number, v: number): number => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
@@ -125,7 +125,7 @@ export function skyScene(): StudioScene {
 }
 
 /** Look at the scene's focus from `distance` away, `up` above it, turned `azimuth`. */
-const toward = (
+export const toward = (
   id: string,
   title: string,
   distance: number,
@@ -204,18 +204,16 @@ export function flowersScene(): StudioScene {
   };
 }
 
-/** The dug canal, brim full. */
-export function waterScene(): StudioScene {
-  const { views, group } = dugCountry();
+/** Water brim full at height `y` along a canal line, and the view that colours it. */
+export function fullWater(line: readonly Pt[], y: number): { mesh: THREE.Mesh; view: View } {
   const { width, depth, bankRun } = DEFAULT_CONFIG.canal;
   const half = width / 2 + depth * bankRun * 0.95;
-  const y = MEADOW - 0.3;
   const pos: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
-  canalLine.forEach((p, i) => {
-    const a = canalLine[Math.max(0, i - 1)] as Pt;
-    const b = canalLine[Math.min(canalLine.length - 1, i + 1)] as Pt;
+  line.forEach((p, i) => {
+    const a = line[Math.max(0, i - 1)] as Pt;
+    const b = line[Math.min(line.length - 1, i + 1)] as Pt;
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     const nx = (-(b.z - a.z) / len) * half;
     const nz = ((b.x - a.x) / len) * half;
@@ -233,12 +231,19 @@ export function waterScene(): StudioScene {
   );
   geo.setIndex(index);
   const material = createWaterMaterial();
-  const water = new THREE.Mesh(geo, material);
-  water.renderOrder = 2;
-  group.add(water);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.renderOrder = 2;
+  return { mesh, view: { update: ({ cfg, time }) => applyWater(material, cfg.look, time) } };
+}
+
+/** The dug canal, brim full. */
+export function waterScene(): StudioScene {
+  const { views, group } = dugCountry();
+  const water = fullWater(canalLine, MEADOW - 0.3);
+  group.add(water.mesh);
   return {
     group,
-    views: [...views, { update: ({ cfg, time }) => applyWater(material, cfg.look, time) }],
+    views: [...views, water.view],
     focus: { center: new THREE.Vector3(0, MEADOW, 4), radius: 13 },
     outdoors: 'own-land',
     cameras: [

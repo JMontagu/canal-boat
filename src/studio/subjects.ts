@@ -19,6 +19,8 @@ import type { View } from '../view/view';
 import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
+import { cuttingScene, embankmentScene, hachuresScene } from './earth';
+import { EARTH_SHAPE } from '../core/earthworks';
 import { flatSite } from './flatSite';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
@@ -268,6 +270,34 @@ export const SUBJECTS: readonly StudioSubject[] = [
       views: [],
       focus: { center: new THREE.Vector3(0, 1, 0), radius: 7 },
     }),
+  },
+  {
+    id: 'embankment',
+    title: 'Embankment',
+    notes:
+      'A canal full to the brim over ground about 1.1 below its water: alone, held off a house by a ' +
+      `stone wall, and with a path bridge. The top is level for ${EARTH_SHAPE.topWidth} beside the ` +
+      `water, then slopes down 1 in ${EARTH_SHAPE.sideRun}. The ramps are 1 in 6, the path’s own ` +
+      'gradient.',
+    build: embankmentScene,
+  },
+  {
+    id: 'cutting',
+    title: 'Cutting',
+    notes:
+      'The same canal, still level, through ground about 1.2 above its water: alone, and with a ' +
+      'path bridge from one top edge to the other. Its crown is as high over the water as on ' +
+      'level ground, so its hump is flatter.',
+    build: cuttingScene,
+  },
+  {
+    id: 'hachures',
+    title: 'Hachures in the survey',
+    notes:
+      'A survey line over a dip and then a rise. Ink strokes run out down the embankment’s sides ' +
+      'and in down the cutting’s, heavy at the top of the slope. Trees the slopes would reach are ' +
+      'on paper. The paper bridge stands at the height it will be built, with its ramps.',
+    build: hachuresScene,
   },
   {
     id: 'path-reroute',
