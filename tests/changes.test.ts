@@ -4,7 +4,6 @@ import {
   builtBridges,
   builtWalls,
   clearedNature,
-  cutCells,
   dugSamples,
   reroutedPath,
   spoilPiles,
@@ -14,22 +13,6 @@ import type { WallSeg } from '../src/core/retaining';
 import { makeGame } from './helpers';
 
 describe('reversible changes', () => {
-  it('cut cells revert to the old ground and apply the new', () => {
-    const { game } = makeGame(7);
-    const cells = Int32Array.from([100, 101]);
-    const before = Float32Array.from([
-      game.site.hm.surface[100] as number,
-      game.site.hm.surface[101] as number,
-    ]);
-    const after = Float32Array.from([1, 2]);
-    const c = cutCells(cells, before, after);
-    c.apply(game.site);
-    expect([game.site.hm.surface[100], game.site.hm.surface[101]]).toEqual([1, 2]);
-    c.revert(game.site);
-    expect(game.site.hm.surface[100]).toBe(before[0]);
-    expect(game.site.hm.surface[101]).toBe(before[1]);
-  });
-
   it('dug samples and spoil piles come off the end and go back on', () => {
     const { game } = makeGame(7);
     const n = game.site.path.length;

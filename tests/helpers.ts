@@ -1,8 +1,10 @@
+import { builtWalls } from '../src/core/changes';
 import { DEFAULT_CONFIG, cloneConfig, type Config } from '../src/core/config';
 import { Game } from '../src/core/game';
 import type { Pt } from '../src/core/heightmap';
 import { GRID_N, Heightmap } from '../src/core/heightmap';
 import { generateMap, type MapData, type MapOptions } from '../src/core/mapgen';
+import type { WallSeg } from '../src/core/retaining';
 import type { Frame } from '../src/view/view';
 
 /** Generated maps, by seed, grid size and options. Each test file has its own. */
@@ -130,25 +132,23 @@ export function settle(game: Game, maxSeconds = 120): void {
   }
 }
 
-/** Tilt the ground across the canal's way between two x positions, easing in and out. */
-export function tilt(game: Game, slope: number, x0: number, x1: number): void {
-  const hm = game.site.hm;
-  const z0 = game.site.map.lock.pos.z;
-  const ease = (t: number): number => {
-    const c = Math.min(1, Math.max(0, t));
-    return c * c * (3 - 2 * c);
-  };
-  for (let iz = 0; iz < hm.n; iz++) {
-    for (let ix = 0; ix < hm.n; ix++) {
-      const x = hm.worldOf(ix);
-      const w = ease((x - x0) / 6) * ease((x1 - x) / 6);
-      if (w <= 0) continue;
-      const i = hm.index(ix, iz);
-      const d = slope * (hm.worldOf(iz) - z0) * w;
-      hm.original[i] = (hm.original[i] as number) + d;
-      hm.surface[i] = (hm.surface[i] as number) + d;
-    }
-  }
+/**
+ * Have the masons raise a wall along the left bank of every line dug from now on, whatever the
+ * land, for tests of how walls are built, drawn and undone.
+ */
+export function raiseWalls(game: Game): void {
+  game.site.planners.push((line) => {
+    const walls: WallSeg[] = [];
+    for (let i = Math.max(0, line.from - 1); i < line.to - 1; i++)
+      walls.push({ i, side: 1, top: line.H + 0.2, bottom: line.H - 1.3, t0: 0 });
+    return {
+      items: walls,
+      place: () => {
+        line.target.walls.push(...walls);
+        return builtWalls(walls);
+      },
+    };
+  });
 }
 
 /** Start a survey from the canal end toward a point `ahead` units along the lock's heading. */
@@ -159,11 +159,11 @@ export function surveyTo(game: Game, ahead: number): void {
   game.updateSurvey({ x: end.x + h.x * ahead, z: end.z + h.z * ahead });
 }
 
-/** A game with a hillside across the first stretch of canal, dug along it, walls built. */
+/** A game with a first stretch of canal dug and a wall built along its left bank. */
 export function walledGame(seed = 7): ReturnType<typeof makeGame> {
   const g = makeGame(seed);
-  tilt(g.game, 0.3, -46, 20);
-  surveyTo(g.game, 40);
+  raiseWalls(g.game);
+  surveyTo(g.game, 20);
   g.game.approveSurvey();
   finishDig(g.game);
   return g;

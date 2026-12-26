@@ -1,18 +1,19 @@
-import { carveSample, type CanalPath, type Pile } from './canal';
-import { cutCells, dugSamples, spoilPiles, type Change } from './changes';
+import type { CanalPath, Pile } from './canal';
+import { dugSamples, spoilPiles, type Change } from './changes';
 import type { Config } from './config';
-import type { Heightmap, Pt } from './heightmap';
-import { SAMPLE_SPACING } from './mapgen';
+import type { Pt } from './heightmap';
+import { SAMPLE_SPACING, type MapData } from './mapgen';
+import type { Pound } from './pound';
 import { canDig } from './routePlanner';
 import { PILE_EVERY, placeSpoil, type SpoilMap } from './spoil';
 import type { RevisedList } from './revised';
 
 /** The parts of the game the crew digs into: the ground, the canal and the spoil heaps. */
 export interface CrewSite {
-  readonly hm: Heightmap;
   readonly path: CanalPath;
+  readonly pound: Pound;
   readonly piles: RevisedList<Pile>;
-  readonly map: SpoilMap;
+  readonly map: SpoilMap & Pick<MapData, 'H'>;
 }
 
 export interface CrewEvents {
@@ -21,7 +22,7 @@ export interface CrewEvents {
 }
 
 /**
- * The crew digging one approved survey line: a sample at a time at the dig speed, carving the
+ * The crew digging one approved survey line: a sample at a time at the dig speed, shaping the
  * ground, adding to the canal and throwing up spoil. It keeps what it changed, so the line can be
  * recorded as one undo step.
  */
@@ -30,8 +31,6 @@ export class DigCrew {
   private nextIndex = 0;
   /** Distance the crew can still dig this frame, carried between frames. */
   private budget = 0;
-  /** Each carved cell's height before the crew touched it. */
-  private readonly cells = new Map<number, number>();
   /** The samples dug and the piles thrown up, in order. */
   readonly samples: Pt[] = [];
   readonly piles: Pile[] = [];
@@ -70,10 +69,7 @@ export class DigCrew {
     const c = this.points[this.nextIndex] as Pt;
     if (!canDig({ samples: site.path.samples, map: site.map, cfg }, c)) return false;
     const last = site.path.end as Pt;
-    carveSample(site.hm, c, cfg.canal, (idx, before) => {
-      if (!this.cells.has(idx)) this.cells.set(idx, before);
-    });
-    site.path.push(c);
+    site.pound.dig(c);
     this.samples.push(c);
     this.nextIndex++;
     this.events.onDig?.(c);
@@ -91,15 +87,8 @@ export class DigCrew {
     return true;
   }
 
-  /** What the crew did, as changes: the ground cut away, the samples added and the spoil. */
+  /** What the crew did, as changes: the samples dug, with the ground shaped for them, and the spoil. */
   changes(): Change[] {
-    const cells = Int32Array.from(this.cells.keys());
-    const before = new Float32Array(cells.length);
-    const after = new Float32Array(cells.length);
-    cells.forEach((idx, i) => {
-      before[i] = this.cells.get(idx) as number;
-      after[i] = this.site.hm.surface[idx] as number;
-    });
-    return [cutCells(cells, before, after), dugSamples(this.samples), spoilPiles(this.piles)];
+    return [dugSamples(this.samples), spoilPiles(this.piles)];
   }
 }

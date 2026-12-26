@@ -6,7 +6,7 @@ import { LineJob } from '../src/core/lineJob';
 import type { MapData } from '../src/core/mapgen';
 import { planRoute } from '../src/core/routePlanner';
 import { Site } from '../src/core/site';
-import { copyMap, makeGame, sharedMap, tilt } from './helpers';
+import { copyMap, makeGame, sharedMap, raiseWalls } from './helpers';
 
 const cfg = cloneConfig(DEFAULT_CONFIG);
 
@@ -86,7 +86,7 @@ describe('line job, without the game loop', () => {
 
   it('has the masons build after the dig, and only then is done (walls AC-3)', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
+    raiseWalls(game);
     const site = game.site;
     const job = new LineJob(lineAhead(site, 40), site, cfg, {}, 0);
     expect(run(job)).toEqual(['digging', 'building']);

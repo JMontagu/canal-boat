@@ -20,7 +20,6 @@ import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { cuttingScene, embankmentScene, hachuresScene } from './earth';
-import { EARTH_SHAPE } from '../core/earthworks';
 import { flatSite } from './flatSite';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
@@ -276,8 +275,8 @@ export const SUBJECTS: readonly StudioSubject[] = [
     title: 'Embankment',
     notes:
       'A canal full to the brim over ground about 1.1 below its water: alone, held off a house by a ' +
-      `stone wall, and with a path bridge. The top is level for ${EARTH_SHAPE.topWidth} beside the ` +
-      `water, then slopes down 1 in ${EARTH_SHAPE.sideRun}. The ramps are 1 in 6, the path’s own ` +
+      `stone wall, and with a path bridge. The top is level for ${DEFAULT_CONFIG.canal.embankTop} beside the ` +
+      `water, then slopes down 1 in ${DEFAULT_CONFIG.canal.embankRun}. The ramps are 1 in 6, the path’s own ` +
       'gradient.',
     build: embankmentScene,
   },

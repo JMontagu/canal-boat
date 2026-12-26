@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { wallOffset } from '../src/core/retaining';
 import { getMaterials } from '../src/view/materials';
 import { RetainingWalls } from '../src/view/retainingWalls';
-import { finishDig, frame, makeGame, surveyTo, tilt, walledGame } from './helpers';
+import { finishDig, frame, makeGame, surveyTo, raiseWalls, walledGame } from './helpers';
 
 const maxY = (m: THREE.Mesh): number => {
   const p = m.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
@@ -38,8 +38,8 @@ describe('RetainingWalls view', () => {
 
   it('rises from its foot to the coping, a stretch at a time, as the masons reach it', () => {
     const { game, cfg } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     const w = new RetainingWalls(game);

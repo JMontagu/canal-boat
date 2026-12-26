@@ -6,6 +6,8 @@ owner:
 updated: 2026-12-27
 code:
   [
+    src/core/pound.ts,
+    src/core/earthworks.ts,
     src/core/canal.ts,
     src/core/water.ts,
     src/core/site.ts,
@@ -25,6 +27,8 @@ code:
   ]
 tests:
   [
+    tests/pound.test.ts,
+    tests/earthworks.test.ts,
     tests/canal.test.ts,
     tests/water.test.ts,
     tests/waterMesh.test.ts,
@@ -138,20 +142,26 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 
 ## Acceptance criteria
 
-- [ ] AC-1: The water surface has the same elevation at every point of a pound, while filling, full
-      and draining, over embankments, cuttings and a climb. (check: unit test)
-- [ ] AC-2: Wherever the land is within both limits, the bed is the canal's depth below the water.
-      (check: unit test)
-- [ ] AC-3: Wherever there is water, both edges of the canal are at or above it. (check: unit test,
-      on the full runs of 12 seeds)
-- [ ] AC-4: Land below the water within the limit is embanked, level on top and sloping to the land
-      on each low side; level land gets no embankment. (check: unit test)
-- [ ] AC-5: A line over land lower than the limit is blocked at the drop, drawn in ochre, and can't
-      be approved. (check: unit test)
-- [ ] AC-6: Land above the water within the limit is cut through, and the water runs on past it.
-      (check: unit test)
-- [ ] AC-7: Over land above the cutting limit the bed climbs with no step, the line can still be
-      approved, and the water stops where the bed meets it. (check: unit test)
+- [x] AC-1: The water surface has the same elevation at every point of a pound, while filling, full
+      and draining, over embankments, cuttings and a climb. (check: unit test: `tests/pound.test.ts`
+      › "pounds AC-1" tests, `tests/water.test.ts` › "waterProfile" tests)
+- [x] AC-2: Wherever the land is within both limits, the bed is the canal's depth below the water.
+      (check: unit test: `tests/pound.test.ts` › "pounds AC-2")
+- [x] AC-3: Wherever there is water, both edges of the canal are at or above it. (check: unit test,
+      on the full runs of 12 seeds: `tests/pound.test.ts` › "pounds AC-3" tests. Ground is blended
+      across half-unit grid cells, so a bank comes up to the water within one cell's diagonal, 0.71,
+      of the exact edge)
+- [x] AC-4: Land below the water within the limit is embanked, level on top and sloping to the land
+      on each low side; level land gets no embankment. (check: unit test: `tests/pound.test.ts` ›
+      "pounds AC-4", `tests/earthworks.test.ts` › "pounds AC-4" tests)
+- [x] AC-5: A line over land lower than the limit is blocked at the drop, drawn in ochre, and can't
+      be approved. (check: unit test: `tests/pound.test.ts` › "pounds AC-5",
+      `tests/surveyGuide.test.ts` › "draws a blocked line in ochre ink…")
+- [x] AC-6: Land above the water within the limit is cut through, and the water runs on past it.
+      (check: unit test: `tests/pound.test.ts` › "pounds AC-6")
+- [x] AC-7: Over land above the cutting limit the bed climbs with no step, the line can still be
+      approved, and the water stops where the bed meets it. (check: unit test: `tests/pound.test.ts`
+      › "pounds AC-7", `tests/earthworks.test.ts` › "pounds AC-7")
 - [ ] AC-8: A holding wall stands only where a slope would reach a house, the lock, the dock, the
       supply or outflow canal, canal already dug, or a path that can't be re-routed (AC-16), and the
       ground past it is untouched. (check: unit test)
@@ -162,12 +172,14 @@ The earthworks are part of the ground, so they need no simpler version at a dist
       the digging. (check: unit test)
 - [ ] AC-11: Undo restores the land exactly, and redo brings back the same earthworks and walls.
       (check: unit test)
-- [ ] AC-12: At the default limits, the guaranteed route can be built and fills to the dock, and a
+- [x] AC-12: At the default limits, the guaranteed route can be built and fills to the dock, and a
       straight dig over the hill doesn't. The hill's crest is too high to cut on every seed the
-      panel offers. (check: unit test, full runs on 12 seeds and the crest's height on seeds 1-99)
-- [ ] AC-13: Changing `canal.maxEmbankment` live applies to the next line aimed. Changing
+      panel offers. (check: unit test, full runs on 12 seeds and the crest's height on seeds 1-99:
+      `tests/mapgen.test.ts` › "pounds AC-12" tests)
+- [x] AC-13: Changing `canal.maxEmbankment` live applies to the next line aimed. Changing
       `canal.maxCutting` or the shape of the slopes reshapes the canal already dug, and undo and
-      redo still restore the land exactly. (check: unit test)
+      redo still restore the land exactly. (check: unit test: `tests/pound.test.ts` › "pounds AC-13"
+      tests)
 - [ ] AC-14: The owner approves the studio sheets of the embankment, cutting and hachures before
       they go into the world, and QA playthrough screenshots show the hachures and an embankment
       holding water. (check: manual, studio sheets; QA screenshots)
@@ -191,8 +203,9 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - `canal.maxCutting` (1.5): the furthest the land may rise above the water and still be cut through
   level. A live change reshapes the canal already dug. Set high enough, it cuts through any hill,
   which is accepted.
-- The embankment's shape: the width of its level top beside the water, and how far its sides run
-  out for each unit of height. A live change reshapes the embankments already built.
+- The embankment's shape: `canal.embankTop` (1.2), the width of its level top beside the water, and
+  `canal.embankRun` (2), how far its sides run out for each unit of height. A live change reshapes
+  the embankments already built.
 - A change made while water is in the canal takes effect once it has drained.
 - `canal.wallTolerance` goes, as low banks are embanked. The other wall settings now shape the
   holding walls.

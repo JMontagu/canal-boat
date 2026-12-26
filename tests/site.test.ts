@@ -26,9 +26,9 @@ describe('site, without a game', () => {
   });
 
   it('has the masons plan path bridges only when there is a village path', () => {
-    expect(new Site(mapWith(false), cfg).planners).toHaveLength(1);
+    expect(new Site(mapWith(false), cfg).planners).toHaveLength(0);
     const withPath = new Site(mapWith(true), cfg);
-    expect(withPath.planners).toHaveLength(2);
+    expect(withPath.planners).toHaveLength(1);
     expect(withPath.footpath.points.length).toBeGreaterThan(0);
   });
 

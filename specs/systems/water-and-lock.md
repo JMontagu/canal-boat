@@ -3,7 +3,7 @@ id: water-and-lock
 title: Water and lock
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code:
   [
@@ -31,8 +31,9 @@ first crest, so the player can read why a route works or fails.
 - **Reach:** the canal is sampled into cells every 0.5 units. Water runs from the lock through
   every cell until the first cell whose bed is at or above the lock level H (less a small dryness
   threshold). Everything beyond stays dry, even if the canal drops again.
-- **Level water:** the water sits at H along the whole canal. Drawn depth is H minus the bed,
-  capped at the canal depth so water never shows above the banks.
+- **Level water:** the water has one height from end to end at every moment: H while filling and
+  full, sinking evenly as it drains. Its depth is that height less the bed's (see
+  [pounds](pounds.md)).
 - **Playback:** a soft fill front advances at the front speed, then holds full. Closing the weir
   drains the canal over the drain time and resets it. Closing works part-way through filling; the
   weir cannot reopen while draining.
@@ -54,8 +55,8 @@ first crest, so the player can read why a route works or fails.
 - [ ] AC-2: Water stops at the first cell at or above the lock level, and everything beyond stays
       dry. (check: `tests/water.test.ts` › "stops at the first cell…", "keeps everything beyond a
       crest dry…")
-- [ ] AC-3: Depth is capped at the canal depth. (check: `tests/water.test.ts` › "caps depth at the
-      canal depth…")
+- [ ] AC-3: Depth is the water's level less the bed's height. (check: `tests/water.test.ts` ›
+      "cellDepth" tests)
 - [ ] AC-4: The front fills at the front speed, drains over the drain time, and can close
       part-way. (check: `tests/water.test.ts` › "WaterPlayback" tests)
 - [ ] AC-5: The water surface faces up, stays at or above the bed and never folds. (check:

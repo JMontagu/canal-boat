@@ -35,7 +35,7 @@ export interface DigPlan {
 export interface RouteContext {
   /** The canal's samples, in the order they were dug. */
   samples: Pt[];
-  map: Pick<MapData, 'hm' | 'lock' | 'feeder' | 'outflow' | 'village'>;
+  map: Pick<MapData, 'hm' | 'H' | 'lock' | 'feeder' | 'outflow' | 'village'>;
   cfg: Config;
 }
 
@@ -72,6 +72,14 @@ export function canDig(ctx: RouteContext, c: Pt, extra: Pt[] = []): boolean {
     if (dist(q, c) < need) return false;
   }
   return true;
+}
+
+/**
+ * Is the land at `c` too low to embank? Only a line being planned is held to this: a change to the
+ * limit applies to the next line aimed, not to one being dug (pounds AC-13).
+ */
+export function tooLow({ map, cfg }: RouteContext, c: Pt): boolean {
+  return map.hm.groundAt(c.x, c.z) < map.H - cfg.canal.maxEmbankment;
 }
 
 /**
@@ -120,7 +128,7 @@ export function planRoute(
     for (let i = 0; i < maxSteps; i++) {
       if (best < SAMPLE_SPACING) break;
       const c = arcStep(l, pv, gravity.curvature, SAMPLE_SPACING);
-      if (!canDig(ctx, c, points)) return done('blocked', gravity.pull, c);
+      if (tooLow(ctx, c) || !canDig(ctx, c, points)) return done('blocked', gravity.pull, c);
       const d = dist(target, c);
       // Stop at the point of the arc closest to the cursor.
       if (d > best && points.length > 0) break;
@@ -138,7 +146,7 @@ export function planRoute(
     if (dist(target, l) < SAMPLE_SPACING) return done('ok', 0);
     const c = steerStep(l, pv, target, R, SAMPLE_SPACING);
     if (!c) return done('tooTight', 0);
-    if (!canDig(ctx, c, points)) return done('blocked', 0, c);
+    if (tooLow(ctx, c) || !canDig(ctx, c, points)) return done('blocked', 0, c);
     points.push(c);
     pv = l;
     l = c;

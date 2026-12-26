@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { carveSample } from '../core/canal';
 import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
+import { shapeGround } from '../core/earthworks';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { mulberry32 } from '../core/noise';
 import type { Site } from '../core/site';
@@ -58,10 +58,8 @@ export function dugCountry(): {
 } {
   const cfg = cloneConfig(DEFAULT_CONFIG);
   const site = flatSite({}, cfg, country());
-  for (const p of canalLine) {
-    carveSample(site.hm, p, cfg.canal);
-    site.path.push(p);
-  }
+  for (const p of canalLine) site.path.push(p);
+  shapeGround(site.hm, canalLine, [], { level: MEADOW, canal: cfg.canal });
   const terrain = new TerrainMesh(site.hm);
   const grass = new GrassField(site, cfg);
   const group = new THREE.Group();

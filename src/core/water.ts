@@ -10,16 +10,10 @@ export function computeReach(bed: ArrayLike<number>, H: number, dryThreshold: nu
   return bed.length;
 }
 
-/** Drawn water depth, capped at the canal depth so water never appears above the banks. */
-export function cellDepth(
-  H: number,
-  bed: number,
-  canalDepth: number,
-  dryThreshold: number,
-): number {
-  const d = H - bed;
-  if (d <= dryThreshold) return 0;
-  return Math.min(d, canalDepth);
+/** Depth of water at `level` over the bed; 0 where it is no deeper than the dryness threshold. */
+export function cellDepth(level: number, bed: number, dryThreshold: number): number {
+  const d = level - bed;
+  return d <= dryThreshold ? 0 : d;
 }
 
 /** Samples over which the leading edge of the water eases in. */
@@ -31,8 +25,20 @@ const smooth = (t: number): number => {
 };
 
 /**
- * Per-sample drawn depth for the current playback state. `fill` is how many samples the fill
- * front has passed; the front is softened over `frontLength` samples.
+ * The water in the canal at one moment of its playback. Its surface has one `level` from end to
+ * end (pounds AC-1): filling, the front only fades into view, and draining, it all sinks together.
+ */
+export interface WaterState {
+  level: number;
+  /** Depth of water over the bed at each sample, 0 where there is none. */
+  depth: Float32Array;
+  /** How far the fill front has brought each sample into view, 0 to 1. */
+  shown: Float32Array;
+}
+
+/**
+ * The water for the current playback state. `fill` is how many samples the fill front has passed;
+ * the front is softened over `frontLength` samples. Draining takes it down by the canal's depth.
  */
 export function waterProfile(
   bed: ArrayLike<number>,
@@ -43,13 +49,16 @@ export function waterProfile(
   fill: number,
   drainLevel: number,
   frontLength = FRONT_LENGTH,
-): Float32Array {
-  const out = new Float32Array(bed.length);
+): WaterState {
+  const level = H - canalDepth * (1 - drainLevel);
+  const depth = new Float32Array(bed.length);
+  const shown = new Float32Array(bed.length);
   for (let i = 0; i < Math.min(wetCount, bed.length); i++) {
-    const full = cellDepth(H, bed[i] as number, canalDepth, dryThreshold);
-    out[i] = full * smooth((fill - i) / frontLength) * drainLevel;
+    shown[i] = smooth((fill - i) / frontLength);
+    // While it drains the last of it shows, however shallow, so nothing vanishes early.
+    if (shown[i]) depth[i] = cellDepth(level, bed[i] as number, drainLevel < 1 ? 0 : dryThreshold);
   }
-  return out;
+  return { level, depth, shown };
 }
 
 export type LockState = 'closed' | 'filling' | 'full' | 'draining';
@@ -127,7 +136,7 @@ export function boatStopDistance(
   if (wetCount <= 0) return 0;
   if (wetCount >= bed.length) return dist[wetCount - 1] as number;
   for (let k = wetCount - 1; k >= 0; k--) {
-    if (cellDepth(H, bed[k] as number, canalDepth, dryThreshold) >= minDepthFraction * canalDepth) {
+    if (cellDepth(H, bed[k] as number, dryThreshold) >= minDepthFraction * canalDepth) {
       return Math.max(0, (dist[k] as number) - bowClearance);
     }
   }

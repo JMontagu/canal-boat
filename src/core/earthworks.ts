@@ -1,37 +1,13 @@
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
 
-/** The furthest the land may lie from the water, and the shape of an embankment. */
-export interface EarthCfg {
-  /** The furthest the land may lie below the water and be embanked. */
-  maxEmbankment: number;
-  /** The furthest the land may rise above the water and be cut through level. */
-  maxCutting: number;
-  /** Width of an embankment's level top, from the canal's edge to where its side starts. */
-  topWidth: number;
-  /** How far an embankment's sides run out for each unit of height. */
-  sideRun: number;
-}
-
-/**
- * The shape the studio sheets were drawn with. The game does not use it yet: these become `canal`
- * settings, in the tuning panel, when the earthworks go into the world.
- */
-export const EARTH_SHAPE: EarthCfg = {
-  maxEmbankment: 1.5,
-  maxCutting: 1.5,
-  topWidth: 1.2,
-  sideRun: 2,
-};
-
-type CanalShape = Pick<Config['canal'], 'width' | 'depth' | 'bankRun'>;
+type Canal = Config['canal'];
 
 /** Everything that decides the shape of a pound's earthworks. */
 export interface PoundShape {
   /** The pound's water level. */
   level: number;
-  canal: CanalShape;
-  earth: EarthCfg;
+  canal: Canal;
 }
 
 /** Earth heaped up level at `top` within `half` of a point, then sloping down: a step of a ramp. */
@@ -46,26 +22,145 @@ const FAR = 16;
 export const MIN_SLOPE = 0.05;
 
 /** From the canal's centre line to its edge, where the banks reach the water's level. */
-export const edgeOf = (canal: CanalShape): number => canal.width / 2 + canal.depth * canal.bankRun;
+export const edgeOf = (canal: Canal): number => canal.width / 2 + canal.depth * canal.bankRun;
 
 /**
  * The bed's height where the land on the centre line is at `ground`: a fixed depth below the
  * water, except over land too high to cut, where it climbs with the land.
  */
 export function bedAt(ground: number, s: PoundShape): number {
-  return Math.max(s.level, ground - s.earth.maxCutting) - s.canal.depth;
+  return Math.max(s.level, ground - s.canal.maxCutting) - s.canal.depth;
 }
 
 /** The height of the cut `d` from the centre line: the bed, then banks that run on up. */
-const cutAt = (d: number, bed: number, canal: CanalShape): number =>
+const cutAt = (d: number, bed: number, canal: Canal): number =>
   bed + Math.max(0, d - canal.width / 2) / canal.bankRun;
 
 /** The height of earth heaped to `top` within `half` of a line, `d` from it. */
-export const heapAt = (d: number, top: number, half: number, earth: EarthCfg): number =>
-  top - Math.max(0, d - half) / earth.sideRun;
+export const heapAt = (d: number, top: number, half: number, canal: Canal): number =>
+  top - Math.max(0, d - half) / canal.embankRun;
 
-/** Visit the grid points within `reach` of `p`, with each one's distance from it. */
-function around(hm: Heightmap, p: Pt, reach: number, visit: (idx: number, d: number) => void) {
+/** The left of the way a canal runs at sample `i`, coming from the one before: a unit vector. */
+function digAcross(samples: readonly Pt[], i: number): Pt {
+  const a = samples[Math.max(0, i - 1)] as Pt;
+  const b = samples[Math.max(1, i)] ?? a;
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
+}
+
+/** An earthwork's slope on one side of a canal sample, by distance from the centre line. */
+interface Side {
+  kind: 'embankment' | 'cutting';
+  /** The outer edge of the works: an embankment's foot, or a cutting's top. */
+  outer: number;
+}
+
+/**
+ * What one side of a canal needs, out from `p` along `n`: an embankment where the land is below the
+ * water, a cutting where it is above, or nothing where it is about level with it.
+ */
+function sideOf(hm: Heightmap, p: Pt, n: Pt, bed: number, s: PoundShape): Side | null {
+  const edge = edgeOf(s.canal);
+  const crest = edge + s.canal.embankTop;
+  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
+  if (land(edge) > bed + s.canal.depth + MIN_SLOPE)
+    return { kind: 'cutting', outer: walk(edge, (d) => land(d) <= cutAt(d, bed, s.canal)) };
+  if (land(crest) < s.level - MIN_SLOPE) {
+    return {
+      kind: 'embankment',
+      outer: walk(crest, (d) => land(d) >= heapAt(d, s.level, crest, s.canal)),
+    };
+  }
+  return null;
+}
+
+/** Step out from `from` until `landed` holds, or as far as a slope is ever followed. */
+function walk(from: number, landed: (d: number) => boolean): number {
+  for (let d = from; d < from + FAR; d += 0.1) if (landed(d)) return d;
+  return from + FAR;
+}
+
+/**
+ * The earth a pound's works heap up and cut away, kept as the highest heap and the lowest cut over
+ * each grid point. It depends only on the canal and heaps added, never on their order, so the
+ * ground can be worked out afresh at any time from the land as it first was.
+ */
+export class EarthField {
+  private readonly heap: Float32Array;
+  private readonly cut: Float32Array;
+
+  constructor(private readonly hm: Heightmap) {
+    this.heap = new Float32Array(hm.n * hm.n).fill(-Infinity);
+    this.cut = new Float32Array(hm.n * hm.n).fill(Infinity);
+  }
+
+  clear(): void {
+    this.heap.fill(-Infinity);
+    this.cut.fill(Infinity);
+  }
+
+  /** The height of the ground at a grid point: heaped up where it is low, then cut. */
+  heightOf(idx: number): number {
+    const land = Math.max(this.hm.original[idx] as number, this.heap[idx] as number);
+    return Math.min(land, this.cut[idx] as number);
+  }
+
+  /** Add canal sample `i` of `samples`; `touched` hears of each grid point it may change. */
+  addSample(samples: readonly Pt[], i: number, s: PoundShape, touched?: (idx: number) => void) {
+    const { hm } = this;
+    const p = samples[i] as Pt;
+    const bed = bedAt(hm.groundAt(p.x, p.z), s);
+    const left = digAcross(samples, i);
+    const edge = edgeOf(s.canal);
+    const crest = edge + s.canal.embankTop;
+    const near = hm.spacing * 1.5;
+    const sides = [left, { x: -left.x, z: -left.z }].map((n) => {
+      const side = sideOf(hm, p, n, bed, s);
+      return {
+        heap: side?.kind === 'embankment' ? side.outer + near : crest,
+        cut: side?.kind === 'cutting' ? side.outer + near : edge + near,
+      };
+    });
+    const reach = Math.max(...sides.flatMap((q) => [q.heap, q.cut]));
+    around(hm, p, reach, (idx, d, dx, dz) => {
+      const side = sides[dx * left.x + dz * left.z >= 0 ? 0 : 1] as { heap: number; cut: number };
+      if (d <= side.heap) this.raise(idx, heapAt(d, s.level, crest, s.canal));
+      if (d <= side.cut) {
+        this.cut[idx] = Math.min(this.cut[idx] as number, cutAt(d, bed, s.canal));
+      }
+      touched?.(idx);
+    });
+  }
+
+  /** Add a ramp's heaps, in order along it. */
+  addRamp(ramp: readonly Heap[], s: PoundShape, touched?: (idx: number) => void): void {
+    const { hm } = this;
+    ramp.forEach((h, i) => {
+      const left = acrossAt(ramp, i);
+      const reach = [1, -1].map((k) => {
+        const land = (d: number): number => hm.groundAt(h.x + left.x * k * d, h.z + left.z * k * d);
+        return walk(h.half, (d) => land(d) >= heapAt(d, h.top, h.half, s.canal)) + hm.spacing * 1.5;
+      });
+      around(hm, h, Math.max(...reach), (idx, d, dx, dz) => {
+        if (d > (reach[dx * left.x + dz * left.z >= 0 ? 0 : 1] as number)) return;
+        this.raise(idx, heapAt(d, h.top, h.half, s.canal));
+        touched?.(idx);
+      });
+    });
+  }
+
+  private raise(idx: number, h: number): void {
+    this.heap[idx] = Math.max(this.heap[idx] as number, h);
+  }
+}
+
+/** Visit the grid points within `reach` of `p`: each one's distance from it, and the way to it. */
+function around(
+  hm: Heightmap,
+  p: Pt,
+  reach: number,
+  visit: (idx: number, d: number, dx: number, dz: number) => void,
+): void {
   const x0 = Math.max(0, Math.ceil(hm.gridX(p.x - reach)));
   const x1 = Math.min(hm.n - 1, Math.floor(hm.gridX(p.x + reach)));
   const z0 = Math.max(0, Math.ceil(hm.gridX(p.z - reach)));
@@ -73,76 +168,38 @@ function around(hm: Heightmap, p: Pt, reach: number, visit: (idx: number, d: num
   for (let iz = z0; iz <= z1; iz++) {
     const dz = hm.worldOf(iz) - p.z;
     for (let ix = x0; ix <= x1; ix++) {
-      const d = Math.hypot(hm.worldOf(ix) - p.x, dz);
-      if (d <= reach) visit(hm.index(ix, iz), d);
+      const dx = hm.worldOf(ix) - p.x;
+      const d = Math.hypot(dx, dz);
+      if (d <= reach) visit(hm.index(ix, iz), d, dx, dz);
     }
   }
 }
 
+/** Set a grid point's ground, if it has changed. */
+export function setGround(hm: Heightmap, idx: number, h: number): void {
+  if (hm.surface[idx] === h) return;
+  hm.surface[idx] = h;
+  hm.markIndexDirty(idx);
+}
+
 /**
- * Shape the ground for a canal along `samples`, and any `heaps` beside it, from the land as it
- * first was: embanked where it is below the water, then cut to the canal's channel. Ground that
- * `keep` holds for stays as it is, as beyond a holding wall. It depends only on what it is given,
- * never on the order of the samples or on what was dug before.
+ * Shape the ground for a canal along `samples`, and any `ramp` beside it, in one go. Ground that
+ * `keep` holds for stays as it is, as beyond a holding wall.
  */
 export function shapeGround(
   hm: Heightmap,
   samples: readonly Pt[],
-  heaps: readonly Heap[],
+  ramp: readonly Heap[],
   s: PoundShape,
   keep: (p: Pt) => boolean = () => false,
 ): void {
-  const heap = new Map<number, number>();
-  const cut = new Map<number, number>();
-  const heapSeeds: number[] = [];
-  const cutSeeds: number[] = [];
-  const raise = (p: Pt, top: number, half: number): void =>
-    around(hm, p, half + FAR, (idx, d) => {
-      const h = heapAt(d, top, half, s.earth);
-      if (h <= (hm.original[idx] as number)) return;
-      if (h > (heap.get(idx) ?? -Infinity)) heap.set(idx, h);
-      if (d <= half) heapSeeds.push(idx);
-    });
-  for (const h of heaps) raise(h, h.top, h.half);
-  const crest = edgeOf(s.canal) + s.earth.topWidth;
-  for (const p of samples) {
-    raise(p, s.level, crest);
-    const bed = bedAt(hm.groundAt(p.x, p.z), s);
-    around(hm, p, FAR, (idx, d) => {
-      const h = cutAt(d, bed, s.canal);
-      // Land already lower than the cut is left alone, but earth heaped there is cut too.
-      if (h >= Math.max(hm.original[idx] as number, s.level)) return;
-      if (h < (cut.get(idx) ?? Infinity)) cut.set(idx, h);
-      if (d <= s.canal.width / 2 + hm.spacing) cutSeeds.push(idx);
-    });
+  const field = new EarthField(hm);
+  samples.forEach((_, i) => field.addSample(samples, i, s));
+  field.addRamp(ramp, s);
+  for (let idx = 0; idx < hm.surface.length; idx++) {
+    const at = { x: hm.worldOf(idx % hm.n), z: hm.worldOf(Math.floor(idx / hm.n)) };
+    if (!keep(at)) setGround(hm, idx, field.heightOf(idx));
   }
-  keepJoined(hm, heap, heapSeeds);
-  keepJoined(hm, cut, cutSeeds);
-  for (const idx of new Set([...heap.keys(), ...cut.keys()])) {
-    const ix = idx % hm.n;
-    const iz = Math.floor(idx / hm.n);
-    if (keep({ x: hm.worldOf(ix), z: hm.worldOf(iz) })) continue;
-    const land = Math.max(hm.original[idx] as number, heap.get(idx) ?? -Infinity);
-    hm.surface[idx] = Math.min(land, cut.get(idx) ?? Infinity);
-    hm.markDirty(ix, iz, ix, iz);
-  }
-}
-
-/**
- * Drop the cells not joined to one of `seeds` through others: a dip or a rise standing apart from
- * the canal, which its slopes would reach only by passing through land that needs no earthwork.
- */
-function keepJoined(hm: Heightmap, cells: Map<number, number>, seeds: number[]): void {
-  const joined = new Set<number>();
-  const next = seeds.filter((i) => cells.has(i));
-  for (let i = next.pop(); i !== undefined; i = next.pop()) {
-    if (joined.has(i)) continue;
-    joined.add(i);
-    for (const j of [i - 1, i + 1, i - hm.n, i + hm.n]) {
-      if (cells.has(j) && !joined.has(j)) next.push(j);
-    }
-  }
-  for (const i of [...cells.keys()]) if (!joined.has(i)) cells.delete(i);
 }
 
 /** One slope of an earthwork, seen from above: a line down it from its top to its foot. */
@@ -163,14 +220,6 @@ export function acrossAt(line: readonly Pt[], i: number): Pt {
   return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
 }
 
-/** Step out from `p` along `n` until `past` holds at a distance; null if it never does. */
-function walk(p: Pt, n: Pt, from: number, past: (at: Pt, d: number) => boolean): number | null {
-  for (let d = from; d <= from + FAR; d += 0.1) {
-    if (past({ x: p.x + n.x * d, z: p.z + n.z * d }, d)) return d;
-  }
-  return null;
-}
-
 /** True if another point of `line` is clearly nearer to `at`, `d` from its own: inside a bend. */
 const crowded = (line: readonly Pt[], at: Pt, d: number): boolean =>
   line.some((q) => Math.hypot(q.x - at.x, q.z - at.z) < d - 0.2);
@@ -183,36 +232,23 @@ const crowded = (line: readonly Pt[], at: Pt, d: number): boolean =>
 export function canalSlopes(hm: Heightmap, samples: readonly Pt[], s: PoundShape): Slope[] {
   const out: Slope[] = [];
   const edge = edgeOf(s.canal);
-  const crest = edge + s.earth.topWidth;
+  const crest = edge + s.canal.embankTop;
   samples.forEach((p, i) => {
-    const left = acrossAt(samples, i);
+    const left = digAcross(samples, i);
     const bed = bedAt(hm.groundAt(p.x, p.z), s);
-    for (const side of [1, -1]) {
-      const n = { x: left.x * side, z: left.z * side };
+    for (const k of [1, -1]) {
+      const n = { x: left.x * k, z: left.z * k };
+      const side = sideOf(hm, p, n, bed, s);
+      if (!side) continue;
       const at = (d: number): Pt => ({ x: p.x + n.x * d, z: p.z + n.z * d });
-      const land = (q: Pt): number => hm.groundAt(q.x, q.z);
-      const rim = land(at(edge));
-      if (rim > bed + s.canal.depth + MIN_SLOPE) {
-        const d = walk(p, n, edge, (q, r) => land(q) <= cutAt(r, bed, s.canal));
-        if (d === null || crowded(samples, at(d), d)) continue;
-        out.push({
-          kind: 'cutting',
-          top: at(d),
-          foot: at(edge),
-          topY: land(at(d)),
-          footY: bed + s.canal.depth,
-        });
-      } else if (land(at(crest)) < s.level - MIN_SLOPE) {
-        const d = walk(p, n, crest, (q, r) => land(q) >= heapAt(r, s.level, crest, s.earth));
-        if (d === null || crowded(samples, at(d), d)) continue;
-        out.push({
-          kind: 'embankment',
-          top: at(crest),
-          foot: at(d),
-          topY: s.level,
-          footY: land(at(d)),
-        });
-      }
+      const outer = at(side.outer);
+      if (crowded(samples, outer, side.outer)) continue;
+      const land = hm.groundAt(outer.x, outer.z);
+      out.push(
+        side.kind === 'cutting'
+          ? { kind: 'cutting', top: outer, foot: at(edge), topY: land, footY: bed + s.canal.depth }
+          : { kind: 'embankment', top: at(crest), foot: outer, topY: s.level, footY: land },
+      );
     }
   });
   return out;
@@ -253,20 +289,17 @@ export function rampSlopes(
   s: PoundShape,
 ): Slope[] {
   const out: Slope[] = [];
-  const crest = edgeOf(s.canal) + s.earth.topWidth;
+  const crest = edgeOf(s.canal) + s.canal.embankTop;
   ramp.forEach((h, i) => {
     if (samples.some((q) => Math.hypot(q.x - h.x, q.z - h.z) < crest)) return;
     const left = acrossAt(ramp, i);
     for (const side of [1, -1]) {
       const n = { x: left.x * side, z: left.z * side };
       const at = (d: number): Pt => ({ x: h.x + n.x * d, z: h.z + n.z * d });
-      const d = walk(
-        h,
-        n,
-        h.half,
-        (q, r) => hm.groundAt(q.x, q.z) >= heapAt(r, h.top, h.half, s.earth),
-      );
-      if (d === null) continue;
+      const d = walk(h.half, (r) => {
+        const q = at(r);
+        return hm.groundAt(q.x, q.z) >= heapAt(r, h.top, h.half, s.canal);
+      });
       const footY = hm.groundAt(at(d).x, at(d).z);
       if (h.top - footY < MIN_SLOPE) continue;
       out.push({ kind: 'ramp', top: at(h.half), foot: at(d), topY: h.top, footY });
@@ -281,12 +314,12 @@ export function uncovered(
   hm: Heightmap,
   heaps: readonly Heap[],
   decks: ReadonlyArray<(p: Pt) => boolean>,
-  earth: EarthCfg,
+  canal: Canal,
 ): Slope[] {
   const under = (p: Pt): boolean =>
     decks.some((on) => on(p)) ||
     heaps.some(
-      (h) => heapAt(Math.hypot(p.x - h.x, p.z - h.z), h.top, h.half, earth) > hm.groundAt(p.x, p.z),
+      (h) => heapAt(Math.hypot(p.x - h.x, p.z - h.z), h.top, h.half, canal) > hm.groundAt(p.x, p.z),
     );
   return slopes.filter(({ top, foot }) => !under(top) && !under(foot));
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CanalPath, carveSample, type Pile } from '../src/core/canal';
+import { CanalPath, type Pile } from '../src/core/canal';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { DigCrew } from '../src/core/digCrew';
 import { GRID_N, type Pt } from '../src/core/heightmap';
 import { generateMap, SAMPLE_SPACING } from '../src/core/mapgen';
+import { Pound } from '../src/core/pound';
 import { planRoute } from '../src/core/routePlanner';
 import { PILE_EVERY } from '../src/core/spoil';
 import type { WallSeg } from '../src/core/retaining';
@@ -18,11 +19,9 @@ const crewOnSeed7 = (ahead = 14) => {
     path: { ...cfg.path, enabled: false },
   });
   const path = new CanalPath();
-  for (const s of map.stub) {
-    carveSample(map.hm, s, cfg.canal);
-    path.push(s);
-  }
-  const site = { hm: map.hm, path, piles: new RevisedList<Pile>(), map };
+  for (const s of map.stub) path.push(s);
+  const pound = new Pound(map.hm, path, map.H, cfg, []);
+  const site = { hm: map.hm, path, pound, piles: new RevisedList<Pile>(), map };
   const end = path.end as Pt;
   const h = map.lock.dir;
   const plan = planRoute(

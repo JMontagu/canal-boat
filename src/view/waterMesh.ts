@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
+import type { WaterProfile } from '../core/lockRun';
 import { wallOffset } from '../core/retaining';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
@@ -93,6 +94,15 @@ export function applyWater(m: THREE.ShaderMaterial, look: Config['look'], time: 
 }
 
 const MAX_SAMPLES = 1000;
+/** The water is drawn this far above its level, clear of ground at the same height. */
+const WATER_LIFT = 0.02;
+/** Water this deep or deeper is drawn at full strength, as the shader has it. */
+const FULL_SHEEN = 0.2;
+
+/** How strongly the water at sample `i` is drawn: faint where shallow, and at the fill front. */
+const sheen = (prof: WaterProfile, i: number): number =>
+  Math.min(FULL_SHEEN, prof.depth[i] as number) * (prof.shown[i] as number);
+
 /** How far from the lock's centre the chamber water reaches: the end of the lock walls. */
 export const LOCK_WATER_END = 2.4;
 /** The exit strip reaches this far, a little past where the dug canal starts. */
@@ -219,10 +229,12 @@ export class CanalWater implements View {
       this.surfaceY = [];
       return;
     }
-    this.updateExit(prof, cfg);
+    this.updateExit(prof);
     const samples = prof.samples;
     const count = Math.min(prof.wetCount, Math.floor(water.fill) + 2, MAX_SAMPLES);
-    const hw = cfg.canal.width / 2;
+    const hw = prof.canal.width / 2;
+    // One height from end to end: still water is level.
+    const y = prof.level + WATER_LIFT;
     const walls = this.game.site.wallMask(this.game.time, this.game.phase === 'building');
     const stoneFrom = prof.connected
       ? samples.length - this.game.site.map.outflow.length
@@ -241,15 +253,14 @@ export class CanalWater implements View {
       const nx = -tz;
       const nz = tx;
       const d = prof.depth[i] as number;
-      const half = hw + d * cfg.canal.bankRun * 0.95;
+      const half = hw + d * prof.canal.bankRun * 0.95;
       // Where a retaining wall stands, the water stops at its face instead of floating past it.
       let bits = walls.get(i) ?? 0;
       // The outflow canal is lined in stone on both banks, so the water stops at the stone.
       if (i >= stoneFrom) bits |= 3;
-      const wallHalf = wallOffset(cfg.canal) - 0.08;
+      const wallHalf = wallOffset(prof.canal) - 0.08;
       const halfLeft = bits & 1 ? Math.min(half, wallHalf) : half;
       const halfRight = bits & 2 ? Math.min(half, wallHalf) : half;
-      const y = (prof.bed[i] as number) + d + 0.02;
       this.surfaceY[i] = y;
       const o = i * 6;
       this.pos[o] = p.x + nx * halfLeft;
@@ -263,15 +274,16 @@ export class CanalWater implements View {
       this.uv[i * 4 + 1] = v;
       this.uv[i * 4 + 2] = 1;
       this.uv[i * 4 + 3] = v;
-      this.depth[i * 2] = d;
-      this.depth[i * 2 + 1] = d;
+      const seen = sheen(prof, i);
+      this.depth[i * 2] = seen;
+      this.depth[i * 2 + 1] = seen;
     }
     this.geo.setDrawRange(0, Math.max(0, count - 1) * 6);
     for (const name of ['position', 'uv', 'aDepth']) {
       (this.geo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
     }
 
-    this.updateCap(samples, prof, count, cfg);
+    this.updateCap(samples, prof, count);
   }
 
   /** The lock chamber always holds water, at the lock's level. */
@@ -305,11 +317,11 @@ export class CanalWater implements View {
   }
 
   /** Water between the gates and the dug canal, so there is no dry gap when the weir opens. */
-  private updateExit(prof: { bed: number[]; depth: Float32Array }, cfg: Config): void {
+  private updateExit(prof: WaterProfile): void {
     const lock = this.game.site.map.lock;
     const d0 = prof.depth[0] as number;
-    const half = cfg.canal.width / 2 + d0 * cfg.canal.bankRun * 0.95;
-    const y = (prof.bed[0] as number) + d0 + 0.02;
+    const half = prof.canal.width / 2 + d0 * prof.canal.bankRun * 0.95;
+    const y = prof.level + WATER_LIFT;
     const fx = lock.dir.x;
     const fz = lock.dir.z;
     const sx = fz;
@@ -327,7 +339,7 @@ export class CanalWater implements View {
         y,
         lock.pos.z + fz * f + sz * side,
       );
-      this.exitAttrs.depth.setX(i, d0);
+      this.exitAttrs.depth.setX(i, d0 * (prof.shown[0] as number));
     });
     this.exitAttrs.pos.needsUpdate = true;
     this.exitAttrs.depth.needsUpdate = true;
@@ -379,9 +391,8 @@ export class CanalWater implements View {
 
   private updateCap(
     samples: ReadonlyArray<{ x: number; z: number }>,
-    prof: { bed: number[]; depth: Float32Array; connected: boolean },
+    prof: WaterProfile,
     count: number,
-    cfg: Config,
   ): void {
     // No cap once the water has run off the end of the outflow canal at the map edge.
     if (count < 2 || (prof.connected && count >= prof.bed.length)) {
@@ -399,19 +410,20 @@ export class CanalWater implements View {
     const nx = -tz;
     const nz = tx;
     const d = prof.depth[i] as number;
-    const half = cfg.canal.width / 2 + d * cfg.canal.bankRun * 0.95;
-    const y = (prof.bed[i] as number) + d + 0.02;
+    const half = prof.canal.width / 2 + d * prof.canal.bankRun * 0.95;
+    const y = prof.level + WATER_LIFT;
+    const seen = sheen(prof, i);
     const v = this.uv[i * 4 + 1] as number;
     this.capPos.set([p.x, y, p.z], 0);
     this.capUv.set([0.5, v], 0);
-    this.capDepth[0] = d;
+    this.capDepth[0] = seen;
     for (let k = 0; k <= CAP_SEGMENTS; k++) {
       const phi = (Math.PI * k) / CAP_SEGMENTS;
       const dx = nx * Math.cos(phi) + tx * Math.sin(phi);
       const dz = nz * Math.cos(phi) + tz * Math.sin(phi);
       this.capPos.set([p.x + dx * half, y, p.z + dz * half], (k + 1) * 3);
       this.capUv.set([0, v], (k + 1) * 2);
-      this.capDepth[k + 1] = d;
+      this.capDepth[k + 1] = seen;
     }
     this.capGeo.setDrawRange(0, CAP_SEGMENTS * 3);
     for (const name of ['position', 'uv', 'aDepth']) {

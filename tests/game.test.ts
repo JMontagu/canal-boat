@@ -13,7 +13,7 @@ import {
   straightLine,
   surveyDig,
   surveyTo,
-  tilt,
+  raiseWalls,
 } from './helpers';
 
 describe('Game: surveying', () => {
@@ -146,16 +146,14 @@ describe('Game: digging the approved line', () => {
   });
 
   it('digs exactly the surveyed line and then returns to idle', () => {
-    const { game } = approved();
+    const { game, cfg } = approved();
     const planned = game.survey?.points ?? [];
     game.approveSurvey();
     finishDig(game);
     expect(game.phase).toBe('idle');
     expect(game.site.path.samples.slice(STUB_SAMPLES)).toEqual(planned);
     const mid = planned[Math.floor(planned.length / 2)] as { x: number; z: number };
-    expect(
-      game.site.hm.groundAt(mid.x, mid.z) - game.site.hm.surfaceAt(mid.x, mid.z),
-    ).toBeGreaterThan(0.9);
+    expect(game.site.map.H - game.site.hm.surfaceAt(mid.x, mid.z)).toBeCloseTo(cfg.canal.depth);
   });
 
   it('removes flags as the canal reaches them', () => {
@@ -770,9 +768,9 @@ describe('Game: the village and clearing flags', () => {
 });
 
 describe('Game: retaining walls', () => {
-  it('digs first, then the masons build walls where the water would float, then it is done', () => {
+  it('digs first, then the masons build their walls, then it is done', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
+    raiseWalls(game);
     const phases: string[] = [];
     const order: string[] = [];
     Object.assign(game.events, {
@@ -793,28 +791,10 @@ describe('Game: retaining walls', () => {
     expect(game.history.size).toBe(history + 1);
   });
 
-  it('builds on the downhill bank only', () => {
-    const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
-    game.approveSurvey();
-    finishDig(game);
-    for (const w of game.site.walls) {
-      const a = game.site.path.samples[w.i] as { x: number; z: number };
-      const b = game.site.path.samples[w.i + 1] as { x: number; z: number };
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const n = { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
-      const out = 3.2;
-      const wallSide = game.site.hm.groundAt(a.x + n.x * w.side * out, a.z + n.z * w.side * out);
-      const other = game.site.hm.groundAt(a.x - n.x * w.side * out, a.z - n.z * w.side * out);
-      expect(wallSide).toBeLessThan(other);
-    }
-  });
-
   it('raises the walls in order along the canal, at the wall speed, after the digging', () => {
     const { game, cfg } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.phase).toBe('building');
@@ -832,8 +812,8 @@ describe('Game: retaining walls', () => {
 
   it('shows only the started walls to the water, and all once built', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     const first = game.site.walls.items[0] as { i: number };
@@ -849,8 +829,8 @@ describe('Game: retaining walls', () => {
 
   it('blocks digging, the lock and undo while the masons work', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     expect(game.blocked).toBe(true);
@@ -862,8 +842,8 @@ describe('Game: retaining walls', () => {
 
   it('keeps the camera on the masons: the head moves along the canal as walls are raised', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     while (game.phase === 'digging') game.update(0.05);
     const xs: number[] = [];
@@ -876,8 +856,8 @@ describe('Game: retaining walls', () => {
 
   it('is undone together with the line, and comes back at once when redone', () => {
     const { game } = makeGame(7);
-    tilt(game, 0.3, -46, 20);
-    surveyTo(game, 40);
+    raiseWalls(game);
+    surveyTo(game, 20);
     game.approveSurvey();
     finishDig(game);
     const count = game.site.walls.length;
@@ -916,8 +896,8 @@ describe('Game: retaining walls', () => {
       const { game } = makeGame(7, (c) => {
         c.canal.wallSpeed = speed;
       });
-      tilt(game, 0.3, -46, 20);
-      surveyTo(game, 40);
+      raiseWalls(game);
+      surveyTo(game, 20);
       game.approveSurvey();
       while (game.phase === 'digging') game.update(0.05);
       let t = 0;
@@ -928,20 +908,6 @@ describe('Game: retaining walls', () => {
       return t;
     };
     expect(time(40)).toBeLessThan(time(8));
-  });
-
-  it('raises more walls when the tolerance is stricter', () => {
-    const count = (tol: number): number => {
-      const { game } = makeGame(7, (c) => {
-        c.canal.wallTolerance = tol;
-      });
-      tilt(game, 0.12, -46, 20);
-      surveyTo(game, 40);
-      game.approveSurvey();
-      finishDig(game);
-      return game.site.walls.length;
-    };
-    expect(count(0.05)).toBeGreaterThan(count(0.6));
   });
 });
 

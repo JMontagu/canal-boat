@@ -124,5 +124,9 @@ describe('TerrainMesh on an embankment', () => {
     expect(heaped.getX(hm.index(6, 8))).toBe(1);
     expect(heaped.getX(hm.index(7, 8))).toBe(1);
     expect(heaped.getX(hm.index(8, 8))).toBe(0);
+    // A slight bank is marked only faintly, so its edge doesn't show the grid.
+    set(7, 0.05);
+    terrain.sync();
+    expect(heaped.getX(hm.index(7, 8))).toBeCloseTo(0.1);
   });
 });
