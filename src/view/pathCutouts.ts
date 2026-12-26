@@ -175,7 +175,9 @@ export class PathCutouts {
     const [paper, ink] = this.drawingOf(b);
     const height = drawingHeight({ span, ends: b.ends });
     // Over a cutting it stands where it will be built, its foot in the ground still to be dug.
-    const inCutting = Math.max(b.ends?.left ?? 0, b.ends?.right ?? 0) > 0;
+    const highest = Math.max(b.ends?.left ?? 0, b.ends?.right ?? 0);
+    const inCutting = highest > 0;
+    const sunk = GROUND_LINE * Math.min(1, highest / 0.7);
     const deck = { x: -b.dir.z, z: b.dir.x };
     const c = Math.cos(FOLD);
     const sn = Math.sin(FOLD);
@@ -210,7 +212,7 @@ export class PathCutouts {
         // Stood a little into the ground, so no gap shows under it on a slope.
         const land = this.hm.surfaceAt(p.x, p.z);
         const stood = this.sketch?.ramps ? Math.max(land, b.level) : land;
-        const y = (inCutting ? b.level - GROUND_LINE : stood) - 0.05;
+        const y = (inCutting ? b.level - sunk : stood) - 0.05;
         pos.push(p.x, y, p.z, p.x, y + height, p.z);
         uv.push(u, 0, u, 1);
         colour.push(light, light, light, light, light, light);

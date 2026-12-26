@@ -376,7 +376,7 @@ const steps: Step[] = [
     action:
       'Zoom back in on the canal end, click it and aim the survey line across the village path.',
     expect:
-      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path (village-path AC-13). Trees the line, the bridge or the re-route would fell are drawn as paper trees (nature AC-10).',
+      'Where the line crosses the path, a paper cut-out lies on the ground: an inked elevation of a humpbacked arch bridge, across the line, in the survey’s ink and parchment, with an inked paper strip along any re-routed path and any ramp up to the bridge (village-path AC-13, pounds AC-17). Hachures run down the slopes beside the line, and none lie over the bridge or the strips. Trees the line, the bridge or the re-route would fell are drawn as paper trees (nature AC-10).',
     run: async ({ page }) => {
       const p = await points(page);
       const target = acrossPath(p);

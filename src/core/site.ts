@@ -45,14 +45,21 @@ export class Site implements ChangeTarget, CrewSite {
     this.footpath = new FootPath(map.path?.points ?? []);
     this.planners = map.path ? [wallWorks, bridgeWorks(map)] : [wallWorks];
     for (const s of map.stub) this.path.push(s);
-    this.pound = new Pound(map.hm, this.path, map.H, cfg, {
-      houses: map.village.houses,
-      canals: [map.chamber, map.feeder, map.outflow],
-      discs: [
-        { at: map.lock.pos, radius: LOCK_GROUND },
-        { at: map.dock.pos, radius: DOCK_GROUND },
-      ],
-    });
+    this.pound = new Pound(
+      map.hm,
+      this.path,
+      map.H,
+      cfg,
+      {
+        houses: map.village.houses,
+        canals: [map.chamber, map.feeder, map.outflow],
+        discs: [
+          { at: map.lock.pos, radius: LOCK_GROUND },
+          { at: map.dock.pos, radius: DOCK_GROUND },
+        ],
+      },
+      this.footpath,
+    );
   }
 
   get hm(): Heightmap {

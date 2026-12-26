@@ -1,7 +1,7 @@
 ---
 id: pounds
 title: Pounds, embankments and cuttings
-status: adopted
+status: built
 owner:
 updated: 2026-12-27
 code:
@@ -27,6 +27,10 @@ code:
     src/core/lockRun.ts,
     src/core/pathBridges.ts,
     src/core/bridgeSpan.ts,
+    src/core/pathRamps.ts,
+    src/core/canalWorks.ts,
+    src/core/pathReroute.ts,
+    src/core/pathCrossings.ts,
     src/core/spoil.ts,
   ]
 tests:
@@ -35,6 +39,7 @@ tests:
     tests/earthworks.test.ts,
     tests/holdingWalls.test.ts,
     tests/surveySlopes.test.ts,
+    tests/pathOverWorks.test.ts,
     tests/canal.test.ts,
     tests/water.test.ts,
     tests/waterMesh.test.ts,
@@ -173,7 +178,7 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - [x] AC-8: A holding wall stands only where a slope would reach a house, the lock, the dock, the
       supply or outflow canal, canal already dug, or a path that can't be re-routed (AC-16), and the
       ground past it is untouched. (check: unit test: `tests/holdingWalls.test.ts` › "pounds AC-8"
-      tests. The part about the path is AC-16)
+      tests, and `tests/pathOverWorks.test.ts` › "pounds AC-16" for the path)
 - [x] AC-9: The survey draws hachures wherever the line will be embanked or cut, with no change
       where the land is too high to cut, and what they show is what is then built. Where the land is
       too high to cut, the cutting may come out up to 1.2 units wider and 0.8 deeper than drawn, as
@@ -194,21 +199,25 @@ The earthworks are part of the ground, so they need no simpler version at a dist
       `canal.maxCutting` or the shape of the slopes reshapes the canal already dug, and undo and
       redo still restore the land exactly. (check: unit test: `tests/pound.test.ts` › "pounds AC-13"
       tests)
-- [ ] AC-14: The owner approves the studio sheets of the embankment, cutting and hachures before
+- [x] AC-14: The owner approves the studio sheets of the embankment, cutting and hachures before
       they go into the world, and QA playthrough screenshots show the hachures and an embankment
-      holding water. (check: manual, studio sheets; QA screenshots)
-- [ ] AC-15: A path bridge over an embankment is reached by a ramp on each side, no steeper than the
+      holding water. (check: manual, studio sheets: `docs/studio/embankment.jpg`, `cutting.jpg`,
+      `hachures.jpg`, `cutting-survey.jpg`; QA screenshots: the hachures in `cancel-path-survey`,
+      and low banks holding the water in `watch-leave`)
+- [x] AC-15: A path bridge over an embankment is reached by a ramp on each side, no steeper than the
       path's gradient where there is room and never more than twice it; one over a cutting reaches
       from edge to edge. The boat passes under both, and the path meets both ends with no step.
-      (check: unit test)
-- [ ] AC-16: A path that a slope reaches without the canal crossing it is re-routed clear of the
-      slope; where no re-route is found it stays put behind a holding wall. (check: unit test)
-- [ ] AC-17: The survey shows the bridge at the height it will be built, and the ramps and re-routed
+      (check: unit test: `tests/pathOverWorks.test.ts` › "pounds AC-15" tests, also on full runs of
+      12 seeds; `tests/pathBridgesRun.test.ts` › "fits under the arch")
+- [x] AC-16: A path that a slope reaches without the canal crossing it is re-routed clear of the
+      slope; where no re-route is found it stays put behind a holding wall. (check: unit test:
+      `tests/pathOverWorks.test.ts` › "pounds AC-16" tests)
+- [x] AC-17: The survey shows the bridge at the height it will be built, and the ramps and re-routed
       path where they will be laid. Trees and flowers under a ramp are marked and cleared. (check:
-      unit test)
-- [ ] AC-18: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
-      longer than 0.5 s, today's slowest. (check: manual, timed on the 12 tested seeds before and
-      after, in the PR)
+      unit test: `tests/pathOverWorks.test.ts` › "pounds AC-17" tests)
+- [x] AC-18: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
+      longer than 0.5 s, today's slowest. (check: manual, timed on 60 lines on each of the 12 tested
+      seeds before and after, in the PR)
 - [x] AC-19: The canal's bed and banks are always bare earth, even where the bed lies just where the
       land was. (check: unit test: `tests/pound.test.ts` › "pounds AC-19")
 
@@ -269,6 +278,11 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - 2026-12-27 (build): The paper bridge over a cutting stands where it will be built, so the higher the
   land, the flatter it is and the more of it is in ground still to be dug. The owner approved the
   sheet (`docs/studio/cutting-survey.jpg`).
+- 2026-12-27 (build): Known limits. Where there is no way round and the path is too close to the
+  canal for a wall to fit between them, it is pushed off the slope instead of staying put, however
+  steep that is: this happened on 1 of 720 survey lines tried over the 12 tested seeds. A ramp is
+  never heaped against a building, so where even twice the gradient does not fit, it may end in a
+  bare step there: this happened on none of them.
 
 ## Open questions
 

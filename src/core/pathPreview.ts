@@ -22,6 +22,7 @@ export function previewPathWorks(site: Site, cfg: Config, points: readonly Pt[])
     cfg,
     site.map.H,
     pathAround(site.map),
+    site.pound.keep,
   );
 }
 
@@ -33,7 +34,7 @@ export interface PathSketch {
   stretches: Pt[][];
   /**
    * The earth ramps that carry the path up to bridges on an embankment. Given, the drawings stand
-   * and lie at the heights they will be built; the game does not plan any yet.
+   * and lie at the heights they will be built.
    */
   ramps?: readonly Heap[];
 }
@@ -58,6 +59,22 @@ export function newStretches(before: readonly Pt[], after: readonly Pt[]): Pt[][
     out.push(after.slice(start, Math.min(after.length, i + 1)).map((p) => ({ ...p })));
   }
   return out;
+}
+
+/**
+ * The stretches of path a survey draws as paper strips: the new ones, and the old line where it is
+ * to be carried on a ramp.
+ */
+export function stripsOf(before: readonly Pt[], works: PathWorks): Pt[][] {
+  const fresh = newStretches(before, works.points);
+  const laid = new Set(fresh.flat().map(ptKey));
+  for (const ramp of works.ramps) {
+    const strip = works.points.filter((p) =>
+      ramp.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.6),
+    );
+    if (strip.length > 1 && !strip.every((p) => laid.has(ptKey(p)))) fresh.push(strip);
+  }
+  return fresh;
 }
 
 /** A key for a line: its length and every point, so a line aimed elsewhere is planned afresh. */
@@ -104,7 +121,8 @@ export class PathPreview {
       this.plannedWorks = works;
       this.sketch = works && {
         bridges: works.bridges,
-        stretches: newStretches(this.site.footpath.points, works.points),
+        stretches: stripsOf(this.site.footpath.points, works),
+        ramps: works.ramps.flat(),
       };
     }
     return this.sketch;

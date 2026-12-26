@@ -33,6 +33,7 @@ describe('Site revisions', () => {
     const site = game.site;
     const parts = (): number[] => [
       site.path.revision,
+      site.pound.revision,
       site.piles.revision,
       site.walls.revision,
       site.nature.revision,

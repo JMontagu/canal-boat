@@ -11,6 +11,12 @@ export interface BuildItem {
   t0: number;
 }
 
+/** How far something the masons raise from `t0` has risen at `time`, 0 to 1, easing to a stop. */
+export function risen(t0: number, time: number, rise: number): number {
+  const t = Math.min(1, Math.max(0, (time - t0) / Math.max(0.05, rise)));
+  return 1 - Math.pow(1 - t, 3);
+}
+
 /** A line the crew has just dug: canal samples [from, to) of `samples`. */
 export interface DugLine {
   hm: Heightmap;

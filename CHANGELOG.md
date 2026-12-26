@@ -168,3 +168,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Hachures in the survey: where a line would be banked up or cut through, short ink strokes run down the slopes beside it, as old surveyors drew them, so you see how much land the works will take before you approve. Trees and flowers are now drawn on paper, and cleared, as far as those slopes reach. Where a slope would run into a house or another canal, the masons hold it back with a small stone wall.
 
   ![Seed 7 with a survey line aimed across the village path: fine ink strokes run down the slopes either side of the line, beside a paper tree and the paper bridge](docs/changelog/survey-hachures.jpg)
+
+- The village path meets the canal's new slopes: earth ramps carry it up to a bridge over low ground, no steeper than the path itself where there is room, and a bridge over a cutting reaches from edge to edge. A path that a slope would cover is moved clear of it, or held behind a small stone wall where there is no way round. The survey shows all of it before you approve, and working out bridges and re-routes is quicker.
+
+  ![Seed 3 with the lock open: a bridge over a filled canal on low ground, with a ramp of bare earth carrying the village path up to its far end](docs/changelog/path-ramps.jpg)

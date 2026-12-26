@@ -1,18 +1,25 @@
+import { risen } from './buildQueue';
 import type { CanalPath } from './canal';
 import type { Config } from './config';
 import {
   canalReach,
   canalSlopes,
   EarthField,
+  rampSlopes,
   type Keep,
   type PoundShape,
   type Reach,
   type Slope,
 } from './earthworks';
+import { FootPath, type PathBridge } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
-import { KeepOut, type KeptPlaces } from './keepOut';
+import { behindPath, KeepOut, type KeptPlaces } from './keepOut';
+import { partRaised, rampsTo, type Ramp } from './pathRamps';
 import { planHoldingWalls, type HoldingPost } from './retaining';
 import type { Revised } from './revised';
+
+/** Stretches of the village path that stay put. */
+type Held = ReadonlyArray<readonly Pt[]>;
 
 /** The settings that shape the ground round a canal. */
 const SHAPE_KEYS = ['width', 'depth', 'bankRun', 'maxCutting', 'embankTop', 'embankRun'] as const;
@@ -36,6 +43,8 @@ export class Pound implements Revised {
     private readonly cfg: Config,
     /** What the map comes with. Its canals' stonework is built to the settings then. */
     private readonly places: KeptPlaces,
+    /** The village path, whose bridges need ramps and whose held stretches slopes keep off. */
+    private readonly footpath: FootPath = new FootPath([]),
   ) {
     this.field = new EarthField(hm);
     this.shaped = { ...cfg.canal };
@@ -47,7 +56,12 @@ export class Pound implements Revised {
   private readonly builtShape: PoundShape;
   /** What the slopes must keep off. */
   private readonly keepOut: KeepOut;
-  private readonly keep: Keep = (p, i) => this.keepOut.holds(p, i);
+  /** The ground that the canal's slopes leave as it is. */
+  readonly keep: Keep = (p, i, from) => this.keepOut.holds(p, i, from);
+  /** Game time the ramps were last raised to, over how long a rise. */
+  private raised = { time: 0, rise: 0 };
+  /** The path's width when the ground was shaped, which its ramps are as wide as. */
+  private pathWidth = 0;
   private walls: { runs: HoldingPost[][]; key: string } = { runs: [], key: '' };
 
   /** The walls that hold the canal's slopes off what must stay, as it is dug now. */
@@ -63,16 +77,43 @@ export class Pound implements Revised {
   }
 
   /** The slopes that digging on along `points` would make. */
-  slopesOf(points: readonly Pt[]): Slope[] {
+  slopesOf(points: readonly Pt[], held: Held = []): Slope[] {
     const { samples } = this.path;
     const all = [...samples, ...points];
-    return canalSlopes(this.hm, all, this.shape, samples.length, this.keep);
+    return canalSlopes(this.hm, all, this.shape, samples.length, this.keepWith(held));
   }
 
   /** How far from its centre line the works of digging on along `points` would reach. */
-  reachOf(points: readonly Pt[]): Reach[] {
+  reachOf(points: readonly Pt[], held: Held = []): Reach[] {
     const { samples } = this.path;
-    return canalReach(this.hm, [...samples, ...points], this.shape, samples.length, this.keep);
+    const all = [...samples, ...points];
+    return canalReach(this.hm, all, this.shape, samples.length, this.keepWith(held));
+  }
+
+  /** The slopes down the sides of these ramps, as a survey along `points` would need them. */
+  rampSlopesOf(ramps: readonly Ramp[], points: readonly Pt[]): Slope[] {
+    const all = [...this.path.samples, ...points];
+    return ramps.flatMap((r) => rampSlopes(this.hm, r, all, this.shape));
+  }
+
+  /** What the slopes keep off if these stretches of the path are to stay put as well. */
+  private keepWith(held: Held): Keep {
+    if (held.length === 0) return this.keep;
+    const { width } = this.cfg.path;
+    return (p, i, from) => this.keep(p, i, from) || held.some((q) => behindPath(p, from, q, width));
+  }
+
+  /** The masons raise the ramps of their bridges, to where they stand at `time`. */
+  raiseRamps(time: number, rise: number): void {
+    const before = this.raised;
+    this.raised = { time, rise };
+    let moved = false;
+    for (const b of this.footpath.bridges) {
+      if (risen(b.t0, time, rise) === risen(b.t0, before.time, before.rise)) continue;
+      this.addRamps(b, (idx) => this.field.settle(idx));
+      moved = true;
+    }
+    if (moved) this.revision++;
   }
 
   /** How far the works of the canal already dug reach, from sample `from` on. */
@@ -95,7 +136,13 @@ export class Pound implements Revised {
 
   /** Reshape the ground if the settings that shape it have changed. */
   follow(): void {
-    if (SHAPE_KEYS.every((k) => this.shaped[k] === this.cfg.canal[k])) return;
+    const same = SHAPE_KEYS.every((k) => this.shaped[k] === this.cfg.canal[k]);
+    if (same && this.pathWidth === this.cfg.path.width) return;
+    this.reshape();
+  }
+
+  /** Work the ground out afresh, as after the village path has changed. */
+  reshape(): void {
     this.rebuild();
     this.revision++;
   }
@@ -107,10 +154,13 @@ export class Pound implements Revised {
   private rebuild(): void {
     this.shaped = { ...this.cfg.canal };
     this.field.clear();
+    this.pathWidth = this.cfg.path.width;
     this.keepOut.reset();
+    this.keepOut.holdPaths(this.footpath.held, this.pathWidth);
     for (const run of this.places.canals)
       run.forEach((_, i) => this.field.addSample(run, i, this.builtShape));
     this.path.samples.forEach((_, i) => this.add(i));
+    for (const b of this.footpath.bridges) this.addRamps(b);
     for (let idx = 0; idx < this.hm.surface.length; idx++) this.field.settle(idx);
   }
 
@@ -119,5 +169,16 @@ export class Pound implements Revised {
     const { samples } = this.path;
     this.field.addSample(samples, i, this.shape, this.keep, touched);
     this.keepOut.dug(samples[i] as Pt, i, this.shaped);
+  }
+
+  /** Heap up the ramps to a bridge, as high as they have been raised. */
+  private addRamps(b: PathBridge, touched?: (idx: number) => void): void {
+    const share = risen(b.t0, this.raised.time, this.raised.rise);
+    if (share <= 0) return;
+    const { points, bridges } = this.footpath;
+    for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg.path))
+      this.field.addRamp(partRaised(this.hm, ramp, share), this.shape, touched, (p) =>
+        this.keepOut.fixed(p),
+      );
   }
 }

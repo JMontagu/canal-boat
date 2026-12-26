@@ -172,7 +172,7 @@ export function embankmentScene(): StudioScene {
   const bridge = bridgeAt(15);
   const { line, sides } = pathOver(bridge);
   const keepOut = new KeepOut(hm, { houses: [house], canals: [], discs: [] }, s);
-  const holds = (p: Pt, i: number): boolean => keepOut.holds(p, i);
+  const holds = (p: Pt, i: number, from: Pt): boolean => keepOut.holds(p, i, from);
   const walls = planHoldingWalls(hm, LINE, s, keepOut.rims([], s), holds);
   shapeGround(hm, LINE, rampsTo(bridge, sides, hm, s), s, holds);
   site.footpath.reroute(line);

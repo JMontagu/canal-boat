@@ -76,14 +76,18 @@ export function inVillage(q: Pt, v: { center: Pt }): boolean {
 }
 
 /** The steepest stretch of a path, as a rise over a run, over stretches `run` long. */
-export function steepestGrade(hm: Heightmap, points: Pt[], run = GRADE_RUN): number {
+export function steepestGrade(
+  land: Pick<Heightmap, 'groundAt'>,
+  points: Pt[],
+  run = GRADE_RUN,
+): number {
   const pts = resamplePath(points, 0.5);
   const step = Math.max(1, Math.round(run / 0.5));
   let best = 0;
   for (let i = step; i < pts.length; i++) {
     const a = pts[i - step] as Pt;
     const b = pts[i] as Pt;
-    best = Math.max(best, Math.abs(hm.groundAt(b.x, b.z) - hm.groundAt(a.x, a.z)) / run);
+    best = Math.max(best, Math.abs(land.groundAt(b.x, b.z) - land.groundAt(a.x, a.z)) / run);
   }
   return best;
 }

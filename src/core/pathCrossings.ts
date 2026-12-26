@@ -1,14 +1,16 @@
+import type { Reach } from './earthworks';
 import { onDeckLine, type PathBridge } from './footpath';
+import type { CanalWorks } from './canalWorks';
 import type { Pt } from './heightmap';
 import { SAMPLE_SPACING } from './mapgen';
 
 /**
- * A stretch of the village path that a newly dug line has cut through: path points `a` to `b`
- * (inclusive) lie in the cut.
+ * A stretch of the village path that a newly dug line has cut through, or that its slopes reach:
+ * path points `a` to `b` (inclusive) lie in its works.
  * - `cross`: the path goes in on one side of the canal and out on the other, or the canal ends on
  *   it. It needs a bridge.
- * - `bank`: the path goes in and comes out on the same side. It is re-routed along the bank, with
- *   no bridge.
+ * - `bank`: the path goes in and comes out on the same side, or only the canal's slopes reach it.
+ *   It is re-routed along the bank, with no bridge.
  */
 export interface PathCrossing {
   a: number;
@@ -19,6 +21,8 @@ export interface PathCrossing {
   /** The canal samples the stretch lies along, first and last. */
   k0: number;
   k1: number;
+  /** The canal's cut takes some of it. If not, only its slopes reach the path. */
+  cut: boolean;
   /** The canal sample where the path's centreline crosses the canal's, if it does. */
   kCross: number | null;
 }
@@ -67,9 +71,10 @@ function sideOf(samples: readonly Pt[], p: Pt): { side: 1 | -1; pastEnd: boolean
 }
 
 /**
- * The stretches of path that canal samples [from, to) cut through, in order along the path. A
- * point is in the cut when it is within `cutHalf` of one of those samples. Points crossing on a
- * bridge's deck are left out, so a crossing is bridged only once. A stretch that runs off either end of
+ * The stretches of path that canal samples [from, to) cut through, or that their slopes reach, in
+ * order along the path. A point is in the cut when its middle is, and on a slope when any of the
+ * path's width is. Points crossing on a bridge's deck, or on the way off it, are left out, so a
+ * crossing is bridged only once. A stretch that runs off either end of
  * the path is left out too: there is nothing beyond it to rejoin.
  */
 export function findCrossings(
@@ -77,8 +82,9 @@ export function findCrossings(
   samples: readonly Pt[],
   from: number,
   to: number,
-  cutHalf: number,
+  works: CanalWorks,
   bridges: readonly PathBridge[],
+  pathWidth = 0,
 ): PathCrossing[] {
   const lo = Math.max(0, from - 1);
   const hi = Math.min(to, samples.length);
@@ -95,17 +101,30 @@ export function findCrossings(
     maxX = Math.max(maxX, s.x);
     maxZ = Math.max(maxZ, s.z);
   }
-  const inCut = points.map((p) => {
-    if (p.x < minX - cutHalf || p.x > maxX + cutHalf) return false;
-    if (p.z < minZ - cutHalf || p.z > maxZ + cutHalf) return false;
+  const widest = works.reach
+    .slice(lo, hi)
+    .reduce((m, r) => Math.max(m, r.left, r.right), works.edge);
+  const far = widest + pathWidth / 2;
+  const cut: boolean[] = [];
+  const taken = points.map((p, j) => {
+    cut[j] = false;
+    if (p.x < minX - far || p.x > maxX + far) return false;
+    if (p.z < minZ - far || p.z > maxZ + far) return false;
     if (bridges.some((b) => onDeckLine(p, b))) return false;
-    const s = samples[nearestSample(samples, p, lo, hi)] as Pt;
-    return Math.hypot(s.x - p.x, s.z - p.z) < cutHalf;
+    const k = nearestSample(samples, p, lo, hi);
+    const q = samples[k] as Pt;
+    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    if (d < works.edge) return (cut[j] = true);
+    const t = tangentAt(samples, k);
+    const r = works.reach[k] as Reach;
+    const out = t.x * (p.z - q.z) - t.z * (p.x - q.x) >= 0 ? r.left : r.right;
+    return out > works.edge && d < out + pathWidth / 2;
   });
+  carryOff(points, bridges, taken, cut);
   // Group the points in the cut into stretches, joining ones only a few points apart.
   const stretches: Array<[number, number]> = [];
   for (let i = 0; i < points.length; i++) {
-    if (!inCut[i]) continue;
+    if (!taken[i]) continue;
     const last = stretches[stretches.length - 1];
     if (last && i - last[1] <= MERGE_GAP) last[1] = i;
     else stretches.push([i, i]);
@@ -113,12 +132,15 @@ export function findCrossings(
   const out: PathCrossing[] = [];
   for (const [a, b] of stretches) {
     if (a === 0 || b === points.length - 1) continue;
+    const inCut = cut.slice(a, b + 1).some(Boolean);
     const before = sideOf(samples, points[a - 1] as Pt);
     const after = sideOf(samples, points[b + 1] as Pt);
     const ks: number[] = [];
     let kCross: number | null = null;
     let prevSide: number | null = null;
     for (let j = a; j <= b; j++) {
+      // How long a crossing is goes by the cut alone, not by how far the slopes reach.
+      if (inCut && !cut[j]) continue;
       const p = points[j] as Pt;
       const k = nearestSample(samples, p, lo, hi);
       ks.push(k);
@@ -128,10 +150,11 @@ export function findCrossings(
       if (prevSide !== null && side !== 0 && side !== prevSide && kCross === null) kCross = k;
       if (side !== 0) prevSide = side;
     }
-    const bank = before.side === after.side && !before.pastEnd && !after.pastEnd;
+    const bank = !inCut || (before.side === after.side && !before.pastEnd && !after.pastEnd);
     out.push({
       a,
       b,
+      cut: inCut,
       kind: bank ? 'bank' : 'cross',
       side: before.side,
       k0: Math.min(...ks),
@@ -140,6 +163,31 @@ export function findCrossings(
     });
   }
   return out;
+}
+
+/** How far along the path from a bridge's deck its ramp is sure to carry it over a slope. */
+const CARRY = 4;
+
+/** Leave out what the canal's slopes take of the path just off each bridge: its ramp is there. */
+function carryOff(
+  points: readonly Pt[],
+  bridges: readonly PathBridge[],
+  taken: boolean[],
+  cut: readonly boolean[],
+): void {
+  if (bridges.length === 0 || !taken.some(Boolean)) return;
+  points.forEach((p, i) => {
+    if (!bridges.some((b) => onDeckLine(p, b))) return;
+    for (const step of [1, -1]) {
+      for (let j = i + step, run = 0; run <= CARRY && points[j]; j += step) {
+        const q = points[j] as Pt;
+        const r = points[j - step] as Pt;
+        run += Math.hypot(q.x - r.x, q.z - r.z);
+        if (cut[j]) break;
+        taken[j] = false;
+      }
+    }
+  });
 }
 
 /** How much the canal turns over a bridge's width either side of sample `k`, in radians. */

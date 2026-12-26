@@ -1,6 +1,6 @@
 import type { Activity } from './activity';
 import { BuildQueue } from './buildQueue';
-import { clearedNature, type Change } from './changes';
+import { clearedNature, heldPath, type Change } from './changes';
 import type { Cleared } from './clearing';
 import { band, lineFootprint } from './footprint';
 import { previewPathWorks } from './pathPreview';
@@ -42,6 +42,8 @@ export class LineJob implements Activity {
   private readonly masons = new BuildQueue();
   /** The changes the masons' works made. */
   private built: Change[] = [];
+  /** Stretches of the village path that the line's slopes are held off. */
+  private holding: Change | null = null;
 
   constructor(
     points: Pt[],
@@ -56,8 +58,13 @@ export class LineJob implements Activity {
     // when the last tree is down, or at once if there are none; flowers wilt meanwhile, and go
     // at once where the crew digs through them (nature AC-12).
     const works = previewPathWorks(site, cfg, points);
+    if (works?.held.length) {
+      // Known from the start, so the slopes never cover a path that is to stay put.
+      this.holding = heldPath(works.held);
+      this.holding.apply(site);
+    }
     const reach = site.pound.reachOf(points);
-    const footprint = lineFootprint(points, works, site.footpath.points, cfg, reach);
+    const footprint = lineFootprint(points, works, site.footpath.points, cfg, reach, site.hm);
     site.walls.await(site.path.length);
     const c = site.nature.start(footprint, time);
     if (!c) return;
@@ -86,6 +93,7 @@ export class LineJob implements Activity {
   private step(dt: number, time: number): boolean {
     this.site.nature.settle(time, this.cleared);
     if (this.clearing && time >= this.clearing.endTime) this.finishClearing();
+    if (this.phase === 'building') this.site.pound.raiseRamps(time, this.cfg.canal.wallRise);
     if (this.phase === 'building' && this.masons.done(time)) {
       this.masons.clear();
       return true;
@@ -129,8 +137,16 @@ export class LineJob implements Activity {
 
   /** The line as one undo step: what the crew did, then what the masons built. Null if no dig. */
   changes(): Change[] | null {
-    if (this.crew.samples.length === 0) return null;
-    return [...this.crew.changes(), clearedNature(this.cleared), ...this.built];
+    if (this.crew.samples.length === 0) {
+      this.holding?.revert(this.site);
+      return null;
+    }
+    return [
+      ...(this.holding ? [this.holding] : []),
+      ...this.crew.changes(),
+      clearedNature(this.cleared),
+      ...this.built,
+    ];
   }
 
   private finishClearing(): void {

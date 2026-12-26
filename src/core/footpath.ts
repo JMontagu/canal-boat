@@ -2,7 +2,7 @@ import type { Pt } from './heightmap';
 import type { PathStretch } from './pathStretches';
 import type { Revised } from './revised';
 
-/** Heights of the two ends of a bridge's deck, over the water. */
+/** A number for each end of a bridge's deck, to the left and right of the way the canal runs. */
 export interface DeckEnds {
   left: number;
   right: number;
@@ -25,6 +25,8 @@ export interface PathBridge {
    * way: above 0 over a cutting. None on level ground.
    */
   ends?: DeckEnds;
+  /** How steep the earth ramp up to each end is, where the land there is below the water. */
+  grades?: DeckEnds;
   /** Water level under it, where its arch springs from. */
   level: number;
   /** Game time it starts to rise. */
@@ -40,6 +42,7 @@ export class FootPath implements Revised {
   private line: readonly Pt[];
   private readonly built: PathBridge[] = [];
   private readonly relaid: PathStretch[] = [];
+  private readonly put: Array<readonly Pt[]> = [];
   private rev = 0;
 
   constructor(points: readonly Pt[]) {
@@ -61,6 +64,25 @@ export class FootPath implements Revised {
   /** Every stretch a re-route has changed, oldest first. */
   get stretches(): readonly PathStretch[] {
     return this.relaid;
+  }
+
+  /**
+   * Stretches that a canal's slope would reach, but that have no other way to go: they stay put,
+   * and the slope is held off them by a wall.
+   */
+  get held(): ReadonlyArray<readonly Pt[]> {
+    return this.put;
+  }
+
+  hold(stretches: ReadonlyArray<readonly Pt[]>): void {
+    this.put.push(...stretches);
+    this.rev++;
+  }
+
+  /** Let go of the last `count` stretches held. */
+  release(count: number): void {
+    this.put.length = Math.max(0, this.put.length - count);
+    this.rev++;
   }
 
   /** The path now runs along `points`; `stretches` are the ones this re-route changed. */

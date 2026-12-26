@@ -21,6 +21,9 @@ code:
     src/view/pathCutouts.ts,
     src/view/surveyGuide.ts,
     src/core/pathStretches.ts,
+    src/core/pathRamps.ts,
+    src/core/bridgeSpan.ts,
+    src/core/canalWorks.ts,
   ]
 tests:
   [
@@ -33,6 +36,7 @@ tests:
     tests/pathPreview.test.ts,
     tests/surveyGuide.test.ts,
     tests/pathStretches.test.ts,
+    tests/pathOverWorks.test.ts,
   ]
 ---
 
@@ -88,7 +92,8 @@ lived in, and gives the player's line a consequence they can see.
   the wall speed, with chisel taps, with the camera following them, and with digging, the lock and
   undo blocked until they finish. A line that crosses the path and also needs walls has both built
   in one pass along the line. The bridge is a humpbacked stone arch, its deck at right angles to
-  the canal, high enough for the boat to pass under.
+  the canal, high enough for the boat to pass under. Over an embankment earth ramps carry the path up
+  to it, and over a cutting it reaches from one top edge to the other (see [pounds](pounds.md)).
 - **A short crossing:** where the canal cuts across the path in a stretch no longer than the bridge
   is wide, the bridge stands where the path crossed and the path runs straight over it.
 - **A long crossing:** where the canal runs along the path, or meets it at a shallow angle, for a
@@ -96,8 +101,8 @@ lived in, and gives the player's line a consequence they can see.
   where the canal is straightest, near the middle of the overlap. The path is then re-routed:
   - it leaves its old line before the canal, comes to the bridge at right angles, crosses, and
     rejoins its old line after the canal;
-  - where it must, it runs alongside the canal on the bank, at a fixed distance from the water,
-    like a towpath;
+  - where it must, it runs alongside the canal, at a fixed distance from the edge of its works (its
+    cut, or the slope of an embankment or cutting), like a towpath;
   - the new line still follows the path rules above (gradient, gentle bends, clear of buildings)
     and never touches the water;
   - it goes through woods rather than round them: trees on the new stretch, or under the bridge,
@@ -197,9 +202,10 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 - `path.maxGrade` (0.167, 1 in 6): steepest gradient the path will take. New map.
 - `path.minRadius` (6): tightest bend outside the village street. New map.
 - `path.wander` (0.5): how much the path meanders; 0 is the cheapest line. New map.
-- `path.towpathOffset` (1.2): gap from the water's edge where a re-routed path runs alongside the
-  canal.
-- `path.bridgeHalfSpan` (5.4): from the canal's centre line to the end of each abutment.
+- `path.towpathOffset` (1.2): gap from the edge of the canal's works where a re-routed path runs
+  alongside the canal.
+- `path.bridgeHalfSpan` (5.4): from the canal's centre line to the end of each abutment, at least:
+  over a cutting a bridge is longer.
 - `path.bridgeWidth` (3.2): a bridge's width along the canal. A crossing no longer than this,
   along the canal, is a short crossing.
 - `path.scarStrength` (0.45): how worn the scar of a re-routed path's old line is, as a share of
@@ -285,8 +291,9 @@ it. It was first taken from the supply and outflow bridges, which are now remove
   bridges, re-routes clear of the slopes, and holding walls where there is no way round.
 - 2026-12-22: The scar's strength is 0.45, not the 0.25 first proposed: at 0.25 it could not be
   seen from the game's default camera.
+- 2026-12-27: A plan may take up to 0.5 s ([pounds](pounds.md) AC-18). Most take a few thousandths of
+  a second; the times are in the PR that built the ramps.
 
 ## Open questions
 
-- The re-route planner takes up to about 0.5 s on some lines. Is that acceptable, or is it worth a
-  budget?
+-

@@ -51,8 +51,8 @@ function digAcross(samples: readonly Pt[], i: number): Pt {
   return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
 }
 
-/** Must the ground at `p` stay as it is beside canal sample `i`? */
-export type Keep = (p: Pt, i: number) => boolean;
+/** Must the ground at `p` stay as it is beside canal sample `i`, which is at `from`? */
+export type Keep = (p: Pt, i: number, from: Pt) => boolean;
 
 /** An earthwork's slope on one side of a canal sample, by distance from the centre line. */
 interface Side {
@@ -94,7 +94,7 @@ function reachOf(
 ): number {
   if (!side || !keep) return side?.outer ?? edge;
   for (let d = edge; d < side.outer; d += 0.1)
-    if (keep({ x: p.x + n.x * d, z: p.z + n.z * d }, i)) return d;
+    if (keep({ x: p.x + n.x * d, z: p.z + n.z * d }, i, p)) return d;
   return side.outer;
 }
 
@@ -253,7 +253,7 @@ export class EarthField {
       if (keep && d > edge) {
         const land = hm.original[idx] as number;
         const step = Math.max(heap - land, land - cut);
-        if (step > 0 && keep({ x: p.x + dx, z: p.z + dz }, i)) {
+        if (step > 0 && keep({ x: p.x + dx, z: p.z + dz }, i, p)) {
           this.held ||= step >= MIN_SLOPE;
           return;
         }
@@ -264,17 +264,22 @@ export class EarthField {
     });
   }
 
-  /** Add a ramp's heaps, in order along it. */
-  addRamp(ramp: readonly Heap[], s: PoundShape, touched?: (idx: number) => void): void {
+  /** Add a ramp's heaps, in order along it, except on the ground that `keep` holds for. */
+  addRamp(
+    ramp: readonly Heap[],
+    s: PoundShape,
+    touched?: (idx: number) => void,
+    keep?: (p: Pt) => boolean,
+  ): void {
     const { hm } = this;
+    const near = hm.spacing * 1.5;
+    const reach = rampReach(hm, ramp, s.canal);
     ramp.forEach((h, i) => {
       const left = acrossAt(ramp, i);
-      const reach = [1, -1].map((k) => {
-        const land = (d: number): number => hm.groundAt(h.x + left.x * k * d, h.z + left.z * k * d);
-        return walk(h.half, (d) => land(d) >= heapAt(d, h.top, h.half, s.canal)) + hm.spacing * 1.5;
-      });
-      around(hm, h, Math.max(...reach), (idx, d, dx, dz) => {
-        if (d > (reach[dx * left.x + dz * left.z >= 0 ? 0 : 1] as number)) return;
+      const r = reach[i] as Reach;
+      around(hm, h, Math.max(r.left, r.right) + near, (idx, d, dx, dz) => {
+        if (d > (dx * left.x + dz * left.z >= 0 ? r.left : r.right) + near) return;
+        if (keep?.({ x: h.x + dx, z: h.z + dz })) return;
         this.raise(idx, heapAt(d, h.top, h.half, s.canal));
         touched?.(idx);
       });
@@ -397,6 +402,20 @@ export function canalSlopes(
     }
   });
   return out;
+}
+
+/** How far the sides of a ramp run out from its middle before they meet the land. */
+export function rampReach(hm: Heightmap, ramp: readonly Heap[], canal: Canal): Reach[] {
+  return ramp.map((h, i) => {
+    const left = acrossAt(ramp, i);
+    const [l, r] = [1, -1].map((k) =>
+      walk(h.half, (d) => {
+        const land = hm.groundAt(h.x + left.x * k * d, h.z + left.z * k * d);
+        return land >= heapAt(d, h.top, h.half, canal);
+      }),
+    ) as [number, number];
+    return { left: l, right: r };
+  });
 }
 
 /**

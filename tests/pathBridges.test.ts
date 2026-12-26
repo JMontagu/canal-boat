@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { CanalWorks } from '../src/core/canalWorks';
 import { DEFAULT_CONFIG } from '../src/core/config';
+import { canalReach, edgeOf } from '../src/core/earthworks';
 import { onDeck, onDeckLine, type PathBridge } from '../src/core/footpath';
 import { dist, distToPolyline, resamplePath } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
 import type { MapData } from '../src/core/mapgen';
-import { cutHalfOf, pathAround, planPathWorks, type PathWorks } from '../src/core/pathBridges';
+import { pathAround, planPathWorks, type PathWorks } from '../src/core/pathBridges';
 import { findCrossings, tangentAt } from '../src/core/pathCrossings';
+import { rampedLand } from '../src/core/pathRamps';
 import { rerouteProblems } from '../src/core/pathReroute';
 import { dig, finishDig, makeGame, sharedMap, surveyDig } from './helpers';
 
 const cfg = DEFAULT_CONFIG;
-const CUT = cutHalfOf(cfg.canal);
+const CUT = edgeOf(cfg.canal);
+
+/** What the canal along `samples` takes of the map, with its slopes. */
+function worksOn(map: MapData, samples: readonly Pt[]): CanalWorks {
+  const shape = { level: map.H, canal: cfg.canal };
+  return new CanalWorks(samples, canalReach(map.hm, samples, shape), shape);
+}
 
 /** The path's left-hand normal at point `i`. */
 function normalAt(pts: Pt[], i: number): Pt {
@@ -96,12 +105,13 @@ function expectPathRules(map: MapData, samples: Pt[], w: PathWorks): void {
   for (const p of pts) if (!decked(p)) expect(distToPolyline(p, samples)).toBeGreaterThan(CUT);
   const sur = {
     ...pathAround(map),
-    samples,
+    works: worksOn(map, samples),
     bridges: w.bridges,
-    cutHalf: CUT,
     cfg: cfg.path,
   };
-  expect(rerouteProblems(pts, 0, pts.length - 1, sur, cfg.path.maxGrade)).toEqual([]);
+  // A ramp carries the path over the land it stands on.
+  const land = rampedLand(map.hm, w.ramps, cfg.canal);
+  expect(rerouteProblems(pts, 0, pts.length - 1, sur, cfg.path.maxGrade, land)).toEqual([]);
   for (const b of w.bridges) expectSquareOver(pts, b);
 }
 
@@ -175,7 +185,14 @@ describe('planPathWorks (village-path AC-8 to AC-10)', () => {
     it(`seed ${seed}: a canal that crosses the path again and again gets one bridge per crossing, none overlapping (AC-10)`, () => {
       const map = sharedMap(seed);
       const samples = weaving(map.path!.points, 22, 76);
-      const crossings = findCrossings(map.path!.points, samples, 0, samples.length, CUT, []);
+      const crossings = findCrossings(
+        map.path!.points,
+        samples,
+        0,
+        samples.length,
+        worksOn(map, samples),
+        [],
+      );
       expect(crossings.length).toBeGreaterThanOrEqual(2);
       const w = plan(map, samples)!;
       expect(w.bridges.length).toBe(crossings.length);
@@ -231,7 +248,9 @@ describe('bridgeWorks in the game (village-path AC-8)', () => {
         expect(distToPolyline(p, samples)).toBeGreaterThan(CUT);
       }
       // Each is bridged once: nothing is left to bridge.
-      expect(findCrossings(fp.points, samples, 0, samples.length, CUT, fp.bridges)).toEqual([]);
+      expect(
+        findCrossings(fp.points, samples, 0, samples.length, worksOn(map, samples), fp.bridges),
+      ).toEqual([]);
     });
   }
 
@@ -294,7 +313,9 @@ describe('a canal dug along the path (village-path AC-9)', () => {
       }
       expect(fp.points[0]).toEqual(P[0]);
       expect(fp.points.at(-1)).toEqual(P.at(-1));
-      expect(findCrossings(fp.points, samples, 0, samples.length, CUT, fp.bridges)).toEqual([]);
+      expect(
+        findCrossings(fp.points, samples, 0, samples.length, worksOn(map, samples), fp.bridges),
+      ).toEqual([]);
     });
   }
 });

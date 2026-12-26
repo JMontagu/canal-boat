@@ -1,10 +1,14 @@
 import type { Planner } from './buildQueue';
-import { allOf, builtBridges, reroutedPath, type Change } from './changes';
+import { allOf, builtBridges, reroutedPath, reshapedGround, type Change } from './changes';
 import type { Config } from './config';
-import { edgeOf } from './earthworks';
+import { bridgeSpan } from './bridgeSpan';
+import { CanalWorks } from './canalWorks';
+import { canalReach, type Keep, type PoundShape } from './earthworks';
 import { onDeck, type PathBridge } from './footpath';
-import type { Pt } from './heightmap';
+import type { Heightmap, Pt } from './heightmap';
+import { holdRoom } from './keepOut';
 import type { MapData } from './mapgen';
+import { fitRamps, rampsTo, type Ramp } from './pathRamps';
 import { stretchesOf } from './pathStretches';
 import { bridgeSites, findCrossings, tangentAt } from './pathCrossings';
 import {
@@ -21,6 +25,10 @@ export interface PathWorks {
   bridges: PathBridge[];
   /** Canal samples where the path was re-routed along the bank, with no bridge. */
   banks: number[];
+  /** Stretches a slope reaches that have no other way to go: a wall holds the slope off them. */
+  held: Pt[][];
+  /** The earth ramps up to the bridges, each in order out from the canal. */
+  ramps: Ramp[];
 }
 
 /** Crossings handled per line at most, so a line that winds along the path still ends. */
@@ -28,24 +36,23 @@ const MAX_CROSSINGS = 12;
 /** Bridge sites tried per crossing. */
 const MAX_SITES = 6;
 
-/** The canal's cut: how far it reaches from its centre line. */
-export const cutHalfOf = edgeOf;
-
 /** A bridge at canal sample `k`, unless it would stand on or against another. */
 function bridgeAt(
   k: number,
+  hm: Heightmap,
   samples: readonly Pt[],
   cfg: Config,
-  level: number,
+  s: PoundShape,
   others: readonly PathBridge[],
 ): PathBridge | null {
+  const dir = tangentAt(samples, k);
   const b: PathBridge = {
     i: k,
     at: { ...(samples[k] as Pt) },
-    dir: tangentAt(samples, k),
-    halfSpan: cfg.path.bridgeHalfSpan,
+    dir,
+    ...bridgeSpan(hm, samples, k, dir, s, cfg.path),
     width: cfg.path.bridgeWidth,
-    level,
+    level: s.level,
     t0: 0,
   };
   // The deck's corners and centre line must keep off every other bridge, and theirs off this.
@@ -65,11 +72,16 @@ function bridgeAt(
   return b;
 }
 
+/** What tells one crossing from another while the path's points move about it. */
+const crossingKey = (points: readonly Pt[], c: { a: number; b: number }): string =>
+  [points[c.a], points[c.b]].map((p) => `${p?.x},${p?.z}`).join();
+
 /**
  * Plan what the village path needs after canal samples [from, to) are dug: a stone bridge at
  * right angles to the canal wherever the line crosses the path, with the path re-routed over it,
- * and a re-route along the bank where the line swallows a stretch without crossing. Nothing is
- * changed. Null when the line leaves the path alone.
+ * and a re-route along the bank where the line swallows a stretch without crossing, or its slopes
+ * reach it. `keep` holds for the ground those slopes leave as it is. Nothing is changed. Null when
+ * the line leaves the path alone.
  */
 export function planPathWorks(
   path: { points: readonly Pt[]; bridges: readonly PathBridge[] },
@@ -78,57 +90,82 @@ export function planPathWorks(
   to: number,
   cfg: Config,
   level: number,
-  around: Omit<PathSurroundings, 'samples' | 'bridges' | 'cutHalf' | 'cfg'>,
+  around: Omit<PathSurroundings, 'works' | 'bridges' | 'cfg'>,
+  keep?: Keep,
 ): PathWorks | null {
-  const cutHalf = cutHalfOf(cfg.canal);
+  const { hm } = around;
+  const shape: PoundShape = { level, canal: cfg.canal };
+  const works = new CanalWorks(
+    samples,
+    canalReach(hm, samples, shape, 0, keep),
+    shape,
+    cfg.path.towpathOffset + 1,
+  );
+  const { houses } = around.village;
+  const held: Pt[][] = [];
   let points = path.points.slice();
   const bridges: PathBridge[] = [];
   const banks: number[] = [];
   const skipped = new Set<string>();
   for (let n = 0; n < MAX_CROSSINGS; n++) {
     const all = [...path.bridges, ...bridges];
-    const c = findCrossings(points, samples, from, to, cutHalf, all).find(
-      (x) => !skipped.has(`${x.a}:${x.b}`),
+    const c = findCrossings(points, samples, from, to, works, all, cfg.path.width).find(
+      (x) => !skipped.has(crossingKey(points, x)),
     );
     if (!c) break;
-    const sur: PathSurroundings = { ...around, samples, bridges: all, cutHalf, cfg: cfg.path };
+    const sur: PathSurroundings = { ...around, works, bridges: all, cfg: cfg.path };
     if (c.kind === 'bank') {
-      points = (rerouteAlongBank(points, c, sur) ?? nudgeOffBank(points, c, sur)).points;
+      const r = rerouteAlongBank(points, c, sur);
+      const stretch = points.slice(c.a - 1, c.b + 2);
+      if (!r && !c.cut && stretch.every((p) => works.pastCut(p) >= holdRoom(cfg.path.width))) {
+        // Squeezed, with no way round: it stays put, and a wall will hold the slope off it.
+        held.push(stretch);
+        skipped.add(crossingKey(points, c));
+        continue;
+      }
+      points = (r ?? nudgeOffBank(points, c, sur)).points;
+      // Pushed off as far as it will go, it is not looked at again.
+      if (!r)
+        for (const x of findCrossings(points, samples, from, to, works, all, cfg.path.width))
+          if (x.kind === 'bank' && !x.cut) skipped.add(crossingKey(points, x));
       banks.push(Math.round((c.k0 + c.k1) / 2));
       continue;
     }
-    let placed: { b: PathBridge; pts: Pt[] } | null = null;
+    let placed: { b: PathBridge; pts: Pt[]; steepest: number } | null = null;
     let first: PathBridge | null = null;
     for (const k of bridgeSites(c, samples, from, to, cfg.path.bridgeWidth).slice(0, MAX_SITES)) {
-      const b = bridgeAt(k, samples, cfg, level, all);
+      const b = bridgeAt(k, hm, samples, cfg, shape, all);
       if (!b) continue;
       first ??= b;
       const r = rerouteOverBridge(points, c, b, sur);
-      if (r) {
-        placed = { b, pts: r.points };
-        break;
-      }
+      if (!r) continue;
+      // Of the places the path can cross, the one whose ramps are the least steep.
+      const { steepest } = fitRamps(hm, b, r.points, [...all, b], shape, cfg.path, houses);
+      if (!placed || steepest < placed.steepest) placed = { b, pts: r.points, steepest };
+      if (steepest <= 1) break;
     }
     if (!placed && first)
-      placed = { b: first, pts: spliceOverBridge(points, c, first, sur).points };
+      placed = { b: first, pts: spliceOverBridge(points, c, first, sur).points, steepest: 1 };
     if (!placed) {
       // No bridge fits here, beside one already standing: keep the path out of the water.
       points = nudgeOffBank(points, c, sur).points;
       banks.push(Math.round((c.k0 + c.k1) / 2));
-      skipped.add(`${c.a}:${c.b}`);
+      skipped.add(crossingKey(points, c));
       continue;
     }
     points = placed.pts;
     bridges.push(placed.b);
   }
-  if (bridges.length === 0 && banks.length === 0) return null;
-  return { points, bridges, banks };
+  if (bridges.length === 0 && banks.length === 0 && held.length === 0) return null;
+  // The ramps follow the path as it is once every crossing is settled.
+  const all = [...path.bridges, ...bridges];
+  for (const b of bridges) b.grades = fitRamps(hm, b, points, all, shape, cfg.path, houses).grades;
+  const ramps = bridges.flatMap((b) => rampsTo(hm, b, points, all, shape, cfg.path));
+  return { points, bridges, banks, held, ramps };
 }
 
 /** What the path planner needs from the map. */
-export function pathAround(
-  map: MapData,
-): Omit<PathSurroundings, 'samples' | 'bridges' | 'cutHalf' | 'cfg'> {
+export function pathAround(map: MapData): Omit<PathSurroundings, 'works' | 'bridges' | 'cfg'> {
   return {
     hm: map.hm,
     A: map.lock.pos,
@@ -156,8 +193,9 @@ export function bridgeWorks(map: MapData): Planner {
       line.cfg,
       line.H,
       around,
+      t.pound.keep,
     );
-    if (!plan) return null;
+    if (!plan || (plan.bridges.length === 0 && plan.banks.length === 0)) return null;
     // A re-route along the bank has nothing to raise, but the masons still go there to lay it.
     const banks = plan.banks.map((i) => ({ i, t0: 0 }));
     const items = [...plan.bridges, ...banks];
@@ -174,7 +212,14 @@ export function bridgeWorks(map: MapData): Planner {
         const stretches = stretchesOf(before, plan.points, sites, start);
         t.footpath.reroute(plan.points, stretches);
         t.footpath.addBridges(plan.bridges);
-        return allOf([reroutedPath(before, plan.points, stretches), builtBridges(plan.bridges)]);
+        // The ground follows the path: its ramps come up with the bridges.
+        t.pound.reshape();
+        return allOf([
+          reshapedGround('revert'),
+          reroutedPath(before, plan.points, stretches),
+          builtBridges(plan.bridges),
+          reshapedGround('apply'),
+        ]);
       },
     };
   };

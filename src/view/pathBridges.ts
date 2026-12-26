@@ -1,9 +1,8 @@
 import * as THREE from 'three';
+import { risen } from '../core/buildQueue';
 import type { FootPath, PathBridge } from '../core/footpath';
 import { BRIDGE, createArchBridge } from './masonry';
 import type { Frame, View } from './view';
-
-const ease = (t: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
 /** How far below its place a bridge starts as it rises: its whole height, abutments and deck. */
 const SUNK = BRIDGE.deck + 1;
@@ -26,11 +25,11 @@ export class PathBridges implements View {
 
   update({ gameTime: time, cfg }: Frame): void {
     if (this.path.revision !== this.revision) this.rebuild();
-    const rise = Math.max(0.05, cfg.canal.wallRise);
     for (const { bridge, mesh } of this.meshes) {
-      const g = ease((time - bridge.t0) / rise);
+      const g = risen(bridge.t0, time, cfg.canal.wallRise);
       mesh.visible = g > 0.001;
-      mesh.position.y = bridge.level - SUNK * (1 - g);
+      const { left = 0, right = 0 } = bridge.ends ?? {};
+      mesh.position.y = bridge.level - (SUNK + Math.max(left, right)) * (1 - g);
     }
   }
 
@@ -44,6 +43,7 @@ export class PathBridges implements View {
       const mesh = createArchBridge(bridge.at, bridge.dir, bridge.level, {
         halfSpan: bridge.halfSpan,
         length: bridge.width,
+        ends: bridge.ends,
       });
       this.group.add(mesh);
       return { bridge, mesh };
