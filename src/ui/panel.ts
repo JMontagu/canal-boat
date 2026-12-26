@@ -126,6 +126,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('look', 'cloudShade', 'Cloud shade', 0, 1, 0.05),
   r('look', 'cloudSize', 'Cloud shade size', 10, 100, 1),
   r('look', 'cloudSpeed', 'Cloud shade speed', 0, 8, 0.1),
+  r('look', 'loadingFade', 'Loading screen fade (s, next load)', 0, 3, 0.05),
   sel('camera', 'inputMode', 'Scroll input', ['auto', 'trackpad', 'mouse']),
   r('camera', 'orbitSpeed', 'Orbit speed', 0.001, 0.015, 0.0005),
   r('camera', 'panSpeed', 'Pan speed', 0.2, 4, 0.1),

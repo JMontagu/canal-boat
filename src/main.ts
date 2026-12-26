@@ -6,6 +6,7 @@ import { GRID_N, type Pt } from './core/heightmap';
 import { generateMap } from './core/mapgen';
 import { AudioEngine } from './ui/audio';
 import { keyAction } from './ui/keys';
+import type { LoadingScreen } from './ui/loadingScreen';
 import { wheelAction, type Device } from './ui/wheel';
 import { TuningPanel } from './ui/panel';
 import { TouchInput, type Screen } from './ui/touchInput';
@@ -493,11 +494,10 @@ window.__canalBoat = {
 // Frame loop
 const fpsEl = document.getElementById('fps') as HTMLElement;
 const hint = document.getElementById('hint') as HTMLElement;
-let last = performance.now();
+let last = 0;
 let time = 0;
 let frames = 0;
 let fpsT = 0;
-window.setTimeout(() => hint.classList.add('gone'), 9000);
 // While the opening hint shows, the undo button sits just above it, and settles to the corner once
 // the hint has faded.
 undoButton.lift(hint.offsetHeight + 6, true);
@@ -554,4 +554,16 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+/** Start playing, under the loading screen until the world has been drawn. */
+export function run(loading: LoadingScreen): void {
+  requestAnimationFrame((now) => {
+    last = now;
+    frame(now);
+    // By the next frame the browser has shown the world just drawn.
+    requestAnimationFrame(() => {
+      loading.fade(cfg.look.loadingFade);
+      window.setTimeout(() => hint.classList.add('gone'), 9000);
+    });
+  });
+}

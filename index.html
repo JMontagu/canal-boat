@@ -22,6 +22,21 @@
           'Segoe UI',
           sans-serif;
       }
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 26px;
+        letter-spacing: 0.02em;
+        color: #2b2015;
+        background: #f1e4c2;
+        cursor: default;
+        user-select: none;
+        touch-action: none;
+      }
       #app {
         position: fixed;
         inset: 0;
@@ -174,6 +189,7 @@
     </style>
   </head>
   <body>
+    <div id="loading" role="status">Loading...</div>
     <div id="app"></div>
     <div id="fps"></div>
     <div id="banner">The canal is open.</div>
@@ -181,6 +197,6 @@
       Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to
       open or reset the water. Z undoes. Press ` for tuning.
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

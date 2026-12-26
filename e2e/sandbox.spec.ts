@@ -26,7 +26,10 @@ test.beforeEach(async ({ page }) => {
     );
   });
   await page.goto('/');
-  await page.waitForFunction(() => window.__canalBoat !== undefined);
+  // The game takes no input until the loading screen fades.
+  await page.waitForFunction(
+    () => window.__canalBoat !== undefined && !document.getElementById('loading'),
+  );
 });
 
 // Skipped, a known bug (see TODO.md): the boat docks, but the last check is out of date. It
@@ -148,8 +151,8 @@ test.describe('on a phone-sized touch screen', () => {
       });
     return {
       tap: async (p: Touch) => {
-        await send('touchStart', [p]);
-        await send('touchEnd', []);
+        // Without waiting for the page in between: a slow frame would make it a long press.
+        await Promise.all([send('touchStart', [p]), send('touchEnd', [])]);
         await page.waitForTimeout(50);
       },
       slide: async (from: Touch, to: Touch, steps = 8) => {
@@ -197,9 +200,11 @@ test.describe('on a phone-sized touch screen', () => {
     const slid = await phone(page);
     expect(slid.phase).toBe('surveying');
     expect(slid.flags).toBeGreaterThan(0);
-    await touch.tap(aim);
+    // Another spot: a tap where the slide left the stake would approve the line.
+    const spot = await onScreen(page, pts.route[16]!);
+    await touch.tap(spot);
     expect((await phone(page)).phase).toBe('surveying');
-    await touch.tap(aim);
+    await touch.tap(spot);
     expect(['clearing', 'digging']).toContain((await phone(page)).phase);
     expect((await phone(page)).touchHeld).toBe(false);
     await page.waitForFunction(
