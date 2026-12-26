@@ -91,6 +91,8 @@ async function open(page: Page, { fade = 0.6, busy = 0 } = {}) {
 
 const started = (page: Page) =>
   page.waitForFunction(() => (window as unknown as { seen: Seen }).seen.fadeAt !== undefined);
+/** Wait for the loading screen to be gone, however slowly the software renderer gets there. */
+const gone = (page: Page) => page.waitForFunction(() => !document.getElementById('loading'));
 const state = (page: Page) => page.evaluate(() => window.__canalBoat!.state());
 
 test('look-and-feel AC-19: the loading screen shows before the game has downloaded', async ({
@@ -129,7 +131,7 @@ test('look-and-feel AC-20: it fades once the world is drawn, and leaves nothing 
   release();
   await started(page);
   expect((await seen(page)).colours).toBeGreaterThan(50);
-  await expect(page.locator('#loading')).toHaveCount(0);
+  await gone(page);
   const top = await page.evaluate(
     () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.tagName,
   );
@@ -143,7 +145,7 @@ test('look-and-feel AC-20: it fades once the world is drawn, and leaves nothing 
 test('look-and-feel AC-20: a fade of 0 takes it away at once', async ({ page }) => {
   await open(page, { fade: 0 });
   release();
-  await expect(page.locator('#loading')).toHaveCount(0);
+  await gone(page);
   expect((await seen(page)).fadeAt).toBeUndefined();
 });
 
@@ -180,7 +182,7 @@ test('look-and-feel AC-21: input during loading does nothing, then or later', as
   release();
   await busy;
   await meddle();
-  await expect(page.locator('#loading')).toHaveCount(0);
+  await gone(page);
   await expect(page.locator('#panel')).toBeHidden();
   const s = await state(page);
   expect(s.lock).toBe('closed');
