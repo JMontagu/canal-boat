@@ -32,9 +32,9 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-// Skipped, a known bug (see TODO.md): the boat docks, but the last check is out of date. It
-// expects as much wet canal as was dug, and the water now runs on into the outflow canal.
-test.skip('plays a full run: dig the route, open the lock, the boat docks', async ({ page }) => {
+test('look-and-feel AC-7: plays a full run: dig the route, open the lock, the boat docks', async ({
+  page,
+}) => {
   await shot(page, '01-start');
   const start = await state(page);
 
@@ -54,7 +54,8 @@ test.skip('plays a full run: dig the route, open the lock, the boat docks', asyn
   await shot(page, '04-boat-at-dock');
 
   const end = await state(page);
-  expect(end.wetCount).toBe(end.pathLength);
+  // The whole canal is wet, and the water runs on into the outflow canal beyond the dock.
+  expect(end.wetCount).toBeGreaterThanOrEqual(end.pathLength);
 });
 
 test('survey, approve and watch the canal being dug', async ({ page }) => {

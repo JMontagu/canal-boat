@@ -182,8 +182,8 @@ how it looks changes.
       `tests/surveyGuide.test.ts` › "uses ink and paper colours, not signal colours")
 - [ ] AC-6: Steady 60 fps on a mid-range laptop through a full run. (check: manual, using the FPS
       readout)
-- [ ] AC-7: Screenshots of a full run are saved as evidence. (check: `npm run e2e`, saved to
-      `e2e/screenshots`)
+- [x] AC-7: Screenshots of a full run are saved as evidence. (check: `e2e/sandbox.spec.ts` ›
+      "look-and-feel AC-7…", saved to `e2e/screenshots`)
 - [x] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
       stalls longer than half a second. (check: `tests/clock.test.ts`)
 - [ ] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
