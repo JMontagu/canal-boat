@@ -26,6 +26,7 @@ code:
     src/core/digCrew.ts,
     src/core/lockRun.ts,
     src/core/pathBridges.ts,
+    src/core/bridgeSpan.ts,
     src/core/spoil.ts,
   ]
 tests:
@@ -265,6 +266,9 @@ The earthworks are part of the ground, so they need no simpler version at a dist
   approved sheet. The owner accepted it, and the sheet is updated.
 - 2026-12-27 (owner, from play): The canal must always be dirt (AC-19). The bed was painted as grass
   where it lay just where the land had been.
+- 2026-12-27 (build): The paper bridge over a cutting stands where it will be built, so the higher the
+  land, the flatter it is and the more of it is in ground still to be dug. The owner approved the
+  sheet (`docs/studio/cutting-survey.jpg`).
 
 ## Open questions
 

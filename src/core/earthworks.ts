@@ -104,6 +104,23 @@ export interface Reach {
   right: number;
 }
 
+/** How far a cutting beside sample `i` reaches on each side: only the canal's edge if it has none. */
+export function cuttingReach(
+  hm: Heightmap,
+  samples: readonly Pt[],
+  i: number,
+  s: PoundShape,
+): Reach {
+  const p = samples[i] as Pt;
+  const l = digAcross(samples, i);
+  const bed = bedAt(hm.groundAt(p.x, p.z), s);
+  const [left, right] = [l, { x: -l.x, z: -l.z }].map((n) => {
+    const side = sideOf(hm, p, n, bed, s);
+    return side?.kind === 'cutting' ? side.outer : edgeOf(s.canal);
+  }) as [number, number];
+  return { left, right };
+}
+
 /** How far the works of the canal along `samples` reach either side, from sample `from` on. */
 export function canalReach(
   hm: Heightmap,

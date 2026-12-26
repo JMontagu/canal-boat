@@ -11,12 +11,14 @@ import {
   type Heap,
   type PoundShape,
 } from '../core/earthworks';
+import { bridgeSpan } from '../core/bridgeSpan';
 import { onDeck, type PathBridge } from '../core/footpath';
 import { distToPolyline } from '../core/geometry';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { KeepOut } from '../core/keepOut';
 import type { House } from '../core/mapgen';
 import type { TreeSpec } from '../core/nature';
+import type { PathSketch } from '../core/pathPreview';
 import { planHoldingWalls } from '../core/retaining';
 import type { Site } from '../core/site';
 import { flagsAlong } from '../core/routePlanner';
@@ -240,6 +242,48 @@ export function cuttingScene(): StudioScene {
   };
 }
 
+/** A survey along `line`, with what it needs of the path, and stakes where `staked` allows them. */
+function surveyState(
+  line: Pt[],
+  cfg: Config,
+  staked: (p: Pt) => boolean,
+  pathSketch: PathSketch,
+): GuideState {
+  const origin = line[0] as Pt;
+  return {
+    phase: 'surveying',
+    end: origin,
+    heading: { x: 1, z: 0 },
+    endHot: false,
+    holdLine: false,
+    plan: {
+      status: 'ok',
+      points: line.slice(1),
+      origin,
+      target: line[line.length - 1] as Pt,
+      circles: null,
+      blockedAt: null,
+      pull: 0,
+    },
+    flags: flagsAlong(line, 0, cfg.survey.flagSpacing).filter(staked),
+    dockHot: false,
+    dock: { x: 1e4, z: 1e4 },
+    connected: false,
+    editable: true,
+    pathSketch,
+  };
+}
+
+/** The survey's drawings of `state`, without the dock, which stands far off the scene. */
+const guideView = (guide: SurveyGuide, state: GuideState): View => ({
+  update: (f) => {
+    guide.update(state, f.cfg, f.time);
+    guide.beacon.visible = false;
+    guide.goal.group.visible = false;
+    guide.dockRing.visible = false;
+  },
+});
+
 /** A survey line over a dip and then a rise, with hachures, paper trees and a paper bridge. */
 export function hachuresScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
@@ -296,54 +340,17 @@ export function hachuresScene(): StudioScene {
   const hachures = new Hachures(hm, INK.valid);
   hachures.update(slopes);
   const guide = new SurveyGuide(hm);
-  const far = { x: 1e4, z: 1e4 };
-  const origin = survey[0] as Pt;
-  const target = survey[survey.length - 1] as Pt;
   const last = ramps.map((h) => h.z);
-  const state: GuideState = {
-    phase: 'surveying',
-    end: origin,
-    heading: { x: 1, z: 0 },
-    endHot: false,
-    holdLine: false,
-    plan: {
-      status: 'ok',
-      points: survey.slice(1),
-      origin,
-      target,
-      circles: null,
-      blockedAt: null,
-      pull: 0,
-    },
-    flags: flagsAlong(survey, 0, cfg.survey.flagSpacing).filter((p) => !onThisDeck(p)),
-    dockHot: false,
-    dock: far,
-    connected: false,
-    editable: true,
-    pathSketch: {
-      bridges: [bridge],
-      stretches: [line.filter((p) => p.z > Math.min(...last) - 1 && p.z < Math.max(...last) + 1)],
-      ramps,
-    },
-  };
+  const state = surveyState(survey, cfg, (p) => !onThisDeck(p), {
+    bridges: [bridge],
+    stretches: [line.filter((p) => p.z > Math.min(...last) - 1 && p.z < Math.max(...last) + 1)],
+    ramps,
+  });
   const group = new THREE.Group();
   group.add(terrain.mesh, field.group, paper.group, hachures.mesh, guide.group);
   return {
     group,
-    views: [
-      terrain,
-      field,
-      paper,
-      {
-        update: (f) => {
-          guide.update(state, f.cfg, f.time);
-          // The dock stands far off the scene.
-          guide.beacon.visible = false;
-          guide.goal.group.visible = false;
-          guide.dockRing.visible = false;
-        },
-      },
-    ],
+    views: [terrain, field, paper, guideView(guide, state)],
     focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
     outdoors: 'own-land',
     cameras: [
@@ -352,6 +359,72 @@ export function hachuresScene(): StudioScene {
       view('bridge', 'A bridge and its ramps to come', [-15, 0, 1], [-3, 7.5, 13]),
       view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
       view('game-closest', 'In game: closest zoom (8 units)', [-22, -0.5, 4], [-17.5, 4.1, 8.8]),
+    ],
+  };
+}
+
+/** Land over the water under each of the survey's bridges, from about level to too high to cut. */
+const BRIDGED = [
+  { x: -21, rise: 0 },
+  { x: -7, rise: 0.7 },
+  { x: 7, rise: 1.3 },
+  { x: 21, rise: 2.4 },
+];
+
+/** Paper bridges in the survey over a cutting that deepens, from level land to land too high to cut. */
+export function cuttingSurveyScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const s = shapeOf(cfg);
+  const rise = (x: number, z: number): number => {
+    let h = 0;
+    BRIDGED.slice(1).forEach((b, i) => {
+      const a = BRIDGED[i] as { x: number; rise: number };
+      h += (b.rise - a.rise) * ease(a.x + 4, b.x - 4, x);
+    });
+    return h * (1 - 0.012 * z);
+  };
+  const site = flatSite({}, cfg, land(rise));
+  const { hm } = site;
+  const survey = LINE.slice(6, 123);
+  const bridges = BRIDGED.map(({ x }) => {
+    const b = bridgeAt(x);
+    return { ...b, ...bridgeSpan(hm, LINE, b.i, b.dir, s, cfg.path) };
+  });
+  const decks = bridges.map(
+    (b) =>
+      (p: Pt): boolean =>
+        onDeck(p, b, 0.3),
+  );
+  const terrain = new TerrainMesh(hm);
+  terrain.setPath(
+    bridges.map((b) => ({ points: pathOver(b).line, strength: 1 })),
+    cfg.path.width,
+  );
+  const hachures = new Hachures(hm, INK.valid);
+  hachures.update(uncovered(canalSlopes(hm, survey, s), hm, [], decks, s.canal));
+  const guide = new SurveyGuide(hm);
+  const state = surveyState(survey, cfg, (p) => !decks.some((on) => on(p)), {
+    bridges,
+    stretches: [],
+    ramps: [],
+  });
+  const group = new THREE.Group();
+  group.add(terrain.mesh, hachures.mesh, guide.group);
+  const close = (k: number, title: string): StudioCamera => {
+    const { x, rise: r } = BRIDGED[k] as { x: number; rise: number };
+    return view(`bridge-${k}`, title, [x, r + 0.5, 0], [x - 9, r + 5.5, 10]);
+  };
+  return {
+    group,
+    views: [terrain, guideView(guide, state)],
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
+    outdoors: 'own-land',
+    cameras: [
+      close(0, 'On level land, as now'),
+      close(1, 'Land 0.7 above the water'),
+      close(2, 'Land 1.3 above the water'),
+      close(3, 'Land 2.4 above: too high to cut'),
+      view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
     ],
   };
 }

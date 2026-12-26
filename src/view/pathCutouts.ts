@@ -5,8 +5,9 @@ import type { PathSketch } from '../core/pathPreview';
 import {
   bridgeElevationTexture,
   bridgePaperTexture,
-  ELEVATION_ASPECT,
+  drawingHeight,
   ELEVATION_CREASES,
+  GROUND_LINE,
 } from './inkTextures';
 
 /** Heights over the ground: the paper above the survey's wash, the ink just above the paper. */
@@ -33,6 +34,10 @@ export interface CutoutInk {
   paper: THREE.Color;
 }
 
+/** Bridges with the same key share a drawing. */
+const drawingKey = (b: PathBridge): string =>
+  [b.halfSpan, b.ends?.left ?? 0, b.ends?.right ?? 0].map((v) => v.toFixed(2)).join();
+
 /**
  * The survey's paper cut-outs of the village path works its line would need (village-path
  * AC-13): for each bridge, its elevation drawn in ink on a cut-out the width of the bridge, folded
@@ -46,8 +51,8 @@ export class PathCutouts {
   private readonly inkMat: THREE.MeshBasicMaterial;
   private readonly stripMat: THREE.MeshBasicMaterial;
   private readonly stripInkMat: THREE.MeshBasicMaterial;
-  /** The bridge drawings' span, for which the textures were drawn. */
-  private span = 0;
+  /** The paper and the ink of each different bridge drawing in the sketch. */
+  private readonly drawings = new Map<string, [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial]>();
   private sketch: PathSketch | null = null;
   private pathWidth = -1;
   private readonly meshes: THREE.Mesh[] = [];
@@ -94,6 +99,7 @@ export class PathCutouts {
     this.clear();
     if (!sketch) return;
     for (const b of sketch.bridges) this.addBridge(b);
+    this.dropDrawings(new Set(sketch.bridges.map(drawingKey)));
     // Over a bridge, the bridge's drawing stands for the path.
     const offDeck = (p: Pt): boolean => !sketch.bridges.some((b) => onDeck(p, b));
     for (const s of sketch.stretches) {
@@ -111,10 +117,8 @@ export class PathCutouts {
 
   dispose(): void {
     this.clear();
-    for (const m of [this.paperMat, this.inkMat, this.stripMat, this.stripInkMat]) {
-      m.map?.dispose();
-      m.dispose();
-    }
+    this.dropDrawings(new Set());
+    for (const m of [this.paperMat, this.inkMat, this.stripMat, this.stripInkMat]) m.dispose();
     this.group.removeFromParent();
   }
 
@@ -135,17 +139,29 @@ export class PathCutouts {
     this.meshes.push(m);
   }
 
-  /** The textures for bridges `span` wide, drawn again only if the span changes. */
-  private texturesFor(span: number): void {
-    if (Math.abs(span - this.span) < 1e-6) return;
-    this.span = span;
-    for (const [m, tex] of [
-      [this.paperMat, bridgePaperTexture(span)],
-      [this.inkMat, bridgeElevationTexture(span)],
-    ] as const) {
-      m.map?.dispose();
-      m.map = tex;
-      m.needsUpdate = true;
+  /** The paper and ink that bridge `b` is drawn with, drawn afresh only for a new shape. */
+  private drawingOf(b: PathBridge): [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial] {
+    const key = drawingKey(b);
+    let mats = this.drawings.get(key);
+    if (!mats) {
+      const d = { span: b.halfSpan * 2, ends: b.ends };
+      mats = [this.paperMat.clone(), this.inkMat.clone()];
+      mats[0].map = bridgePaperTexture(d);
+      mats[1].map = bridgeElevationTexture(d);
+      this.drawings.set(key, mats);
+    }
+    return mats;
+  }
+
+  /** Let go of every bridge drawing but those in `used`. */
+  private dropDrawings(used: ReadonlySet<string>): void {
+    for (const [key, mats] of this.drawings) {
+      if (used.has(key)) continue;
+      for (const m of mats) {
+        m.map?.dispose();
+        m.dispose();
+      }
+      this.drawings.delete(key);
     }
   }
 
@@ -156,8 +172,10 @@ export class PathCutouts {
    */
   private addBridge(b: PathBridge): void {
     const span = b.halfSpan * 2;
-    this.texturesFor(span);
-    const height = span / ELEVATION_ASPECT;
+    const [paper, ink] = this.drawingOf(b);
+    const height = drawingHeight({ span, ends: b.ends });
+    // Over a cutting it stands where it will be built, its foot in the ground still to be dug.
+    const inCutting = Math.max(b.ends?.left ?? 0, b.ends?.right ?? 0) > 0;
     const deck = { x: -b.dir.z, z: b.dir.x };
     const c = Math.cos(FOLD);
     const sn = Math.sin(FOLD);
@@ -191,7 +209,8 @@ export class PathCutouts {
         const p = at((u - 0.5) * span);
         // Stood a little into the ground, so no gap shows under it on a slope.
         const land = this.hm.surfaceAt(p.x, p.z);
-        const y = (this.sketch?.ramps ? Math.max(land, b.level) : land) - 0.05;
+        const stood = this.sketch?.ramps ? Math.max(land, b.level) : land;
+        const y = (inCutting ? b.level - GROUND_LINE : stood) - 0.05;
         pos.push(p.x, y, p.z, p.x, y + height, p.z);
         uv.push(u, 0, u, 1);
         colour.push(light, light, light, light, light, light);
@@ -206,9 +225,9 @@ export class PathCutouts {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
     geo.setIndex(index);
-    this.add(geo, this.paperMat, 8);
+    this.add(geo, paper, 8);
     // The ink is drawn on the front only; from behind the paper is plain.
-    this.add(geo.clone(), this.inkMat, 9);
+    this.add(geo.clone(), ink, 9);
   }
 
   /** The height of the ramp that carries the path at `p`, or -Infinity off any ramp. */

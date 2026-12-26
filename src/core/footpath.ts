@@ -2,6 +2,12 @@ import type { Pt } from './heightmap';
 import type { PathStretch } from './pathStretches';
 import type { Revised } from './revised';
 
+/** Heights of the two ends of a bridge's deck, over the water. */
+export interface DeckEnds {
+  left: number;
+  right: number;
+}
+
 /** A stone arch bridge that carries the village path over the dug canal. */
 export interface PathBridge {
   /** The canal sample it stands over. */
@@ -14,6 +20,11 @@ export interface PathBridge {
   halfSpan: number;
   /** Along the canal. */
   width: number;
+  /**
+   * Heights of the land over the water where its deck ends, to the left and right of the canal's
+   * way: above 0 over a cutting. None on level ground.
+   */
+  ends?: DeckEnds;
   /** Water level under it, where its arch springs from. */
   level: number;
   /** Game time it starts to rise. */
