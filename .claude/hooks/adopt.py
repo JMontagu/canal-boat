@@ -9,7 +9,8 @@
    joins the same PR. Otherwise a new branch from origin/main: adopt-<id>, or adopt-<id>-2, -3 and
    so on if that name is taken. main itself never gets the commit: its rules want a pull request
    and a passing check.
-3. Carry the spec edits onto it. Set the spec's status to adopted and its updated date, and its row
+3. Carry the spec edits onto it. The spec's findings file, specs/audits/<id>.md, goes too, and
+   replaces any older one there. Set the spec's status to adopted and its updated date, and its row
    in the specs/README.md Index. Prettier, then commit as "Adopt spec: <id>", with the goal and the
    new or changed ACs in the body.
 4. Push. A new branch becomes a gh stack of one with its PR open (gh stack submit --auto --open).
@@ -79,8 +80,32 @@ class Checkout:
         self.branch = git('branch', '--show-current').strip()
         self.head = git('rev-parse', 'HEAD').strip()
         self.stash = None
+        self.aside = None  # (path, contents) of a file carried across by hand
         self.target = None  # the branch being adopted on
         self.target_was = None  # its commit before, or None if this run makes it
+
+    def set_aside(self, path):
+        """Take a changed file out of the tree, to be put back over whatever the target branch
+        has: a stash of it would clash with an older one there."""
+        full = os.path.join(ROOT, path)
+        if path not in changed_files() or not os.path.isfile(full):
+            return
+        with open(full, 'rb') as f:
+            self.aside = (path, f.read())
+        git('reset', '-q', 'HEAD', '--', path)
+        if run('git', 'cat-file', '-e', f'HEAD:{path}')[0]:
+            git('checkout', '-q', 'HEAD', '--', path)
+        else:
+            os.remove(full)
+
+    def put_back(self):
+        if not self.aside:
+            return
+        path, contents = self.aside
+        full = os.path.join(ROOT, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'wb') as f:
+            f.write(contents)
 
     def stash_edits(self):
         # Every change is under specs/ (checked), so this takes the spec edits and nothing else.
@@ -106,6 +131,7 @@ class Checkout:
 
     def undo(self):
         if not self.stash:
+            self.put_back()
             return
         # The edits are safe in the stash; what is in the tree now is this script's own work.
         run('git', 'reset', '-q', '--hard')
@@ -119,6 +145,7 @@ class Checkout:
             run('git', 'branch', '-q', '-D', self.target)
         if ok:
             ok, msg = run('git', 'stash', 'pop', '-q', '--index', self._stash_ref())
+        self.put_back()
         if not ok:
             print(f'Your edits could not be put back; they are in git stash list:\n{msg}',
                   file=sys.stderr)
@@ -207,6 +234,7 @@ def main():
     # 3. The commit. Until it is made, any stop puts the checkout back as it was.
     checkout = Checkout()
     try:
+        checkout.set_aside(f'specs/audits/{spec_id}.md')
         checkout.stash_edits()
         checkout.move_to(branch, exists=amending)
         if closed and checkout.branch == closed:
@@ -221,6 +249,7 @@ def main():
         git('stash', 'apply', '-q', checkout.stash,
             why=f'the spec edits clash with {base}. They are back as they were; make them on '
                 f'{branch if amending else "main"} instead.')
+        checkout.put_back()
         text = write_adopted(spec)
         if not amending:
             git('reset', '-q', '--soft', 'origin/main')

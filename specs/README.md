@@ -13,6 +13,9 @@ spec passes. Code, tests and release notes follow the specs, not the other way r
   its behaviour changes.
 - `builds/`: one spec per planned build (`0.0.N-alpha.md`). Lists the goals for that build and the
   system specs it changes.
+- `audits/`: what the code audit of a spec found, `audits/<id>.md`, one at most to a spec. Working
+  papers, not specs: no status, and not in the Index. The build that finishes the spec deletes its
+  file. See [audit-findings](process/audit-findings.md).
 - `_template.md`: copy it to start a new spec.
 
 ## Decisions

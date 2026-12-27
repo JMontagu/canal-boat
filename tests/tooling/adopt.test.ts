@@ -144,3 +144,73 @@ function writeAbove(repo: ScratchRepo, branch: string, numbers: string) {
 function prBody(repo: ScratchRepo, branch: string): string {
   return repo.read(`../prs/${branch}.body`) ?? '';
 }
+
+describe("adopt.py and the spec's findings file (audit-findings AC-4)", () => {
+  const AUDIT = 'specs/audits/demo.md';
+  const committed = (repo: ScratchRepo) =>
+    repo.git('show', '--name-only', '--format=', 'HEAD').split('\n').sort();
+
+  it('commits it with the spec', () => {
+    const repo = makeRepo();
+    repo.write(SPEC, specText('One.'));
+    repo.write(AUDIT, 'first findings\n');
+    const r = adopt(repo);
+    expect(r.err).toBe('');
+    expect(committed(repo)).toContain(AUDIT);
+    expect(committed(repo)).toContain(SPEC);
+    expect(repo.read(AUDIT)).toBe('first findings\n');
+    expect(repo.git('status', '--porcelain') + repo.git('stash', 'list')).toBe('');
+  });
+
+  /** A repo whose open adoption branch has findings, left on `from` with newer ones. */
+  function reAdopting(from: 'adopt-demo' | 'main' | 'later-stage'): ScratchRepo {
+    const repo = makeRepo();
+    repo.write(SPEC, specText('One.'));
+    repo.write(AUDIT, 'first findings\n');
+    expect(adopt(repo).err).toBe('');
+    if (from === 'main') {
+      repo.git('switch', '-q', 'main');
+      repo.git('merge', '-q', '--ff-only', 'adopt-demo');
+    } else if (from === 'later-stage') {
+      // The build's last stage has deleted the file, so the newer one is untracked there.
+      repo.git('switch', '-q', '-c', from);
+      repo.git('rm', '-q', AUDIT);
+      repo.git('commit', '-q', '-m', 'Finish the build');
+    }
+    repo.write(SPEC, specText('One.', 'Two.'));
+    repo.write(AUDIT, 'newer findings\n');
+    return repo;
+  }
+
+  it.each(['adopt-demo', 'main', 'later-stage'] as const)(
+    'replaces an older one on the adoption branch (edited on %s)',
+    (from) => {
+      const repo = reAdopting(from);
+      const r = adopt(repo);
+      expect(r.err).toBe('');
+      expect(r.code).toBe(0);
+      expect(repo.git('branch', '--show-current')).toBe('adopt-demo');
+      expect(repo.git('show', `origin/adopt-demo:${AUDIT}`)).toBe('newer findings');
+      expect(committed(repo)).toEqual([AUDIT, SPEC]);
+      expect(repo.git('status', '--porcelain') + repo.git('stash', 'list')).toBe('');
+    },
+  );
+
+  it('puts it back when a stop comes before the commit', () => {
+    const repo = reAdopting('main');
+    // The local adoption branch has diverged, so it cannot be brought up to date.
+    repo.git('stash', 'push', '-q', '--include-untracked');
+    repo.git('switch', '-q', 'adopt-demo');
+    repo.git('reset', '-q', '--hard', 'HEAD~1');
+    repo.git('commit', '-q', '--allow-empty', '-m', 'Local');
+    repo.git('switch', '-q', 'main');
+    repo.git('stash', 'pop', '-q');
+    const before = repo.git('status', '--porcelain', '--untracked-files=all');
+    const r = adopt(repo);
+    expect(r.code).not.toBe(0);
+    expect(r.err).toMatch(/diverged/);
+    expect(repo.git('branch', '--show-current')).toBe('main');
+    expect(repo.git('status', '--porcelain', '--untracked-files=all')).toBe(before);
+    expect(repo.read(AUDIT)).toBe('newer findings\n');
+  });
+});

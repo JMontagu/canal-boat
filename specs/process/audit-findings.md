@@ -114,10 +114,10 @@ earlier sessions, can pick up a build step and work solely from what is in the s
 - [ ] AC-2: With a findings file present, the `/spec` skill asks for an update, not a full audit,
       and says when to start from scratch. (check: manual, reading the skill, and the log of a real
       `/spec` run with two audits)
-- [ ] AC-3: While `/spec` runs, the guard lets the auditing agent write in `specs/audits/`, and
+- [x] AC-3: While `/spec` runs, the guard lets the auditing agent write in `specs/audits/`, and
       refuses its writes anywhere else and any shell command not on its read-only list. Every other
       sub-agent's writes are still refused. (check: `tests/tooling/specGuard.test.ts`)
-- [ ] AC-4: Adopting a spec commits its findings file with it, replaces an older one already on the
+- [x] AC-4: Adopting a spec commits its findings file with it, replaces an older one already on the
       adoption branch, and works as before when there is none. (check: `tests/tooling/adopt.test.ts`)
 - [ ] AC-5: On success, pre-flight prints the findings file's path and the files in its code map that
       no longer match, including code that reached `main` between the audit and the adoption, and
@@ -127,7 +127,7 @@ earlier sessions, can pick up a build step and work solely from what is in the s
 - [ ] AC-7: The `/build` skill reads the findings before exploring, treats them as leads to check,
       and deletes the file in the PR that finishes the last stage. (check: manual, reading the
       skill)
-- [ ] AC-8: `specs/README.md` says what `specs/audits/` is, and `AGENTS.md` no longer says that an
+- [x] AC-8: `specs/README.md` says what `specs/audits/` is, and `AGENTS.md` no longer says that an
       Explore agent does the audit, and stays under 10,000 bytes. (check: manual, reading them)
 - [ ] AC-9: The `/build` skill has each stage correct the entries it affects in its own PR, has later
       stages start from the updated file, and posts an Amendment Brief for `/spec` on the stack.

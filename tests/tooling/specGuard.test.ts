@@ -37,6 +37,7 @@ describe('spec-guard.py, in the /spec session', () => {
       ['Edit', file('specs/systems/survey.md')],
       ['Write', file('specs/systems/new.md')],
       ['Agent', { subagent_type: 'Explore' }],
+      ['Agent', { subagent_type: 'auditor' }],
       bash('git status --short'),
       bash('git diff -- specs/README.md'),
       bash('npx prettier --write specs/a.md && ls specs'),
@@ -94,6 +95,64 @@ describe("spec-guard.py, in the audit's sub-agent", () => {
     ]),
   )('denies %s', (_name, call) => {
     expect(decide(call, sub)).toBe('deny');
+  });
+});
+
+describe('spec-guard.py, in the auditor (audit-findings AC-3)', () => {
+  const sub = { agent_id: 'a1', agent_type: 'auditor' };
+
+  it.each(
+    label([
+      ['Read', file('src/main.ts')],
+      ['Grep', { path: 'src' }],
+      ['Write', file('specs/audits/demo.md')],
+      ['Edit', file('specs/audits/demo.md')],
+      bash('git hash-object src/main.ts src/core/game.ts'),
+      bash('git log -1 --format=%h --grep=^Adopt -- specs/audits/demo.md'),
+      bash('git diff abc123 -- specs/a.md'),
+      bash('git show abc123:specs/a.md'),
+      bash('git rev-parse HEAD && date +%F'),
+      bash('git ls-files src | wc -l'),
+      bash('ls -la src/core'),
+      bash('npx prettier --write specs/audits/demo.md'),
+    ]),
+  )('allows %s', (_name, call) => {
+    expect(decide(call, sub)).toBe('allow');
+  });
+
+  it.each(
+    label([
+      ['Write', file('specs/a.md')],
+      ['Write', file('src/a.ts')],
+      ['Edit', file('specs/audits/../a.md')],
+      ['Write', file('specs/audits-old/a.md')],
+      ['Write', file('/tmp/elsewhere.md')],
+      ['NotebookEdit', { notebook_path: 'src/a.ipynb' }],
+      ['Agent', { subagent_type: 'Explore' }],
+      bash('cat src/main.ts'),
+      bash('git commit -am x'),
+      bash('git switch main'),
+      bash('git hash-object -w src/main.ts'),
+      bash('git diff --output=src/a.ts'),
+      bash('git log -p --outp=src/a.ts'),
+      bash('git show --ext-diff HEAD'),
+      bash('git status > specs/audits/demo.md'),
+      bash('git status\nrm src/main.ts'),
+      bash('ls & rm src/main.ts'),
+      bash('rm specs/audits/demo.md'),
+      bash('npx prettier --write src/main.ts'),
+      bash('npx prettier --write specs/audits/../a.md'),
+    ]),
+  )('denies %s', (_name, call) => {
+    expect(decide(call, sub)).toBe('deny');
+  });
+
+  it('gives no other sub-agent the right to write its findings', () => {
+    for (const agent_type of ['Explore', 'general-purpose']) {
+      const other = { agent_id: 'a2', agent_type };
+      expect(decide(['Write', file('specs/audits/demo.md')], other)).toBe('deny');
+      expect(decide(['Edit', file('specs/audits/demo.md')], other)).toBe('deny');
+    }
   });
 });
 
