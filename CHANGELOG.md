@@ -176,3 +176,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Loading screen: while the game loads you see a parchment page with "Loading..." in ink, from the moment the page opens. It fades to the opening view once the land has been drawn. Clicks and keys made while it shows are ignored, and the opening hint has its full time after it. New setting: `look.loadingFade`.
 
   ![A plain parchment page with the word Loading... in ink at its centre](docs/changelog/loading-screen.jpg)
+
+- A painted countryside: the land, trees, wildflowers, grass, water and sky are now coloured and brushed after Constable's landscapes, in sunny daylight. Trees come in three kinds, with willows and poplars on low ground and oaks on the slopes, and cloud shade drifts slowly over the land. The survey's parchment and ink are unchanged. Settings you have saved in the tuning panel still win until you press **Reset**.
+
+  ![Seed 7's opening view: painted grassland with oaks, poplars and willows round the lock and village, under patches of cloud shade](docs/changelog/painted-look.jpg)

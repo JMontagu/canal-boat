@@ -14,13 +14,11 @@ Look-and-feel build (PR #64), as of 2026-12-23:
       `fwidth` is 0, so the contour ink in `src/view/terrainMesh.ts` fills it instead of drawing a
       line. Suggested fix: no ink where the ground has no slope. Needs the owner's go-ahead, as it
       is outside the spec.
-- [ ] Speed: the opening view takes about 243 ms a frame under SwiftShader, against 109 ms before the
-      new look and 587 ms when it first went in. Trees are about half of it. Recommended next: draw
-      far trees with fewer leaves. On an M4 Pro it runs at 142 fps, against 151 before.
-      A mid-range laptop is not yet measured (AC-6).
-- [ ] The trees and blooms were simplified for speed after the owner approved their sheets. They match
-      at playing distance, but at the closest zoom small dark gaps show between a tree's leaves. Fix
-      them, or have the owner accept them, before the in-game review (AC-10).
+- [ ] Speed: the look costs about 10 to 20% of the frame rate on an M4 Pro (1440 x 900 at double
+      resolution, no frame limit, 2026-12-27): 79 to 104 fps through a full run, against 89 to 120
+      before it, with the Mac busy. No figure from a mid-range laptop is recorded; the owner accepted
+      the speed on 2026-12-27. Under SwiftShader trees were about half the cost; recommended next if
+      it is too slow: draw far trees with fewer leaves.
 - [ ] `npm run qa:play` ends with "passed" even when steps fail, unless `QA_STRICT=1` is set. Read the
       `FAILED` and `SKIPPED` lines, not the summary. Recommended: make strict the default.
 - [ ] Seen once, not reproduced (2026-12-27): `tests/treeKinds.test.ts` ran for 15 minutes on seed 1 at
