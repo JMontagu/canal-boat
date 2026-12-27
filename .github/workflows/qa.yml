@@ -84,7 +84,6 @@ jobs:
         run: npm run qa:play
         env:
           QA_OUT: qa-out/head
-          QA_STRICT: '1'
 
       # Same script against the last passing commit, for comparison. A commit that predates a test
       # hook just records the failure; it never fails the run.
@@ -98,6 +97,7 @@ jobs:
         env:
           QA_APP_DIR: ../base
           QA_OUT: qa-out/base
+          QA_STRICT: '0'
           QA_PORT: '5175'
 
       - name: AI judge (when the API key secret is set)

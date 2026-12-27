@@ -5,6 +5,7 @@ import path from 'node:path';
 //   QA_APP_DIR  checkout of the game to play (default: this repo). CI points it at the base branch
 //               to record a baseline run with the same script.
 //   QA_OUT      where run.json and screenshots go (default: qa-out/head)
+//   QA_STRICT   0 to only record failed checks and errors, instead of failing on them
 //   QA_PORT     dev server port (default 5174, so it never reuses a `npm run dev` on 5173)
 //
 // Vite refuses a second dev server for the same project; `--bypass-lock` lets the playthrough run
