@@ -1,7 +1,7 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: adopted
+status: built
 owner:
 updated: 2026-12-27
 baseline: 0.0.13-alpha
@@ -238,9 +238,11 @@ how it looks changes.
 - [x] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
       and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts` ›
       "look-and-feel AC-22…"; QA screenshots)
-- [ ] AC-23: From the default camera, full-canal water is greener than it is blue, and stays easy to
+- [x] AC-23: From the default camera, full-canal water is greener than it is blue, and stays easy to
       tell from grass, soil and path. The owner approves its studio sheet and the full canal in the
-      game. (check: `tests/waterMesh.test.ts`; `STUDIO=water npm run studio:sheet`; QA screenshot)
+      game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
+      `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
+      both approved by the owner 2026-12-27)
 
 ## Tuning
 
@@ -258,8 +260,8 @@ paintings:
   the shadow tint, and the strength and size of the brushwork. Strength 0 gives plain colour.
 - New, for the cloud shade: `cloudShade` (how dark; 0 is off), `cloudSize` (how broad the patches
   are) and `cloudSpeed` (how fast they drift; 0 holds them still).
-- New, for the water: `waterSky`, how strongly the sky shows on it, 0 to 1. 0 leaves only the
-  water's own colour.
+- New, for the water: `waterSky`, how strongly the sky shows on it, 0 to 1 (0.8). 0 leaves
+  only the water's own colour.
 
 All are read when used, never copied into the map, so changing one live recolours the whole world at
 once and nothing about the map is regenerated. The path round the village green follows `pathColor`
@@ -323,6 +325,8 @@ used the tuning panel sees the old colours until they press **Reset**.
   round the lock, dock and village, which lie exactly at a contour's height.
 - 2026-12-27: Requested. The water reads brown-green from the usual camera. The sky's reflection had
   turned it blue-grey.
+- 2026-12-27: The owner chose the stronger of two sky reflections (`look.waterSky` 0.8 over 0.5):
+  brown-green from above, with clear sky on it from low down.
 
 ## Open questions
 

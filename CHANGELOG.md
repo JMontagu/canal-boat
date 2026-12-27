@@ -182,3 +182,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![Seed 7's opening view: painted grassland with oaks, poplars and willows round the lock and village, under patches of cloud shade](docs/changelog/painted-look.jpg)
 
 - No more dark, jagged patches on the level ground round the lock, dock and village: contour ink had filled ground lying exactly at a contour's height. Contours are now always lines, and run right round the level ground.
+
+- Canal water is now a dark brown-green, as in Constable's rivers, instead of blue-grey. The sky shows on it more and more as you look along it from low down. New setting: `look.waterSky`.
+
+  ![Seed 7 with the canal open: dark brown-green water running past the dock, with the boat on it](docs/changelog/canal-water.jpg)

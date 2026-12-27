@@ -25,12 +25,31 @@ void main() {
 }`;
 
 /**
+ * How the sky shows on the water. Its share is `least` looking straight down and grows by `low`
+ * toward the horizon, slowly at first (`power`), so the usual camera sees the water's own colour.
+ * `clear` is how much plain blue is mixed into the painted sky, `cool` dims it, and `deep` tints
+ * it to the water's brown-green, less and less as the view gets lower.
+ */
+export const WATER_SKY = {
+  least: 0.04,
+  low: 0.9,
+  power: 4,
+  most: 0.72,
+  clear: 0.15,
+  cool: [0.74, 0.82, 0.84],
+  deep: [0.7, 0.95, 0.6],
+} as const;
+const glsl = (v: number): string => v.toFixed(3);
+const glsl3 = (v: readonly number[]): string => `vec3(${v.map(glsl).join(', ')})`;
+
+/**
  * Still canal water: its own brown-green looking down into it, and a soft reflection of the
  * painted sky toward the far side, kept darker along both banks. It is all but motionless.
  */
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform float uOpacity;
+uniform float uSky;
 uniform float uTime;
 varying vec2 vUv;
 varying float vDepth;
@@ -46,15 +65,17 @@ void main() {
   vec3 n = normalize(vec3(slow * 0.05, 1.0, broad * 0.05));
   float facing = max(dot(n, view), 0.0);
   float bank = smoothstep(0.0, 0.30, vUv.x) * smoothstep(1.0, 0.70, vUv.x);
-  float shine = (0.10 + 0.80 * pow(1.0 - facing, 2.2)) * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow);
+  float low = pow(1.0 - facing, ${glsl(WATER_SKY.power)});
+  float shine = uSky * (${glsl(WATER_SKY.least)} + ${glsl(WATER_SKY.low)} * low)
+    * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow);
   vec3 toSky = reflect(-view, n);
   float glint = smoothstep(0.70, 0.82, softNoise(vec2(vUv.x * 0.10 + 0.6, vUv.y * 0.012)))
     * pow(max(dot(toSky, uSunDir), 0.0), 3.0);
   toSky.y = max(toSky.y, 0.05);
   vec3 col = uColor * (1.0 + 0.35 * broad + 0.25 * slow);
-  // Clear sky counts for more than cloud, so the water keeps cool and is never a grey road.
-  vec3 sky = mix(paintedSky(toSky, 0.35), uSkyBlue, 0.45) * vec3(0.74, 0.82, 0.84);
-  col = mix(col, sky, clamp(shine, 0.0, 0.72));
+  vec3 sky = mix(paintedSky(toSky, 0.35), uSkyBlue, ${glsl(WATER_SKY.clear)}) * ${glsl3(WATER_SKY.cool)};
+  sky *= mix(${glsl3(WATER_SKY.deep)}, vec3(1.0), min(1.0, 2.0 * low));
+  col = mix(col, sky, clamp(shine, 0.0, ${glsl(WATER_SKY.most)}));
   col += vec3(1.0, 0.95, 0.8) * glint * 0.10;
   col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
   float edge = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
@@ -78,6 +99,7 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
       ...SKY_UNIFORMS,
       uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.7 },
+      uSky: { value: 0 },
       uTime: { value: 0 },
     },
     vertexShader: VERT,
@@ -90,6 +112,7 @@ export function applyWater(m: THREE.ShaderMaterial, look: Config['look'], time: 
   const u = m.uniforms;
   (u.uColor?.value as THREE.Color).set(look.waterColor);
   (u.uOpacity as { value: number }).value = look.waterOpacity;
+  (u.uSky as { value: number }).value = look.waterSky;
   (u.uTime as { value: number }).value = time;
 }
 
