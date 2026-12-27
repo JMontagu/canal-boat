@@ -119,6 +119,10 @@ export interface Config {
     outerWoods: number;
     /** Woods stand no nearer than this to the map's centre, in units. */
     outerWoodsFrom: number;
+    /** The grid of the ground beyond the map, in units between its points. */
+    outerDetail: number;
+    /** How far the land beyond the map sinks toward the valley floor, in units. */
+    outerFall: number;
     /** How tall the woods beyond the map stand, as a multiple of a tree on the map. */
     outerTreeScale: number;
     /** Hills on the painted layers beyond the map, per map. */
@@ -255,6 +259,8 @@ export const DEFAULT_CONFIG: Config = {
     outerWoods: 60,
     outerWoodsFrom: 150,
     outerTreeScale: 1.8,
+    outerDetail: 2,
+    outerFall: 60,
     outerHills: 6,
   },
   camera: {

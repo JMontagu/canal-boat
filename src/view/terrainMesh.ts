@@ -101,6 +101,27 @@ const HEAPED_FULL = 0.5;
 export const PATH_SINK = 0.05;
 
 /**
+ * The ground's material, shared by the map's terrain and the land beyond it: the same painted
+ * colour, brushwork and contour ink, read from `uniforms`. Each geometry must carry the attributes
+ * the shader reads: `aGround`, `aPath`, `aHeaped` and `aChannel`.
+ */
+export function groundMaterial(
+  uniforms: Record<string, THREE.IUniform>,
+): THREE.MeshLambertMaterial {
+  return sunlit(new THREE.MeshLambertMaterial(), {
+    name: 'ground',
+    uniforms,
+    vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
+    // The path is worn a little into the ground.
+    vertexBegin:
+      '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvHeaped = aHeaped;\nvChannel = aChannel;\nvFlat = normal.y;\ntransformed.y -= ' +
+      'PATH_SINK * aPath.x * aPath.y;',
+    fragmentDecl: FRAG_DECL,
+    color: FRAG_COLOR,
+  });
+}
+
+/**
  * The terrain is one mesh over the height grid. Edits touch the CPU grid; only the changed rows
  * are re-uploaded. Contours are drawn in the shader from the original ground height.
  */
@@ -173,17 +194,7 @@ export class TerrainMesh implements View {
     this.updateNormals(0, 0, n - 1, n - 1);
     this.updateHeaped(0, 0, n - 1, n - 1);
 
-    this.material = sunlit(new THREE.MeshLambertMaterial(), {
-      name: 'ground',
-      uniforms: this.uniforms,
-      vertexDecl: `${VERT_DECL}\n#define PATH_SINK ${PATH_SINK.toFixed(3)}`,
-      // The path is worn a little into the ground.
-      vertexBegin:
-        '#include <begin_vertex>\nvGround = aGround;\nvPath = aPath;\nvHeaped = aHeaped;\nvChannel = aChannel;\nvFlat = normal.y;\ntransformed.y -= ' +
-        'PATH_SINK * aPath.x * aPath.y;',
-      fragmentDecl: FRAG_DECL,
-      color: FRAG_COLOR,
-    });
+    this.material = groundMaterial(this.uniforms);
     this.mesh = new THREE.Mesh(geo, this.material);
     // After the trees and buildings, so the ground they hide is not painted.
     this.mesh.renderOrder = 1;

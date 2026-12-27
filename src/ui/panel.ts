@@ -133,6 +133,8 @@ export const PANEL_SCHEMA: Control[] = [
   r('look', 'outerHorizon', 'Land beyond the map: horizon (units)', 250, 600, 10),
   r('look', 'outerLayers', 'Painted layers of hill', 1, 6, 1),
   r('look', 'outerWoods', 'Woods clumps beyond the map', 0, 200, 5),
+  r('look', 'outerDetail', 'Land beyond the map: grid (units)', 1, 8, 0.5),
+  r('look', 'outerFall', 'Land beyond the map: sinks over (units)', 10, 200, 5),
   r('look', 'outerTreeScale', 'Woods beyond the map: tree size', 0.5, 3, 0.1),
   r('look', 'outerHills', 'Hills beyond the map', 0, 20, 1),
   sel('camera', 'inputMode', 'Scroll input', ['auto', 'trackpad', 'mouse']),

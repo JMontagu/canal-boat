@@ -35,6 +35,8 @@ code:
     src/view/outerWoods.ts,
     src/view/outerHills.ts,
     src/studio/outerScene.ts,
+    src/core/outerGround.ts,
+    src/view/outerLand.ts,
   ]
 tests:
   [
@@ -297,25 +299,25 @@ painted look, so the map reads as part of a real valley and not as a model on a 
 - [ ] AC-24: Past each edge of the map, the land runs on to the horizon: from the default camera, no
       edge, drop or gap of sky shows where the map ends. (check: manual, QA playthrough screenshots
       at the default camera, approved by the owner)
-- [ ] AC-25: The land beyond the map meets the map's ground at its edge with no step: its height
+- [x] AC-25: The land beyond the map meets the map's ground at its edge with no step: its height
       there equals the map's original ground height at that point. (check: `tests/outerLand.test.ts` › "meets the
       map's ground at its edge")
-- [ ] AC-26: Nothing beyond the map can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
+- [x] AC-26: Nothing beyond the map can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
       through exactly as before. (check: `tests/outerLand.test.ts` › "is not picked"; `npm run
 fingerprint`, compared with `cmp`)
-- [ ] AC-27: The land beyond the map costs a fixed amount per frame: at most 200 000 triangles and
+- [x] AC-27: The land beyond the map costs a fixed amount per frame: at most 200 000 triangles and
       12 draw calls for all of it, on any map. (check: `tests/outerLand.test.ts` › "stays within its
       triangle and draw-call budget")
-- [ ] AC-28: The land beyond the map is built once when the map is, and does no work on a frame
+- [x] AC-28: The land beyond the map is built once when the map is, and does no work on a frame
       unless a setting changes. (check: `tests/outerLand.test.ts` › "builds once and does no work per
       frame")
-- [ ] AC-29: Changing a `look.outer*` setting live re-syncs the land beyond the map without
+- [x] AC-29: Changing a `look.outer*` setting live re-syncs the land beyond the map without
       regenerating the map. (check: `tests/outerLand.test.ts` › "a changed setting re-syncs without a
       new map")
-- [ ] AC-30: On seeds 1 to 12, the woods and hills stand beyond the map's edges and not on the map,
+- [x] AC-30: On seeds 1 to 12, the woods and hills stand beyond the map's edges and not on the map,
       and all the land beyond the map is within `look.outerHorizon` of the map's centre. (check:
       `tests/outerLand.test.ts` › "places woods and hills beyond the map on seeds 1 to 12")
-- [ ] AC-31: The woods, hills and land beyond the map are approved by the owner on their studio sheet,
+- [x] AC-31: The woods, hills and land beyond the map are approved by the owner on their studio sheet,
       compared with the reference art, before they go into the game. (check: manual,
       `npm run studio:sheet`; sheet approved by the owner and saved in `docs/studio`)
 - [ ] AC-32: Cloud shade drifts over the land beyond the map at the same speed and direction as over
@@ -361,7 +363,9 @@ the screen goes at once, with no fade.
 The land beyond the map adds, in the `look` group: `look.outerRadius` (250, where the ground grid
 ends, from the map's centre), `look.outerHorizon` (400, where the last painted layer ends),
 `look.outerLayers` (3, how many painted layers), `look.outerWoods` (60 clumps), `look.outerHills` (6)
-and `look.outerDetail` (2, the grid's spacing past the edge, in units; the map's own is 0.5). They are read when the land is built. A change
+and `look.outerDetail` (2, the grid's spacing past the edge, in units; the map's own is 0.5). Past
+`look.outerWoodsFrom` (150) from the centre the grid is twice as coarse. `look.outerTreeScale` (1.8)
+sets how tall the woods stand, and `look.outerFall` (60) how far the land sinks to the valley floor. They are read when the land is built. A change
 to any of them rebuilds only the land beyond the map, from the map's seed; the map is not
 regenerated and nothing beyond it is stored in the map or the undo history. Its colours follow the
 other natural colours and are read when used. `look.edgeMargin` (3 units) is the strip at each map
@@ -451,6 +455,19 @@ used the tuning panel sees the old colours until they press **Reset**.
 - 2026-12-27: After the code audit: the land beyond the map joins the map's original ground. The
   owner chose a no-dig margin at the edge, as narrow as the join needs, so digging never reaches
   the join ([digging](digging.md)). Steep ground at the edge is not designed for.
+
+- 2026-12-27: Built in stages. The woods and hills went through the studio first, and the owner
+  approved their sheet (`docs/studio/outer-land.jpg`). Then the ground beyond the map, its edge join,
+  and the land's rules (AC-25 to AC-30) went into the game.
+- 2026-12-27: The land beyond the map sinks smoothly to the valley floor (the map's lowest ground)
+  over `look.outerFall`, rather than carrying on the map's slope. A fall that followed the slope left
+  creases where it met the floor. It still joins the map's ground at the edge with no step, and it
+  never rises above the edge.
+- 2026-12-27: The ground beyond the map is built on the map's edge lines, and the cells beside each
+  edge are stitched to the map's own points along it, so the join is exact at every point.
+- 2026-12-27: Not yet built, and still open under this spec: the path, banks, tufts and contours
+  carrying past the edge; the no-dig margin at the edge (`look.edgeMargin`); the canals beyond the
+  edge (AC-35); the cloud shade over the land beyond (AC-32); and the strict QA playthrough (AC-34).
 
 ## Open questions
 

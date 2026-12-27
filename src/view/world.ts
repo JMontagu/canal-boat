@@ -27,6 +27,7 @@ import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
 import { TreeField } from './trees';
 import { createVillage, GreenPath } from './village';
+import { OuterLand } from './outerLand';
 import { paintedLight } from './sunlit';
 import type { View } from './view';
 import { CanalWater } from './waterMesh';
@@ -93,6 +94,7 @@ export class World {
   private lastTime = 0;
   /** Everything drawn that changes, updated in this order each frame. */
   private readonly views: View[];
+  private readonly outer: OuterLand;
 
   constructor(
     scene: THREE.Scene,
@@ -122,6 +124,9 @@ export class World {
       ...this.paper.map((p) => p.group),
     );
     this.group.add(this.villageGroup);
+    // The land beyond the map: no part of it is in the site, so nothing there can be picked or dug.
+    this.outer = new OuterLand(map.hm, map.seed);
+    this.group.add(this.outer.group);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
     this.villagers = createVillagers(map.village);
     this.passengers = createPassengers();
@@ -152,6 +157,7 @@ export class World {
     this.views = [
       paintedLight,
       this.terrain,
+      this.outer,
       this.reach,
       {
         update: ({ cfg, gameTime }) => {

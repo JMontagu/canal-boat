@@ -186,3 +186,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Canal water is now a dark brown-green, as in Constable's rivers, instead of blue-grey. The sky shows on it more and more as you look along it from low down. New setting: `look.waterSky`.
 
   ![Seed 7 with the canal open: dark brown-green water running past the dock, with the boat on it](docs/changelog/canal-water.jpg)
+
+- The land runs on past the map's edges: woods of oak, poplar and willow on open meadow, and painted hills and tree-line beyond, in the same painted look and haze, so the map reads as part of a wider valley. Nothing beyond the map can be picked, dug or cleared. New settings: `look.outerRadius`, `look.outerHorizon`, `look.outerLayers`, `look.outerWoods`, `look.outerWoodsFrom`, `look.outerTreeScale`, `look.outerHills`, `look.outerDetail` and `look.outerFall`.
+
+  ![Zoomed out over the map: the land runs on past its edges to the horizon, with woods and painted hills beyond, under the game's haze](docs/changelog/land-beyond-the-map.jpg)
