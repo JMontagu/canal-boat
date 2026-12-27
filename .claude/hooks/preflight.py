@@ -4,7 +4,9 @@
     preflight.py [spec path]   Check that /build is building the right spec, as adopted, from the
                                right base and in a fresh session; get onto the base, delete the
                                hand-off marker and list the ACs still to build. Any problem stops
-                               it with one line on stderr and exit 1, changing nothing.
+                               it with one line on stderr and exit 1, changing nothing. If the spec
+                               has a findings file (specs/audits/<id>.md), a last line gives its
+                               path and the files in its code map that no longer match.
     preflight.py --session     SessionStart hook (startup|clear): the session is fresh.
     preflight.py --prompt      UserPromptSubmit and UserPromptExpansion hook: any prompt other
                                than /build (or /clear) ends the fresh session.
@@ -58,6 +60,44 @@ def read_marker():
     except FileNotFoundError:
         return None
     return (lines + ['', '', ''])[:3]
+
+
+def code_map(text):
+    """(path, fingerprint) for each file in a findings file's code map, or None if it can't be
+    read. Each is a list item, "- `path` `fingerprint` what it does", which may run on."""
+    section = re.search(r'^## Code map[ \t]*$(.*?)(?=^## |\Z)', text, re.M | re.S)
+    items = []
+    for line in section.group(1).splitlines() if section else []:
+        if line.startswith('- '):
+            items.append(line)
+        elif items and line.startswith(' '):
+            items[-1] += ' ' + line.strip()
+    entries = [re.match(r'- `([^`]+)`\s+`([0-9a-f]{7,64})`', item) for item in items]
+    # One bad entry would leave a file unchecked, and its findings taken for current.
+    return [m.groups() for m in entries] if entries and all(entries) else None
+
+
+def findings_line(spec_id):
+    """What pre-flight says of the spec's findings file, or None if it has none. Contents are
+    compared, not commits, so this still holds after a rebase, a merge or a squash."""
+    path = f'specs/audits/{spec_id}.md'
+    if not os.path.exists(os.path.join(ROOT, path)):
+        return None
+    try:
+        with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+            entries = code_map(f.read())
+    except (OSError, UnicodeError):
+        entries = None
+    if entries is None:
+        return f"Findings: {path} has no code map that can be read, so trust none of it unchecked."
+    stale = []
+    for file, fingerprint in entries:
+        code, now, _ = run('git', 'hash-object', '--', file)
+        if code != 0 or not now.startswith(fingerprint):
+            stale.append(file)
+    if not stale:
+        return f'Findings: {path}. Every file in its code map still matches.'
+    return f'Findings: {path}. No longer matching its code map: {", ".join(stale)}.'
 
 
 def check(arg):
@@ -154,6 +194,9 @@ def check(arg):
         print('\n'.join(unbuilt))
     else:
         print('Every AC is already ticked.')
+    findings = findings_line(spec_id)
+    if findings:
+        print(findings)
 
 
 def is_build(data):

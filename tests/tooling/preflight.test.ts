@@ -231,6 +231,144 @@ describe('build-preflight', () => {
   });
 });
 
+describe("preflight.py and the spec's findings file", () => {
+  const AUDIT = 'specs/audits/demo.md';
+  const SRC = ['src/kept.ts', 'src/changed.ts', 'src/gone.ts'];
+
+  const hashOf = (repo: ScratchRepo, path: string) => repo.git('hash-object', path).slice(0, 12);
+
+  /** Commit on main and push. */
+  function push(repo: ScratchRepo, message: string) {
+    repo.git('add', '-A');
+    repo.git('commit', '-q', '-m', message);
+    repo.git('push', '-q', 'origin', 'main');
+  }
+
+  /**
+   * Code on main, audited; then, if `moveOn`, main moves on; then the spec is adopted with the
+   * findings, on an adoption branch from the audited commit.
+   */
+  function audited(moveOn?: (repo: ScratchRepo) => void, findings?: string): ScratchRepo {
+    const repo = new ScratchRepo();
+    repos.push(repo);
+    for (const f of SRC) repo.write(f, `${f} as audited\n`);
+    repo.write(SPEC, specText('draft'));
+    push(repo, 'Code and draft');
+    const map = SRC.map((f) => `- \`${f}\` \`${hashOf(repo, f)}\` what it does`).join('\n');
+
+    repo.git('switch', '-q', '-c', 'adopt-demo');
+    repo.write(SPEC, specText('adopted'));
+    repo.write(AUDIT, findings ?? `# Audit findings: demo\n\n## Code map\n\n${map}\n`);
+    repo.git('add', '-A');
+    repo.git('commit', '-q', '-m', 'Adopt spec: demo');
+    repo.git('push', '-q', 'origin', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    moveOn?.(repo);
+    repo.setPr('adopt-demo', 'OPEN');
+    repo.write('.claude/state/fresh-session', '');
+    return repo;
+  }
+
+  const lastLine = (repo: ScratchRepo) => {
+    const r = preflight(repo, SPEC);
+    expect(r.err).toBe('');
+    expect(r.code).toBe(0);
+    return r.out.trim().split('\n').at(-1);
+  };
+
+  const change = (repo: ScratchRepo) => {
+    repo.write('src/changed.ts', 'changed\n');
+    rmSync(join(repo.work, 'src/gone.ts'));
+    push(repo, 'Move on');
+  };
+
+  it('audit-findings AC-5: prints the path, and that the code map still matches', () => {
+    expect(lastLine(audited())).toBe(
+      `Findings: ${AUDIT}. Every file in its code map still matches.`,
+    );
+  });
+
+  it('audit-findings AC-5: lists code that reached main before the adoption merged', () => {
+    const repo = audited(change);
+    repo.git('switch', '-q', 'adopt-demo');
+    repo.git('merge', '-q', '--no-edit', 'main');
+    repo.git('push', '-q', 'origin', 'adopt-demo:main', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    repo.setPr('adopt-demo', 'MERGED');
+    expect(lastLine(repo)).toBe(
+      `Findings: ${AUDIT}. No longer matching its code map: src/changed.ts, src/gone.ts.`,
+    );
+  });
+
+  it('audit-findings AC-5: lists code a rebase brought in', () => {
+    const repo = audited(change);
+    repo.git('switch', '-q', 'adopt-demo');
+    repo.git('rebase', '-q', 'main');
+    repo.git('push', '-q', '--force', 'origin', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    // Rebasing rewrote the adopt commit, so it is found again from the history.
+    expect(lastLine(repo)).toBe(
+      `Findings: ${AUDIT}. No longer matching its code map: src/changed.ts, src/gone.ts.`,
+    );
+  });
+
+  const unrelated = (repo: ScratchRepo) => {
+    repo.write('src/other.ts', 'not in the code map\n');
+    push(repo, 'Move on elsewhere');
+  };
+
+  it('audit-findings AC-5: a rebase that leaves the mapped files alone lists none', () => {
+    const repo = audited(unrelated);
+    repo.git('switch', '-q', 'adopt-demo');
+    repo.git('rebase', '-q', 'main');
+    repo.git('push', '-q', '--force', 'origin', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    expect(lastLine(repo)).toBe(`Findings: ${AUDIT}. Every file in its code map still matches.`);
+  });
+
+  it('audit-findings AC-5: a squash merge of the adoption lists none', () => {
+    const repo = audited(unrelated);
+    repo.git('merge', '-q', '--squash', 'adopt-demo');
+    repo.git('commit', '-q', '-m', 'Adopt spec: demo (#1)');
+    repo.git('push', '-q', 'origin', 'main');
+    repo.setPr('adopt-demo', 'MERGED');
+    expect(lastLine(repo)).toBe(`Findings: ${AUDIT}. Every file in its code map still matches.`);
+  });
+
+  it('audit-findings AC-5: reads an entry that runs on to a second line', () => {
+    const repo = audited(undefined, '## Code map\n\n- `src/kept.ts`\n  `0000000000ab` runs on\n');
+    expect(lastLine(repo)).toBe(
+      `Findings: ${AUDIT}. No longer matching its code map: src/kept.ts.`,
+    );
+  });
+
+  it('audit-findings AC-6: with no findings file it succeeds and says nothing of it', () => {
+    const repo = makeRepo('OPEN');
+    const r = preflight(repo);
+    expect(r.code).toBe(0);
+    expect(r.out).not.toContain('Findings');
+  });
+
+  it.each([
+    ['empty', ''],
+    ['without a code map', '# Audit findings: demo\n'],
+    ['with a broken entry', '## Code map\n\n- `src/kept.ts` no fingerprint\n'],
+    ['not text', null],
+  ])('audit-findings AC-6: with a findings file %s it still succeeds', (_name, findings) => {
+    const repo = audited(undefined, findings ?? undefined);
+    if (findings === null) {
+      repo.git('switch', '-q', 'adopt-demo');
+      writeFileSync(join(repo.work, AUDIT), Buffer.from([0xff, 0xfe, 0x00]));
+      repo.git('commit', '-q', '-am', 'Spoil the findings');
+      repo.git('push', '-q', 'origin', 'adopt-demo');
+      repo.git('switch', '-q', 'main');
+    }
+    expect(lastLine(repo)).toBe(
+      `Findings: ${AUDIT} has no code map that can be read, so trust none of it unchecked.`,
+    );
+  });
+});
+
 describe('build-preflight freshness hook', () => {
   const hook = (repo: ScratchRepo, flag: string, payload?: object) =>
     repo.hook('preflight.py', [flag], { input: payload }).code;
