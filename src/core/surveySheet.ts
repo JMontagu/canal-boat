@@ -55,7 +55,11 @@ const NEAR = 4;
 const FAR = 110;
 /** How far past the edge the canals' valleys take to reach their full width. */
 const VALLEY_BLEND = 10;
-const HILL_STROKES = 22;
+/** The rings of strokes round a hill's top, each as a share of its radius and its stroke count. */
+const HILL_RINGS = [
+  { from: 0.3, to: 0.62, count: 14 },
+  { from: 0.68, to: 1, count: 24 },
+];
 
 /** How far a point is outside the square of half-width `half`: 0 on the map. */
 export function offMap(half: number, p: Pt): number {
@@ -145,15 +149,16 @@ function hachure(heightAt: HeightAt, half: number, summit: Pt, rand: () => numbe
   }
   radius = Math.min(radius, offMap(half, summit) - 1);
   const strokes: Stroke[] = [];
-  for (let i = 0; i < HILL_STROKES; i++) {
-    const a = ((i + 0.6 * (rand() - 0.5)) / HILL_STROKES) * Math.PI * 2;
-    const from = radius * (0.4 + 0.12 * rand());
-    const to = radius * (i % 2 === 0 ? 1 : 0.78);
-    const at = (r: number): Pt => ({
-      x: summit.x + Math.cos(a) * r,
-      z: summit.z + Math.sin(a) * r,
-    });
-    strokes.push({ top: at(from), foot: at(to) });
+  for (const ring of HILL_RINGS) {
+    for (let i = 0; i < ring.count; i++) {
+      const a = ((i + 0.5 * (rand() - 0.5)) / ring.count) * Math.PI * 2;
+      const at = (r: number): Pt => ({
+        x: summit.x + Math.cos(a) * r,
+        z: summit.z + Math.sin(a) * r,
+      });
+      const from = radius * (ring.from + 0.08 * (rand() - 0.5));
+      strokes.push({ top: at(from), foot: at(radius * (ring.to - 0.12 * rand())) });
+    }
   }
   return { summit, radius, strokes };
 }
@@ -180,18 +185,18 @@ function woodland(
     const likely =
       0.25 + 2 * smoothstep(0.16, 0.8, slope) + 0.4 * smoothstep(2, 6, heightAt(c.x, c.z) - map.H);
     if (rand() > likely) continue;
-    if (centres.some((q) => Math.hypot(c.x - q.x, c.z - q.z) < 7)) continue;
-    if (keepOff.some((line) => distToPolyline(c, line) < 6)) continue;
+    if (centres.some((q) => Math.hypot(c.x - q.x, c.z - q.z) < 10)) continue;
+    if (keepOff.some((line) => distToPolyline(c, line) < 8)) continue;
     if (hills.some((h) => Math.hypot(c.x - h.summit.x, c.z - h.summit.z) < h.radius + 3)) continue;
     const trees: TreeMark[] = [];
-    const count = 3 + Math.floor(rand() * 4);
+    const count = 4 + Math.floor(rand() * 4);
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + rand();
-      const r = i === 0 ? 0 : 1.2 + rand() * 1.4;
+      const r = i === 0 ? 0 : 2 + rand() * 1.8;
       const tree = {
         x: c.x + Math.cos(a) * r,
         z: c.z + Math.sin(a) * r,
-        size: 0.8 + rand() * 0.5,
+        size: 1.4 + rand() * 0.8,
       };
       if (offMap(half, tree) > tree.size) trees.push(tree);
     }
