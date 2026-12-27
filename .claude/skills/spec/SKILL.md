@@ -20,6 +20,13 @@ options with the owner first, and leave alone what it says still stands.
 Work from the **specs only** and talk about what the player experiences, not how it is built. A
 hook holds this session to that until Adopt. If it refuses a call, don't try another way round it.
 
+## 0. Check the model
+
+`/spec` needs **Opus or stronger**. Your system prompt says which model you are. On Opus or Fable, go on without
+mentioning it. On Sonnet, Haiku or anything else, do nothing else: tell the owner which model this session is on, ask them to
+switch with `/model` (pressing `s` changes it for this session only), and end the turn. Carry on
+once they have.
+
 ## 1. Read
 
 `specs/README.md`, `specs/_template.md`, the system specs the idea touches and the current build
