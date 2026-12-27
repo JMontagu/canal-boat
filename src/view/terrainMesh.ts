@@ -23,6 +23,14 @@ vec3 grassColor(float soft, float ground, vec3 low, vec3 high) {
 }
 `;
 
+/** Ground this level (rise over run) has no contour ink, and ground this steep has it in full. */
+const CONTOUR_SLOPE = { bare: 0.004, inked: 0.015 };
+/**
+ * Contours are drawn this far above their height, so round a level pad at that height the line
+ * runs smoothly up the first of the slope instead of breaking off at the pad's edge.
+ */
+const CONTOUR_LIFT = 0.04;
+
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
 attribute vec2 aPath;
@@ -36,6 +44,9 @@ varying float vChannel;
 `;
 
 const FRAG_DECL = /* glsl */ `
+#define CONTOUR_LIFT ${CONTOUR_LIFT.toFixed(3)}
+#define LEVEL_BARE ${CONTOUR_SLOPE.bare.toFixed(4)}
+#define LEVEL_INKED ${CONTOUR_SLOPE.inked.toFixed(4)}
 #define SOIL_BARE ${SOIL_FLATNESS.bare.toFixed(3)}
 #define SOIL_GRASS ${SOIL_FLATNESS.grass.toFixed(3)}
 uniform float uInterval;
@@ -69,10 +80,14 @@ const FRAG_COLOR = /* glsl */ `
   // A canal's channel is always bare earth, even where its bed lies just where the land was.
   col = mix(col, uSoil, max(smoothstep(0.02, 0.35, cutAmt), smoothstep(0.2, 0.5, vChannel)));
   col = brushed(col, vLand.xz);
-  float c = vGround / uInterval;
+  float c = (vGround - CONTOUR_LIFT) / uInterval;
   float w = fwidth(c);
   float f = abs(fract(c - 0.5) - 0.5);
   float line = (1.0 - smoothstep(0.0, max(w * 1.3, 1e-4), f)) * smoothstep(0.5, 0.2, w);
+  // Dead level ground at a contour's height would be all line, so the ink goes as the slope does.
+  // The slope is over the land, not the screen, so zooming changes nothing.
+  float slope = fwidth(vGround) / max(length(fwidth(vLand.xz)), 1e-6);
+  line *= smoothstep(LEVEL_BARE, LEVEL_INKED, slope);
   diffuseColor.rgb = mix(col, uInk, line * uContourAlpha);
 }
 `;
