@@ -85,8 +85,9 @@ Next: <what the owner does, from the steps below>   (route_to: spec only)
   opening a PR: uncommitted changes would block adopting and the next build. Post the brief as a
   comment (`gh pr comment <n> --body-file <file>`) on the stack's top finished PR, or on the
   adoption PR if no stage is finished; don't change the branches of finished PRs, so nothing has to
-  be rebased. Keep the findings file. Then end the build with the brief. Its last line is what the
-  owner does next:
+  be rebased. If the comment can't be posted, don't retry around it: say so just above the brief,
+  so the owner knows this is the only copy. Keep the findings file. Then
+  end the build with the brief. Its last line is what the owner does next:
   - **With finished PRs that still stand:** merge them, with the adoption PR below them; update
     `main`; then run `/spec` from there with the brief, and adopt the changed spec. The next build
     starts from those PRs and sees their ACs ticked.
@@ -111,7 +112,8 @@ Next: <what the owner does, from the steps below>   (route_to: spec only)
      findings you have checked against it (`git hash-object <file>`, first 12 characters), and only
      those. Add new files to the code map and drop files that are gone.
    - **In the final PR, the one that finishes the last stage, delete the file instead**
-     (`git rm`), even if manual ACs are still waiting to be checked.
+     (`git rm`), even if manual ACs are still waiting to be checked. A one-stage build's only PR is
+     the final one, so it just deletes the file.
 2. **Scope audit:** go through `git diff <branch below>...HEAD`, this stage's changes only, and tie
    each behaviour change to an AC (or to a refactor it needs). Anything you can't tie to an AC is out of scope: take it out, or stop
    with an Amendment Brief if the build needs it. Put the AC-to-change table in the PR

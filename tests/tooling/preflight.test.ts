@@ -312,6 +312,29 @@ describe("preflight.py and the spec's findings file", () => {
     );
   });
 
+  const unrelated = (repo: ScratchRepo) => {
+    repo.write('src/other.ts', 'not in the code map\n');
+    push(repo, 'Move on elsewhere');
+  };
+
+  it('audit-findings AC-5: a rebase that leaves the mapped files alone lists none', () => {
+    const repo = audited(unrelated);
+    repo.git('switch', '-q', 'adopt-demo');
+    repo.git('rebase', '-q', 'main');
+    repo.git('push', '-q', '--force', 'origin', 'adopt-demo');
+    repo.git('switch', '-q', 'main');
+    expect(lastLine(repo)).toBe(`Findings: ${AUDIT}. Every file in its code map still matches.`);
+  });
+
+  it('audit-findings AC-5: a squash merge of the adoption lists none', () => {
+    const repo = audited(unrelated);
+    repo.git('merge', '-q', '--squash', 'adopt-demo');
+    repo.git('commit', '-q', '-m', 'Adopt spec: demo (#1)');
+    repo.git('push', '-q', 'origin', 'main');
+    repo.setPr('adopt-demo', 'MERGED');
+    expect(lastLine(repo)).toBe(`Findings: ${AUDIT}. Every file in its code map still matches.`);
+  });
+
   it('audit-findings AC-5: reads an entry that runs on to a second line', () => {
     const repo = audited(undefined, '## Code map\n\n- `src/kept.ts`\n  `0000000000ab` runs on\n');
     expect(lastLine(repo)).toBe(
