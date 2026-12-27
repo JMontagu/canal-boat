@@ -82,7 +82,7 @@ Each spec has a `status` in its front matter:
 | [audio](systems/audio.md)                             | draft   |
 | [tuning-panel](systems/tuning-panel.md)               | draft   |
 | [look-and-feel](systems/look-and-feel.md)             | built   |
-| [survey-backdrop](systems/survey-backdrop.md)         | adopted |
+| [survey-backdrop](systems/survey-backdrop.md)         | built   |
 
 ### Process
 

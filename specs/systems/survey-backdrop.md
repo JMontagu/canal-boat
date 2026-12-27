@@ -1,7 +1,7 @@
 ---
 id: survey-backdrop
 title: Survey backdrop
-status: adopted
+status: built
 owner:
 updated: 2026-12-27
 code:
@@ -105,7 +105,7 @@ and no more.
 - [x] AC-10: The sheet's drawings, sides and outline are approved by the owner on their studio
       sheet, before they go into the game. (check: manual, `npm run studio:sheet`; sheet approved
       by the owner and saved in `docs/studio`)
-- [ ] AC-11: The whole picture from the default camera, with the sheet, is approved by the owner in
+- [x] AC-11: The whole picture from the default camera, with the sheet, is approved by the owner in
       the game. (check: manual, QA playthrough screenshots)
 - [x] AC-12: The village path and the feeder and outflow canals continue past each edge of the map
       as survey drawings on the sheet, and each meets the map's own line at the edge exactly.
