@@ -23,6 +23,18 @@ export function flatSite(
   const map: MapData = {
     seed: 0,
     hm,
+    // The flat site has no country past its edges.
+    ground: {
+      seed: 0,
+      H: 0,
+      A: far,
+      B: far,
+      mid: far,
+      villageCentre: far,
+      feederLine: [],
+      outflowLine: [],
+      curve: [],
+    },
     H: 0,
     lock: { pos: far, dir: along },
     dock: { pos: far, dir: along },

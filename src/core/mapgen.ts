@@ -1,9 +1,10 @@
 import { Heightmap, GRID_N, GRID_SPACING, type Pt } from './heightmap';
-import { createNoise2D, fbm, lerp, mulberry32, smoothstep } from './noise';
+import { createNoise2D, lerp, mulberry32, smoothstep } from './noise';
 import { DEFAULT_CONFIG, type Config } from './config';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from './nature';
-import { distToPolyline, NearPolyline } from './geometry';
+import { distToPolyline } from './geometry';
 import { layVillagePath, type VillagePath } from './villagePath';
+import { groundShape, VILLAGE_BLEND, VILLAGE_FLAT, type GroundPlan } from './groundShape';
 
 /** Water level at the lock, and the height of the flat pads. */
 export const LOCK_LEVEL = 6;
@@ -47,13 +48,13 @@ export interface Village {
   green: number;
 }
 
-/** The village clearing is flat out to this radius and blends back to the hills over the next. */
-export const VILLAGE_FLAT = 18;
-export const VILLAGE_BLEND = 7;
+export { VILLAGE_BLEND, VILLAGE_FLAT };
 
 export interface MapData {
   seed: number;
   hm: Heightmap;
+  /** The land's height formula, which holds past the map's edges too. */
+  ground: GroundPlan;
   /** Water level in the lock, equal to the ground height at the lock. */
   H: number;
   lock: { pos: Pt; dir: Pt };
@@ -390,39 +391,23 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
     H,
   );
 
-  const n1 = createNoise2D(seed * 31 + 1);
-  const n2 = createNoise2D(seed * 31 + 2);
-  const n3 = createNoise2D(seed * 31 + 3);
-  const hillSigma = 9;
-
-  // The route's fade is complete 18 units out, so the grid only needs distances nearer than that.
-  const nearRoute = new NearPolyline(curve, 18);
+  const ground: GroundPlan = {
+    seed,
+    H,
+    A,
+    B,
+    mid,
+    villageCentre: village.center,
+    feederLine,
+    outflowLine,
+    curve,
+  };
+  const heightAt = groundShape(ground);
   const hm = new Heightmap(n, spacing);
   for (let iz = 0; iz < n; iz++) {
     const z = hm.worldOf(iz);
     for (let ix = 0; ix < n; ix++) {
-      const x = hm.worldOf(ix);
-      const edge = 5 * smoothstep(38, 64, Math.max(Math.abs(x), Math.abs(z)));
-      const hillD2 = (x - mid.x) ** 2 + (z - mid.z) ** 2;
-      const hill = 6.5 * Math.exp(-hillD2 / (2 * hillSigma * hillSigma));
-      let g =
-        H + 3.2 * fbm(n1, x * 0.035, z * 0.035) + 0.8 * fbm(n2, x * 0.12, z * 0.12) + edge + hill;
-      const wc = smoothstep(7, 18, nearRoute.dist({ x, z }));
-      g = lerp(H + 0.4 * n3(x * 0.08, z * 0.08), g, wc);
-      g = lerp(H, g, smoothstep(7, 18, distToPolyline({ x, z }, feederLine)));
-      g = lerp(H, g, smoothstep(7, 18, distToPolyline({ x, z }, outflowLine)));
-      g = lerp(
-        H,
-        g,
-        smoothstep(
-          VILLAGE_FLAT,
-          VILLAGE_FLAT + VILLAGE_BLEND,
-          Math.hypot(x - village.center.x, z - village.center.z),
-        ),
-      );
-      g = lerp(H, g, smoothstep(5, 10, Math.hypot(x - A.x, z - A.z)));
-      g = lerp(H, g, smoothstep(4, 8, Math.hypot(x - B.x, z - B.z)));
-      hm.original[hm.index(ix, iz)] = g;
+      hm.original[hm.index(ix, iz)] = heightAt(hm.worldOf(ix), z);
     }
   }
   hm.surface.set(hm.original);
@@ -462,6 +447,7 @@ export function generateMap(seed: number, n: number = GRID_N, opts: MapOptions =
   return {
     seed,
     hm,
+    ground,
     H,
     lock: { pos: A, dir: lockDir },
     dock: { pos: B, dir: dockDir },
