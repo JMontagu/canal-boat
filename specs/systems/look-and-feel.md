@@ -1,7 +1,7 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: built
+status: adopted
 owner:
 updated: 2026-12-27
 baseline: 0.0.13-alpha
@@ -173,6 +173,52 @@ how it looks changes.
   behave the same at 4 fps as at 60 fps. Time beyond half a second per frame (a hidden tab, a long
   stall) is dropped, so nothing jumps.
 
+### The land beyond the map
+
+The map is a piece of a wider country. Past its edges the land runs on to the horizon in the same
+painted look, so the map reads as part of a real valley and not as a model on a plinth.
+
+- **Shape:** the land past each edge carries on the map's own heights: the land carries on the map's
+  own slope, and the valley floor runs on level. The join at the edge has no step, drop
+  or visible seam.
+- **Edge features:** the village path, stone banks, grass tufts and contour ink carry on past the
+  edge as plain land, fading out, so no line marks where the map ends. The join is to the map's
+  original ground, as made. The crew never digs within `look.edgeMargin` of the edge (see
+  [digging](digging.md)), so digging does not reach the join. Steep ground at the edge is not
+  designed for, and the join there may show a step.
+- **Low at the edge:** where the map's slope would climb past the ground height at the edge, the land
+  past the edge is held at that height, so it never rises into the camera. Hills belong to the painted layers, not to the ground.
+- **Three parts, by distance:** the land is built in three parts, each cheaper than the last. Near
+  the map, out to `look.outerRadius` (about 250 units), it is real ground: a coarse grid of the
+  map's own heights, painted with the same brushwork and colour. Beyond that, out to
+  `look.outerHorizon` (400 units), it is a few painted layers of hill and tree-line, each a flat
+  card set one behind another, with haze between them. Beyond the last layer the sky takes over.
+- **Detail falls with distance:** the ground grows broader and paler under the haze as it runs out,
+  so no detail is wasted on land the player cannot reach.
+- **Woods and hills:** in the near ground past the edges, woods of oak, poplar and willow stand as
+  clumps on the open land. Beyond it, the painted layers carry the hills and the far tree-line as
+  soft blue-green shapes. On a typical map there are about 60 clumps and 6 hills. They are placed
+  from the map's seed, so each map has its own country. Between the clumps the land is open field.
+- **Simple at a distance:** a clump is a few tree forms in one simple drawing, with no shadows. A
+  painted layer is one flat card with no brushwork, which fades into the haze behind the layer in
+  front of it. The layers keep the far land cheap, so it has no grid at all.
+- **Light and shade:** the land beyond the map has the same sun, haze and cloud shade as the map.
+  The cloud shade drifts over it too.
+- **Nothing there is playable:** no land beyond the map can be picked, dug, surveyed or cleared.
+- **Canals carry on:** the feeder canal runs on past the map's edge as painted water, at the lock
+  level and width, and fades into the haze. The outflow canal runs on as a dry channel until the
+  canal is joined, and then holds painted water. The water is visual only: nothing beyond the map
+  can be sailed, dug or filled.
+- **Built once:** the land beyond the map is made when the map is, and is not rebuilt on a frame
+  unless one of its settings changes. It has no per-frame work, and the trees beyond the map are one
+  simple clump drawn in one batch, not the map's full trees.
+- **New look, through the studio:** the woods and hills are a new look for natural things. They go
+  through the look-dev studio first (`docs/process/look-dev.md`), and the owner approves their sheet
+  before they go into the world. The count is about 60 clumps and 6 hills; the woods stand from
+  150 to 250 units from the map's centre, and the painted layers run out to 400 units, where the sky
+  dome begins and the fog has all but hidden the land. The look-dev studio needs a panorama subject
+  for this, since its cameras are built for the map's close view.
+
 ## Acceptance criteria
 
 - [x] AC-1: Contours start hidden, fade in quickly on activity, hold, then fade out, and can be set
@@ -243,6 +289,42 @@ how it looks changes.
       game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
       `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
       both approved by the owner 2026-12-27)
+- [ ] AC-24: Past each edge of the map, the land runs on to the horizon: from the default camera, no
+      edge, drop or gap of sky shows where the map ends. (check: manual, QA playthrough screenshots
+      at the default camera, approved by the owner)
+- [ ] AC-25: The land beyond the map meets the map's ground at its edge with no step: its height
+      there equals the map's original ground height at that point. (check: `tests/outerLand.test.ts` › "meets the
+      map's ground at its edge")
+- [ ] AC-26: Nothing beyond the map can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
+      through exactly as before. (check: `tests/outerLand.test.ts` › "is not picked"; `npm run
+    fingerprint`, compared with `cmp`)
+- [ ] AC-27: The land beyond the map costs a fixed amount per frame: at most 200 000 triangles and
+      12 draw calls for all of it, on any map. (check: `tests/outerLand.test.ts` › "stays within its
+      triangle and draw-call budget")
+- [ ] AC-28: The land beyond the map is built once when the map is, and does no work on a frame
+      unless a setting changes. (check: `tests/outerLand.test.ts` › "builds once and does no work per
+      frame")
+- [ ] AC-29: Changing a `look.outer*` setting live re-syncs the land beyond the map without
+      regenerating the map. (check: `tests/outerLand.test.ts` › "a changed setting re-syncs without a
+      new map")
+- [ ] AC-30: On seeds 1 to 12, the woods and hills stand beyond the map's edges and not on the map,
+      and all the land beyond the map is within `look.outerHorizon` of the map's centre. (check:
+      `tests/outerLand.test.ts` › "places woods and hills beyond the map on seeds 1 to 12")
+- [ ] AC-31: The woods, hills and land beyond the map are approved by the owner on their studio sheet,
+      compared with the reference art, before they go into the game. (check: manual,
+      `npm run studio:sheet`; sheet approved by the owner and saved in `docs/studio`)
+- [ ] AC-32: Cloud shade drifts over the land beyond the map at the same speed and direction as over
+      the map, and never over the paper and ink. (check: `tests/cloudShade.test.ts` › "look-and-feel
+      AC-32…")
+- [ ] AC-33: The whole picture from the default camera, with the land beyond the map, is approved by
+      the owner in the game, as AC-10 was. (check: manual, QA playthrough screenshots beside the
+      reference art)
+- [ ] AC-34: The QA playthrough passes on its software renderer with no time limit raised, and the
+      60 fps of AC-6 is kept. (check: `QA_STRICT=1 npm run qa:play`; manual, FPS readout, as for AC-6)
+- [ ] AC-35: The feeder canal runs on past the map's edge as painted water at the lock level; the
+      outflow canal runs on dry until the canal is joined, then holds water; and nothing beyond the
+      map can be sailed, dug or filled. (check: `tests/outerLand.test.ts`
+      › "carries the canals on as painted water"; manual, QA playthrough screenshot at the edge)
 
 ## Tuning
 
@@ -271,6 +353,15 @@ The loading screen adds one: `look.loadingFade` (0.6 s), how long it takes to fa
 the fade starts, so a change shows at the next page load; nothing in the world depends on it. At 0
 the screen goes at once, with no fade.
 
+The land beyond the map adds, in the `look` group: `look.outerRadius` (250, where the ground grid
+ends, from the map's centre), `look.outerHorizon` (400, where the last painted layer ends),
+`look.outerLayers` (3, how many painted layers), `look.outerWoods` (60 clumps), `look.outerHills` (6)
+and `look.outerDetail` (2, the grid's spacing past the edge, in units; the map's own is 0.5). They are read when the land is built. A change
+to any of them rebuilds only the land beyond the map, from the map's seed; the map is not
+regenerated and nothing beyond it is stored in the map or the undo history. Its colours follow the
+other natural colours and are read when used. `look.edgeMargin` (3 units) is the strip at each map
+edge the works never reach (see [digging](digging.md)).
+
 Settings already saved in a browser win over the new defaults, as they always do, so anyone who has
 used the tuning panel sees the old colours until they press **Reset**.
 
@@ -291,6 +382,12 @@ used the tuning panel sees the old colours until they press **Reset**.
 - Loading progress, a start button or menu, and making the game load faster.
 - A message when the game cannot start, such as in a browser without WebGL: the loading screen
   simply stays.
+- Locks, boats, and anything to sail or dig in the water beyond the map.
+- Villages, roads, buildings, people and animals beyond the map.
+- Letting the camera go further out: its limits are unchanged.
+- Any natural thing beyond the map other than woods and hills (no hedges, crops, reeds or
+  fields with rows).
+- Day and night, weather, and any sun or moon in the sky.
 
 ## Decisions
 
@@ -327,6 +424,28 @@ used the tuning panel sees the old colours until they press **Reset**.
   turned it blue-grey.
 - 2026-12-27: The owner chose the stronger of two sky reflections (`look.waterSky` 0.8 over 0.5):
   brown-green from above, with clear sky on it from low down.
+- 2026-12-27: Requested. The map reads as part of a wider physical location: the land runs on past
+  its edges to the horizon, in the same painted look.
+- 2026-12-27: Visual only. The land beyond the map is not playable and changes nothing about the
+  map, its seed or its undo history.
+- 2026-12-27: The feeder and outflow canals carry on past the map's edges as painted water, visual
+  only.
+- 2026-12-27: Distant land holds woods and hills only: no villages, spires or field patterns.
+- 2026-12-27: The camera is unchanged. The land beyond the map shows at the default camera and when
+  the player orbits low.
+- 2026-12-27: The village path, stone banks, grass tufts and contour ink carry on past the edge as
+  plain land.
+- 2026-12-27: The outflow canal is a dry channel past the edge until the canal is joined, as in the
+  game. The feeder canal is painted water.
+- 2026-12-27: Reach: real ground to about 250 units, then painted layers to 400 units, where the fog
+  and sky dome already hide the land.
+- 2026-12-27: Where the map's slope would climb past the ground height at the edge, the land past the
+  edge is held at that height, so it never rises into the camera.
+- 2026-12-27: After the code audit: the opening camera sits beyond the edge, and the default view
+  shows no horizon. The land beyond the map is seen close to, so its look matters from the start.
+- 2026-12-27: After the code audit: the land beyond the map joins the map's original ground. The
+  owner chose a no-dig margin at the edge, as narrow as the join needs, so digging never reaches
+  the join ([digging](digging.md)). Steep ground at the edge is not designed for.
 
 ## Open questions
 

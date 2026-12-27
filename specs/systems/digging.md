@@ -36,6 +36,11 @@ and the canal's slope follows the land they chose to cross.
   settings, so it is the same in whatever order it is dug.
 - **Spoil piles** are decorative bumps at a fixed clearance beside the canal, kept off the feeder
   canal and the houses. They do not affect water or digging.
+- **Edge margin:** the works never reach within `look.edgeMargin` (3 units) of the map's edge: the bed, banks and any embankment stay that far in, measured from their outer edge. That
+  keeps the edge of the map as the land beyond it joins, so digging never reaches the join. The
+  margin is as narrow as the join needs. Steep ground at the edge is not designed for. A line that
+  would enter the margin cannot be approved: the survey refuses it, with its existing marks and no
+  new mark at the edge.
 - Dust puffs and a soft dig sound play as the crew works; the contour ink fades in; the camera
   follows the crew.
 - While the crew digs, the lock, undo, redo and a new survey are blocked (the lock nudges).
@@ -58,10 +63,13 @@ and the canal's slope follows the land they chose to cross.
       `tests/game.test.ts` › "blocks the lock, undo, redo and a new survey while the crew digs")
 - [ ] AC-7: Several lines chain end to end. (check: `tests/game.test.ts` › "can chain several survey
       lines end to end")
+- [ ] AC-8: The works never reach within `look.edgeMargin` of the map's edge, measured from the outer edge of the bed, banks and embankments. (check:
+      `tests/game.test.ts` › "never digs into the edge margin")
 
 ## Tuning
 
-`canal.width` (2.5), `depth` (1), `bankRun` (1.5), `spoilClearance`, `digSpeed`.
+`canal.width` (2.5), `depth` (1), `bankRun` (1.5), `spoilClearance`, `digSpeed`; and `look.edgeMargin`
+(3, the strip at each map edge the works never reach; the build checks it covers the cut and any embankment).
 
 ## Out of scope
 
@@ -75,6 +83,10 @@ and the canal's slope follows the land they chose to cross.
   lives in the crew's work: dust, dig sounds and the canal forming along the line.
 - 2026-12-27: [pounds](pounds.md) replaces the Profile rule and AC-1 (a bed at a constant depth below
   the ground, and digging that never raises it), and brings embankments and cuttings into scope.
+- 2026-12-27: The owner chose a no-dig margin at the map's edge, as narrow as the join needs. Steep
+  ground at the edge is not designed for.
+- 2026-12-27: A line that would enter the margin is refused at approval, with no new mark at the
+  edge. Any new mark is for a later spec, through look-dev.
 
 ## Open questions
 
