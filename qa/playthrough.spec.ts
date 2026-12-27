@@ -11,8 +11,8 @@ import type { Check, GameState, RunRecord, StepRecord } from './types.ts';
 //
 // Before every action it takes a screenshot and a state snapshot. It never stops at the first
 // problem: each action's checks and errors go into run.json for the report (report.ts) and the
-// optional AI judge (judge.ts). Set QA_STRICT=1 to fail the test when any check fails or any
-// error is seen.
+// optional AI judge (judge.ts). Once it has played to the end, the test fails if any check failed or
+// any error was seen. Set QA_STRICT=0 to only record them.
 //
 // Waits for the game (digging, building, the water and the boat) run the game QA_TIME_SCALE times
 // faster than real time (default 6), and back at real time before the next screenshot, so the
@@ -701,7 +701,7 @@ async function play(
   if (errors.length) run.steps.at(-1)?.errors.push(...errors);
   save(dir, run);
 
-  if (process.env.QA_STRICT) {
+  if (process.env.QA_STRICT !== '0') {
     const problems = run.steps.flatMap((s) => [
       ...s.checks.filter((c) => !c.ok).map((c) => `${s.id}: ${c.name} (${c.detail})`),
       ...s.errors.map((e) => `${s.id}: ${e}`),

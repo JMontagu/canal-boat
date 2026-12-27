@@ -1,9 +1,9 @@
 ---
 id: process-improvements
 title: Repair and slim the spec-and-build loop
-status: adopted
+status: built
 owner:
-updated: 2026-12-26
+updated: 2026-12-27
 code:
   [
     .claude/hooks/adopt.py,
@@ -138,9 +138,10 @@ again after each new approval, and shown in the PR's description. The look-dev f
       line taken out is in one of the new files)
 - [x] AC-9: Nothing in the repo still points to a section that has moved. (check: manual, a search
       for `AGENTS.md`: what is left points to sections still there)
-- [ ] AC-10: The `/spec` skill runs the audit on Sonnet with the list of risky assumptions, the
+- [x] AC-10: The `/spec` skill runs the audit on Sonnet with the list of risky assumptions, the
       Performance risks part and the step up to Opus, and says one spec to a session. (check: manual,
-      reading the skill: done; one real `/spec` run: still to do)
+      reading the skill, and the session logs of two real `/spec` runs on 2026-12-27: pounds, whose
+      audit stepped up to Opus to recheck two findings, and the loading screen)
 - [x] AC-11: The template has the criterion form, the count-and-distance slot and the studio-pause
       warning. (check: manual, reading `specs/_template.md`)
 - [x] AC-12: The `/build` skill says when to stop, and gives the Amendment Brief's form, including

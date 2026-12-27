@@ -14,8 +14,6 @@ Look-and-feel build (PR #64), as of 2026-12-23:
       before it, with the Mac busy. No figure from a mid-range laptop is recorded; the owner accepted
       the speed on 2026-12-27. Under SwiftShader trees were about half the cost; recommended next if
       it is too slow: draw far trees with fewer leaves.
-- [ ] `npm run qa:play` ends with "passed" even when steps fail, unless `QA_STRICT=1` is set. Read the
-      `FAILED` and `SKIPPED` lines, not the summary. Recommended: make strict the default.
 - [ ] Seen once, not reproduced (2026-12-27): `tests/treeKinds.test.ts` ran for 15 minutes on seed 1 at
       full CPU, then passed in 2 s, as did 25 more runs. `npm run check` had hung just before, likely
       the same way. If it happens again, take the process's stack before stopping it.
