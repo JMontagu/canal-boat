@@ -1,7 +1,7 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: adopted
+status: built
 owner:
 updated: 2026-12-27
 baseline: 0.0.13-alpha
@@ -180,20 +180,21 @@ how it looks changes.
       `tests/shimmer.test.ts`)
 - [x] AC-5: Survey marks use ink and paper colours, not signal colours. (check:
       `tests/surveyGuide.test.ts` › "uses ink and paper colours, not signal colours")
-- [ ] AC-6: Steady 60 fps on a mid-range laptop through a full run. (check: manual, using the FPS
-      readout)
+- [x] AC-6: Steady 60 fps on a mid-range laptop through a full run. (check: manual, using the FPS
+      readout; accepted by the owner 2026-12-27. Measured on an M4 Pro only: 79 to 104 fps)
 - [x] AC-7: Screenshots of a full run are saved as evidence. (check: `e2e/sandbox.spec.ts` ›
       "look-and-feel AC-7…", saved to `e2e/screenshots`)
 - [x] AC-8: The game keeps real time at low frame rates, in steps of at most 0.05 s, and drops
       stalls longer than half a second. (check: `tests/clock.test.ts`)
-- [ ] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
+- [x] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
       is approved by the owner on its studio contact sheet, compared with the reference art,
       before it goes into the game. The ground is shown flat and sloped, with soil, spoil and path;
       the trees as all three kinds; and the sheets under the game's own light, haze and cloud
-      shade. (check: manual, `npm run studio:sheet`)
-- [ ] AC-10: The whole picture is approved by the owner in the game: the opening view, a survey in
+      shade. (check: manual, `npm run studio:sheet`; approved by the owner 2026-12-27, sheets in
+      `docs/studio`)
+- [x] AC-10: The whole picture is approved by the owner in the game: the opening view, a survey in
       progress, a dug canal and a full canal. (check: manual, QA playthrough screenshots beside the
-      reference art)
+      reference art; approved by the owner 2026-12-27)
 - [x] AC-11: No gameplay changes: seeds 1 to 12 play through exactly as before. (check:
       `npm run fingerprint`, compared with `cmp`: the same before and after PR #64, PR #65 and the
       2026-12-27 build)
@@ -205,13 +206,14 @@ how it looks changes.
 - [x] AC-13: Contour ink and survey ink stand out from the new grass, in sun and in shade, at least
       as strongly as they did from the old. (check: `tests/brushwork.test.ts` › "look-and-feel
       AC-13…"; QA screenshots `04-approve` and `10-cancel-path-survey`)
-- [ ] AC-14: The brushwork is fixed to the land: it does not move, crawl or flicker as the camera
-      orbits, pans and zooms. (check: manual, in the game)
+- [x] AC-14: The brushwork is fixed to the land: it does not move, crawl or flicker as the camera
+      orbits, pans and zooms. (check: manual, in the game; approved by the owner 2026-12-27)
 - [x] AC-15: Changing any natural colour in the tuning panel recolours everything that uses it at
       once, grass tufts included. (check: `tests/liveColours.test.ts`; flower stems in
       `tests/flowers.test.ts` › "look-and-feel AC-15…")
-- [ ] AC-16: The new look keeps the 60 fps of AC-6, and the QA playthrough still passes on its
-      software renderer with no time limit raised. (check: manual, FPS readout; `npm run qa:play`)
+- [x] AC-16: The new look keeps the 60 fps of AC-6, and the QA playthrough still passes on its
+      software renderer with no time limit raised. (check: manual, FPS readout, accepted
+      as for AC-6; `QA_STRICT=1 npm run qa:play`)
 - [x] AC-17: Cloud shade drifts steadily across the land at `look.cloudSpeed`, stops where it is at
       0, and is gone with `look.cloudShade` at 0. (check: `tests/cloudShade.test.ts` ›
       "look-and-feel AC-17…")
@@ -302,6 +304,8 @@ used the tuning panel sees the old colours until they press **Reset**.
 - 2026-12-27: It fades softly as soon as the world is drawn, with no minimum time.
 - 2026-12-27: After the code audit: clicks and keys made during loading are ignored, not saved up for
   when the game is ready.
+- 2026-12-27: The owner approved the finished look and accepted its speed. No frame rate was
+  recorded on a mid-range laptop.
 
 ## Open questions
 
