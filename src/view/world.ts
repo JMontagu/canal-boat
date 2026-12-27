@@ -12,6 +12,7 @@ import {
   quayEdge,
   type Crowd,
 } from './people';
+import { ModelSides } from './modelSides';
 import { PathBridges } from './pathBridges';
 import { Hachures } from './hachures';
 import { INK, inkOf } from './surveyGuide';
@@ -26,6 +27,7 @@ import { PaperCutouts } from './paperCutouts';
 import { flowerPaper } from './flowerDrawings';
 import { treePaper } from './treeDrawings';
 import { TreeField } from './trees';
+import { SurveySheet } from './surveySheet';
 import { createVillage, GreenPath } from './village';
 import { paintedLight } from './sunlit';
 import type { View } from './view';
@@ -53,6 +55,9 @@ const smooth = (t: number): number => {
 export class World {
   readonly group = new THREE.Group();
   readonly terrain: TerrainMesh;
+  /** The survey the map's model sits on, and the model's cut face. Neither can be picked. */
+  readonly sheet: SurveySheet;
+  readonly sides: ModelSides;
   readonly lock: LockStructure;
   readonly water: CanalWater;
   readonly piles: PileField;
@@ -101,6 +106,8 @@ export class World {
   ) {
     const { map } = game.site;
     this.terrain = new TerrainMesh(map.hm);
+    this.sheet = new SurveySheet(game.site, cfg);
+    this.sides = new ModelSides(game.site, cfg);
     this.reach = new ReachWash(this.terrain.mesh.geometry);
     this.paintPath(0);
     this.lock = new LockStructure(map.lock.pos, map.lock.dir, map.H);
@@ -133,6 +140,8 @@ export class World {
     this.pathBridges = new PathBridges(game.site.footpath);
     this.group.add(
       this.terrain.mesh,
+      this.sheet.group,
+      this.sides.group,
       this.reach.mesh,
       this.lock.group,
       this.water.group,
@@ -152,6 +161,8 @@ export class World {
     this.views = [
       paintedLight,
       this.terrain,
+      this.sheet,
+      this.sides,
       this.reach,
       {
         update: ({ cfg, gameTime }) => {
@@ -302,6 +313,8 @@ export class World {
   dispose(): void {
     this.reach.dispose();
     this.terrain.dispose();
+    this.sheet.dispose();
+    this.sides.dispose();
     this.water.dispose();
     this.piles.dispose();
     this.walls.dispose();
