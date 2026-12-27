@@ -216,6 +216,8 @@ far, not decisions.
   committed on its own branch. If there are no finished PRs to merge and the adoption PR is still
   open, `/spec` runs from the adoption branch, not `main`. "Keeps failing" means three attempts.
   The audit's report opens with a verdict on each risky assumption.
+- 2026-12-27: Once [audit-findings](audit-findings.md) is built, the audit is done by an agent that
+  can write its findings file, and only that. Every other sub-agent stays read-only (AC-6).
 
 ## Open questions
 
