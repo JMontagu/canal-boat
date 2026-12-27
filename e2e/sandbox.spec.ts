@@ -91,12 +91,16 @@ test('undo-redo AC-11: the undo button does what Z does, and never reaches the w
   await button.click();
   expect((await state(page)).phase).toBe('idle');
   expect((await state(page)).pathLength).toBe(start.pathLength);
-  // A line approved: dimmed while the crew works, and a click then undoes nothing.
+  // A line approved: dimmed while the crew works, and a click then undoes nothing. Game time is
+  // slowed around the click: under software WebGL a click can take seconds, long enough for the
+  // crew to finish and the button to turn full.
+  await page.evaluate(() => window.__canalBoat!.setTimeScale(0.1));
   await page.evaluate(() => window.__canalBoat!.survey(-30, 10));
   expect(await page.evaluate(() => window.__canalBoat!.approve())).toBe(true);
   await page.waitForFunction(() => window.__canalBoat!.state().undoButton === 'dim');
   await button.click();
   expect((await state(page)).phase).not.toBe('idle');
+  await page.evaluate(() => window.__canalBoat!.setTimeScale(1));
   await page.waitForFunction(() => window.__canalBoat!.state().phase === 'idle', undefined, {
     timeout: 60_000,
   });
