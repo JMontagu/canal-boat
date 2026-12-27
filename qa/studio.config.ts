@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     launchOptions: {
+      // A cloud container's own Chromium (.claude/hooks/session-start.sh); unset elsewhere.
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
       // Software rendering, as in the QA playthrough, so it runs headless anywhere.
       args: [
         '--use-gl=angle',

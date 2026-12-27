@@ -23,6 +23,8 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     viewport: { width: 1280, height: 800 },
     launchOptions: {
+      // A cloud container's own Chromium (.claude/hooks/session-start.sh); unset elsewhere.
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
       // Software rendering so WebGL works in headless environments.
       args: [
         '--use-gl=angle',

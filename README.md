@@ -91,7 +91,8 @@ The design goals live in [`specs/`](specs/), and what changed in each version is
 ## Development
 
 ```
-npm install
+nvm install        # the Node version in .nvmrc
+npm run setup      # packages, Playwright's Chromium, and gh stack for pull requests
 npm run dev        # http://localhost:5173
 npm run build      # single-file build in dist/index.html
 ```
@@ -106,8 +107,6 @@ Vite, strict TypeScript and Three.js. The logo is in [`docs/logo/`](docs/logo/).
 npm run check      # type-check, lint, format check, unit tests, build
 npm run e2e        # Playwright: plays a full run and saves screenshots to e2e/screenshots
 ```
-
-First time only: `npx playwright install chromium`.
 
 ### QA playthrough
 
