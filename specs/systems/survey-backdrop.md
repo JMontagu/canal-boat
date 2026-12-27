@@ -91,7 +91,7 @@ and no more.
 - [ ] AC-9: The woods marks and hachured hills on the sheet are placed from the map's seed, and
       none lies on the map. (check: `tests/surveySheet.test.ts` › "places the sheet's drawings
       beyond the map on seeds 1 to 12")
-- [ ] AC-10: The sheet's drawings, sides and outline are approved by the owner on their studio
+- [x] AC-10: The sheet's drawings, sides and outline are approved by the owner on their studio
       sheet, before they go into the game. (check: manual, `npm run studio:sheet`; sheet approved
       by the owner and saved in `docs/studio`)
 - [ ] AC-11: The whole picture from the default camera, with the sheet, is approved by the owner in

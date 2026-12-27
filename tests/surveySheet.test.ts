@@ -1,9 +1,13 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { distToPolyline } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
 import { CONTOUR_LIFT } from '../src/core/sheetContours';
 import { countryShape, offMap, sketchSheet, type SheetSketch } from '../src/core/surveySheet';
-import { sharedMap } from './helpers';
+import { ModelSides } from '../src/view/modelSides';
+import { SurveySheet } from '../src/view/surveySheet';
+import { frame, sharedMap } from './helpers';
 
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 const OPTS = { extent: 400, woods: 60, hills: 6, interval: 1 };
@@ -127,5 +131,65 @@ describe('the survey sheet', () => {
       }
       expect(distToPolyline(feeder[0]!, map.ground.feederLine)).toBeLessThan(1e-6);
     }
+  });
+});
+
+/** The sheet and the sides of a seed's map, as the world draws them. */
+function views(seed: number) {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const site = { map: mapOf(seed), revision: 0, connectedToDock: false };
+  return { cfg, site, sheet: new SurveySheet(site, cfg), sides: new ModelSides(site, cfg) };
+}
+
+const meshes = (...groups: THREE.Group[]): THREE.Mesh[] =>
+  groups.flatMap((g) => g.children as THREE.Mesh[]);
+
+describe('the survey sheet, drawn', () => {
+  it('survey-backdrop AC-4: is flat ink on parchment', () => {
+    const { sheet } = views(7);
+    for (const mesh of meshes(sheet.group)) {
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox!;
+      expect(box.max.y - box.min.y).toBeLessThan(1e-6);
+      expect(mesh.material).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(mesh.castShadow || mesh.receiveShadow).toBe(false);
+    }
+  });
+
+  it('survey-backdrop AC-5: stays within its triangle and draw-call budget', () => {
+    for (const seed of SEEDS) {
+      const { sheet, sides } = views(seed);
+      const all = meshes(sheet.group, sides.group);
+      const triangles = all.reduce((sum, m) => {
+        const g = m.geometry;
+        return sum + (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+      }, 0);
+      expect(all.length, `seed ${seed}`).toBeLessThanOrEqual(12);
+      expect(triangles, `seed ${seed}`).toBeLessThanOrEqual(200_000);
+    }
+  }, 30_000);
+
+  it('survey-backdrop AC-6: builds once and does no work per frame', () => {
+    const { sheet, sides } = views(7);
+    for (let i = 0; i < 3; i++) {
+      sheet.update(frame());
+      sides.update(frame());
+    }
+    expect([sheet.sketched, sheet.drawn, sides.drawn]).toEqual([1, 1, 1]);
+  });
+
+  it('survey-backdrop AC-7: a changed setting re-syncs without a new map', () => {
+    const { cfg, site, sheet, sides } = views(7);
+    const map = site.map;
+    const at = { ...frame(), cfg };
+    cfg.sheet.outlineOpacity = 0.2;
+    sheet.update(at);
+    sides.update(at);
+    expect([sheet.sketched, sheet.drawn, sides.drawn]).toEqual([1, 1, 2]);
+    cfg.sheet.hills = 2;
+    sheet.update(at);
+    expect([sheet.sketched, sheet.drawn]).toEqual([2, 2]);
+    expect(sheet.sketch!.hills).toHaveLength(2);
+    expect(site.map).toBe(map);
   });
 });
