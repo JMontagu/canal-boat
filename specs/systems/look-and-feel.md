@@ -1,7 +1,7 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: built
+status: adopted
 owner:
 updated: 2026-12-27
 baseline: 0.0.13-alpha
@@ -78,7 +78,9 @@ how it looks changes.
   trees, wildflowers, grass tufts, water, the sky, and the light and haze over them.
 - **What it leaves alone:** everything drawn on paper or in ink. The survey line, wash, stakes, tags
   and reach; the paper trees, flowers, bridges and path strips; the undo scrap; the contour ink; and
-  the gilt and wax marks keep their own art style, colours and shapes exactly as they are. Man-made
+  the gilt and wax marks keep their own art style, colours and shapes exactly as they are. (Keeping
+  contour ink off level ground, below, changes where it is drawn, not its colour, strength or
+  width.) Man-made
   things (buildings, lock, stonework, bridges, boat, people) keep their models and their own
   colours too; they only stand in the new light, haze and cloud shade.
   - Paper flowers keep today's washes, even where the blooms themselves become more muted; a bloom
@@ -117,7 +119,9 @@ how it looks changes.
   photographic, still, and brightest toward the sun. The clouds show when the player orbits down
   low; from the default camera, the land ends in a warm, hazy horizon. The camera does not change.
 - **Water:** dark, brown-green and quiet, with soft light from the sky on it and small pale touches
-  where it catches the sun. Still translucent and still easily told from the banks.
+  where it catches the sun. From the player's usual camera its own brown-green is what shows; the
+  sky's light grows on it only as the player looks along it from low down. Still translucent and
+  still easily told from the banks.
 - **Readable first:** the new look never costs the player information. Slopes still read by eye, and
   the contour ink, survey line, stakes, wash and paper cut-outs stand out from the land at least as
   clearly as before. Dug earth, path, scar, grass and water stay easy to tell apart. Where the
@@ -151,7 +155,8 @@ how it looks changes.
 - **Contour ink:** faint ink contour lines drawn in the terrain shader from the original ground,
   so the trench and spoil piles do not clutter them. They fade in quickly on camera movement or
   action, hold for about 4 seconds of stillness, then fade out over about 2 seconds. Activity during
-  the fade brings them back. They can be set always on.
+  the fade brings them back. They can be set always on. They are always lines: ground that is dead
+  level is never filled with ink, even at a contour's own height.
 - **Water:** a translucent, coloured ribbon (see [water-and-lock](water-and-lock.md)).
 - **Survey marks:** ink on a parchment wash, stakes and paper tags, gilt for the dock, red wax for
   the seal (see [survey](survey.md)).
@@ -230,6 +235,11 @@ how it looks changes.
 - [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
       soon as the loading screen starts to fade, and the opening hint gets its full time from then.
       (check: `e2e/loading.spec.ts` › "look-and-feel AC-21…" and `tests/loadingScreen.test.ts`)
+- [ ] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
+      and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts`; QA screenshots)
+- [ ] AC-23: From the default camera, full-canal water is greener than it is blue, and stays easy to
+      tell from grass, soil and path. The owner approves its studio sheet and the full canal in the
+      game. (check: `tests/waterMesh.test.ts`; `STUDIO=water npm run studio:sheet`; QA screenshot)
 
 ## Tuning
 
@@ -247,6 +257,8 @@ paintings:
   the shadow tint, and the strength and size of the brushwork. Strength 0 gives plain colour.
 - New, for the cloud shade: `cloudShade` (how dark; 0 is off), `cloudSize` (how broad the patches
   are) and `cloudSpeed` (how fast they drift; 0 holds them still).
+- New, for the water: `waterSky`, how strongly the sky shows on it, 0 to 1. 0 leaves only the
+  water's own colour.
 
 All are read when used, never copied into the map, so changing one live recolours the whole world at
 once and nothing about the map is regenerated. The path round the village green follows `pathColor`
@@ -306,6 +318,10 @@ used the tuning panel sees the old colours until they press **Reset**.
   when the game is ready.
 - 2026-12-27: The owner approved the finished look and accepted its speed. No frame rate was
   recorded on a mid-range laptop.
+- 2026-12-27: Requested. Contour ink no longer fills dead-level ground. It had darkened the pads
+  round the lock, dock and village, which lie exactly at a contour's height.
+- 2026-12-27: Requested. The water reads brown-green from the usual camera. The sky's reflection had
+  turned it blue-grey.
 
 ## Open questions
 
