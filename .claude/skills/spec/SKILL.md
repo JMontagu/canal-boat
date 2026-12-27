@@ -70,15 +70,26 @@ owner chose to leave.
 
 ## 4. Audit the code against the spec
 
-Hand the audit to a sub-agent: call the Agent tool with `subagent_type: Explore`, `model: sonnet`,
+The audit is done by the `auditor` agent (`.claude/agents/auditor.md`). It writes what it learns to
+the spec's findings file, `specs/audits/<id>.md`: a header (the spec, the date, the commit
+audited), the verdicts, the five parts below and a code map of the files it rests on. It returns
+only a summary. Don't read the file into this session.
+
+First look whether the file exists (Glob). Then call the Agent tool with `subagent_type: auditor`,
 thoroughness "medium", and a self-contained prompt. The prompt gives:
 
 - the spec's path, and that it is the brief;
+- **whether this is an update or a full audit.** With a findings file, ask for an update, never a
+  full audit: a change to the spec is no reason to start again. Ask for a full audit only if there
+  is no file, if it can't be read, or if the owner asks for one;
+- for an update, what has changed in the spec since the last audit, if that audit was in this
+  session. If it wasn't, say so, and the auditor works it out;
+- if the idea is an Amendment Brief, the brief, word for word;
+- anything this session knows that the build needs but the spec shouldn't hold, as build notes;
 - a short list of the spec's riskiest assumptions about the game, to check first;
 - where to start: the spec's `code:` and `tests:` lists, and the layout and seams in `AGENTS.md`;
-- that the agent is read-only and returns a report of at most about 400 words, with file
-  references (`path:line`). It opens with a verdict on each risky assumption (holds, wrong or
-  unclear), then has these five parts:
+- that the file has a verdict on each risky assumption (holds, wrong or unclear), then these five
+  parts, with file references (`path:line`):
   - **Conflicts:** places where the spec assumes something the code doesn't do, or where the code
     does something the spec (or the system spec it changes) doesn't describe. Many system specs
     are still `draft`, so expect some drift.
@@ -89,14 +100,17 @@ thoroughness "medium", and a self-contained prompt. The prompt gives:
   - **Performance risks:** how many of a new thing a typical map has, and what each costs to draw;
     work done every frame rather than on change, and whether it grows with the map; and anything
     likely to slow QA's software renderer (SwiftShader).
+- that it returns only a summary of at most about 400 words: the verdicts, and the findings that
+  could change the spec.
 
 Treat the findings as questions to check, not as facts. If one is unclear, ask the same agent a
-follow-up with SendMessage. If one looks doubtful, ask that question again of a new Explore agent
-with `model: opus`, and go by its answer. Then show the owner the report, trimmed to what matters.
+follow-up with SendMessage. If one looks doubtful, ask that question again of a read-only agent,
+`subagent_type: Explore` with `model: opus`, go by its answer, and send it to the auditor to
+correct the file. Then show the owner the summary, trimmed to what matters.
 
 Findings that affect the spec go into it, under Behaviour, Decisions, Out of scope, or the
 `code:` and `tests:` lists. If one changes what the player experiences, ask the owner with
-AskUserQuestion. Build notes don't go in the spec.
+AskUserQuestion. Build notes don't go in the spec; they stay in the findings file.
 
 Then ask with AskUserQuestion, header `Spec`: **Adopt** ("commit it and start the build") or
 **Keep refining** (back to step 3, then audit again). Adopt only when the owner picks **Adopt**
@@ -113,7 +127,7 @@ Run this one command. Claude Code asks the owner to approve it before it runs:
 Both attribution lines come from the system reminder: the commit's `Co-Authored-By:` line, and the
 line that ends pull request descriptions.
 
-It commits the spec on its adoption branch, opens or updates the PR for the owner to merge, and
+It commits the spec, with its findings file, on its adoption branch, opens or updates the PR for the owner to merge, and
 hands off to `/build`. If it fails, show the owner its message and stop.
 
 On success, end the turn with its last line plus `Clearing context and starting the build…`, and

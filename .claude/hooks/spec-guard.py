@@ -7,8 +7,10 @@
 
   - Read, Grep, Glob: specs/, docs/, .claude/, top-level *.md, and anything outside the repo.
   - Edit, Write, NotebookEdit: specs/ only, or outside the repo.
-  - Agent: Explore only (the code audit). Calls from inside an Explore sub-agent may read
-    anything, but not write, and their Bash may not change git or .claude/state.
+  - Agent: auditor (the code audit) and Explore (a recheck) only. Calls from inside either may
+    read anything. The auditor may write in specs/audits/ and nowhere else, and its Bash is an
+    allowlist of read-only commands. Any other sub-agent may not write, and its Bash may not
+    change git or .claude/state.
   - Bash: an allowlist of read-only commands on specs/; no redirects or substitutions.
     `.claude/hooks/adopt.py` is allowed, with its quoted attribution lines, but Claude Code asks
     the owner first.
@@ -24,7 +26,8 @@ import sys
 
 ROOT = os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()
 MARKER = os.path.join(ROOT, '.claude', 'state', 'spec-session')
-WHY = '/spec works from the specs only; the code is read by the Explore audit (step 4).'
+WHY = '/spec works from the specs only; the code is read by the auditor agent (step 4).'
+AUDITS = 'specs/audits/'
 
 READ_OK = ('specs/', 'docs/', '.claude/')
 BASH_OK = [
@@ -33,6 +36,22 @@ BASH_OK = [
     r'ls( -\w+)*( specs(/[\w./-]*)?)+',
     r'date( \+\S+)?',
     r'npx prettier (--write|--check)( specs/[\w./-]+)+',
+]
+# The auditor's commands. Options are listed one by one: git takes --output=<file> (and any
+# abbreviation of it), which writes, and `hash-object -w` does too.
+ARG = r'[\w./][\w./~^@:=-]*'
+LOG_OPT = (r'(--|-p|-n|-\d+|--oneline|--stat|--name-only|--name-status|--no-patch|--follow|--all'
+           r'|--cached|--reverse|--grep=[\w.^:-]+|--since=[\w.-]+|--format=[%\w:-]+)')
+AUDITOR_BASH_OK = [
+    r'git status( [-\w=]+)*',
+    rf'git (log|show|diff)( ({LOG_OPT}|{ARG}))*',
+    rf'git rev-parse( (--short|--verify|--abbrev-ref|{ARG}))*',
+    rf'git ls-files( (--|-s|--others|--exclude-standard|{ARG}))*',
+    rf'git hash-object( --)?( {ARG})+',
+    rf'ls( -\w+)*( {ARG})*',
+    rf'wc( -[lwc]+)*( {ARG})*',
+    r'date( \+\S+)?',
+    r'npx prettier (--write|--check)( specs/audits/[\w.-]+\.md)+',
 ]
 ADOPT = r'(\./)?(\S*/)?\.claude/hooks/adopt\.py .+'
 
@@ -52,6 +71,27 @@ def rel(p):
     return os.path.relpath(p, ROOT) if p.startswith(ROOT + os.sep) else None
 
 
+def bash_parts(cmd, allowed):
+    """Deny unless every command in a compound command is on the list."""
+    if re.search(r'[`<>]|\$\(', cmd):
+        out('deny', f'{WHY} No redirects or substitutions while /spec runs.')
+    for part in re.split(r'\s*(?:&&|\|\||;|\|)\s*', cmd):
+        if part and not any(re.fullmatch(p, part) for p in allowed):
+            out('deny', f'{WHY} Command not on the /spec allowlist: {part}')
+
+
+def auditor(name, inp):
+    """The auditor reads anything, and writes only its findings."""
+    if name in ('Edit', 'Write', 'NotebookEdit', 'MultiEdit'):
+        r = rel(inp.get('file_path') or inp.get('notebook_path'))
+        if r is None or not r.startswith(AUDITS):
+            out('deny', f'The auditor writes in {AUDITS} only.')
+    elif name == 'Bash':
+        bash_parts(inp.get('command', '').strip(), AUDITOR_BASH_OK)
+    elif name in ('Agent', 'Task'):
+        out('deny', 'The auditor starts no agents.')
+
+
 def expand(data):
     if data.get('command_name', '').lstrip('/') == 'spec':
         os.makedirs(os.path.dirname(MARKER), exist_ok=True)
@@ -68,6 +108,10 @@ def tool(data):
     name, inp = data.get('tool_name', ''), data.get('tool_input') or {}
     sub = data.get('agent_id')
 
+    if sub and data.get('agent_type') == 'auditor':
+        auditor(name, inp)
+        return
+
     if name in ('Edit', 'Write', 'NotebookEdit', 'MultiEdit'):
         r = rel(inp.get('file_path') or inp.get('notebook_path'))
         if sub:
@@ -77,11 +121,11 @@ def tool(data):
         return
 
     if name in ('Agent', 'Task'):
-        if sub or inp.get('subagent_type') != 'Explore':
-            out('deny', f'{WHY} Only an Explore sub-agent may be started.')
+        if sub or inp.get('subagent_type') not in ('auditor', 'Explore'):
+            out('deny', f'{WHY} Only the auditor or an Explore sub-agent may be started.')
         return
 
-    if sub:  # inside the Explore audit: reads are fine; Bash must not change state
+    if sub:  # inside any other sub-agent: reads are fine; Bash must not change state
         if name == 'Bash' and re.search(
                 r'\.claude/state|\bgit\s+(commit|push|switch|checkout|reset|stash|add|rm|restore)\b'
                 r'|\brm\b|>', inp.get('command', '')):
@@ -106,11 +150,7 @@ def tool(data):
         bare = re.sub(r'"[^"$`\\]*"', '""', cmd)
         if re.fullmatch(ADOPT, cmd) and not re.search(r'[;&|`<>]|\$\(', bare):
             out('ask', 'Adopt this spec: commit it on a branch, open its PR, and start the build?')
-        if re.search(r'[`<>]|\$\(', cmd):
-            out('deny', f'{WHY} No redirects or substitutions while /spec runs.')
-        for part in re.split(r'\s*(?:&&|\|\||;|\|)\s*', cmd):
-            if part and not any(re.fullmatch(p, part) for p in BASH_OK):
-                out('deny', f'{WHY} Command not on the /spec allowlist: {part}')
+        bash_parts(cmd, BASH_OK)
         return
 
 
