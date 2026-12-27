@@ -36,8 +36,8 @@ Look-and-feel build (PR #64), as of 2026-12-23:
       them, or have the owner accept them, before the in-game review (AC-10).
 - [ ] `npm run qa:play` ends with "passed" even when steps fail, unless `QA_STRICT=1` is set. Read the
       `FAILED` and `SKIPPED` lines, not the summary. Recommended: make strict the default.
-- [ ] Still to do for the spec: live-recolour tests for ground, tufts, water and sky (AC-15), the
-      in-game survey screenshots (AC-12, AC-13), the brushwork check while the camera moves (AC-14),
-      the changelog and each AC's check.
+- [ ] Seen once, not reproduced (2026-12-27): `tests/treeKinds.test.ts` ran for 15 minutes on seed 1 at
+      full CPU, then passed in 2 s, as did 25 more runs. `npm run check` had hung just before, likely
+      the same way. If it happens again, take the process's stack before stopping it.
 - [ ] Recommended: a frame-time benchmark in the repo, so a slowdown shows before the playthrough
       breaks. The one used here was a throwaway script.

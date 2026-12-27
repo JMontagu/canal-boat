@@ -2,17 +2,21 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { brushPixels, DAB } from '../src/view/brushwork';
+import { INK } from '../src/view/surveyGuide';
 
 const SIZE = 512;
 /** Before the Picturesque refresh: the grass, and the darkest its old speckle made it. */
 const OLD = { low: '#6f9f55', high: '#c2b46c', darkest: 0.9 };
-/** The contour ink, as the terrain shader draws it. */
-const INK = new THREE.Color(0.0467, 0.0423, 0.0331);
+/** The contour ink, as the terrain shader draws it, and the survey's. */
+const INKS = { contour: new THREE.Color(0.0467, 0.0423, 0.0331), survey: INK.valid };
 
 const luminance = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-/** The WCAG contrast of the ink on a colour, in this share of the light. */
-const contrast = (c: THREE.Color, light = 1): number =>
-  (luminance(c) * light + 0.05) / (luminance(INK) * light + 0.05);
+/**
+ * The WCAG contrast of an ink on a colour in this share of the light. The contour ink is part of
+ * the ground and dims with it; the survey's is not lit.
+ */
+const contrast = (ink: keyof typeof INKS, c: THREE.Color, light: number): number =>
+  (luminance(c) * light + 0.05) / (luminance(INKS[ink]) * (ink === 'contour' ? light : 1) + 0.05);
 
 /** CIE Lab, where distance is about how different two colours look. */
 function lab(hex: string): number[] {
@@ -54,18 +58,22 @@ describe('brushwork', () => {
   });
 
   it.each([
-    ['low', DEFAULT_CONFIG.look.grassLow, OLD.low],
-    ['high', DEFAULT_CONFIG.look.grassHigh, OLD.high],
-  ])(
-    'look-and-feel AC-13: ink stands out from the %s grass as well as before',
-    (_name, now, old) => {
+    ['contour', 'low', DEFAULT_CONFIG.look.grassLow, OLD.low],
+    ['contour', 'high', DEFAULT_CONFIG.look.grassHigh, OLD.high],
+    ['survey', 'low', DEFAULT_CONFIG.look.grassLow, OLD.low],
+    ['survey', 'high', DEFAULT_CONFIG.look.grassHigh, OLD.high],
+  ] as const)(
+    'look-and-feel AC-13: %s ink stands out from the %s grass as well as before',
+    (ink, _name, now, old) => {
       const shades = dabbed(now);
       for (const light of [1, 1 - DEFAULT_CONFIG.look.cloudShade]) {
         const before = new THREE.Color(old);
-        const mean = shades.reduce((s, c) => s + contrast(c, light), 0) / shades.length;
-        expect(mean).toBeGreaterThanOrEqual(contrast(before, light));
-        const worst = Math.min(...shades.map((c) => contrast(c, light)));
-        expect(worst).toBeGreaterThanOrEqual(contrast(before.multiplyScalar(OLD.darkest), light));
+        const mean = shades.reduce((s, c) => s + contrast(ink, c, light), 0) / shades.length;
+        expect(mean).toBeGreaterThanOrEqual(contrast(ink, before, light));
+        const worst = Math.min(...shades.map((c) => contrast(ink, c, light)));
+        expect(worst).toBeGreaterThanOrEqual(
+          contrast(ink, before.multiplyScalar(OLD.darkest), light),
+        );
       }
     },
   );
