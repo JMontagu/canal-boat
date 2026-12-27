@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { STUB_START } from '../src/core/mapgen';
 import { wallOffset } from '../src/core/retaining';
-import { CanalWater } from '../src/view/waterMesh';
+import { applyWater, CanalWater, createWaterMaterial, WATER_SKY } from '../src/view/waterMesh';
 import { dig, frame, makeGame, settle, surveyDig } from './helpers';
+import { coloursApart } from './colours';
 
 describe('CanalWater ribbon', () => {
   it('draws nothing while the lock is closed', () => {
@@ -297,5 +299,53 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
         expect(Math.hypot(pos.getX(k) - p.x, pos.getZ(k) - p.z)).toBeLessThanOrEqual(face + 1e-4);
       }
     });
+  });
+});
+
+describe('water colour', () => {
+  const { look } = DEFAULT_CONFIG;
+  /** The water mid-canal as its shader mixes it, `polar` from straight down, under this sky. */
+  function waterUnder(sky: string, polar: number, waterSky: number): THREE.Color {
+    const low = (1 - Math.cos(polar)) ** WATER_SKY.power;
+    const share = Math.min(WATER_SKY.most, waterSky * (WATER_SKY.least + WATER_SKY.low * low));
+    const own = new THREE.Color(look.waterColor);
+    const shown = new THREE.Color(sky).lerp(new THREE.Color(look.skyBlue), WATER_SKY.clear);
+    const tint = (i: 0 | 1 | 2): number =>
+      WATER_SKY.cool[i] * (WATER_SKY.deep[i] + (1 - WATER_SKY.deep[i]) * Math.min(1, 2 * low));
+    shown.setRGB(shown.r * tint(0), shown.g * tint(1), shown.b * tint(2));
+    return own.lerp(shown, share);
+  }
+  /** The default camera's angle from straight down. */
+  const DEFAULT_POLAR = 1;
+
+  it.each([
+    ['clear sky', look.skyBlue],
+    ['cloud', look.skyCloud],
+  ])('look-and-feel AC-23: is greener than blue from the default camera, under %s', (_n, sky) => {
+    // At the setting's strongest too.
+    for (const waterSky of [look.waterSky, 1]) {
+      const c = waterUnder(sky, DEFAULT_POLAR, waterSky);
+      expect(c.g).toBeGreaterThan(c.b * 1.2);
+    }
+  });
+
+  it.each(['grassLow', 'grassHigh', 'soil', 'pathColor'] as const)(
+    'look-and-feel AC-23: is easy to tell from %s from the default camera',
+    (ground) => {
+      for (const sky of [look.skyBlue, look.skyCloud]) {
+        const c = `#${waterUnder(sky, DEFAULT_POLAR, look.waterSky).getHexString()}`;
+        expect(coloursApart(c, look[ground])).toBeGreaterThan(15);
+      }
+    },
+  );
+
+  it('look-and-feel AC-23: takes a change of `look.waterSky` at once', () => {
+    const m = createWaterMaterial();
+    const changed = cloneConfig(DEFAULT_CONFIG).look;
+    for (const v of [0, 0.35, 1]) {
+      changed.waterSky = v;
+      applyWater(m, changed, 0);
+      expect(m.uniforms.uSky?.value).toBe(v);
+    }
   });
 });

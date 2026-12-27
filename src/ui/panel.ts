@@ -113,6 +113,7 @@ export const PANEL_SCHEMA: Control[] = [
   c('look', 'soil', 'Soil'),
   c('look', 'waterColor', 'Water colour'),
   r('look', 'waterOpacity', 'Water opacity', 0.2, 1, 0.01),
+  r('look', 'waterSky', 'Sky on the water', 0, 1, 0.01),
   c('look', 'pathColor', 'Village path'),
   c('look', 'leafLight', 'Leaves in the light'),
   c('look', 'leafDark', 'Leaves in the dark'),

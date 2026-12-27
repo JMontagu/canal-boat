@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { brushPixels, DAB } from '../src/view/brushwork';
 import { INK } from '../src/view/surveyGuide';
+import { coloursApart } from './colours';
 
 const SIZE = 512;
 /** Before the Picturesque refresh: the grass, and the darkest its old speckle made it. */
@@ -17,16 +18,6 @@ const luminance = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.07
  */
 const contrast = (ink: keyof typeof INKS, c: THREE.Color, light: number): number =>
   (luminance(c) * light + 0.05) / (luminance(INKS[ink]) * (ink === 'contour' ? light : 1) + 0.05);
-
-/** CIE Lab, where distance is about how different two colours look. */
-function lab(hex: string): number[] {
-  const { r, g, b } = new THREE.Color(hex);
-  const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
-  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
-  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
 
 /** The grass under every pair of dabs the shader can lay on it, at strength 1. */
 function dabbed(hex: string): THREE.Color[] {
@@ -80,15 +71,11 @@ describe('brushwork', () => {
 
   it('keeps low grass, high grass, path and soil easy to tell apart', () => {
     const { grassLow, grassHigh, pathColor, soil, waterColor } = DEFAULT_CONFIG.look;
-    const apart = (a: string, b: string): number => {
-      const [p, q] = [lab(a), lab(b)] as [number[], number[]];
-      return Math.hypot(...p.map((v, i) => v - (q[i] as number)));
-    };
     for (const ground of [grassLow, grassHigh, soil])
-      expect(apart(pathColor, ground)).toBeGreaterThan(20);
+      expect(coloursApart(pathColor, ground)).toBeGreaterThan(20);
     for (const grass of [grassLow, grassHigh]) {
-      expect(apart(soil, grass)).toBeGreaterThan(20);
-      expect(apart(waterColor, grass)).toBeGreaterThan(20);
+      expect(coloursApart(soil, grass)).toBeGreaterThan(20);
+      expect(coloursApart(waterColor, grass)).toBeGreaterThan(20);
     }
   });
 });

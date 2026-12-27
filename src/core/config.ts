@@ -83,6 +83,8 @@ export interface Config {
     soil: string;
     waterColor: string;
     waterOpacity: number;
+    /** How strongly the sky shows on the water, 0 to 1. */
+    waterSky: number;
     /** The worn earth of the village path. */
     pathColor: string;
     /** The trees' leaves where the sun catches them, and in their depths. */
@@ -218,6 +220,7 @@ export const DEFAULT_CONFIG: Config = {
     soil: '#776349',
     waterColor: '#3f4229',
     waterOpacity: 0.88,
+    waterSky: 0.8,
     pathColor: '#c2a488',
     leafLight: '#8d9148',
     leafDark: '#37431f',
