@@ -176,11 +176,22 @@ async function moveTo(page: Page, p: Pt, lift = 0) {
   await page.mouse.move(s.x, s.y, { steps: 15 });
 }
 
-/** Where `p` is on screen once the camera has stopped easing (or after two seconds). */
+/** Wait until the game has drawn two more frames, so anything that moves has moved. */
+const nextFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+
+/**
+ * Where `p` is on screen once the camera has stopped easing (or after 40 frames). It goes by
+ * frames, not time: the software renderer may draw only two a second, and between two of them even
+ * a moving view stands still.
+ */
 async function stillOnScreen(page: Page, p: Pt, lift = 0): Promise<Screen> {
   let s = await toScreen(page, p, lift);
   for (let i = 0; i < 20; i++) {
-    await page.waitForTimeout(100);
+    await nextFrames(page);
     const next = await toScreen(page, p, lift);
     const moved = Math.hypot(next.x - s.x, next.y - s.y);
     s = next;
@@ -233,10 +244,6 @@ function acrossPath(p: Points, beyond = 10): Pt {
 }
 /** Samples left at the end of the route for the player to survey into the dock by hand. */
 const LAST_STRETCH = 14;
-
-/** Why the steps that join the canal to the dock do not run for now. */
-const DOCK_BUG =
-  'known bug since the painted look (PR #64): the click on the canal end starts no survey; see TODO.md';
 
 const steps: Step[] = [
   {
@@ -433,7 +440,6 @@ const steps: Step[] = [
   },
   {
     id: 'aim-dock',
-    skip: DOCK_BUG,
     title: 'Last stretch to the dock',
     action: 'Pan to the dock, click the canal end and aim the survey line at the compass rose.',
     expect:
@@ -450,7 +456,6 @@ const steps: Step[] = [
   },
   {
     id: 'approve-dock',
-    skip: DOCK_BUG,
     title: 'Survey snapped to the dock',
     action: 'Click to approve the line into the dock, and wait for the crew to finish.',
     expect:
@@ -539,7 +544,6 @@ const steps: Step[] = [
   },
   {
     id: 'wait-dock',
-    skip: DOCK_BUG,
     title: 'Boat past the first bridge',
     action:
       'Wait for the water to fill the canal and the boat to reach the dock, then pan to the dock.',
