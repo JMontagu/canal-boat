@@ -109,6 +109,20 @@ export interface Config {
     cloudSpeed: number;
     /** How long the loading screen takes to fade, in seconds. Shows at the next page load. */
     loadingFade: number;
+    /** The land beyond the map: the ground grid ends this far from the map's centre, in units. */
+    outerRadius: number;
+    /** The painted layers of hill and tree-line end this far from the map's centre, in units. */
+    outerHorizon: number;
+    /** How many painted layers of hill and tree-line stand beyond the ground. */
+    outerLayers: number;
+    /** Clumps of woods on the open land beyond the map, per map. */
+    outerWoods: number;
+    /** Woods stand no nearer than this to the map's centre, in units. */
+    outerWoodsFrom: number;
+    /** How tall the woods beyond the map stand, as a multiple of a tree on the map. */
+    outerTreeScale: number;
+    /** Hills on the painted layers beyond the map, per map. */
+    outerHills: number;
   };
   camera: {
     orbitSpeed: number;
@@ -235,6 +249,13 @@ export const DEFAULT_CONFIG: Config = {
     cloudSize: 20,
     cloudSpeed: 1.2,
     loadingFade: 0.6,
+    outerRadius: 250,
+    outerHorizon: 400,
+    outerLayers: 3,
+    outerWoods: 60,
+    outerWoodsFrom: 150,
+    outerTreeScale: 1.8,
+    outerHills: 6,
   },
   camera: {
     orbitSpeed: 0.005,

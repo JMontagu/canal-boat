@@ -31,6 +31,10 @@ code:
     src/main.ts,
     src/ui/loadingScreen.ts,
     src/ui/panel.ts,
+    src/core/outerLand.ts,
+    src/view/outerWoods.ts,
+    src/view/outerHills.ts,
+    src/studio/outerScene.ts,
   ]
 tests:
   [
@@ -51,6 +55,7 @@ tests:
     tests/liveColours.test.ts,
     tests/loadingScreen.test.ts,
     tests/treeKinds.test.ts,
+    tests/outerLand.test.ts,
     tests/world.test.ts,
     e2e/loading.spec.ts,
     e2e/sandbox.spec.ts,
@@ -297,7 +302,7 @@ painted look, so the map reads as part of a real valley and not as a model on a 
       map's ground at its edge")
 - [ ] AC-26: Nothing beyond the map can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
       through exactly as before. (check: `tests/outerLand.test.ts` › "is not picked"; `npm run
-    fingerprint`, compared with `cmp`)
+fingerprint`, compared with `cmp`)
 - [ ] AC-27: The land beyond the map costs a fixed amount per frame: at most 200 000 triangles and
       12 draw calls for all of it, on any map. (check: `tests/outerLand.test.ts` › "stays within its
       triangle and draw-call budget")

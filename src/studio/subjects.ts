@@ -21,6 +21,7 @@ import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
 import { cuttingScene, cuttingSurveyScene, embankmentScene, hachuresScene } from './earth';
 import { flatSite } from './flatSite';
+import { outerScene } from './outerScene';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
@@ -329,6 +330,17 @@ export const SUBJECTS: readonly StudioSubject[] = [
         focus: { center: new THREE.Vector3(0, 0, -1), radius: 16 },
       };
     },
+  },
+  {
+    id: 'outer-land',
+    title: 'Woods and painted hills beyond the map',
+    notes:
+      'Clumps of oak, poplar and willow on open meadow from 150 to 250 units out, with three ' +
+      'painted layers of hill and tree-line running out to 400 units, in the game’s haze and sun. ' +
+      'Left: from the map’s east edge at eye level. Middle: from the north-east corner, turned. ' +
+      'Right: from high above the east edge, looking out. The meadow is a flat stand-in for the ' +
+      'ground, which comes in a later stage.',
+    build: outerScene,
   },
   {
     id: 'reach-wash',
