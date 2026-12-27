@@ -110,6 +110,21 @@ export interface Config {
     /** How long the loading screen takes to fade, in seconds. Shows at the next page load. */
     loadingFade: number;
   };
+  /** The survey sheet past the map's edges. All are read when the sheet is built. */
+  sheet: {
+    /** How far the sheet reaches from the map's centre, in units. */
+    extent: number;
+    /** Clumps of woods marks, and hachured hills. */
+    woods: number;
+    hills: number;
+    /** The model's cut face, the earth's colour. */
+    sideColour: string;
+    /** How far below the lowest ground at the edge the sides drop to the sheet. */
+    sideDepth: number;
+    /** The ink line round the top edge of the model. */
+    outlineWidth: number;
+    outlineOpacity: number;
+  };
   camera: {
     orbitSpeed: number;
     panSpeed: number;
@@ -235,6 +250,15 @@ export const DEFAULT_CONFIG: Config = {
     cloudSize: 20,
     cloudSpeed: 1.2,
     loadingFade: 0.6,
+  },
+  sheet: {
+    extent: 400,
+    woods: 60,
+    hills: 6,
+    sideColour: '#776349',
+    sideDepth: 6,
+    outlineWidth: 0.25,
+    outlineOpacity: 0.5,
   },
   camera: {
     orbitSpeed: 0.005,
