@@ -49,6 +49,7 @@ const sel = (group: keyof Config, key: string, label: string, options: string[])
 
 export const GROUP_TITLES: Record<keyof Config, string> = {
   canal: 'Canal',
+  towpath: 'Towpath',
   water: 'Water',
   boat: 'Boat',
   survey: 'Survey',
@@ -75,6 +76,11 @@ export const PANEL_SCHEMA: Control[] = [
   r('canal', 'maxCutting', 'Highest rise to cut through', 0, 8, 0.1),
   r('canal', 'embankTop', 'Embankment top width', 0.5, 4, 0.1),
   r('canal', 'embankRun', 'Embankment slope (run per rise)', 1, 4, 0.1),
+  r('towpath', 'height', 'Height above the water', 0.05, 0.8, 0.05),
+  r('towpath', 'width', 'Track width', 0.8, 3, 0.1),
+  r('towpath', 'minWidth', 'Narrowest in tight places', 0.4, 1.6, 0.1),
+  r('towpath', 'verge', 'Verge by the water', 0.1, 1, 0.05),
+  r('towpath', 'stones', 'Stoniness', 0, 1, 0.05),
   r('water', 'frontSpeed', 'Fill-front speed', 1, 30, 0.5),
   r('water', 'drainTime', 'Drain time (s)', 0.5, 15, 0.5),
   r('water', 'dryThreshold', 'Dryness threshold', 0, 0.5, 0.01),
@@ -115,6 +121,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('look', 'waterOpacity', 'Water opacity', 0.2, 1, 0.01),
   r('look', 'waterSky', 'Sky on the water', 0, 1, 0.01),
   c('look', 'pathColor', 'Village path'),
+  c('look', 'towpathColor', 'Towpath'),
   c('look', 'leafLight', 'Leaves in the light'),
   c('look', 'leafDark', 'Leaves in the dark'),
   c('look', 'bark', 'Bark'),

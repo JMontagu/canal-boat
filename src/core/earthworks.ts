@@ -1,5 +1,14 @@
 import type { Config } from './config';
 import type { Heightmap, Pt } from './heightmap';
+import {
+  acrossTrack,
+  NO_TOWPATH,
+  PAINT_PAST,
+  towpathCut,
+  trackFar,
+  trackHeight,
+  type TowpathSettings,
+} from './towpath';
 
 type Canal = Config['canal'];
 
@@ -8,6 +17,8 @@ export interface PoundShape {
   /** The pound's water level. */
   level: number;
   canal: Canal;
+  /** The towpath along the canal's right bank, for a canal that has one. */
+  towpath?: TowpathSettings;
 }
 
 /** Earth heaped up level at `top` within `half` of a point, then sloping down: a step of a ramp. */
@@ -190,6 +201,7 @@ export class EarthField {
   private readonly heap: Float32Array;
   private readonly cut: Float32Array;
   private readonly channel: Float32Array;
+  private readonly track: Float32Array;
   /** True once a slope has been held back from ground that must stay. */
   held = false;
 
@@ -197,12 +209,14 @@ export class EarthField {
     this.heap = new Float32Array(hm.n * hm.n).fill(-Infinity);
     this.cut = new Float32Array(hm.n * hm.n).fill(Infinity);
     this.channel = new Float32Array(hm.n * hm.n);
+    this.track = new Float32Array(hm.n * hm.n).fill(NO_TOWPATH);
   }
 
   clear(): void {
     this.heap.fill(-Infinity);
     this.cut.fill(Infinity);
     this.channel.fill(0);
+    this.track.fill(NO_TOWPATH);
     this.held = false;
   }
 
@@ -212,9 +226,11 @@ export class EarthField {
     const land = Math.max(hm.original[idx] as number, this.heap[idx] as number);
     const h = Math.min(land, this.cut[idx] as number);
     const channel = this.channel[idx] as number;
-    if (hm.surface[idx] === h && hm.channel[idx] === channel) return;
+    const track = this.track[idx] as number;
+    if (hm.surface[idx] === h && hm.channel[idx] === channel && hm.towpath[idx] === track) return;
     hm.surface[idx] = h;
     hm.channel[idx] = channel;
+    hm.towpath[idx] = track;
     hm.markIndexDirty(idx);
   }
 
@@ -236,20 +252,32 @@ export class EarthField {
     const edge = edgeOf(s.canal);
     const crest = edge + s.canal.embankTop;
     const near = hm.spacing * 1.5;
-    const sides = [left, { x: -left.x, z: -left.z }].map((n) => {
+    const tow = s.towpath;
+    const right = { x: -left.x, z: -left.z };
+    const sides = [left, right].map((n, k) => {
+      if (k === 1 && tow) return towpathRange(hm, p, n, bed, s, tow, near);
       const side = sideOf(hm, p, n, bed, s);
       return {
         heap: side?.kind === 'embankment' ? side.outer + near : crest,
         cut: side?.kind === 'cutting' ? side.outer + near : edge + near,
       };
     });
-    const reach = Math.max(...sides.flatMap((q) => [q.heap, q.cut]));
+    const far = tow ? trackFar(edge, tow) : 0;
+    const top = tow ? trackHeight(bed, s.canal, tow) : 0;
+    const painted = tow ? far + PAINT_PAST : 0;
+    const reach = Math.max(painted, ...sides.flatMap((q) => [q.heap, q.cut]));
     around(hm, p, reach, (idx, d, dx, dz) => {
-      const side = sides[dx * left.x + dz * left.z >= 0 ? 0 : 1] as { heap: number; cut: number };
+      const k = dx * left.x + dz * left.z >= 0 ? 0 : 1;
+      const side = sides[k] as { heap: number; cut: number };
+      const shelf = k === 1 ? tow : undefined;
       const inside = Math.min(1, Math.max(0, (edge - d) / RIM + RIM_AT));
       this.channel[idx] = Math.max(this.channel[idx] as number, inside);
-      const heap = d <= side.heap ? heapAt(d, s.level, crest, s.canal) : -Infinity;
-      const cut = d <= side.cut ? cutAt(d, bed, s.canal) : Infinity;
+      let heap = -Infinity;
+      if (d <= side.heap)
+        heap = shelf ? heapAt(d, top, far, s.canal) : heapAt(d, s.level, crest, s.canal);
+      let cut = Infinity;
+      if (d <= side.cut)
+        cut = shelf && d > edge ? towpathCut(d, edge, bed, s.canal, shelf) : cutAt(d, bed, s.canal);
       if (keep && d > edge) {
         const land = hm.original[idx] as number;
         const step = Math.max(heap - land, land - cut);
@@ -260,6 +288,8 @@ export class EarthField {
       }
       this.raise(idx, heap);
       this.cut[idx] = Math.min(this.cut[idx] as number, cut);
+      if (shelf && d <= painted)
+        this.track[idx] = Math.min(this.track[idx] as number, acrossTrack(d, edge, shelf));
       touched?.(idx);
     });
   }
@@ -289,6 +319,29 @@ export class EarthField {
   private raise(idx: number, h: number): void {
     this.heap[idx] = Math.max(this.heap[idx] as number, h);
   }
+}
+
+/**
+ * How far out from `p` along `n` the towpath's side needs shaping: as far as the earth heaped to
+ * carry its track, or the bank cut back from it, meets the land.
+ */
+function towpathRange(
+  hm: Heightmap,
+  p: Pt,
+  n: Pt,
+  bed: number,
+  s: PoundShape,
+  tow: TowpathSettings,
+  near: number,
+): { heap: number; cut: number } {
+  const edge = edgeOf(s.canal);
+  const far = trackFar(edge, tow);
+  const top = trackHeight(bed, s.canal, tow);
+  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
+  return {
+    heap: walk(far, (d) => land(d) >= heapAt(d, top, far, s.canal)) + near,
+    cut: walk(far, (d) => land(d) <= towpathCut(d, edge, bed, s.canal, tow)) + near,
+  };
 }
 
 /** Visit the grid points within `reach` of `p`: each one's distance from it, and the way to it. */

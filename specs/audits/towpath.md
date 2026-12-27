@@ -70,17 +70,27 @@ Defaults (`src/core/config.ts:193-297`). Distances are from the canal's centre l
 
 ## Stages
 
-| Stage                                                                                                          | ACs                                  | State    |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
-| 1. Remove the spoil piles; the spec's Index row                                                                | 18                                   | finished |
-| 2. Towpath look in the studio: the shelf's shape and paint, off in the game. **Pauses for the owner's review** | 14 (studio half)                     | next     |
-| 3. Towpath in the world                                                                                        | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13   |          |
-| 4. The dock                                                                                                    | 11, 19                               |          |
-| 5. Tight places and protected width                                                                            | 4, 15, 16, 17, 14 (playthrough half) |          |
+| Stage                                                                                                          | ACs                                  | State                                      |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+| 1. Remove the spoil piles; the spec's Index row                                                                | 18                                   | finished                                   |
+| 2. Towpath look in the studio: the shelf's shape and paint, off in the game. **Pauses for the owner's review** | 14 (studio half)                     | built, sheet awaiting the owner's approval |
+| 3. Towpath in the world                                                                                        | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13   |                                            |
+| 4. The dock                                                                                                    | 11, 19                               |                                            |
+| 5. Tight places and protected width                                                                            | 4, 15, 16, 17, 14 (playthrough half) |                                            |
 
-For stage 2: `towpath.ts` holds side and cross-section, and the game passes no side until stage 3,
-so the look can be drawn without being wired in. AC-17 needs plan times from before the towpath
-too: measure them on `main`.
+Choices made in stage 2, which stage 3 builds on:
+
+- The towpath is always on core's `Reach.right`: no map choice is needed.
+- `PoundShape.towpath` switches it on. The game doesn't pass it yet; the supply and outflow canals
+  never should. `src/core/towpath.ts` holds the cross-section.
+- `hm.towpath` holds where each point lies across the track (0 near edge, 1 far edge, `NO_TOWPATH`
+  none), out to `PAINT_PAST` beyond it. The shader paints from it and `bareGround` keeps grass off.
+  Stage 5's narrowing can scale it.
+- Still to do in stage 3: reach, hachures, keep-out and walls, squared ends at the lock and canal
+  end, the towpath settings in `Pound.follow`, and `TerrainMesh`'s seed from the map in `World`.
+- The owner asked, during the studio review, for softer edges that blend into the earth and grass,
+  and a little muddier. It stays one even width and paler than the banks.
+- AC-17 needs plan times from before the towpath too: measure them on `main`.
 
 ## Conflicts
 
@@ -398,10 +408,10 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 
 ## Code map
 
-- `src/core/config.ts` `3d01fef4fa40` every tunable value, saved-settings merge
+- `src/core/config.ts` `f9280676b222` every tunable value, saved-settings merge
 - `src/core/pound.ts` `85f772f55fa1` the ground for one water level, rebuild and reshape
-- `src/core/earthworks.ts` `f9870b9ba45c` cross-section, reach, slopes, heap and cut field
-- `src/core/heightmap.ts` `bf2baf2aab8d` the 0.5 grid and its channel array
+- `src/core/earthworks.ts` `7d866ca37701` cross-section, reach, slopes, heap and cut field
+- `src/core/heightmap.ts` `5a75f41f3991` the 0.5 grid and its channel array
 - `src/core/canal.ts` `f0108d15dd49` canal samples, history
 - `src/core/keepOut.ts` `c7980c32ae77` what slopes keep off, and wall rims
 - `src/core/retaining.ts` `31fcf335a308` holding walls
@@ -420,7 +430,7 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/core/footpath.ts` `e40d16c599b0` the path and bridge records
 - `src/core/canalWorks.ts` `46b42580fd86` ground the canal takes
 - `src/core/footprint.ts` `ade85e104941` clearing footprint
-- `src/core/bareGround.ts` `57f451b60307` where grass cannot grow
+- `src/core/bareGround.ts` `458f0f6fde32` where grass cannot grow
 - `src/core/pathWear.ts` `ed459960c93b` path paint per vertex
 - `src/core/site.ts` `3089a919411d` what is on the map, kept discs
 - `src/core/game.ts` `5424ceb5301f` core loop
@@ -432,7 +442,7 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/core/clearing.ts` `049665b7ccb3` nature state
 - `src/core/lockRun.ts` `f00d769186d9` water and boat run
 - `src/core/water.ts` `8d9e2080f5d1` water level
-- `src/view/terrainMesh.ts` `90df0ce57575` terrain and ground shader
+- `src/view/terrainMesh.ts` `e2e7ed28f7b3` terrain and ground shader
 - `src/view/waterMesh.ts` `5fec08681240` water ribbon
 - `src/view/masonry.ts` `6877862642ce` stone banks, arch bridge, quay
 - `src/view/pathBridges.ts` `0079b2f5b75e` bridge view
@@ -446,11 +456,11 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/view/dust.ts` `21b5bf57f4b7` digging dust
 - `src/view/cameraRig.ts` `c858241c4c7a` default camera
 - `src/view/sunlit.ts` `57d4e96e2402` shader patching
-- `src/ui/panel.ts` `1f4feac2a1a0` tuning panel
+- `src/ui/panel.ts` `d578b0d502ff` tuning panel
 - `src/ui/audio.ts` `8466631510b9` synthesized sounds
 - `src/main.ts` `ee8c5cb79b4d` wiring and the test hook
-- `src/studio/subjects.ts` `dd02e5b55c9d` studio subjects
-- `src/studio/earth.ts` `f9819d29cb9e` earthworks studio scenes
+- `src/studio/subjects.ts` `f983b42a9a71` studio subjects
+- `src/studio/earth.ts` `82900bf2b0e1` earthworks studio scenes
 - `src/studio/land.ts` `586272e40c13` ground studio scene
 - `src/studio/flatSite.ts` `af0398bbe192` studio site
 - `tests/helpers.ts` `51b34eef182c` test game
@@ -472,10 +482,11 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `tests/revised.test.ts` `c188ae0bff1b` revision counts
 - `tests/site.test.ts` `76b359179729` site changes
 - `tests/bareGround.test.ts` `64f0a97b397e` bare ground
-- `tests/liveColours.test.ts` `511419cf8f10` live colour settings
+- `tests/liveColours.test.ts` `e01efac1a24c` live colour settings
 - `tests/fingerprint.test.ts` `ad1667d35ce9` state dump
 - `e2e/sandbox.spec.ts` `dddf1c884032` browser smoke test
 - `qa/playthrough.spec.ts` `5a165d68da3b` QA playthrough
 - `README.md` `b6f931e25f94` what the game does
 - `CHANGELOG.md` `3a24c6956e40` release notes
-- `tests/towpath.test.ts` `a3d9dcf44548` towpath's tests
+- `tests/towpath.test.ts` `79ed81a7e08e` towpath's tests
+- `src/core/towpath.ts` `fe1de48ca8a7` the towpath's cross-section

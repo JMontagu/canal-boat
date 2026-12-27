@@ -70,6 +70,7 @@ const USES: Record<Colour, string[]> = {
   grassHigh: ['ground', 'tufts'],
   soil: ['ground'],
   pathColor: ['ground', 'green path'],
+  towpathColor: ['ground'],
   waterColor: ['water'],
   leafLight: ['trees'],
   leafDark: ['trees'],

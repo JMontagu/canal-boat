@@ -7,6 +7,7 @@ updated: 2026-12-28
 code:
   [
     src/core/config.ts,
+    src/core/towpath.ts,
     src/core/pound.ts,
     src/core/earthworks.ts,
     src/core/heightmap.ts,
@@ -38,6 +39,7 @@ code:
   ]
 tests:
   [
+    tests/towpath.test.ts,
     tests/pound.test.ts,
     tests/earthworks.test.ts,
     tests/holdingWalls.test.ts,
