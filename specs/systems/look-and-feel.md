@@ -235,8 +235,9 @@ how it looks changes.
 - [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
       soon as the loading screen starts to fade, and the opening hint gets its full time from then.
       (check: `e2e/loading.spec.ts` › "look-and-feel AC-21…" and `tests/loadingScreen.test.ts`)
-- [ ] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
-      and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts`; QA screenshots)
+- [x] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
+      and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts` ›
+      "look-and-feel AC-22…"; QA screenshots)
 - [ ] AC-23: From the default camera, full-canal water is greener than it is blue, and stays easy to
       tell from grass, soil and path. The owner approves its studio sheet and the full canal in the
       game. (check: `tests/waterMesh.test.ts`; `STUDIO=water npm run studio:sheet`; QA screenshot)

@@ -180,3 +180,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - A painted countryside: the land, trees, wildflowers, grass, water and sky are now coloured and brushed after Constable's landscapes, in sunny daylight. Trees come in three kinds, with willows and poplars on low ground and oaks on the slopes, and cloud shade drifts slowly over the land. The survey's parchment and ink are unchanged. Settings you have saved in the tuning panel still win until you press **Reset**.
 
   ![Seed 7's opening view: painted grassland with oaks, poplars and willows round the lock and village, under patches of cloud shade](docs/changelog/painted-look.jpg)
+
+- No more dark, jagged patches on the level ground round the lock, dock and village: contour ink had filled ground lying exactly at a contour's height. Contours are now always lines, and run right round the level ground.

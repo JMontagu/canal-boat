@@ -229,3 +229,76 @@ test.describe('on a phone-sized touch screen', () => {
     expect(panned.phase).toBe('idle');
   });
 });
+
+/** The game's opening view with contour ink at this strength, and nothing in it that moves. */
+async function openingView(page: Page, interval: number, opacity: number): Promise<string> {
+  await page.addInitScript(
+    (contours) => {
+      localStorage.setItem(
+        'canal-boat-alpha-config',
+        JSON.stringify({
+          contours: { alwaysOn: true, ...contours },
+          map: { seed: 7 },
+          look: { cloudSpeed: 0 },
+          nature: { grassDensity: 0 },
+        }),
+      );
+    },
+    { interval, opacity },
+  );
+  await page.goto('/');
+  await page.waitForFunction(
+    () => window.__canalBoat !== undefined && !document.getElementById('loading'),
+  );
+  return (await page.screenshot()).toString('base64');
+}
+
+for (const interval of [1, 0.75, 0.4]) {
+  test(`look-and-feel AC-22: contours every ${interval} leave level ground clear of ink`, async ({
+    page,
+  }) => {
+    const plain = await openingView(page, interval, 0);
+    const inked = await openingView(page, interval, 1);
+    const changed = await page.evaluate(
+      async ([a, b]) => {
+        const pixels = async (png: string) => {
+          const img = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${png}`)).blob(),
+          );
+          const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return ctx.getImageData(0, 0, img.width, img.height);
+        };
+        const [p, q] = [await pixels(a!), await pixels(b!)];
+        /** The share of a box of the view that the ink changes. */
+        const share = (x0: number, y0: number, x1: number, y1: number) => {
+          let n = 0;
+          for (let y = y0; y < y1; y++)
+            for (let x = x0; x < x1; x++) {
+              const i = (y * p.width + x) * 4;
+              const by = [0, 1, 2].map((c) => Math.abs(p.data[i + c]! - q.data[i + c]!));
+              if (Math.max(...by) > 12) n++;
+            }
+          return n / ((x1 - x0) * (y1 - y0));
+        };
+        // The pad beside the lock is dead level at height 6, a multiple of every interval here.
+        const { lock } = window.__canalBoat!.points();
+        const pad = [
+          [-3, 2.5],
+          [-3, 3.5],
+          [-3, -2.5],
+          [-3, -3.5],
+        ].map(([dx, dz]) => {
+          const s = window.__canalBoat!.toScreen(lock.x + dx!, lock.z + dz!);
+          const [x, y] = [Math.round(s.x), Math.round(s.y)];
+          return share(x - 4, y - 4, x + 5, y + 5);
+        });
+        return { pad, view: share(0, 0, p.width, p.height) };
+      },
+      [plain, inked],
+    );
+    expect(Math.max(...changed.pad)).toBe(0);
+    // The rolling land round it keeps its contours.
+    expect(changed.view).toBeGreaterThan(0.005);
+  });
+}

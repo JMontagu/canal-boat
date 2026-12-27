@@ -9,11 +9,6 @@
 
 Look-and-feel build (PR #64), as of 2026-12-23:
 
-- [ ] **Bug, older than this build:** dark, jagged-edged patches on flat ground round the lock, dock and
-      village. Likely cause, from reading the shader: on ground dead level at a contour's height
-      `fwidth` is 0, so the contour ink in `src/view/terrainMesh.ts` fills it instead of drawing a
-      line. Suggested fix: no ink where the ground has no slope. Needs the owner's go-ahead, as it
-      is outside the spec.
 - [ ] Speed: the look costs about 10 to 20% of the frame rate on an M4 Pro (1440 x 900 at double
       resolution, no frame limit, 2026-12-27): 79 to 104 fps through a full run, against 89 to 120
       before it, with the Mac busy. No figure from a mid-range laptop is recorded; the owner accepted
