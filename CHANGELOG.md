@@ -172,3 +172,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The village path meets the canal's new slopes: earth ramps carry it up to a bridge over low ground, no steeper than the path itself where there is room, and a bridge over a cutting reaches from edge to edge. A path that a slope would cover is moved clear of it, or held behind a small stone wall where there is no way round. The survey shows all of it before you approve, and working out bridges and re-routes is quicker.
 
   ![Seed 3 with the lock open: a bridge over a filled canal on low ground, with a ramp of bare earth carrying the village path up to its far end](docs/changelog/path-ramps.jpg)
+
+- Loading screen: while the game loads you see a parchment page with "Loading..." in ink, from the moment the page opens. It fades to the opening view once the land has been drawn. Clicks and keys made while it shows are ignored, and the opening hint has its full time after it. New setting: `look.loadingFade`.
+
+  ![A plain parchment page with the word Loading... in ink at its centre](docs/changelog/loading-screen.jpg)

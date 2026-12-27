@@ -614,9 +614,12 @@ async function play(
     );
   }, SEED);
   await page.goto('/');
-  await page.waitForFunction(() => window.__canalBoat !== undefined, undefined, {
-    timeout: 60_000,
-  });
+  // The game takes no input until the loading screen fades (a baseline build may have none).
+  await page.waitForFunction(
+    () => window.__canalBoat !== undefined && !document.getElementById('loading'),
+    undefined,
+    { timeout: 60_000 },
+  );
 
   let commit = 'unknown';
   try {
@@ -723,8 +726,8 @@ async function fingers(page: Page) {
     });
   return {
     tap: async (p: { x: number; y: number }) => {
-      await send('touchStart', [p]);
-      await send('touchEnd', []);
+      // Without waiting for the page in between: a slow frame would make it a long press.
+      await Promise.all([send('touchStart', [p]), send('touchEnd', [])]);
     },
     slide: async (from: { x: number; y: number }, to: { x: number; y: number }, steps = 12) => {
       await send('touchStart', [from]);

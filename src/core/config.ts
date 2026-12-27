@@ -105,6 +105,8 @@ export interface Config {
     cloudSize: number;
     /** How fast the cloud shade drifts, in units per second. 0 holds it still. */
     cloudSpeed: number;
+    /** How long the loading screen takes to fade, in seconds. Shows at the next page load. */
+    loadingFade: number;
   };
   camera: {
     orbitSpeed: number;
@@ -229,6 +231,7 @@ export const DEFAULT_CONFIG: Config = {
     cloudShade: 0.6,
     cloudSize: 20,
     cloudSpeed: 1.2,
+    loadingFade: 0.6,
   },
   camera: {
     orbitSpeed: 0.005,

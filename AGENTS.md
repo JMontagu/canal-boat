@@ -33,6 +33,7 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   stays unit-testable in Node.
 - `src/view`: Three.js rendering. Reads state from `core`; holds no game rules.
 - `src/ui`: tuning panel, input helpers, synthesized audio.
+- `src/boot.ts`: starts the game once the loading screen (in `index.html`) has been drawn.
 - `src/main.ts`: wires core, view and ui together.
 - `src/studio` and `studio.html`: the look-dev studio, served by the dev server only (not built).
 - `tests/`: Vitest unit tests (Node environment). Tests of the tooling, not the game, go in

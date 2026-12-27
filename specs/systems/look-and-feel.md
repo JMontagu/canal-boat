@@ -26,7 +26,10 @@ code:
     src/view/goal.ts,
     src/core/contourFade.ts,
     index.html,
+    vite.config.ts,
+    src/boot.ts,
     src/main.ts,
+    src/ui/loadingScreen.ts,
     src/ui/panel.ts,
   ]
 tests:
@@ -43,6 +46,8 @@ tests:
     tests/reachWash.test.ts,
     tests/panel.test.ts,
     tests/fingerprint.test.ts,
+    tests/loadingScreen.test.ts,
+    e2e/loading.spec.ts,
     e2e/sandbox.spec.ts,
   ]
 ---
@@ -206,15 +211,16 @@ how it looks changes.
       willows and poplars stand on lower ground on average than oaks; a tree's kind is the same
       each time for a seed, and undo regrows the same kind. (check: unit test, seeds 1
       to 12)
-- [ ] AC-19: The loading screen, words included, shows before any of the game has run, and covers
+- [x] AC-19: The loading screen, words included, shows before any of the game has run, and covers
       the window. In the built file it comes before the game's code, so it shows during a slow
-      download. (check: e2e step on the built file, with the game's start held back and a
-      screenshot)
-- [ ] AC-20: The loading screen starts to fade only once the world has been drawn, and is gone
-      afterwards, leaving nothing over the game. (check: e2e step)
-- [ ] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
+      download. (check: `e2e/loading.spec.ts` › "look-and-feel AC-19…", on the built file with the
+      download stalled before the game's code; screenshots `10-loading-*.png` in `e2e/screenshots`)
+- [x] AC-20: The loading screen starts to fade only once the world has been drawn, and is gone
+      afterwards, leaving nothing over the game. (check: `e2e/loading.spec.ts` › "look-and-feel
+      AC-20…")
+- [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
       soon as the loading screen starts to fade, and the opening hint gets its full time from then.
-      (check: e2e step)
+      (check: `e2e/loading.spec.ts` › "look-and-feel AC-21…" and `tests/loadingScreen.test.ts`)
 
 ## Tuning
 
