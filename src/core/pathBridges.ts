@@ -94,7 +94,7 @@ export function planPathWorks(
   keep?: Keep,
 ): PathWorks | null {
   const { hm } = around;
-  const shape: PoundShape = { level, canal: cfg.canal };
+  const shape: PoundShape = { level, canal: cfg.canal, towpath: cfg.towpath };
   const works = new CanalWorks(
     samples,
     canalReach(hm, samples, shape, 0, keep),
@@ -117,7 +117,7 @@ export function planPathWorks(
     if (c.kind === 'bank') {
       const r = rerouteAlongBank(points, c, sur);
       const stretch = points.slice(c.a - 1, c.b + 2);
-      if (!r && !c.cut && stretch.every((p) => works.pastCut(p) >= holdRoom(cfg.path.width))) {
+      if (!r && !c.cut && stretch.every((p) => works.pastBank(p) >= holdRoom(cfg.path.width))) {
         // Squeezed, with no way round: it stays put, and a wall will hold the slope off it.
         held.push(stretch);
         skipped.add(crossingKey(points, c));

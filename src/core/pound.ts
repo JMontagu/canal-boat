@@ -23,6 +23,8 @@ type Held = ReadonlyArray<readonly Pt[]>;
 
 /** The settings that shape the ground round a canal. */
 const SHAPE_KEYS = ['width', 'depth', 'bankRun', 'maxCutting', 'embankTop', 'embankRun'] as const;
+/** The towpath settings that shape the ground; the rest only paint it. */
+const TOWPATH_KEYS = ['height', 'width', 'verge'] as const;
 
 /**
  * One pound: the canal on one water level, and the ground shaped to hold it. The ground is worked
@@ -34,6 +36,7 @@ export class Pound implements Revised {
   revision = 0;
   private readonly field: EarthField;
   private shaped: Config['canal'];
+  private shapedTowpath: Config['towpath'];
 
   constructor(
     private readonly hm: Heightmap,
@@ -48,6 +51,7 @@ export class Pound implements Revised {
   ) {
     this.field = new EarthField(hm);
     this.shaped = { ...cfg.canal };
+    this.shapedTowpath = { ...cfg.towpath };
     this.builtShape = { level, canal: { ...cfg.canal } };
     this.keepOut = new KeepOut(hm, places, this.builtShape);
     this.rebuild();
@@ -136,7 +140,9 @@ export class Pound implements Revised {
 
   /** Reshape the ground if the settings that shape it have changed. */
   follow(): void {
-    const same = SHAPE_KEYS.every((k) => this.shaped[k] === this.cfg.canal[k]);
+    const same =
+      SHAPE_KEYS.every((k) => this.shaped[k] === this.cfg.canal[k]) &&
+      TOWPATH_KEYS.every((k) => this.shapedTowpath[k] === this.cfg.towpath[k]);
     if (same && this.pathWidth === this.cfg.path.width) return;
     this.reshape();
   }
@@ -148,11 +154,12 @@ export class Pound implements Revised {
   }
 
   private get shape(): PoundShape {
-    return { level: this.level, canal: this.shaped };
+    return { level: this.level, canal: this.shaped, towpath: this.shapedTowpath };
   }
 
   private rebuild(): void {
     this.shaped = { ...this.cfg.canal };
+    this.shapedTowpath = { ...this.cfg.towpath };
     this.field.clear();
     this.pathWidth = this.cfg.path.width;
     this.keepOut.reset();

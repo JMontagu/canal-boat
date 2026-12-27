@@ -164,7 +164,8 @@ The earthworks are part of the ground, so they need no simpler version at a dist
       across half-unit grid cells, so a bank comes up to the water within one cell's diagonal, 0.71,
       of the exact edge)
 - [x] AC-4: Land below the water within the limit is embanked, level on top and sloping to the land
-      on each low side; level land gets no embankment. (check: unit test: `tests/pound.test.ts` ›
+      on each low side; level land gets no embankment, only the low bank that carries the
+      towpath (see [towpath](towpath.md)). (check: unit test: `tests/pound.test.ts` ›
       "pounds AC-4", `tests/earthworks.test.ts` › "pounds AC-4" tests)
 - [x] AC-5: A line over land lower than the limit is blocked at the drop, drawn in ochre, and can't
       be approved. (check: unit test: `tests/pound.test.ts` › "pounds AC-5",

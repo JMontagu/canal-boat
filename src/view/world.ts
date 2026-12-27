@@ -104,7 +104,7 @@ export class World {
     private readonly cfg: Config,
   ) {
     const { map } = game.site;
-    this.terrain = new TerrainMesh(map.hm);
+    this.terrain = new TerrainMesh(map.hm, map.seed);
     this.sheet = new SurveySheet(game.site, cfg);
     this.sides = new ModelSides(game.site, cfg);
     this.reach = new ReachWash(this.terrain.mesh.geometry);

@@ -181,35 +181,33 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 
 ## Acceptance criteria
 
-- [ ] AC-1: Every dug canal has a towpath along the whole of one bank and none on the other, on the
-      side the map fixes, the stub included, on 12 seeds. (check: unit test)
-- [ ] AC-2: The towpath is level across its width and `towpath.height` above the water, over level
+- [x] AC-1: Every dug canal has a towpath along the whole of one bank and none on the other, on the
+      side the map fixes, the stub included, on 12 seeds. (check: `tests/towpath.test.ts` › "towpath AC-1: …", seeds 1 to 12)
+- [x] AC-2: The towpath is level across its width and `towpath.height` above the water, over level
       land, embankments and cuttings, except where it climbs (AC-3) or rises to the quay (AC-11).
-      (check: unit test)
-- [ ] AC-3: Where the land is too high to cut, the towpath climbs with the bed with no step. (check:
-      unit test)
+      (check: `tests/towpath.test.ts` › "towpath AC-2 and AC-3: …")
+- [x] AC-3: Where the land is too high to cut, the towpath climbs with the bed with no step. (check: `tests/towpath.test.ts` › "towpath AC-3: …")
 - [ ] AC-4: In a tight place the towpath narrows, never below `towpath.minWidth`, and nothing that
       must stay is touched. A line with less room than that is blocked at the pinch, drawn in ochre,
       and can't be approved. (check: unit test)
-- [ ] AC-5: The towpath appears as the crew passes, and a line takes no longer to dig than before.
-      (check: unit test)
-- [ ] AC-6: Exactly the trees and flowers in the way of the works, towpath included, are marked in
-      the survey and then cleared; no grass grows on the towpath. (check: unit test)
-- [ ] AC-7: Undo restores the land exactly, and redo brings back the same towpath. (check: unit test)
-- [ ] AC-8: While aiming, the survey draws no towpath, and no hachures on level land, but where the
-      canal is embanked or cut its hachures match the works then built, towpath included. (check:
-      unit test)
-- [ ] AC-9: Village-path bridges are built by today's rules, the towpath runs unbroken through them
-      at its full width, and the boat still passes. (check: unit test, on full runs of 12 seeds)
-- [ ] AC-10: A village path re-routed along the bank stays clear of the towpath. (check: unit test)
+- [x] AC-5: The towpath appears as the crew passes, and a line takes no longer to dig than before.
+      (check: `tests/towpath.test.ts` › "towpath AC-5: …")
+- [x] AC-6: Exactly the trees and flowers in the way of the works, towpath included, are marked in
+      the survey and then cleared; no grass grows on the towpath. (check: `tests/towpath.test.ts` › "towpath AC-6: …"; `tests/surveySlopes.test.ts` › "pounds AC-10")
+- [x] AC-7: Undo restores the land exactly, and redo brings back the same towpath. (check: `tests/towpath.test.ts` › "towpath AC-7: …")
+- [x] AC-8: While aiming, the survey draws no towpath, and no hachures on level land, but where the
+      canal is embanked or cut its hachures match the works then built, towpath included. (check: `tests/towpath.test.ts` › "towpath AC-8: …")
+- [x] AC-9: Village-path bridges are built by today's rules, the towpath runs unbroken through them
+      at its full width, and the boat still passes. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
+- [x] AC-10: A village path re-routed along the bank stays clear of the towpath. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
 - [ ] AC-11: When the canal joins the dock with its towpath on the quay's side, the towpath meets the
       quay with no gap or step. Arriving the other way round is allowed too: the towpath stops at
       the dock, clear of the water, and the canal still completes. (check: unit test, and a QA
       playthrough screenshot)
-- [ ] AC-12: On every tested seed the guaranteed route still fills to the dock, and a straight dig
-      over the hill still stalls. (check: unit test)
-- [ ] AC-13: Changing any `towpath` setting live reshapes or recolours the towpath already dug, and
-      undo and redo still restore the land exactly. (check: unit test)
+- [x] AC-12: On every tested seed the guaranteed route still fills to the dock, and a straight dig
+      over the hill still stalls. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …", both cases)
+- [x] AC-13: Changing any `towpath` setting live reshapes or recolours the towpath already dug, and
+      undo and redo still restore the land exactly. (check: `tests/towpath.test.ts` › "towpath AC-13: …"; `tests/liveColours.test.ts`)
 - [ ] AC-14: The owner approves the towpath's studio sheet before it goes into the world, and a QA
       playthrough screenshot shows it told apart at a glance from the village path and bare earth.
       (check: manual, studio sheet and QA playthrough)
@@ -230,6 +228,14 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 - [ ] AC-19: The boat moors against the quay, on the quay's side of the canal, whichever way the line
       arrives at the dock. Today it shifts away from the quay. (check: unit test on the direction,
       not only the distance)
+
+## Known limits
+
+- A canal that bends more tightly than the crew would dig, weaving to and fro across the village
+  path, may leave no room for a path within its own rules: the re-routed path can then bend too
+  tightly or climb too steeply. It still never touches the water.
+- A canal that ends just past the path may push it round the end instead of bridging it, as the
+  works now reach further.
 
 ## Tuning
 

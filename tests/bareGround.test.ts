@@ -185,7 +185,15 @@ describe('nature-and-clearing AC-15: the works take the grass as the ground chan
     const after = bareGround(site, cfg, bridge.t0 + 0.01);
     expect(deck.some((k) => before[k] === 0)).toBe(true);
     expect(deck.every((k) => after[k] === 1)).toBe(true);
-    const fresh = site.footpath.stretches.find((s) => s.kind === 'fresh');
+    // A stretch may be laid wholly over ground the canal has already bared: take one that isn't.
+    const fresh = site.footpath.stretches.find(
+      (s) =>
+        s.kind === 'fresh' &&
+        gridNear(game, (p) => distToLine(p, s.points.slice(1, -1)) < 0.3).some(
+          (k) => bareGround(site, cfg, s.start - 0.01)[k] === 0,
+        ),
+    );
+    expect(fresh).toBeDefined();
     if (fresh) {
       const line = gridNear(game, (p) => distToLine(p, fresh.points.slice(1, -1)) < 0.3);
       const unlaid = bareGround(site, cfg, fresh.start - 0.01);

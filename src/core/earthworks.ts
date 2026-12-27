@@ -32,6 +32,12 @@ const FAR = 16;
 /** A channel fades in over this width at its edge, where it is this much channel. */
 const RIM = 0.75;
 export const RIM_AT = 1 / 3;
+/**
+ * Each canal sample shapes a strip of towpath beside it, not a disc round it, so it ends square:
+ * in full as far as `STRIP - 1` along from the sample, fading out over one unit more, so the end
+ * slopes away instead of stepping off between grid points.
+ */
+const STRIP = 1.5;
 /** A slope lower than this is no earthwork: the land is about level with the water. */
 export const MIN_SLOPE = 0.05;
 
@@ -68,45 +74,109 @@ export type Keep = (p: Pt, i: number, from: Pt) => boolean;
 /** An earthwork's slope on one side of a canal sample, by distance from the centre line. */
 interface Side {
   kind: 'embankment' | 'cutting';
+  /** Where the slope starts at the canal's end of it: an embankment's crest, a cutting's foot. */
+  inner: number;
   /** The outer edge of the works: an embankment's foot, or a cutting's top. */
   outer: number;
 }
 
-/**
- * What one side of a canal needs, out from `p` along `n`: an embankment where the land is below the
- * water, a cutting where it is above, or nothing where it is about level with it.
- */
-function sideOf(hm: Heightmap, p: Pt, n: Pt, bed: number, s: PoundShape): Side | null {
-  const edge = edgeOf(s.canal);
-  const crest = edge + s.canal.embankTop;
-  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
-  if (land(edge) > bed + s.canal.depth + MIN_SLOPE)
-    return { kind: 'cutting', outer: walk(edge, (d) => land(d) <= cutAt(d, bed, s.canal)) };
-  if (land(crest) < s.level - MIN_SLOPE) {
-    return {
-      kind: 'embankment',
-      outer: walk(crest, (d) => land(d) >= heapAt(d, s.level, crest, s.canal)),
-    };
-  }
-  return null;
+/** What one side of a canal needs at one sample: its slope, if any, and how far its works reach. */
+interface Works {
+  side: Side | null;
+  outer: number;
 }
 
 /**
- * How far out from canal sample `i` its works reach on one side: the canal's edge, or the outer
- * edge of an embankment or cutting, as far as the first ground that `keep` holds for.
+ * How far out from `p` along `n` the towpath's side needs shaping: as far as the earth heaped to
+ * carry its track, and the bank cut back from it, meet the land.
+ */
+function towpathWalks(
+  hm: Heightmap,
+  p: Pt,
+  n: Pt,
+  bed: number,
+  s: PoundShape,
+  tow: TowpathSettings,
+): { heap: number; cut: number } {
+  const edge = edgeOf(s.canal);
+  const far = trackFar(edge, tow);
+  const top = trackHeight(bed, s.canal, tow);
+  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
+  return {
+    heap: walk(far, (d) => land(d) >= heapAt(d, top, far, s.canal)),
+    cut: walk(far, (d) => land(d) <= towpathCut(d, edge, bed, s.canal, tow)),
+  };
+}
+
+/**
+ * What one side of a canal needs, out from `p` along `n`: an embankment where the land is below the
+ * water, a cutting where it is above, or nothing where it is about level with it. A side with a
+ * towpath, `tow`, has its works out to the track even on level land, though they are no earthwork.
+ */
+function worksOf(
+  hm: Heightmap,
+  p: Pt,
+  n: Pt,
+  bed: number,
+  s: PoundShape,
+  tow?: TowpathSettings,
+): Works {
+  const edge = edgeOf(s.canal);
+  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
+  if (tow) {
+    const far = trackFar(edge, tow);
+    const walks = towpathWalks(hm, p, n, bed, s, tow);
+    let side: Side | null = null;
+    if (land(far) > trackHeight(bed, s.canal, tow) + MIN_SLOPE)
+      side = { kind: 'cutting', inner: far, outer: walks.cut };
+    else if (land(far) < s.level - MIN_SLOPE)
+      side = { kind: 'embankment', inner: far, outer: walks.heap };
+    return { side, outer: Math.max(walks.heap, walks.cut) };
+  }
+  const crest = edge + s.canal.embankTop;
+  let side: Side | null = null;
+  if (land(edge) > bed + s.canal.depth + MIN_SLOPE) {
+    const outer = walk(edge, (d) => land(d) <= cutAt(d, bed, s.canal));
+    side = { kind: 'cutting', inner: edge, outer };
+  } else if (land(crest) < s.level - MIN_SLOPE) {
+    const outer = walk(crest, (d) => land(d) >= heapAt(d, s.level, crest, s.canal));
+    side = { kind: 'embankment', inner: crest, outer };
+  }
+  return { side, outer: side?.outer ?? edge };
+}
+
+/** Both sides of a canal at sample `i`: left, then right, the side that has the towpath. */
+function bothSides(
+  hm: Heightmap,
+  samples: readonly Pt[],
+  i: number,
+  bed: number,
+  s: PoundShape,
+): Array<{ n: Pt; works: Works }> {
+  const p = samples[i] as Pt;
+  const l = digAcross(samples, i);
+  return [l, { x: -l.x, z: -l.z }].map((n, k) => ({
+    n,
+    works: worksOf(hm, p, n, bed, s, k === 1 ? s.towpath : undefined),
+  }));
+}
+
+/**
+ * How far out from canal sample `i` its works reach on one side: `outer`, or only as far as the
+ * first ground past the canal's edge that `keep` holds for.
  */
 function reachOf(
   p: Pt,
   n: Pt,
   i: number,
-  side: Side | null,
+  outer: number,
   edge: number,
   keep: Keep | undefined,
 ): number {
-  if (!side || !keep) return side?.outer ?? edge;
-  for (let d = edge; d < side.outer; d += 0.1)
+  if (!keep) return outer;
+  for (let d = edge; d < outer; d += 0.1)
     if (keep({ x: p.x + n.x * d, z: p.z + n.z * d }, i, p)) return d;
-  return side.outer;
+  return outer;
 }
 
 /** How far a canal's works reach from its centre line at one sample, to its left and right. */
@@ -123,12 +193,10 @@ export function cuttingReach(
   s: PoundShape,
 ): Reach {
   const p = samples[i] as Pt;
-  const l = digAcross(samples, i);
   const bed = bedAt(hm.groundAt(p.x, p.z), s);
-  const [left, right] = [l, { x: -l.x, z: -l.z }].map((n) => {
-    const side = sideOf(hm, p, n, bed, s);
-    return side?.kind === 'cutting' ? side.outer : edgeOf(s.canal);
-  }) as [number, number];
+  const [left, right] = bothSides(hm, samples, i, bed, s).map(({ works }) =>
+    works.side?.kind === 'cutting' ? works.side.outer : edgeOf(s.canal),
+  ) as [number, number];
   return { left, right };
 }
 
@@ -143,10 +211,9 @@ export function canalReach(
   const edge = edgeOf(s.canal);
   return samples.slice(from).map((p, k) => {
     const i = from + k;
-    const l = digAcross(samples, i);
     const bed = bedAt(hm.groundAt(p.x, p.z), s);
-    const [left, right] = [l, { x: -l.x, z: -l.z }].map((n) =>
-      reachOf(p, n, i, sideOf(hm, p, n, bed, s), edge, keep),
+    const [left, right] = bothSides(hm, samples, i, bed, s).map(({ n, works }) =>
+      reachOf(p, n, i, works.outer, edge, keep),
     ) as [number, number];
     return { left, right };
   });
@@ -173,16 +240,26 @@ export function heldAt(
     if (e < d) [i, d] = [k, e];
   }
   const edge = edgeOf(s.canal);
-  if (i < 0 || d <= edge || d > edge + s.canal.embankTop + FAR) return null;
+  const tow = s.towpath;
+  const out = tow ? trackFar(edge, tow) : edge + s.canal.embankTop;
+  if (i < 0 || d <= edge || d > out + FAR) return null;
   const p = samples[i] as Pt;
   const bed = bedAt(hm.groundAt(p.x, p.z), s);
-  const side = sideOf(hm, p, { x: (q.x - p.x) / d, z: (q.z - p.z) / d }, bed, s);
+  const n = { x: (q.x - p.x) / d, z: (q.z - p.z) / d };
+  const left = digAcross(samples, i);
+  if (tow && n.x * left.x + n.z * left.z < 0) {
+    if (d > worksOf(hm, p, n, bed, s, tow).outer) return null;
+    const heaped = Math.max(land, heapAt(d, trackHeight(bed, s.canal, tow), out, s.canal));
+    const earth = Math.min(heaped, towpathCut(d, edge, bed, s.canal, tow));
+    return Math.abs(earth - land) < MIN_SLOPE ? null : { i, earth };
+  }
+  const { side } = worksOf(hm, p, n, bed, s);
   if (!side || d > side.outer) return null;
   if (side.kind === 'cutting') {
     const earth = cutAt(d, bed, s.canal);
     return land - earth < MIN_SLOPE ? null : { i, earth };
   }
-  const earth = heapAt(d, s.level, edge + s.canal.embankTop, s.canal);
+  const earth = heapAt(d, s.level, side.inner, s.canal);
   return earth - land < MIN_SLOPE ? null : { i, earth };
 }
 
@@ -253,13 +330,20 @@ export class EarthField {
     const crest = edge + s.canal.embankTop;
     const near = hm.spacing * 1.5;
     const tow = s.towpath;
-    const right = { x: -left.x, z: -left.z };
-    const sides = [left, right].map((n, k) => {
-      if (k === 1 && tow) return towpathRange(hm, p, n, bed, s, tow, near);
-      const side = sideOf(hm, p, n, bed, s);
+    const ahead = { x: left.z, z: -left.x };
+    const sides = bothSides(hm, samples, i, bed, s).map(({ n, works }, k) => {
+      const { side } = works;
+      // The banks as they are without a towpath, which also round off the ends of its side.
+      const plain = k === 1 && tow ? worksOf(hm, p, n, bed, s).side : side;
+      const range = {
+        heap: plain?.kind === 'embankment' ? plain.outer + near : crest,
+        cut: plain?.kind === 'cutting' ? plain.outer + near : edge + near,
+      };
+      if (k !== 1 || !tow) return range;
+      const walks = towpathWalks(hm, p, n, bed, s, tow);
       return {
-        heap: side?.kind === 'embankment' ? side.outer + near : crest,
-        cut: side?.kind === 'cutting' ? side.outer + near : edge + near,
+        heap: Math.max(range.heap, walks.heap + near),
+        cut: Math.max(range.cut, walks.cut + near),
       };
     });
     const far = tow ? trackFar(edge, tow) : 0;
@@ -269,15 +353,22 @@ export class EarthField {
     around(hm, p, reach, (idx, d, dx, dz) => {
       const k = dx * left.x + dz * left.z >= 0 ? 0 : 1;
       const side = sides[k] as { heap: number; cut: number };
-      const shelf = k === 1 ? tow : undefined;
+      const fade = Math.min(1, STRIP - Math.abs(dx * ahead.x + dz * ahead.z));
+      const towpath = k === 1 && fade > 0 ? tow : undefined;
+      // Inside the water's edge the banks are the canal's own, though the paint's values run on.
+      const shelf = d > edge ? towpath : undefined;
       const inside = Math.min(1, Math.max(0, (edge - d) / RIM + RIM_AT));
       this.channel[idx] = Math.max(this.channel[idx] as number, inside);
       let heap = -Infinity;
-      if (d <= side.heap)
-        heap = shelf ? heapAt(d, top, far, s.canal) : heapAt(d, s.level, crest, s.canal);
+      if (d <= side.heap) {
+        heap = heapAt(d, s.level, crest, s.canal);
+        if (shelf) heap += (heapAt(d, top, far, s.canal) - heap) * fade;
+      }
       let cut = Infinity;
-      if (d <= side.cut)
-        cut = shelf && d > edge ? towpathCut(d, edge, bed, s.canal, shelf) : cutAt(d, bed, s.canal);
+      if (d <= side.cut) {
+        cut = cutAt(d, bed, s.canal);
+        if (shelf) cut += (towpathCut(d, edge, bed, s.canal, shelf) - cut) * fade;
+      }
       if (keep && d > edge) {
         const land = hm.original[idx] as number;
         const step = Math.max(heap - land, land - cut);
@@ -288,8 +379,11 @@ export class EarthField {
       }
       this.raise(idx, heap);
       this.cut[idx] = Math.min(this.cut[idx] as number, cut);
-      if (shelf && d <= painted)
-        this.track[idx] = Math.min(this.track[idx] as number, acrossTrack(d, edge, shelf));
+      if (towpath && d <= painted) {
+        // Fading, the paint slides off the track, so it ends as smoothly as the ground.
+        const across = acrossTrack(d, edge, towpath) + (1 - fade) * 2;
+        this.track[idx] = Math.min(this.track[idx] as number, across);
+      }
       touched?.(idx);
     });
   }
@@ -319,29 +413,6 @@ export class EarthField {
   private raise(idx: number, h: number): void {
     this.heap[idx] = Math.max(this.heap[idx] as number, h);
   }
-}
-
-/**
- * How far out from `p` along `n` the towpath's side needs shaping: as far as the earth heaped to
- * carry its track, or the bank cut back from it, meets the land.
- */
-function towpathRange(
-  hm: Heightmap,
-  p: Pt,
-  n: Pt,
-  bed: number,
-  s: PoundShape,
-  tow: TowpathSettings,
-  near: number,
-): { heap: number; cut: number } {
-  const edge = edgeOf(s.canal);
-  const far = trackFar(edge, tow);
-  const top = trackHeight(bed, s.canal, tow);
-  const land = (d: number): number => hm.groundAt(p.x + n.x * d, p.z + n.z * d);
-  return {
-    heap: walk(far, (d) => land(d) >= heapAt(d, top, far, s.canal)) + near,
-    cut: walk(far, (d) => land(d) <= towpathCut(d, edge, bed, s.canal, tow)) + near,
-  };
 }
 
 /** Visit the grid points within `reach` of `p`: each one's distance from it, and the way to it. */
@@ -421,41 +492,53 @@ export function canalSlopes(
 ): Slope[] {
   const out: Slope[] = [];
   const edge = edgeOf(s.canal);
-  const crest = edge + s.canal.embankTop;
   samples.forEach((p, i) => {
     if (i < from) return;
-    const left = digAcross(samples, i);
     const bed = bedAt(hm.groundAt(p.x, p.z), s);
-    for (const k of [1, -1]) {
-      const n = { x: left.x * k, z: left.z * k };
-      const side = sideOf(hm, p, n, bed, s);
+    for (const { n, works } of bothSides(hm, samples, i, bed, s)) {
+      const { side } = works;
       if (!side) continue;
       const at = (d: number): Pt => ({ x: p.x + n.x * d, z: p.z + n.z * d });
-      const reach = reachOf(p, n, i, side, edge, keep);
+      const reach = reachOf(p, n, i, side.outer, edge, keep);
       const outer = at(reach);
-      if (reach <= (side.kind === 'cutting' ? edge : crest)) continue;
+      if (reach <= side.inner) continue;
       if (crowded(samples, outer, reach)) continue;
       out.push(
         side.kind === 'cutting'
           ? {
               kind: 'cutting',
               top: outer,
-              foot: at(edge),
-              topY: cutAt(reach, bed, s.canal),
-              footY: bed + s.canal.depth,
+              foot: at(side.inner),
+              // With a towpath, the bank runs from the track's far edge, at its height.
+              topY: rise(reach - side.inner, side.inner, bed, s),
+              footY: rise(0, side.inner, bed, s),
             }
           : {
               kind: 'embankment',
-              top: at(crest),
+              top: at(side.inner),
               foot: outer,
-              topY: s.level,
-              footY: heapAt(reach, s.level, crest, s.canal),
+              topY: crestY(side.inner, bed, s),
+              footY: heapAt(reach, crestY(side.inner, bed, s), side.inner, s.canal),
             },
       );
     }
   });
   return out;
 }
+
+/** True if `inner`, where a slope starts, is the far edge of a towpath's track. */
+const onTrack = (inner: number, s: PoundShape): boolean =>
+  s.towpath !== undefined && inner === trackFar(edgeOf(s.canal), s.towpath);
+
+/** The height of an embankment's level top, `inner` from the centre line. */
+const crestY = (inner: number, bed: number, s: PoundShape): number =>
+  s.towpath && onTrack(inner, s) ? trackHeight(bed, s.canal, s.towpath) : s.level;
+
+/** The height of a cutting's bank `out` beyond its foot, which is `inner` from the centre line. */
+const rise = (out: number, inner: number, bed: number, s: PoundShape): number =>
+  s.towpath && onTrack(inner, s)
+    ? trackHeight(bed, s.canal, s.towpath) + out / s.canal.bankRun
+    : cutAt(inner + out, bed, s.canal);
 
 /** How far the sides of a ramp run out from its middle before they meet the land. */
 export function rampReach(hm: Heightmap, ramp: readonly Heap[], canal: Canal): Reach[] {
