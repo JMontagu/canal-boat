@@ -119,7 +119,7 @@ export interface Config {
     hills: number;
     /** The model's cut face, the earth's colour. */
     sideColour: string;
-    /** How far below the lowest ground at the edge the sides drop to the sheet. */
+    /** How far below the lowest ground, or the canal's bed, the sheet lies. */
     sideDepth: number;
     /** The ink line round the top edge of the model. */
     outlineWidth: number;
@@ -228,7 +228,7 @@ export const DEFAULT_CONFIG: Config = {
   look: {
     sunAzimuth: 40,
     sunElevation: 38,
-    fogDensity: 0.005,
+    fogDensity: 0.003,
     shadowSoftness: 3,
     grassLow: '#9c9c52',
     grassHigh: '#d2b870',
@@ -252,12 +252,12 @@ export const DEFAULT_CONFIG: Config = {
     loadingFade: 0.6,
   },
   sheet: {
-    extent: 400,
+    extent: 300,
     woods: 60,
-    hills: 6,
+    hills: 0,
     sideColour: '#776349',
-    sideDepth: 6,
-    outlineWidth: 0.25,
+    sideDepth: 1,
+    outlineWidth: 0.2,
     outlineOpacity: 0.5,
   },
   camera: {

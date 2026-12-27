@@ -4,8 +4,16 @@ title: Survey backdrop
 status: adopted
 owner:
 updated: 2026-12-27
-code: []
-tests: []
+code:
+  [
+    src/core/groundShape.ts,
+    src/core/surveySheet.ts,
+    src/core/sheetContours.ts,
+    src/view/surveySheet.ts,
+    src/view/sheetInk.ts,
+    src/view/modelSides.ts,
+  ]
+tests: [tests/surveySheet.test.ts, tests/groundShape.test.ts, tests/cameraRig.test.ts]
 ---
 
 # Survey backdrop
@@ -26,7 +34,8 @@ explain.
   is a flat sheet of parchment, and everything on it is a 2D drawing in the game's ink-sketch style.
   No 3D models or 3D land stand beyond the map. It is drawn in survey ink on parchment, in the survey's own colours, with no height
   and no shadow of its own. Its drawings are the wider country in the survey's manner: woods as
-  small ink tree marks and hills as ink hachures, placed from the map's seed. The contour lines, the
+  small ink tree marks, and, when `sheet.hills` is above 0, hills as ink hachures, placed
+  from the map's seed. The contour lines, the
   path and the canals are drawn on it too, as described below.
 - **The cut face is solid.** At each edge, the map's material is solid to the edge: the earth of the
   land, and the stone of the canal banks and the path's stonework. The parchment sits flat
@@ -48,9 +57,11 @@ explain.
   the sheet, as a model's edge does. It is faint enough to read as a line on paper, not as a frame.
 - **Nothing beyond the map is playable.** The sheet cannot be picked, dug, surveyed or cleared,
   and the survey line, when aimed off the map, is blocked as it is now.
-- **Where the sheet ends.** The sheet runs out to 400 units from the map's centre, where the
-  far haze hides it. From the default camera, and when the player orbits low, the sheet's far
+- **Where the sheet ends.** The sheet runs out to 300 units from the map's centre, where it
+  fades into the far haze. From the default camera, and when the player orbits low, the sheet's far
   edge is hidden, so no gap of empty background shows past any edge of the map.
+- **The camera stays above it.** The camera never goes below the sheet, so it cannot cut through
+  the parchment.
 - **The sheet is never in the way.** It does not change the map's seed, its heights, its undo
   history or the way digging, the survey or the lock behave.
 - **Light and shade.** The sheet is parchment in the game's own light, with no clouds drifting
@@ -61,34 +72,34 @@ explain.
 The sheet's drawings (the tree marks and hachures beyond the edges) and the model's side and
 outline are new looks for the wider country. They go through the look-dev studio first
 (`docs/process/look-dev.md`): the owner approves their sheet before they go into the world. The
-count is about 60 woods clumps and 6 hills on a typical map, drawn as flat ink, each a few marks
+count is about 60 woods clumps on a typical map (hills are off by default), drawn as flat ink, each a few marks
 and no more.
 
 ## Acceptance criteria
 
-- [ ] AC-1: Past each edge of the map there is parchment, not empty background, out to 400 units
+- [x] AC-1: Past each edge of the map there is parchment, not empty background, out to 300 units
       from the map's centre; from the default camera, and when the player orbits low, the sheet's
       far edge is hidden in the haze and no gap of background shows past any edge of the map.
       (check: manual, QA playthrough screenshots at the default camera and orbiting low)
-- [ ] AC-2: The sides of the map are solid earth from the edge of the land down to the sheet, with
+- [x] AC-2: The sides of the map are solid earth from the edge of the land down to the sheet, with
       no gap, from every view the player can reach. (check: manual, QA playthrough screenshots
       orbiting low at each edge)
-- [ ] AC-3: A thin ink outline runs round the top edge of the map where it meets the sheet, and it
+- [x] AC-3: A thin ink outline runs round the top edge of the map where it meets the sheet, and it
       is faint at the default settings. (check: manual, QA playthrough screenshot; `look` outline
       opacity at its default)
-- [ ] AC-4: The sheet is drawn as flat ink on parchment, with no 3D land and no shadow of its own.
+- [x] AC-4: The sheet is drawn as flat ink on parchment, with no 3D land and no shadow of its own.
       (check: `tests/surveySheet.test.ts` › "is flat ink on parchment")
-- [ ] AC-5: The sheet and the sides cost a fixed amount per frame, at most 200 000 triangles and 12
+- [x] AC-5: The sheet and the sides cost a fixed amount per frame, at most 200 000 triangles and 12
       draw calls for all of them, on any map. (check: `tests/surveySheet.test.ts` › "stays within
       its triangle and draw-call budget")
-- [ ] AC-6: The sheet is built once when the map is, and does no work on a frame unless a setting
+- [x] AC-6: The sheet is built once when the map is, and does no work on a frame unless a setting
       changes. (check: `tests/surveySheet.test.ts` › "builds once and does no work per frame")
-- [ ] AC-7: Changing a `sheet.*` setting live re-syncs the sheet, the sides and the outline without
+- [x] AC-7: Changing a `sheet.*` setting live re-syncs the sheet, the sides and the outline without
       regenerating the map. (check: `tests/surveySheet.test.ts` › "a changed setting re-syncs
       without a new map")
-- [ ] AC-8: Nothing on the sheet can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
+- [x] AC-8: Nothing on the sheet can be picked, dug, surveyed or cleared, and seeds 1 to 12 play
       through exactly as before. (check: `tests/surveySheet.test.ts` › "is not picked"; the fingerprint (`npm run fingerprint`) compared with `cmp`)
-- [ ] AC-9: The woods marks and hachured hills on the sheet are placed from the map's seed, and
+- [x] AC-9: The woods marks and hachured hills on the sheet are placed from the map's seed, and
       none lies on the map. (check: `tests/surveySheet.test.ts` › "places the sheet's drawings
       beyond the map on seeds 1 to 12")
 - [x] AC-10: The sheet's drawings, sides and outline are approved by the owner on their studio
@@ -96,28 +107,32 @@ and no more.
       by the owner and saved in `docs/studio`)
 - [ ] AC-11: The whole picture from the default camera, with the sheet, is approved by the owner in
       the game. (check: manual, QA playthrough screenshots)
-- [ ] AC-12: The village path and the feeder and outflow canals continue past each edge of the map
+- [x] AC-12: The village path and the feeder and outflow canals continue past each edge of the map
       as survey drawings on the sheet, and each meets the map's own line at the edge exactly.
       (check: `tests/surveySheet.test.ts` › "carries the path and canals onto the sheet"; manual,
       QA playthrough screenshot at the edge)
-- [ ] AC-13: The contour lines drawn on the sheet meet the map's own contours at each edge, at the
+- [x] AC-13: The contour lines drawn on the sheet meet the map's own contours at each edge, at the
       same heights, with no break. (check: `tests/surveySheet.test.ts` › "continues the map's
       contours past each edge")
-- [ ] AC-14: The hills and valleys on the sheet are a function of the map's seed: the same seed
+- [x] AC-14: The hills and valleys on the sheet are a function of the map's seed: the same seed
       gives the same sketch every time, and the sketch of seed 7 is the same whether it is drawn
       before or after another map is made. (check: `tests/surveySheet.test.ts` › "is the same for
       a seed every time")
-- [ ] AC-15: The path and canals on the sheet are the map's own lines carried on, so their
+- [x] AC-15: The path and canals on the sheet are the map's own lines carried on, so their
       direction at the edge matches the map's line there. (check: `tests/surveySheet.test.ts` ›
       "carries the path and canals onto the sheet")
+- [x] AC-16: The camera never goes below the lowest point of the world, the sheet, however it is
+      orbited, panned or zoomed, so it never cuts through the parchment. (check:
+      `tests/cameraRig.test.ts` › "never takes the camera down to the survey sheet")
 
 ## Tuning
 
-- `sheet.extent` (how far the sheet reaches from the map's centre, in units; 400).
-- `sheet.woods` (60 clumps of marks), `sheet.hills` (6 hachured hills).
+- `sheet.extent` (how far the sheet reaches from the map's centre, in units; 300).
+- `sheet.woods` (60 clumps of marks), `sheet.hills` (hachured hills; 0).
 - `sheet.sideColour` (the model's cut face, as the earth's colour), `sheet.sideDepth` (how far
-  below the lowest ground the sides drop to the sheet, in units; 6).
-- `sheet.outlineWidth` (0.25 units), `sheet.outlineOpacity` (0.5).
+  below the lowest ground the sides drop to the sheet, in units; 1). The lowest ground is the lowest anywhere on the map, or
+  the canal's bed.
+- `sheet.outlineWidth` (0.2 units), `sheet.outlineOpacity` (0.5).
 
 All are read when the sheet is built, so changing one live rebuilds the sheet, sides and outline
 only. Nothing about the map is regenerated and nothing beyond it is stored in the map or the undo
@@ -161,6 +176,11 @@ history.
   contours, canals and paths continue the map's own country, so they fit the game's logic.
 - 2026-12-27: Requested. Anything drawn outside the playable area is a flat survey map: all of it is
   2D drawing in the game's ink-sketch style, with no 3D models.
+- 2026-12-27: Requested, on approving the studio sheet. The camera must not be able to go below
+  the lowest point of the world, so it cannot clip below the parchment.
+- 2026-12-27: Requested, on seeing the sheet in the game. New defaults: the sheet reaches 300
+  units, the model is 1 unit deep, the outline is 0.2 wide, no hachured hills are drawn, and the
+  haze is lighter (`look.fogDensity` 0.003). These replace the figures in earlier decisions.
 
 ## Open questions
 

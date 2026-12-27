@@ -5,12 +5,14 @@ import { distToPolyline } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
 import { CONTOUR_LIFT } from '../src/core/sheetContours';
 import { countryShape, offMap, sketchSheet, type SheetSketch } from '../src/core/surveySheet';
-import { ModelSides } from '../src/view/modelSides';
+import { ModelSides, sheetLevel } from '../src/view/modelSides';
 import { SurveySheet } from '../src/view/surveySheet';
-import { frame, sharedMap } from './helpers';
+import { World } from '../src/view/world';
+import { frame, makeGame, sharedMap } from './helpers';
 
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
-const OPTS = { extent: 400, woods: 60, hills: 6, interval: 1 };
+/** The default sheet, with hills, which are off by default. */
+const OPTS = { ...DEFAULT_CONFIG.sheet, hills: 6, interval: 1 };
 
 /** Sketched once per seed, as each takes a moment. */
 const sketches = new Map<number, SheetSketch>();
@@ -156,6 +158,18 @@ describe('the survey sheet, drawn', () => {
     }
   });
 
+  it('survey-backdrop AC-2, AC-4: lies below all the land and the canal on seeds 1 to 12', () => {
+    for (const seed of [...SEEDS, 20]) {
+      const map = mapOf(seed);
+      const level = sheetLevel(map, DEFAULT_CONFIG);
+      expect(
+        map.hm.original.every((h) => h > level),
+        `seed ${seed}`,
+      ).toBe(true);
+      expect(map.H - DEFAULT_CONFIG.canal.depth, `seed ${seed}`).toBeGreaterThan(level);
+    }
+  });
+
   it('survey-backdrop AC-5: stays within its triangle and draw-call budget', () => {
     for (const seed of SEEDS) {
       const { sheet, sides } = views(seed);
@@ -191,5 +205,23 @@ describe('the survey sheet, drawn', () => {
     expect([sheet.sketched, sheet.drawn]).toEqual([2, 2]);
     expect(sheet.sketch!.hills).toHaveLength(2);
     expect(site.map).toBe(map);
+  });
+});
+
+describe('the sheet in the world', () => {
+  it('survey-backdrop AC-8: is not picked', () => {
+    const { game, cfg } = makeGame(7);
+    const world = new World(new THREE.Scene(), game, cfg);
+    const { hm } = game.site;
+    const off = hm.halfExtent + 10;
+    const from = new THREE.Vector3(off, 80, 0);
+    const down = new THREE.Vector3(0, -1, 0);
+    expect(world.pick(new THREE.Raycaster(from, down))).toBeNull();
+    expect(hm.raycast(from, down)).toBeNull();
+    // Aimed off the map, the survey line is blocked.
+    expect(game.beginSurvey(game.site.path.end!)).toBe(true);
+    expect(game.updateSurvey({ x: off, z: 0 })?.status).not.toBe('ok');
+    expect(game.approveSurvey()).toBe(false);
+    world.dispose();
   });
 });

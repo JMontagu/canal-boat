@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { Heightmap } from '../src/core/heightmap';
 import { CameraRig } from '../src/view/cameraRig';
+import { sheetLevel } from '../src/view/modelSides';
+import { sharedMap } from './helpers';
 
 function rig(): CameraRig {
   const hm = new Heightmap(65, 1);
@@ -18,6 +20,28 @@ describe('CameraRig', () => {
     expect(r.camera.position.y).toBeGreaterThan(r.target.y);
     r.orbit(0, 100000);
     expect(r.polar).toBeGreaterThan(0);
+  });
+
+  it('survey-backdrop AC-16: never takes the camera down to the survey sheet', () => {
+    const cfg = cloneConfig(DEFAULT_CONFIG);
+    // The default, and the shallowest the panel lets the model be.
+    cfg.sheet.sideDepth = 1;
+    for (const seed of [1, 7, 12]) {
+      const map = sharedMap(seed);
+      const { hm } = map;
+      const level = sheetLevel(map, cfg);
+      const r = new CameraRig(hm, cfg, 1.5);
+      // As low and as close as the camera goes, over the whole map.
+      r.zoom(-50);
+      r.orbit(0, -100000);
+      for (let z = -70; z <= 70; z += 7) {
+        for (let x = -70; x <= 70; x += 7) {
+          r.shift(x - r.target.x, z - r.target.z);
+          // Nothing is drawn nearer than the near plane, so it stays that far clear.
+          expect(r.camera.position.y - r.camera.near, `seed ${seed}`).toBeGreaterThan(level);
+        }
+      }
+    }
   });
 
   it('keeps the zoom distance within the configured limits', () => {

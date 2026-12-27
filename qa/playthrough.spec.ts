@@ -22,6 +22,8 @@ const SEED = 7;
 const outDir = path.resolve(process.env.QA_OUT ?? 'qa-out/head');
 const appDir = path.resolve(process.env.QA_APP_DIR ?? '.');
 const VIEW = { width: 960, height: 600 };
+/** Radians of orbit per pixel dragged: `camera.orbitSpeed`'s default. */
+const ORBIT_SPEED = 0.005;
 const TIME_SCALE = Number(process.env.QA_TIME_SCALE ?? 6);
 /** Keep aim points this far inside the window, clear of the hint text and the FPS counter. */
 const MARGIN = { x: 110, top: 90, bottom: 100 };
@@ -581,6 +583,54 @@ const steps: Step[] = [
     },
   },
 ];
+
+/**
+ * Turn the camera to look in from outside one edge of the map, as low as it goes, as a player
+ * would: an orbit drag, then the arrow key held until the view stops at that edge.
+ */
+async function lookLow(page: Page, azimuth: number) {
+  const camera = async () => (await readState(page))!.camera as { azimuth: number };
+  const turn = azimuth - (await camera()).azimuth;
+  const short = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const x = VIEW.width / 2 + short / (2 * ORBIT_SPEED);
+  await page.mouse.move(x, VIEW.height / 2 + 200);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(x - short / ORBIT_SPEED, VIEW.height / 2 - 200, { steps: 12 });
+  await page.mouse.up({ button: 'right' });
+  // How far the view has gone toward that edge. It may still slide along it after it stops.
+  const reach = async () => {
+    const c = (await readState(page))!.camera as { x: number; z: number };
+    return Math.sin(azimuth) * c.x + Math.cos(azimuth) * c.z;
+  };
+  await page.keyboard.down('ArrowDown');
+  let last = -Infinity;
+  for (let i = 0; i < 80; i++) {
+    await page.waitForTimeout(400);
+    const now = await reach();
+    if (now - last < 0.5) break;
+    last = now;
+  }
+  await page.keyboard.up('ArrowDown');
+}
+
+const LOW_EDGES = [
+  ['east', Math.PI / 2],
+  ['south', 0],
+  ['west', -Math.PI / 2],
+  ['north', Math.PI],
+] as const;
+
+for (const [i, [edge, azimuth]] of LOW_EDGES.entries()) {
+  steps.push({
+    id: `low-${edge}`,
+    title: i === 0 ? 'Boat leaving along the outflow' : `Low over the ${LOW_EDGES[i - 1]![0]} edge`,
+    action: `Orbit low and pan to the ${edge} edge of the map.`,
+    expect:
+      'The map is a model on a parchment survey: its cut face is solid earth down to the sheet, a faint ink line runs round its top, the sheet carries contours, woods and the canals and path in flat ink, and no empty background shows past any edge (survey-backdrop AC-1, AC-2, AC-3, AC-11, AC-12).',
+    settleMs: 300,
+    run: async ({ page }) => lookLow(page, azimuth),
+  });
+}
 
 const save = (dir: string, run: RunRecord) =>
   fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run, null, 2));
