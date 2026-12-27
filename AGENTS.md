@@ -11,6 +11,8 @@ how it is played. This file covers how to work on it.
 - A desktop-only 3D canal-building sandbox: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
 - `npm run build` produces one self-contained file, `dist/index.html` (via `vite-plugin-singlefile`).
 - Node 20 or newer.
+- Claude Code cloud sessions are set up by `.claude/hooks/session-start.sh` (Node from `.nvmrc`,
+  `npm ci`, `gh stack`), whichever cloud environment they run in. Add new tools there.
 
 ## Commands
 
