@@ -2,13 +2,6 @@ import type { Pt } from './heightmap';
 import type { Change } from './changes';
 import type { Revised } from './revised';
 
-export interface Pile {
-  x: number;
-  z: number;
-  radius: number;
-  height: number;
-}
-
 /** The canal is one unbranching path of samples, in the order they were dug. */
 export class CanalPath implements Revised {
   readonly samples: Pt[] = [];

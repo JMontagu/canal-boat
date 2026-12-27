@@ -1,5 +1,5 @@
 import type { Activity } from './activity';
-import { History, type Pile } from './canal';
+import { History } from './canal';
 import type { Change } from './changes';
 import type { Config } from './config';
 import type { Pt } from './heightmap';
@@ -34,7 +34,6 @@ export interface GameEvents extends JobEvents {
   onInvalid?: () => void;
   onLock?: (open: boolean) => void;
   onBlocked?: () => void;
-  onPile?: (pile: Pile) => void;
 }
 
 /**

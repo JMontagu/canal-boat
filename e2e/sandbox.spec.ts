@@ -11,7 +11,6 @@ type State = {
   wetCount: number;
   boatS: number;
   docked: boolean;
-  piles: number;
   undoButton: string;
   undoOpacity: number;
 };
@@ -43,7 +42,6 @@ test('look-and-feel AC-7: plays a full run: dig the route, open the lock, the bo
   await shot(page, '02-mid-dig');
   await page.evaluate(() => window.__canalBoat!.digRoute());
   expect((await state(page)).pathLength).toBeGreaterThan(start.pathLength);
-  expect((await state(page)).piles).toBeGreaterThan(0);
 
   await page.evaluate(() => window.__canalBoat!.toggleLock());
   await page.waitForTimeout(3000);

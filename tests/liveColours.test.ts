@@ -36,7 +36,6 @@ function scene() {
     tufts: world.grass.group,
     trees: world.trees.group,
     water: world.water.group,
-    spoil: world.piles.mesh,
     'green path': world.villageGroup,
     sky,
   };
@@ -69,7 +68,7 @@ const USES: Record<Colour, string[]> = {
   // And the flowers' stems, each in its own shade: see flowers.test.ts.
   grassLow: ['ground', 'tufts'],
   grassHigh: ['ground', 'tufts'],
-  soil: ['ground', 'spoil'],
+  soil: ['ground'],
   pathColor: ['ground', 'green path'],
   waterColor: ['water'],
   leafLight: ['trees'],

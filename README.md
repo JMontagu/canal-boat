@@ -10,7 +10,7 @@ before his neighbours do.
 
 You are one of those lords, with an Act of Parliament, a gang of navvies and a company of masons.
 Lay your line across the hills in iron-gall ink, and your crew fells the woods, digs the cut and
-heaps the spoil, banking the canal up over dips and cutting it through rises, while the masons
+banking the canal up over dips and cutting it through rises, while the masons
 raise humpbacked bridges. Each line is a small puzzle: the canal can only turn so tight, it can't
 cross a deep drop or climb a high hill, and the village and its old footpath are in the way. When the canal reaches the dock,
 open the lock, let the water in, and watch the first boat sail the whole way to a cheering quay.

@@ -133,8 +133,8 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'ground',
     title: 'Painted ground',
     notes:
-      'Flat grass running up a hill to a slope steep enough to show soil, with a dug canal, spoil ' +
-      'heaps, the worn path and the scar of an old line, grass tufts and drifting cloud shade.',
+      'Flat grass running up a hill to a slope steep enough to show soil, with a dug canal, ' +
+      'the worn path and the scar of an old line, grass tufts and drifting cloud shade.',
     build: groundScene,
   },
   {

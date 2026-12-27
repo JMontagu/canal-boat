@@ -3,7 +3,7 @@ id: undo-redo
 title: Undo and redo
 status: built
 owner:
-updated: 2026-12-23
+updated: 2026-12-28
 baseline: 0.0.13-alpha
 code:
   [
@@ -30,7 +30,7 @@ puzzle to adjust, not a punishment.
 
 ## Behaviour
 
-- Z undoes a whole approved line at once: the terrain, the path, the spoil piles, the retaining
+- Z undoes a whole approved line at once: the terrain, the path, the retaining
   walls and the cleared trees and flowers are restored exactly. Shift+Z redoes it.
 - History has no step limit and stores changes to the touched cells, not snapshots. A new line
   clears redo. Lock toggles are not part of history.
@@ -67,7 +67,7 @@ puzzle to adjust, not a punishment.
 
 ## Acceptance criteria
 
-- [x] AC-1: Undo restores terrain, path and piles exactly; redo puts the line back. (check:
+- [x] AC-1: Undo restores terrain and path exactly; redo puts the line back. (check:
       `tests/game.test.ts` › "undoes a whole surveyed line at once…", "redo puts the line back")
 - [x] AC-2: There is no step limit, and a new action clears redo. (check: `tests/canal.test.ts` ›
       "History" tests; `tests/game.test.ts` › "steps back through every approved line, with no

@@ -18,7 +18,7 @@ import { Hachures } from './hachures';
 import { INK, inkOf } from './surveyGuide';
 import { RetainingWalls } from './retainingWalls';
 import { HoverShimmer } from './shimmer';
-import { BOAT_SINK, BoatModel, LockStructure, PileField } from './structures';
+import { BOAT_SINK, BoatModel, LockStructure } from './structures';
 import { ReachWash } from './reachWash';
 import { TerrainMesh } from './terrainMesh';
 import { FlowerField } from './flowers';
@@ -60,7 +60,6 @@ export class World {
   readonly sides: ModelSides;
   readonly lock: LockStructure;
   readonly water: CanalWater;
-  readonly piles: PileField;
   readonly walls: RetainingWalls;
   /** The slopes the survey line would need, in ink strokes on the land. */
   readonly hachures: Hachures;
@@ -134,7 +133,6 @@ export class World {
     this.passengers = createPassengers();
     this.group.add(this.dockCrowd.group, this.villagers.group, this.passengers.group);
     this.water = new CanalWater(game, cfg);
-    this.piles = new PileField(game.site);
     this.walls = new RetainingWalls(game);
     this.hachures = new Hachures(map.hm, INK.valid);
     this.pathBridges = new PathBridges(game.site.footpath);
@@ -145,7 +143,6 @@ export class World {
       this.reach.mesh,
       this.lock.group,
       this.water.group,
-      this.piles.mesh,
       this.walls.mesh,
       this.hachures.mesh,
       this.pathBridges.group,
@@ -190,7 +187,6 @@ export class World {
       this.flowers,
       this.grass,
       ...this.paper,
-      this.piles,
       { update: ({ time, dt }) => this.placeBoat(time, dt) },
       { update: ({ time }) => this.updatePassengers(time, this.cheering) },
       ...Object.values(this.shimmers),
@@ -316,7 +312,6 @@ export class World {
     this.sheet.dispose();
     this.sides.dispose();
     this.water.dispose();
-    this.piles.dispose();
     this.walls.dispose();
     this.hachures.dispose();
     this.pathBridges.dispose();

@@ -57,8 +57,7 @@ Defaults (`src/core/config.ts:193-297`). Distances are from the canal's centre l
    they grow longer, as today's rule makes them (Conflicts 5).
 8. **Collisions:** holding walls, grass, path paint and the quay; bridges by accepted clipping.
    Survey stakes are on the centre line and unaffected. pounds AC-19, AC-9 and AC-15 are
-   compatible; the spec amends pounds AC-4. Spoil stops being a collision because it is removed
-   (Conflicts 7).
+   compatible; the spec amends pounds AC-4. Spoil is removed (Conflicts 7).
 9. **Survey follows the works by itself: partly wrong.** Paper trees follow the works' reach once
    it includes the towpath. Hachures need code of their own (start at the towpath's far edge, none
    for the low bank).
@@ -68,6 +67,20 @@ Defaults (`src/core/config.ts:193-297`). Distances are from the canal's centre l
     settings and places, the same built a sample at a time or rebuilt.
 12. **Standing bridges keep their size: holds.** The arch stays a module constant and a bridge
     keeps the `halfSpan` it was built with.
+
+## Stages
+
+| Stage                                                                                                          | ACs                                  | State    |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| 1. Remove the spoil piles; the spec's Index row                                                                | 18                                   | finished |
+| 2. Towpath look in the studio: the shelf's shape and paint, off in the game. **Pauses for the owner's review** | 14 (studio half)                     | next     |
+| 3. Towpath in the world                                                                                        | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13   |          |
+| 4. The dock                                                                                                    | 11, 19                               |          |
+| 5. Tight places and protected width                                                                            | 4, 15, 16, 17, 14 (playthrough half) |          |
+
+For stage 2: `towpath.ts` holds side and cross-section, and the game passes no side until stage 3,
+so the look can be drawn without being wired in. AC-17 needs plan times from before the towpath
+too: measure them on `main`.
 
 ## Conflicts
 
@@ -234,55 +247,12 @@ falls to the end height at `halfSpan` (5.4). On level ground its top at lateral 
 
 ### 7. Removing spoil
 
-**Nothing gameplay depends on the piles.** They are positions in a list, drawn as instances. Neither
-`canDig`, the water, the lock, the boat nor the heightmap reads them, and `placeSpoil` uses no
-random numbers, so maps are unaffected. **Saved settings still load:** `mergeConfig`
-(`config.ts:306-320`) walks only the keys of the current config, so a saved `canal.spoilClearance`
-is ignored, and it disappears at the next save. No QA or e2e preset sets it.
-
-Everything that uses it:
-
-- **Core.** `src/core/spoil.ts` (delete: `PILE_EVERY`, `SpoilMap`, `placeSpoil`). `canal.ts:5-10`
-  `Pile`. `digCrew.ts` (`CrewSite.piles`, `CrewEvents.onPile`, `sincePile`, `side`, lines 76-86,
-  `changes()` returning `spoilPiles`). `changes.ts:38-44` `spoilPiles` and `ChangeTarget.piles`.
-  `site.ts:30,94` `piles` and its revision. `game.ts:37` `GameEvents.onPile`. `bareGround.ts:63`
-  the piles' bare discs (and the comment at 27). `config.ts:7,198` `spoilClearance`.
-- **View and UI.** `structures.ts:157-215` `PileField`. `world.ts:21,63,137,148,193,319` its use.
-  `panel.ts:70` the slider. `main.ts:429` `piles` in the test hook's state.
-- **Studio.** `studio/land.ts:10,73-90` draws piles in `groundScene`. `studio/subjects.ts:136-137`
-  mentions spoil heaps. `docs/studio/ground.jpg` and `docs/look-book/studio/ground.jpg` show them.
-- **Tests.** `tests/spoil.test.ts` (delete). `digCrew.test.ts`, `game.test.ts` (232-283, 444-453,
-  576, 725-735), `changes.test.ts:14-33`, `revised.test.ts:37`, `site.test.ts:24`,
-  `bareGround.test.ts` (85, 101-102, 200-207), `liveColours.test.ts:39,72`,
-  `fingerprint.test.ts:17,69`.
-- **e2e and QA.** `e2e/sandbox.spec.ts:14,46` expects `piles > 0`. `qa/playthrough.spec.ts:318,336,
-428,471` names them and checks "spoil piles exist". `qa/judge.ts` gives the specs as context.
-- **Docs.** `README.md:13` "heaps the spoil". `CHANGELOG.md` needs an Unreleased line (history
-  stays).
-- **Not affected:** audio and dust (driven by `onDig`; nothing subscribes to `onPile`), grass views
-  (they follow `site.revision` and `bareGround`), `lineJob.ts` (comments only, about heaped earth).
-
-Not obvious:
-
-- `SpoilMap` is also what types `CrewSite.map`, which `canDig` needs: replace it with the route
-  context's map type, don't just delete it.
-- `RevisedList` (`src/core/revised.ts`) is used only for piles, so it and its test case become
-  dead.
-- `revised.test.ts` asserts every part's revision rises on a dig, piles among them.
-- `digCrew.ts:71` `last` is used only to place spoil, so it goes too or lint fails; `structures.ts`
-  loses its only use of `brushedMaterial`, `Pile` and `Site`.
-- The fingerprint dump loses its pile count. The height and surface hashes should not change, which
-  is a good check on the removal.
-- digging AC-5 is retired; `digging.md` behaviour and Tuning mention the setting.
-
-**Best removed as its own first stage.** It is a pure deletion with its own criterion (AC-18),
-needs nothing from the towpath, and keeps the towpath's diffs and fingerprint changes readable.
-
-**Specs that mention spoil** (checked against the spec's last decision): `digging.md` (lines 37-38,
-AC-5 at 54-56, Tuning at 64), `pounds.md` (front matter `code` line 34, Out of scope line 243),
-`undo-redo.md` (33, AC-1), `nature-and-clearing.md` (82, 91, AC-14 at 171, 213), `look-and-feel.md`
-(77, 156, AC-9 at 196), and `game-spec-v0.1.md` (kept as written). **The list of five is complete**
-among the system specs; `specs/process/` and `_template.md` were not read.
+**Done in stage 1.** `spoil.ts`, `Pile`, `PileField`, `RevisedList`, `canal.spoilClearance` and the
+pile count in the fingerprint are gone, and the five system specs are updated (digging AC-5 is
+retired). Seeds 1-12 dump the same as before, the pile count aside. `CrewSite.map` is now the route
+context's map type. `tests/towpath.test.ts` holds the AC-18 test: it takes 5.5 from the canal as
+past the works on seed 7's first line, so stage 3, which widens the works to 5.25 and more, must
+recheck that distance.
 
 ### 8. Smaller points
 
@@ -349,14 +319,13 @@ Where symmetry is written in, each needs the side:
   collisions.
 - Bridges and their paper drawing get no new look. The clipping is accepted.
 - Any change to the quay, people or lock stonework.
-- The `embankment` and `cutting` sheets change too (wider top, a ledge). The `ground` sheet loses
-  its spoil heaps.
+- The `embankment` and `cutting` sheets change too (wider top, a ledge).
 - The paper bridge's heights scale by `span/10.8` (`src/view/inkTextures.ts:241-298`), so the
   longer cutting bridges get a taller drawing than the stone. Part of the accepted bridge flaws.
 
 ## Performance risks
 
-- **Drawing:** no new draw calls (one fewer without the piles). One more per-vertex attribute on the
+- **Drawing:** no new draw calls. One more per-vertex attribute on the
   256 x 256 terrain (65k floats), re-uploaded by dirty rows (`terrainMesh.ts:194-224`). Stones are
   procedural in the fragment shader, only where the mask is above zero. A typical canal is about 110
   to 150 units (220 to 300 samples, cap 900), some 200 square units of towpath, so about 1000
@@ -382,7 +351,6 @@ Where symmetry is written in, each needs the side:
 
 ## Build notes
 
-- **Suggested first stage: remove spoil** (Conflicts 7, AC-18), before any towpath work.
 - Don't work round flaws at bridges or their ramps; check only that the boat passes.
 - Planned later: horse, towrope, redesigned bridges with the towpath under them (and to the quay)
   and grass regrowth on the banks. Keep the towpath's look independent of what grows beside it. Bare earth with stones
@@ -430,18 +398,17 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 
 ## Code map
 
-- `src/core/config.ts` `f70019d1b686` every tunable value, saved-settings merge
+- `src/core/config.ts` `3d01fef4fa40` every tunable value, saved-settings merge
 - `src/core/pound.ts` `85f772f55fa1` the ground for one water level, rebuild and reshape
 - `src/core/earthworks.ts` `f9870b9ba45c` cross-section, reach, slopes, heap and cut field
 - `src/core/heightmap.ts` `bf2baf2aab8d` the 0.5 grid and its channel array
-- `src/core/canal.ts` `3a81adb16d08` canal samples, history, `Pile`
+- `src/core/canal.ts` `f0108d15dd49` canal samples, history
 - `src/core/keepOut.ts` `c7980c32ae77` what slopes keep off, and wall rims
 - `src/core/retaining.ts` `31fcf335a308` holding walls
 - `src/core/routePlanner.ts` `e2ef00f71d64` route planning and what blocks it
 - `src/core/surveyor.ts` `913359ac1abb` the survey line
 - `src/core/steering.ts` `633f8a8c39dd` turning and gravity
-- `src/core/spoil.ts` `a84eef83bf37` spoil placement
-- `src/core/revised.ts` `75673a0ce899` revision counting, the pile list
+- `src/core/revised.ts` `363184bbac70` revision counting
 - `src/core/grass.ts` `36ff9fe548c3` where grass tufts grow
 - `src/core/mapgen.ts` `7e765e52e526` map layout, dock, stub, village, route
 - `src/core/bridgeSpan.ts` `615465380255` a bridge's length
@@ -453,13 +420,13 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/core/footpath.ts` `e40d16c599b0` the path and bridge records
 - `src/core/canalWorks.ts` `46b42580fd86` ground the canal takes
 - `src/core/footprint.ts` `ade85e104941` clearing footprint
-- `src/core/bareGround.ts` `97efb8241df5` where grass cannot grow
+- `src/core/bareGround.ts` `57f451b60307` where grass cannot grow
 - `src/core/pathWear.ts` `ed459960c93b` path paint per vertex
-- `src/core/site.ts` `530e9639b8f0` what is on the map, kept discs
-- `src/core/game.ts` `b6d387f121f7` core loop
+- `src/core/site.ts` `3089a919411d` what is on the map, kept discs
+- `src/core/game.ts` `5424ceb5301f` core loop
 - `src/core/lineJob.ts` `005dfacff5ff` one line's clearing, dig and build
-- `src/core/digCrew.ts` `7eafbedf4fe6` the crew
-- `src/core/changes.ts` `05d35aacf7ab` undoable changes
+- `src/core/digCrew.ts` `3191d51ff94a` the crew
+- `src/core/changes.ts` `67ae8d93bc53` undoable changes
 - `src/core/slopePreview.ts` `054d725bdd2e` survey slopes
 - `src/core/clearingPreview.ts` `586342e60470` survey's marked trees and flowers
 - `src/core/clearing.ts` `049665b7ccb3` nature state
@@ -472,19 +439,19 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/view/pathCutouts.ts` `198cb0a00b16` paper bridges
 - `src/view/inkTextures.ts` `689785831d39` bridge elevation drawing
 - `src/view/hachures.ts` `f74fe624c4f7` hachure strokes
-- `src/view/structures.ts` `cbc09e0dfe39` lock, boat, spoil views
-- `src/view/world.ts` `e12c17e8e107` mooring shift, stonework, view list
+- `src/view/structures.ts` `d5557eb4238e` lock and boat views
+- `src/view/world.ts` `a1c34db502a6` mooring shift, stonework, view list
 - `src/view/people.ts` `5b5d4e696e57` quay crowd and passengers
 - `src/view/grass.ts` `a7909d807719` grass tuft view
 - `src/view/dust.ts` `21b5bf57f4b7` digging dust
 - `src/view/cameraRig.ts` `c858241c4c7a` default camera
 - `src/view/sunlit.ts` `57d4e96e2402` shader patching
-- `src/ui/panel.ts` `55613908ea71` tuning panel
+- `src/ui/panel.ts` `1f4feac2a1a0` tuning panel
 - `src/ui/audio.ts` `8466631510b9` synthesized sounds
-- `src/main.ts` `d81a9dc395b0` wiring and the test hook
-- `src/studio/subjects.ts` `96ca02deb256` studio subjects
+- `src/main.ts` `ee8c5cb79b4d` wiring and the test hook
+- `src/studio/subjects.ts` `dd02e5b55c9d` studio subjects
 - `src/studio/earth.ts` `f9819d29cb9e` earthworks studio scenes
-- `src/studio/land.ts` `b7d8b5f1ec8a` ground studio scene
+- `src/studio/land.ts` `586272e40c13` ground studio scene
 - `src/studio/flatSite.ts` `af0398bbe192` studio site
 - `tests/helpers.ts` `51b34eef182c` test game
 - `tests/world.test.ts` `b942f09fa1a7` mooring test
@@ -499,16 +466,16 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `tests/masonry.test.ts` `270d345c0e47` arch and quay geometry
 - `tests/mapgen.test.ts` `60e7433f3767` route playability test
 - `tests/routePlanner.test.ts` `4e2fc8a438a1` route blocking tests
-- `tests/spoil.test.ts` `2596cfb470f6` spoil placement
-- `tests/digCrew.test.ts` `10c7e917ec73` crew and piles
-- `tests/game.test.ts` `a2e912f80725` game loop, piles
-- `tests/changes.test.ts` `80871ffef4e2` changes, piles
-- `tests/revised.test.ts` `cc0b828069c3` revision counts
-- `tests/site.test.ts` `4f5ba7a7fa35` site changes
-- `tests/bareGround.test.ts` `bba5c2a14020` bare ground
-- `tests/liveColours.test.ts` `290af5b27959` live colour settings
-- `tests/fingerprint.test.ts` `2c00f9e8070f` state dump
-- `e2e/sandbox.spec.ts` `535ece910b79` browser smoke test
-- `qa/playthrough.spec.ts` `29ef8585b262` QA playthrough
-- `README.md` `e35617216123` what the game does
-- `CHANGELOG.md` `11285679e204` release notes
+- `tests/digCrew.test.ts` `8c1b22ffc556` the crew
+- `tests/game.test.ts` `4df76b2a4bce` game loop
+- `tests/changes.test.ts` `482de982eb4b` changes
+- `tests/revised.test.ts` `c188ae0bff1b` revision counts
+- `tests/site.test.ts` `76b359179729` site changes
+- `tests/bareGround.test.ts` `64f0a97b397e` bare ground
+- `tests/liveColours.test.ts` `511419cf8f10` live colour settings
+- `tests/fingerprint.test.ts` `ad1667d35ce9` state dump
+- `e2e/sandbox.spec.ts` `dddf1c884032` browser smoke test
+- `qa/playthrough.spec.ts` `5a165d68da3b` QA playthrough
+- `README.md` `b6f931e25f94` what the game does
+- `CHANGELOG.md` `3a24c6956e40` release notes
+- `tests/towpath.test.ts` `a3d9dcf44548` towpath's tests

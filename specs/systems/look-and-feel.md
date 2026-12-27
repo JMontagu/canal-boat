@@ -3,7 +3,7 @@ id: look-and-feel
 title: Look and feel
 status: built
 owner:
-updated: 2026-12-27
+updated: 2026-12-28
 baseline: 0.0.13-alpha
 code:
   [
@@ -74,7 +74,7 @@ The natural world is painted after the four Constable paintings in `docs/referen
 README says what each is for). It is the same land, with the same things in the same places: only
 how it looks changes.
 
-- **What it covers:** the ground (grass, bare soil, dug earth, spoil, the worn path and its scar),
+- **What it covers:** the ground (grass, bare soil, dug earth, the worn path and its scar),
   trees, wildflowers, grass tufts, water, the sky, and the light and haze over them.
 - **What it leaves alone:** everything drawn on paper or in ink. The survey line, wash, stakes, tags
   and reach; the paper trees, flowers, bridges and path strips; the undo scrap; the contour ink; and
@@ -153,7 +153,7 @@ how it looks changes.
   are no individual blades, except the grass tufts scattered over the open land (see
   [nature-and-clearing](nature-and-clearing.md)), which take their colour from the same gradient.
 - **Contour ink:** faint ink contour lines drawn in the terrain shader from the original ground,
-  so the trench and spoil piles do not clutter them. They fade in quickly on camera movement or
+  so the trench does not clutter them. They fade in quickly on camera movement or
   action, hold for about 4 seconds of stillness, then fade out over about 2 seconds. Activity during
   the fade brings them back. They can be set always on. They are always lines: ground that is dead
   level is never filled with ink, even at a contour's own height.
@@ -193,7 +193,7 @@ how it looks changes.
       stalls longer than half a second. (check: `tests/clock.test.ts`)
 - [x] AC-9: Each refreshed natural subject (ground, trees, wildflowers, grass tufts, water and sky)
       is approved by the owner on its studio contact sheet, compared with the reference art,
-      before it goes into the game. The ground is shown flat and sloped, with soil, spoil and path;
+      before it goes into the game. The ground is shown flat and sloped, with soil and path;
       the trees as all three kinds; and the sheets under the game's own light, haze and cloud
       shade. (check: manual, `npm run studio:sheet`; approved by the owner 2026-12-27, sheets in
       `docs/studio`)

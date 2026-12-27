@@ -426,7 +426,6 @@ window.__canalBoat = {
     docked: game.lockRun.docked,
     connected: game.site.connectedToDock,
     flags: game.flags().length,
-    piles: game.site.piles.length,
     bridges: game.site.footpath.bridges.length,
     previewBridges: game.surveyPathSketch?.bridges.length ?? 0,
     previewStretches: game.surveyPathSketch?.stretches.length ?? 0,

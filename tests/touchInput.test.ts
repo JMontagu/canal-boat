@@ -149,7 +149,6 @@ describe('TouchInput: aiming', () => {
     expect(s.game.survey?.points.length).toBeGreaterThan(0);
     for (let i = 0; i < 50; i++) s.game.update(0.1);
     expect(s.game.site.path.length).toBe(samples);
-    expect(s.game.site.piles).toHaveLength(0);
     expect(s.touch.held).toBe(true);
   });
 });

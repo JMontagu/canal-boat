@@ -25,7 +25,6 @@ code:
     src/core/digCrew.ts,
     src/core/game.ts,
     src/core/revised.ts,
-    src/core/spoil.ts,
     src/view/terrainMesh.ts,
     src/view/masonry.ts,
     src/view/world.ts,
@@ -48,7 +47,6 @@ tests:
     tests/routePlanner.test.ts,
     tests/mapgen.test.ts,
     tests/world.test.ts,
-    tests/spoil.test.ts,
     tests/digCrew.test.ts,
     tests/game.test.ts,
     tests/changes.test.ts,
@@ -223,9 +221,10 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 - [ ] AC-17: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
       longer than 0.5 s, as in pounds AC-18. (check: manual, timed on the 12 tested seeds before and
       after, in the PR)
-- [ ] AC-18: Digging leaves no spoil piles: past the outer edge of the works the ground and its grass
+- [x] AC-18: Digging leaves no spoil piles: past the outer edge of the works the ground and its grass
       are exactly as before. The spoil's code, setting and drawing are gone, and the specs that
-      describe it are updated. This replaces digging AC-5. (check: unit test, and reading the specs)
+      describe it are updated. This replaces digging AC-5. (check: `tests/towpath.test.ts` ›
+      "towpath AC-18: …", and reading the specs)
 - [ ] AC-19: The boat moors against the quay, on the quay's side of the canal, whichever way the line
       arrives at the dock. Today it shifts away from the quay. (check: unit test on the direction,
       not only the distance)

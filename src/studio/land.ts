@@ -7,7 +7,6 @@ import type { Site } from '../core/site';
 import type { TreeKind } from '../core/treeKinds';
 import { FlowerField } from '../view/flowers';
 import { GrassField } from '../view/grass';
-import { PileField } from '../view/structures';
 import { TerrainMesh } from '../view/terrainMesh';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
@@ -69,12 +68,7 @@ export function dugCountry(): {
 
 /** Everything the ground can be, on one piece of country. */
 export function groundScene(): StudioScene {
-  const { site, terrain, views, group } = dugCountry();
-  for (let x = -14; x <= 14; x += 4)
-    site.piles.push({ x, z: x % 8 === 2 ? 10.2 : -1.2, radius: 1.1, height: 0.55 });
-  const piles = new PileField(site);
-  // The heaps slump in as they appear; show them settled.
-  piles.update({ dt: 0, time: 0, gameTime: 0, cfg: DEFAULT_CONFIG, contourAlpha: 0 });
+  const { terrain, views, group } = dugCountry();
   const line = (z: number): Pt[] =>
     Array.from({ length: 65 }, (_, i) => ({ x: i - 32, z: z + Math.sin(i * 0.25) }));
   terrain.setPath(
@@ -84,10 +78,9 @@ export function groundScene(): StudioScene {
     ],
     DEFAULT_CONFIG.path.width,
   );
-  group.add(piles.mesh);
   return {
     group,
-    views: [...views, { update: (f) => piles.update({ ...f, time: f.time + 1 }) }],
+    views,
     focus: { center: new THREE.Vector3(0, MEADOW, 4), radius: 15 },
     outdoors: 'own-land',
   };

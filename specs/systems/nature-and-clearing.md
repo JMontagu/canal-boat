@@ -3,7 +3,7 @@ id: nature-and-clearing
 title: Nature and clearing
 status: built
 owner:
-updated: 2026-12-27
+updated: 2026-12-28
 baseline: 0.0.13-alpha
 code:
   [
@@ -80,7 +80,7 @@ approved line feel like real work on the landscape.
   camera: moving it back and forth never reshuffles them.
 - **Where grass does not grow:** never on the village path, a re-routed stretch of it, or the scar
   of its old line, nor on
-  anything built or dug: the canal's cut and banks, the water, spoil piles, retaining walls,
+  anything built or dug: the canal's cut and banks, the water, retaining walls,
   bridges and their abutments, the lock, the dock and quay, the supply and outflow canals, the
   buildings, and the map edge.
 - **Grass follows the ground; it is not cleared.** Grass is not a kind of thing the works clear:
@@ -89,7 +89,6 @@ approved line feel like real work on the landscape.
   - where the crew digs, the tufts go as the cut reaches them;
   - where the masons build a wall or bridge, or a re-routed stretch of path is laid, the tufts
     under it go as it appears;
-  - where a spoil pile is thrown up, the tufts under it go with it;
   - where a re-route leaves the old line, the tufts there stay gone: the scar is bare. With
     `path.scarStrength` at 0 there is no scar, and grass grows over the old line like open land.
     Grass keeps off what actually stands: a wall or bridge built before a size setting changed
@@ -169,7 +168,7 @@ approved line feel like real work on the landscape.
       flowers, and thin out as the ground steepens; none stands where the terrain shows bare soil.
       (check: `tests/grass.test.ts` › "nature-and-clearing AC-13: grass over the open land")
 - [x] AC-14: No tuft stands on the village path or its scar (while `path.scarStrength` is above
-      0), the canal, the water, spoil, walls, bridges, the lock, the dock and quay, the supply and
+      0), the canal, the water, walls, bridges, the lock, the dock and quay, the supply and
       outflow canals or the buildings. (check: `tests/bareGround.test.ts` › "seed N: no tuft on
       the path…", seeds 1 to 12, and "grows over a re-route's old line when the scar strength is
       0")
@@ -211,7 +210,7 @@ re-grows the whole field at once, the same way for the same seed.
 - Trees or flowers as an obstacle or cost; regrowth over time.
 - Grass swaying. It will sway in a later breeze system, which also sways the trees, with breezes
   that move across the map and are shaped by the land.
-- Grass growing back over the canal's banks, spoil or a path's scar over time.
+- Grass growing back over the canal's banks or a path's scar over time.
 - Grass as a kind the works clear: no wilting, no paper drawing, no part in the survey.
 
 ## Decisions

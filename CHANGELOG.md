@@ -190,3 +190,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Survey sheet: the map is now a model on the surveyor's desk. Past its edges, where there was empty sky, parchment carries the country beyond in flat ink (contours, woods, and the canals and path running on), and the model has a cut face of earth and a faint ink line round its top. The haze is lighter. New `sheet.*` settings.
 
   ![The village and the outflow canal at the edge of the model, with the survey sheet carrying the country on beyond it](docs/changelog/survey-backdrop.jpg)
+
+- The crew no longer throws up heaps of spoil beside the canal: the land past the works stays as it was, with its grass. The `canal.spoilClearance` setting has gone.
