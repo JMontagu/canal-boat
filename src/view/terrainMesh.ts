@@ -3,6 +3,7 @@ import type { Config } from '../core/config';
 import type { Heightmap } from '../core/heightmap';
 import type { WornLine } from '../core/pathStretches';
 import { pathWear } from '../core/pathWear';
+import { CONTOUR_LIFT } from '../core/sheetContours';
 import { SOIL_FLATNESS } from '../core/soil';
 import { sunlit } from './sunlit';
 import type { Frame, View } from './view';
@@ -25,11 +26,6 @@ vec3 grassColor(float soft, float ground, vec3 low, vec3 high) {
 
 /** Ground this level (rise over run) has no contour ink, and ground this steep has it in full. */
 const CONTOUR_SLOPE = { bare: 0.004, inked: 0.015 };
-/**
- * Contours are drawn this far above their height, so round a level pad at that height the line
- * runs smoothly up the first of the slope instead of breaking off at the pad's edge.
- */
-const CONTOUR_LIFT = 0.04;
 
 const VERT_DECL = /* glsl */ `
 attribute float aGround;
