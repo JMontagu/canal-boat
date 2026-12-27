@@ -1,9 +1,9 @@
 ---
 id: nature-and-clearing
 title: Nature and clearing
-status: adopted
+status: built
 owner:
-updated: 2026-12-22
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code:
   [
@@ -39,6 +39,7 @@ tests:
     tests/flowers.test.ts,
     tests/game.test.ts,
     tests/mapgen.test.ts,
+    tests/mapgenNature.test.ts,
     tests/clearing.test.ts,
     tests/footprint.test.ts,
     tests/clearingPreview.test.ts,
@@ -126,38 +127,38 @@ approved line feel like real work on the landscape.
 
 ## Acceptance criteria
 
-- [ ] AC-1: Woods and flowers follow the seed and differ between seeds. (check:
-      `tests/mapgen.test.ts` › "follows the map seed…")
-- [ ] AC-2: Trees are thick on slopes and hills, sparse but present on flat ground, and keep off the
-      protected areas. (check: `tests/mapgen.test.ts` › "woodland and wildflowers" tests)
-- [ ] AC-3: Density settings scale the woods and flowers; zero leaves only the village trees.
-      (check: `tests/mapgen.test.ts` › "scales with the density setting…")
-- [ ] AC-4: An approved line starts clearing the trees and flowers in the way together, digs only
+- [x] AC-1: Woods and flowers follow the seed and differ between seeds. (check:
+      `tests/mapgenNature.test.ts` › "follows the map seed…")
+- [x] AC-2: Trees are thick on slopes and hills, sparse but present on flat ground, and keep off the
+      protected areas. (check: `tests/mapgenNature.test.ts` › "woodland and wildflowers" tests)
+- [x] AC-3: Density settings scale the woods and flowers; zero leaves only the village trees.
+      (check: `tests/mapgenNature.test.ts` › "scales with the density setting…")
+- [x] AC-4: An approved line starts clearing the trees and flowers in the way together, digs only
       once the trees are down, and clears only within the canal's reach. (check: `tests/game.test.ts` › "clearing trees and flowers
       before the digging" tests)
-- [ ] AC-5: Chopped trees fall away from the canal. (check: `tests/game.test.ts` › "has each chopped
+- [x] AC-5: Chopped trees fall away from the canal. (check: `tests/game.test.ts` › "has each chopped
       tree fall away from the canal"; `tests/trees.test.ts`)
-- [ ] AC-6: Undo restores cleared trees and flowers and leaves others alone; redo clears again.
+- [x] AC-6: Undo restores cleared trees and flowers and leaves others alone; redo clears again.
       (check: `tests/game.test.ts` › "puts them back when the line is undone…";
       `tests/trees.test.ts`, `tests/flowers.test.ts` › "grows back…", "comes back…")
-- [ ] AC-7: The dock is reachable through the woods on several seeds. (check: `tests/game.test.ts` ›
+- [x] AC-7: The dock is reachable through the woods on several seeds. (check: `tests/game.test.ts` ›
       "still lets the player dig the route to the dock through the woods, on several seeds")
-- [ ] AC-8: Chop and wilt durations follow the settings. (check: `tests/nature.test.ts`,
+- [x] AC-8: Chop and wilt durations follow the settings. (check: `tests/nature.test.ts`,
       `tests/trees.test.ts`, `tests/flowers.test.ts` › "takes as long as…")
 
-- [ ] AC-9: While surveying, exactly the trees the line would clear are drawn as paper trees in
+- [x] AC-9: While surveying, exactly the trees the line would clear are drawn as paper trees in
       place of their 3D models; moving the line away, cancelling or approving restores them.
       (check: `tests/clearingPreview.test.ts` › "what the survey would fell"; `tests/trees.test.ts`
       › "TreeField: trees the survey has marked"; `tests/paperCutouts.test.ts`)
-- [ ] AC-10: Trees under a bridge the line needs, or on a re-routed stretch of path, are marked
+- [x] AC-10: Trees under a bridge the line needs, or on a re-routed stretch of path, are marked
       too, and are cleared with the line's other trees before digging; undo regrows them. (check:
       `tests/clearingPreview.test.ts` › "trees in the way of the path works")
-- [ ] AC-11: While surveying, exactly the flowers the line would clear are drawn as paper flowers,
+- [x] AC-11: While surveying, exactly the flowers the line would clear are drawn as paper flowers,
       at their true size and with a wash of their colour, in place of their 3D models; moving the
       line away, cancelling or approving restores them. (check: `tests/clearingPreview.test.ts` ›
       "flowers the survey would clear"; `tests/flowers.test.ts` › "FlowerField: flowers the survey
       has marked"; `tests/paperCutouts.test.ts` › "flowerPaper")
-- [ ] AC-12: Only trees hold up the digging. A line with only flowers in the way starts digging at
+- [x] AC-12: Only trees hold up the digging. A line with only flowers in the way starts digging at
       once; a flower still wilting is gone as soon as the cut reaches it; every cleared flower ends
       gone, and undo still regrows it. (check: `tests/game.test.ts` › "digs at once when only
       flowers are in the way…", "has a flower still wilting go at once…", "takes as long as…";

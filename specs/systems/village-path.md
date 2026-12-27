@@ -1,9 +1,9 @@
 ---
 id: village-path
 title: Village path
-status: adopted
+status: built
 owner:
-updated: 2026-12-22
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code:
   [

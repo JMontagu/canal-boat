@@ -1,9 +1,9 @@
 ---
 id: camera-and-controls
 title: Camera and controls
-status: adopted
+status: built
 owner:
-updated: 2026-12-23
+updated: 2026-12-27
 baseline: 0.0.13-alpha
 code: [src/view/cameraRig.ts, src/ui/wheel.ts, src/ui/keys.ts, src/main.ts, src/view/world.ts]
 tests: [tests/cameraRig.test.ts, tests/wheel.test.ts, tests/keys.test.ts, tests/world.test.ts]
@@ -48,17 +48,17 @@ and the camera is easy to move on both trackpad and mouse.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The camera never goes below the horizon, keeps its zoom in limits and its target on the
+- [x] AC-1: The camera never goes below the horizon, keeps its zoom in limits and its target on the
       map. (check: `tests/cameraRig.test.ts` › "CameraRig" tests)
-- [ ] AC-2: Zoom, orbit and rotate keep following; panning stops it. (check:
+- [x] AC-2: Zoom, orbit and rotate keep following; panning stops it. (check:
       `tests/cameraRig.test.ts` › "CameraRig following" tests)
-- [ ] AC-3: Pinch always zooms; trackpad scroll pans and orbits with Option; the mouse wheel zooms;
+- [x] AC-3: Pinch always zooms; trackpad scroll pans and orbits with Option; the mouse wheel zooms;
       auto mode follows the detected device. (check: `tests/wheel.test.ts`)
-- [ ] AC-4: Keys map to weir, undo, redo, panel and cancel, and Space does not repeat. (check:
+- [x] AC-4: Keys map to weir, undo, redo, panel and cancel, and Space does not repeat. (check:
       `tests/keys.test.ts`)
-- [ ] AC-5: Clicking the lock or the boat toggles the weir; empty ground is a miss; a faded-out boat
+- [x] AC-5: Clicking the lock or the boat toggles the weir; empty ground is a miss; a faded-out boat
       is ignored. (check: `tests/world.test.ts` › "World" tests)
-- [ ] AC-6: Hover shimmer picks the right object and fades in and out. (check:
+- [x] AC-6: Hover shimmer picks the right object and fades in and out. (check:
       `tests/world.test.ts` › "knows whether the cursor is over…", "shimmers the weir, the boat…";
       `tests/shimmer.test.ts`)
 - [x] AC-7: On touch, a two-finger drag pans with the land staying under the fingers, a pinch zooms
