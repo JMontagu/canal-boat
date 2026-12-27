@@ -7,6 +7,13 @@ disable-model-invocation: true
 
 # /build: from adopted spec to PR
 
+## 0. Check the model
+
+`/build` needs **Sonnet or stronger**. Your system prompt says which model you are. On Sonnet, Opus or Fable, go on without
+mentioning it. On Haiku or anything weaker, do nothing else: tell the owner which model this session is on, ask them to
+switch with `/model` (pressing `s` changes it for this session only), and end the turn. Carry on
+once they have.
+
 ## 1. Pre-flight check
 
 The spec as adopted is the only brief for this build. Run one command, with the argument if one
