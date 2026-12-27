@@ -119,12 +119,12 @@ earlier sessions, can pick up a build step and work solely from what is in the s
       sub-agent's writes are still refused. (check: `tests/tooling/specGuard.test.ts`)
 - [x] AC-4: Adopting a spec commits its findings file with it, replaces an older one already on the
       adoption branch, and works as before when there is none. (check: `tests/tooling/adopt.test.ts`)
-- [ ] AC-5: On success, pre-flight prints the findings file's path and the files in its code map that
+- [x] AC-5: On success, pre-flight prints the findings file's path and the files in its code map that
       no longer match, including code that reached `main` between the audit and the adoption, and
       code a rebase brought in. (check: `tests/tooling/preflight.test.ts`)
-- [ ] AC-6: With a findings file that is missing or unreadable, pre-flight still succeeds. (check:
+- [x] AC-6: With a findings file that is missing or unreadable, pre-flight still succeeds. (check:
       `tests/tooling/preflight.test.ts`)
-- [ ] AC-7: The `/build` skill reads the findings before exploring, treats them as leads to check,
+- [x] AC-7: The `/build` skill reads the findings before exploring, treats them as leads to check,
       and deletes the file in the PR that finishes the last stage. (check: manual, reading the
       skill)
 - [x] AC-8: `specs/README.md` says what `specs/audits/` is, and `AGENTS.md` no longer says that an

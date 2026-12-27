@@ -26,14 +26,22 @@ is given ($ARGUMENTS), or none:
 **If it fails, show the owner its message and stop.** Don't work round it or guess.
 
 On success, tell the owner in one line what it is building and from where, with the list of ACs not
-yet built. Those ACs are the whole scope.
+yet built. Those ACs are the whole scope. If the spec has a findings file, the last line gives its
+path and the files that have changed since its findings about them were checked.
 
 **The spec wins** over anything it disagrees with: memory notes, other specs, and what the code does
 now. `AGENTS.md` decides _how_ to build, not _what_.
 
 ## 2. Plan
 
-- Read the spec and the code it names. `AGENTS.md` is already in context.
+- Read the spec. `AGENTS.md` is already in context.
+- **Then read the findings file, `specs/audits/<id>.md`, before exploring any code.** It is what
+  the `/spec` audit and earlier stages learned (`.claude/agents/auditor.md` gives its form).
+  Explore only what it doesn't cover. Its findings are leads, not facts: open the code you are about
+  to change, and recheck the findings about each file pre-flight listed. Where they disagree with
+  the spec, the spec wins.
+- With no findings file, or one that can't be read, explore the code the spec names, and start the
+  file in the first stage's PR with its Stages part, what you learn and a code map.
 - Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).
@@ -43,6 +51,9 @@ now. `AGENTS.md` decides _how_ to build, not _what_.
   approved sheet goes.
 
 ## 3. Build
+
+Each stage starts from the findings file as the stage below left it, and doesn't explore again what
+it covers.
 
 - Read `docs/process/pull-requests.md`. If the base is the adoption branch, it is already a stack:
   add the first stage to it. On `main`, start a new stack.
@@ -71,8 +82,11 @@ Next: <what the owner does, from the steps below>   (route_to: spec only)
 
 - **`route_to: spec`** if what the player experiences has to change. The brief must make sense
   pasted straight into `/spec`. First commit any unfinished work on its own stage's branch, without
-  opening a PR: uncommitted changes would block adopting and the next build. Then end the build
-  with the brief. Its last line is what the owner does next:
+  opening a PR: uncommitted changes would block adopting and the next build. Post the brief as a
+  comment (`gh pr comment <n> --body-file <file>`) on the stack's top finished PR, or on the
+  adoption PR if no stage is finished; don't change the branches of finished PRs, so nothing has to
+  be rebased. Keep the findings file. Then end the build with the brief. Its last line is what the
+  owner does next:
   - **With finished PRs that still stand:** merge them, with the adoption PR below them; update
     `main`; then run `/spec` from there with the brief, and adopt the changed spec. The next build
     starts from those PRs and sees their ACs ticked.
@@ -84,19 +98,33 @@ Next: <what the owner does, from the steps below>   (route_to: spec only)
 
 ## 4. Finish each PR
 
-1. **Scope audit:** go through `git diff <branch below>...HEAD`, this stage's changes only, and tie
+1. **Bring the findings file up to date**, in this stage's PR, so that it describes the code at
+   this level of the stack. Leave the branches below alone.
+   - Correct what this stage affects: a conflict it found (with how it was settled), a finding it
+     proved wrong, and anything about code it changed. A wrong finding is corrected in place. There
+     is no new audit.
+   - Under **Stages**, write each planned stage, the ACs it covers, whether it is finished, and what
+     the next stage needs to know: choices made and the owner's answers. The first stage's PR writes
+     this part and each later one brings it up to date. Nothing the next step needs is left only in
+     this conversation, in `.claude/state` or on this machine.
+   - Once the code is final (after `npm run format`), renew the fingerprint of each file whose
+     findings you have checked against it (`git hash-object <file>`, first 12 characters), and only
+     those. Add new files to the code map and drop files that are gone.
+   - **In the final PR, the one that finishes the last stage, delete the file instead**
+     (`git rm`), even if manual ACs are still waiting to be checked.
+2. **Scope audit:** go through `git diff <branch below>...HEAD`, this stage's changes only, and tie
    each behaviour change to an AC (or to a refactor it needs). Anything you can't tie to an AC is out of scope: take it out, or stop
    with an Amendment Brief if the build needs it. Put the AC-to-change table in the PR
-   description.
-2. `npm run check` passes.
-3. The final `npm run qa:play` runs before the PR commit. Add the changelog line, and a new
+   description. Updating the findings file needs no AC.
+3. `npm run check` passes.
+4. The final `npm run qa:play` runs before the PR commit. Add the changelog line, and a new
    mechanic's screenshot, as `docs/process/releases.md` says.
-4. In the spec, tick each AC this PR meets (`- [x]`) and fill in its `(check: ...)` with the test
+5. In the spec, tick each AC this PR meets (`- [x]`) and fill in its `(check: ...)` with the test
    that checks it, in this PR, not a later one: the next build goes by the ticks. Leave an AC
    unticked until all of its check has been done.
-5. Open or update the PR as `docs/process/pull-requests.md` says. Its description links the spec,
+6. Open or update the PR as `docs/process/pull-requests.md` says. Its description links the spec,
    lists its ACs with their checks, shows the screenshot, and ends with the attribution line.
-6. Show the PR in the Browser pane:
+7. Show the PR in the Browser pane:
    `~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<PR URL>'`.
 
 The owner merges. Never merge. Once every AC passes, the last PR sets the spec to
