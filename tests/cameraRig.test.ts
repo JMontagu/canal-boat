@@ -24,11 +24,12 @@ describe('CameraRig', () => {
 
   it('survey-backdrop AC-16: never takes the camera down to the survey sheet', () => {
     const cfg = cloneConfig(DEFAULT_CONFIG);
-    // The shallowest the panel lets the model be.
+    // The default, and the shallowest the panel lets the model be.
     cfg.sheet.sideDepth = 1;
     for (const seed of [1, 7, 12]) {
-      const { hm } = sharedMap(seed);
-      const level = sheetLevel(hm, cfg.sheet.sideDepth);
+      const map = sharedMap(seed);
+      const { hm } = map;
+      const level = sheetLevel(map, cfg);
       const r = new CameraRig(hm, cfg, 1.5);
       // As low and as close as the camera goes, over the whole map.
       r.zoom(-50);

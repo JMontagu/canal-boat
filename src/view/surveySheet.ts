@@ -36,6 +36,7 @@ export class SurveySheet implements View {
   private sketchKey = '';
   private drawnKey = '';
   private outflowWash: THREE.Mesh | null = null;
+  private extent = 0;
 
   constructor(
     private readonly site: SheetSite,
@@ -53,7 +54,7 @@ export class SurveySheet implements View {
     const { extent, woods, hills, sideDepth } = cfg.sheet;
     const sketchKey = `${extent} ${woods} ${hills} ${cfg.contours.interval}`;
     const { canal, path, look } = cfg;
-    const key = `${sketchKey} ${sideDepth} ${canal.width} ${path.width} ${look.pathColor} ${look.waterColor}`;
+    const key = `${sketchKey} ${sideDepth} ${canal.width} ${canal.depth} ${path.width} ${look.pathColor} ${look.waterColor}`;
     if (key === this.drawnKey) return;
     if (sketchKey !== this.sketchKey) {
       this.sketch = sketchSheet(this.site.map, {
@@ -72,9 +73,10 @@ export class SurveySheet implements View {
   private draw(cfg: Config, sketch: SheetSketch): void {
     this.clear();
     this.drawn++;
-    const level = sheetLevel(this.site.map.hm, cfg.sheet.sideDepth);
+    const level = sheetLevel(this.site.map, cfg);
     const half = canalHalf(cfg);
     const extent = Math.max(Math.abs(sketch.feeder[1]!.x), Math.abs(sketch.feeder[1]!.z));
+    this.extent = extent;
 
     const paper = new THREE.PlaneGeometry(extent * 2, extent * 2);
     paper.rotateX(-Math.PI / 2);
@@ -127,6 +129,7 @@ export class SurveySheet implements View {
       polygonOffsetFactor: -layer,
       polygonOffsetUnits: -layer,
     });
+    fadeRim(mat, this.extent);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = level + layer * LAYER;
     mesh.renderOrder = 2 + layer;
@@ -148,6 +151,37 @@ export class SurveySheet implements View {
     this.clear();
     this.group.removeFromParent();
   }
+}
+
+/** The share of the way out where the sheet starts to fade into the horizon. */
+const RIM = 0.7;
+
+/**
+ * Fade a layer of the sheet into the haze's colour toward its far edge, so the edge never shows
+ * against the sky, however thin the haze is set.
+ */
+function fadeRim(mat: THREE.MeshBasicMaterial, extent: number): void {
+  const from = (extent * RIM).toFixed(1);
+  const to = extent.toFixed(1);
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSheet;')
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvSheet = (modelMatrix * vec4(transformed, 1.0)).xz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSheet;')
+      .replace(
+        '#include <fog_fragment>',
+        `#include <fog_fragment>
+        #ifdef USE_FOG
+          float rim = max(abs(vSheet.x), abs(vSheet.y));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(${from}, ${to}, rim));
+        #endif`,
+      );
+  };
+  mat.customProgramCacheKey = () => `sheet-rim:${to}`;
 }
 
 /** Half the width between a canal's banks. */

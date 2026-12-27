@@ -626,7 +626,7 @@ for (const [i, [edge, azimuth]] of LOW_EDGES.entries()) {
     title: i === 0 ? 'Boat leaving along the outflow' : `Low over the ${LOW_EDGES[i - 1]![0]} edge`,
     action: `Orbit low and pan to the ${edge} edge of the map.`,
     expect:
-      'The map is a model on a parchment survey: its cut face is solid earth down to the sheet, a faint ink line runs round its top, the sheet carries contours, woods, hills and the canals and path in flat ink, and no empty background shows past any edge (survey-backdrop AC-1, AC-2, AC-3, AC-11, AC-12).',
+      'The map is a model on a parchment survey: its cut face is solid earth down to the sheet, a faint ink line runs round its top, the sheet carries contours, woods and the canals and path in flat ink, and no empty background shows past any edge (survey-backdrop AC-1, AC-2, AC-3, AC-11, AC-12).',
     settleMs: 300,
     run: async ({ page }) => lookLow(page, azimuth),
   });

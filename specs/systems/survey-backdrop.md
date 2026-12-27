@@ -34,7 +34,8 @@ explain.
   is a flat sheet of parchment, and everything on it is a 2D drawing in the game's ink-sketch style.
   No 3D models or 3D land stand beyond the map. It is drawn in survey ink on parchment, in the survey's own colours, with no height
   and no shadow of its own. Its drawings are the wider country in the survey's manner: woods as
-  small ink tree marks and hills as ink hachures, placed from the map's seed. The contour lines, the
+  small ink tree marks, and, when `sheet.hills` is above 0, hills as ink hachures, placed
+  from the map's seed. The contour lines, the
   path and the canals are drawn on it too, as described below.
 - **The cut face is solid.** At each edge, the map's material is solid to the edge: the earth of the
   land, and the stone of the canal banks and the path's stonework. The parchment sits flat
@@ -56,8 +57,8 @@ explain.
   the sheet, as a model's edge does. It is faint enough to read as a line on paper, not as a frame.
 - **Nothing beyond the map is playable.** The sheet cannot be picked, dug, surveyed or cleared,
   and the survey line, when aimed off the map, is blocked as it is now.
-- **Where the sheet ends.** The sheet runs out to 400 units from the map's centre, where the
-  far haze hides it. From the default camera, and when the player orbits low, the sheet's far
+- **Where the sheet ends.** The sheet runs out to 300 units from the map's centre, where it
+  fades into the far haze. From the default camera, and when the player orbits low, the sheet's far
   edge is hidden, so no gap of empty background shows past any edge of the map.
 - **The camera stays above it.** The camera never goes below the sheet, so it cannot cut through
   the parchment.
@@ -71,12 +72,12 @@ explain.
 The sheet's drawings (the tree marks and hachures beyond the edges) and the model's side and
 outline are new looks for the wider country. They go through the look-dev studio first
 (`docs/process/look-dev.md`): the owner approves their sheet before they go into the world. The
-count is about 60 woods clumps and 6 hills on a typical map, drawn as flat ink, each a few marks
+count is about 60 woods clumps on a typical map (hills are off by default), drawn as flat ink, each a few marks
 and no more.
 
 ## Acceptance criteria
 
-- [x] AC-1: Past each edge of the map there is parchment, not empty background, out to 400 units
+- [x] AC-1: Past each edge of the map there is parchment, not empty background, out to 300 units
       from the map's centre; from the default camera, and when the player orbits low, the sheet's
       far edge is hidden in the haze and no gap of background shows past any edge of the map.
       (check: manual, QA playthrough screenshots at the default camera and orbiting low)
@@ -126,11 +127,12 @@ and no more.
 
 ## Tuning
 
-- `sheet.extent` (how far the sheet reaches from the map's centre, in units; 400).
-- `sheet.woods` (60 clumps of marks), `sheet.hills` (6 hachured hills).
+- `sheet.extent` (how far the sheet reaches from the map's centre, in units; 300).
+- `sheet.woods` (60 clumps of marks), `sheet.hills` (hachured hills; 0).
 - `sheet.sideColour` (the model's cut face, as the earth's colour), `sheet.sideDepth` (how far
-  below the lowest ground the sides drop to the sheet, in units; 6).
-- `sheet.outlineWidth` (0.25 units), `sheet.outlineOpacity` (0.5).
+  below the lowest ground the sides drop to the sheet, in units; 1). The lowest ground is the lowest anywhere on the map, or
+  the canal's bed.
+- `sheet.outlineWidth` (0.2 units), `sheet.outlineOpacity` (0.5).
 
 All are read when the sheet is built, so changing one live rebuilds the sheet, sides and outline
 only. Nothing about the map is regenerated and nothing beyond it is stored in the map or the undo
@@ -176,6 +178,9 @@ history.
   2D drawing in the game's ink-sketch style, with no 3D models.
 - 2026-12-27: Requested, on approving the studio sheet. The camera must not be able to go below
   the lowest point of the world, so it cannot clip below the parchment.
+- 2026-12-27: Requested, on seeing the sheet in the game. New defaults: the sheet reaches 300
+  units, the model is 1 unit deep, the outline is 0.2 wide, no hachured hills are drawn, and the
+  haze is lighter (`look.fogDensity` 0.003). These replace the figures in earlier decisions.
 
 ## Open questions
 

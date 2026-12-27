@@ -53,7 +53,7 @@ export function sheetScene(): StudioScene {
   const edge = map.hm.halfExtent;
   const end = map.feeder[0]!;
   const wood = sheet.sketch!.woods[0]![0]!;
-  const hill = sheet.sketch!.hills[0]!.summit;
+  const hill = sheet.sketch!.hills[0]?.summit;
   return {
     group,
     views: [paintedLight, terrain, sheet, sides],
@@ -65,7 +65,7 @@ export function sheetScene(): StudioScene {
       from('low', 'Orbiting low, outside an edge', [edge - 8, 6, 0], 45, 1.38, Math.PI / 2),
       from('canal', 'A canal leaving the map', [end.x, 6, end.z], 22, 0.9, 0.5),
       from('woods', 'Woods on the sheet', [wood.x, 0, wood.z], 30, 0.5, 0),
-      from('hill', 'A hachured hill', [hill.x, 0, hill.z], 45, 0.4, 0),
+      ...(hill ? [from('hill', 'A hachured hill', [hill.x, 0, hill.z], 45, 0.4, 0)] : []),
     ],
   };
 }

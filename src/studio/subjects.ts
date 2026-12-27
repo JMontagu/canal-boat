@@ -335,7 +335,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'survey-sheet',
     title: 'Survey sheet',
     notes:
-      'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, hachured hills, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
+      'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
     build: sheetScene,
   },
   {

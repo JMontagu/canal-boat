@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
-import type { Heightmap, Pt } from '../core/heightmap';
+import type { Pt } from '../core/heightmap';
 import type { MapData } from '../core/mapgen';
 import { brushedMaterial } from './sunlit';
 import { INK } from './surveyGuide';
@@ -21,13 +21,14 @@ function edges(n: number): number[][] {
   ];
 }
 
-/** The height the sheet lies at: `depth` below the lowest ground at the map's edges. */
-export function sheetLevel(hm: Heightmap, depth: number): number {
-  let low = Infinity;
-  for (const edge of edges(hm.n)) {
-    for (const i of edge) low = Math.min(low, hm.surface[i] as number);
-  }
-  return low - depth;
+/**
+ * The height the sheet lies at: `depth` below the lowest ground anywhere on the map, or below the
+ * canal's bed if that is lower, so no valley or dug canal ever dips through the parchment.
+ */
+export function sheetLevel(map: MapData, cfg: Config): number {
+  let low = map.H - cfg.canal.depth;
+  for (const h of map.hm.original) low = Math.min(low, h);
+  return low - cfg.sheet.sideDepth;
 }
 
 /**
@@ -56,7 +57,7 @@ export class ModelSides implements View {
 
   private sync(cfg: Config): void {
     const s = cfg.sheet;
-    const key = `${s.sideColour} ${s.sideDepth} ${s.outlineWidth} ${s.outlineOpacity} ${cfg.canal.width}`;
+    const key = `${s.sideColour} ${s.sideDepth} ${s.outlineWidth} ${s.outlineOpacity} ${cfg.canal.width} ${cfg.canal.depth}`;
     const revision = this.site.revision;
     if (key === this.key && revision === this.revision) return;
     const heights = this.edgeHeights();
@@ -65,7 +66,7 @@ export class ModelSides implements View {
     this.revision = revision;
     if (key === this.key && !moved) return;
     // The sheet stays where it was built, unless its depth is changed.
-    if (key !== this.key) this.level = sheetLevel(this.site.map.hm, s.sideDepth);
+    if (key !== this.key) this.level = sheetLevel(this.site.map, cfg);
     this.key = key;
     this.heights = heights;
     this.draw(cfg);
