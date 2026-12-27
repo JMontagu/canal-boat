@@ -37,6 +37,7 @@ code:
     src/studio/outerScene.ts,
     src/core/outerGround.ts,
     src/view/outerLand.ts,
+    src/core/outerCanals.ts,
   ]
 tests:
   [
@@ -320,7 +321,7 @@ fingerprint`, compared with `cmp`)
 - [x] AC-31: The woods, hills and land beyond the map are approved by the owner on their studio sheet,
       compared with the reference art, before they go into the game. (check: manual,
       `npm run studio:sheet`; sheet approved by the owner and saved in `docs/studio`)
-- [ ] AC-32: Cloud shade drifts over the land beyond the map at the same speed and direction as over
+- [x] AC-32: Cloud shade drifts over the land beyond the map at the same speed and direction as over
       the map, and never over the paper and ink. (check: `tests/cloudShade.test.ts` › "look-and-feel
       AC-32…")
 - [ ] AC-33: The whole picture from the default camera, with the land beyond the map, is approved by
@@ -465,9 +466,13 @@ used the tuning panel sees the old colours until they press **Reset**.
   never rises above the edge.
 - 2026-12-27: The ground beyond the map is built on the map's edge lines, and the cells beside each
   edge are stitched to the map's own points along it, so the join is exact at every point.
+- 2026-12-27: The canals run on past the edge as a channel cut into the land, which ramps in from
+  the edge so the join stays exact. The feeder carries water. The outflow is the same dry channel until
+  it is joined to the dock, and only then does its water show. The water is flat painted colour.
+- 2026-12-27: The painted hills take the cloud shade, as the rest of the land does.
 - 2026-12-27: Not yet built, and still open under this spec: the path, banks, tufts and contours
-  carrying past the edge; the no-dig margin at the edge (`look.edgeMargin`); the canals beyond the
-  edge (AC-35); the cloud shade over the land beyond (AC-32); and the strict QA playthrough (AC-34).
+  carrying past the edge, and the no-dig margin at the edge (`look.edgeMargin`). The strict QA
+  playthrough passes (AC-34's first check); its frame rate is still to be read on a laptop.
 
 ## Open questions
 

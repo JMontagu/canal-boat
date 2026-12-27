@@ -118,7 +118,7 @@ describe('the land beyond the map: the rules it keeps', () => {
     const hm = game.site.map.hm;
     const before = Float32Array.from(hm.surface);
     const original = Float32Array.from(hm.original);
-    const land = new OuterLand(hm, 7);
+    const land = new OuterLand(game.site.map);
     land.update(frame());
     expect(hm.surface).toEqual(before);
     expect(hm.original).toEqual(original);
@@ -129,7 +129,7 @@ describe('the land beyond the map: the rules it keeps', () => {
 
   it('look-and-feel AC-27: stays within its triangle and draw-call budget', () => {
     const { game } = makeGame(7);
-    const land = new OuterLand(game.site.map.hm, 7);
+    const land = new OuterLand(game.site.map);
     land.update(frame());
     let triangles = 0;
     let draws = 0;
@@ -148,7 +148,7 @@ describe('the land beyond the map: the rules it keeps', () => {
 
   it('look-and-feel AC-28: builds once and does no work on a frame', () => {
     const { game } = makeGame(7);
-    const land = new OuterLand(game.site.map.hm, 7);
+    const land = new OuterLand(game.site.map);
     land.update(frame());
     expect(land.builds).toBe(1);
     const version = () =>
@@ -170,7 +170,7 @@ describe('the land beyond the map: the rules it keeps', () => {
     const { game } = makeGame(7);
     const hm = game.site.map.hm;
     const surface = Float32Array.from(hm.surface);
-    const land = new OuterLand(hm, 7);
+    const land = new OuterLand(game.site.map);
     land.update(frame());
     const cfg = cloneConfig(DEFAULT_CONFIG);
     cfg.look.outerRadius = 200;
@@ -200,5 +200,39 @@ describe('the land beyond the map: views', () => {
     hills.update(frame());
     expect(hills.group.children).toHaveLength(look.outerLayers);
     hills.dispose();
+  });
+});
+
+describe('the canals beyond the map', () => {
+  it('look-and-feel AC-35: carries the canals on as painted water', () => {
+    const { game, cfg } = makeGame(7);
+    const map = game.site.map;
+    const land = new OuterLand(map);
+    land.update(frame({ cfg }));
+    const water = land.group.children.flatMap((c) =>
+      c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial ? [c] : [],
+    );
+    // Two strips: the feeder, which always holds water, and the outflow, which is dry until joined.
+    expect(water).toHaveLength(2);
+    const [feeder, outflow] = water as [THREE.Mesh, THREE.Mesh];
+    expect(feeder.visible).toBe(true);
+    expect(outflow.visible).toBe(false);
+    // Each strip starts at the map's edge, where the map's own canal ends.
+    const start = (w: THREE.Mesh) => ({
+      x:
+        (w.geometry.getAttribute('position').getX(0) +
+          w.geometry.getAttribute('position').getX(1)) /
+        2,
+      z:
+        (w.geometry.getAttribute('position').getZ(0) +
+          w.geometry.getAttribute('position').getZ(1)) /
+        2,
+    });
+    const f = start(feeder);
+    expect(Math.hypot(f.x - map.feeder[0]!.x, f.z - map.feeder[0]!.z)).toBeLessThan(0.01);
+    // Once joined, the outflow holds water too; the water is visual only.
+    land.setJoined(true);
+    expect(outflow.visible).toBe(true);
+    land.dispose();
   });
 });

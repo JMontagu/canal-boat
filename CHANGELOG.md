@@ -190,3 +190,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The land runs on past the map's edges: woods of oak, poplar and willow on open meadow, and painted hills and tree-line beyond, in the same painted look and haze, so the map reads as part of a wider valley. Nothing beyond the map can be picked, dug or cleared. New settings: `look.outerRadius`, `look.outerHorizon`, `look.outerLayers`, `look.outerWoods`, `look.outerWoodsFrom`, `look.outerTreeScale`, `look.outerHills`, `look.outerDetail` and `look.outerFall`.
 
   ![Zoomed out over the map: the land runs on past its edges to the horizon, with woods and painted hills beyond, under the game's haze](docs/changelog/land-beyond-the-map.jpg)
+
+- The two canals run on past the map's edges: the feeder as painted water at the lock level, and the outflow as a dry channel until it is joined to the dock, then with water. Nothing beyond the map can be sailed, dug or filled.

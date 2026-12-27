@@ -46,6 +46,7 @@ export function outerGrid(
   spacing: number,
   coarseFrom: number,
   fall: number,
+  shape: (x: number, z: number, h: number) => number = (_x, _z, h) => h,
 ): OuterGrid {
   const H = hm.halfExtent;
   const fine = hm.spacing;
@@ -72,7 +73,7 @@ export function outerGrid(
   const positions: number[] = [];
   const indices: number[] = [];
   const point = (x: number, z: number): number => {
-    positions.push(x, outerHeight(hm, x, z, floor, fall), z);
+    positions.push(x, shape(x, z, outerHeight(hm, x, z, floor, fall)), z);
     return positions.length / 3 - 1;
   };
   const grid = new Int32Array(n * n).fill(-1);

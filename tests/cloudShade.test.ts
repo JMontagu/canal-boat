@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
-import { CloudShade } from '../src/view/cloudShade';
+import { cloudShade, CloudShade } from '../src/view/cloudShade';
+import { OuterLand } from '../src/view/outerLand';
 import { World } from '../src/view/world';
 import { makeGame } from './helpers';
 
@@ -70,5 +71,33 @@ describe('CloudShade', () => {
           missed.push(`${o.name || o.geometry.type} ${m.color.getHexString()}`);
     });
     expect([...new Set(missed)]).toEqual([]);
+  });
+});
+
+describe('the cloud shade beyond the map', () => {
+  it('look-and-feel AC-32: cloud shade drifts over the land beyond the map as over the map', () => {
+    const { game, cfg } = makeGame(7);
+    const land = new OuterLand(game.site.map);
+    land.update({ dt: 0, time: 0, gameTime: 0, contourAlpha: 0, cfg });
+    const lit: THREE.Material[] = [];
+    land.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m && (m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshStandardMaterial))
+        lit.push(m);
+    });
+    // The ground, the woods' leaves and bark, and the painted hills: all three are lit land.
+    expect(lit.length).toBeGreaterThanOrEqual(3);
+    for (const mat of lit) {
+      const shader = {
+        uniforms: {} as Record<string, unknown>,
+        vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
+        fragmentShader:
+          '#include <common>\n#include <color_fragment>\n#include <normal_fragment_begin>',
+      };
+      mat.onBeforeCompile(shader as never, {} as THREE.WebGLRenderer);
+      expect(shader.uniforms.uCloudOffset).toBe(cloudShade.uniforms.uCloudOffset);
+      expect(shader.uniforms.uCloudShade).toBe(cloudShade.uniforms.uCloudShade);
+    }
+    land.dispose();
   });
 });

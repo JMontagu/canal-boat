@@ -125,7 +125,7 @@ export class World {
     );
     this.group.add(this.villageGroup);
     // The land beyond the map: no part of it is in the site, so nothing there can be picked or dug.
-    this.outer = new OuterLand(map.hm, map.seed);
+    this.outer = new OuterLand(map);
     this.group.add(this.outer.group);
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
     this.villagers = createVillagers(map.village);
@@ -157,6 +157,7 @@ export class World {
     this.views = [
       paintedLight,
       this.terrain,
+      { update: () => this.outer.setJoined(game.site.connectedToDock) },
       this.outer,
       this.reach,
       {

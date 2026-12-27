@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
+import { sunlit } from './sunlit';
 import { layerRadius, outerHills as hillList, ridgeAt, type OuterHill } from '../core/outerLand';
 import type { Frame, View } from './view';
 
@@ -45,7 +46,7 @@ export class OuterHills implements View {
       const scale = 0.6 + (0.4 * (k + 1)) / layers;
       const mesh = new THREE.Mesh(
         ridgeCard(r, hills, scale),
-        new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+        sunlit(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })),
       );
       mesh.frustumCulled = false;
       this.layers.push(mesh);
@@ -64,7 +65,7 @@ export class OuterHills implements View {
       const t = n > 1 ? k / (n - 1) : 1;
       // Farther layers take more of the haze, the nearest keeps its own blue-green.
       haze.copy(blue).lerp(new THREE.Color(look.skyHorizon), 0.1 + 0.4 * t);
-      (mesh.material as THREE.MeshBasicMaterial).color.copy(haze);
+      (mesh.material as THREE.MeshLambertMaterial).color.copy(haze);
     });
   }
 
@@ -80,6 +81,7 @@ export class OuterHills implements View {
 /** One painted layer: a ring of vertical cards at radius `r`, topped by its ridge. */
 function ridgeCard(r: number, hills: readonly OuterHill[], scale: number): THREE.BufferGeometry {
   const pos: number[] = [];
+  const nrm: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
     const a = (i / SEGMENTS) * Math.PI * 2;
@@ -87,6 +89,8 @@ function ridgeCard(r: number, hills: readonly OuterHill[], scale: number): THREE
     const z = Math.sin(a) * r;
     const top = ridgeAt(a, hills, scale);
     pos.push(x, FOOT, z, x, top, z);
+    // Facing the map, so the light falls on the layer as on the land.
+    nrm.push(-Math.cos(a), 0, -Math.sin(a), -Math.cos(a), 0, -Math.sin(a));
     if (i < SEGMENTS) {
       const b = i * 2;
       idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
@@ -94,6 +98,7 @@ function ridgeCard(r: number, hills: readonly OuterHill[], scale: number): THREE
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   geo.setIndex(idx);
   return geo;
 }
