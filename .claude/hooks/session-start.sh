@@ -1,14 +1,12 @@
 #!/bin/bash
 # SessionStart hook: set up a Claude Code cloud container for this repo, whichever cloud
 # environment the session runs in. It does nothing on a person's own machine.
-# Installs: Node at the version in .nvmrc, the locked npm packages, and `gh stack`.
-# Playwright uses the container's Chromium.
+# Installs Node at the version in .nvmrc and points Playwright at the container's Chromium, then
+# runs scripts/setup.sh.
 set -euo pipefail
 
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}"
-
-GH_STACK_VERSION=v0.3.0
 
 # Node: the version CI uses, checked against nodejs.org's published checksums.
 node_version="v$(tr -d 'v[:space:]' <.nvmrc)"
@@ -40,21 +38,5 @@ if [ -x /opt/pw-browsers/chromium ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium" >>"$CLAUDE_ENV_FILE"
 fi
 
-# npm packages: only when the lockfile, Node or this script has changed.
-hashes=node_modules/.session-start.sha256
-if ! sha256sum --check --status "$hashes" 2>/dev/null; then
-  rm -f "$hashes"
-  npm ci --no-audit --no-fund
-  sha256sum .claude/hooks/session-start.sh .nvmrc package.json package-lock.json >"$hashes"
-fi
-
-# gh stack (docs/process/pull-requests.md), built from its pinned release through the Go proxy.
-# Its commands that call GitHub's GraphQL API are refused by the cloud GitHub proxy.
-gh_stack_dir="/opt/gh-stack-$GH_STACK_VERSION/gh-stack"
-if [ ! -x "$gh_stack_dir/gh-stack" ]; then
-  GOBIN="$gh_stack_dir" go install "github.com/github/gh-stack@$GH_STACK_VERSION"
-fi
-if [ "$(readlink -f "${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-stack")" != "$gh_stack_dir" ]; then
-  rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-stack"
-  (cd "$gh_stack_dir" && gh extension install .)
-fi
+# Everything else is the same as on a local machine.
+exec scripts/setup.sh

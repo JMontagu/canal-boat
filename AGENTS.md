@@ -10,20 +10,19 @@ how it is played. This file covers how to work on it.
   no timer, no score. The repo, package and URLs keep the name `canal-boat`.
 - A desktop-only 3D canal-building sandbox: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
 - `npm run build` produces one self-contained file, `dist/index.html` (via `vite-plugin-singlefile`).
-- Node 20 or newer.
-- Claude Code cloud sessions are set up by `.claude/hooks/session-start.sh` (Node from `.nvmrc`,
-  `npm ci`, `gh stack`), whichever cloud environment they run in. Add new tools there.
+- Node 26 (`.nvmrc`). `scripts/setup.sh` (`npm run setup`) installs the tools, locally and in the
+  cloud, where `.claude/hooks/session-start.sh` runs it at every session start. Add new tools there.
 
 ## Commands
 
 ```
-npm install
+npm run setup        # packages, Playwright's Chromium, gh stack
 npm run dev          # http://localhost:5173
 npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
 npm test             # all unit tests (Vitest): the two suites below
 npm run test:gameplay  # the game's tests only (--project gameplay)
 npm run test:tooling   # the tests of .claude/hooks only (--project tooling)
-npm run e2e          # Playwright full run; first time: npx playwright install chromium
+npm run e2e          # Playwright full run
 npm run studio:sheet # look-dev contact sheets of each studio subject (studio-out/); STUDIO=id,id
 npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
 FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compare refactors
