@@ -45,3 +45,7 @@ export function towpathCut(
   if (d < edge + tow.verge) return bed + canal.depth + (tow.height * (d - edge)) / tow.verge;
   return top + Math.max(0, d - trackFar(edge, tow)) / canal.bankRun;
 }
+
+/** How far the least track a pinched towpath may have reaches from the canal's centre line. */
+export const leastReach = (edge: number, tow: TowpathSettings): number =>
+  edge + tow.verge + tow.minWidth;

@@ -2,6 +2,7 @@ import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { SAMPLE_SPACING, STUB_START, type MapData } from './mapgen';
+import { hasRoom } from './room';
 import { arcStep, gravityFor, steerStep, turnCircles } from './steering';
 
 /** The canal never grows past this many samples. */
@@ -35,7 +36,7 @@ export interface DigPlan {
 export interface RouteContext {
   /** The canal's samples, in the order they were dug. */
   samples: Pt[];
-  map: Pick<MapData, 'hm' | 'H' | 'lock' | 'feeder' | 'outflow' | 'village'>;
+  map: Pick<MapData, 'hm' | 'H' | 'lock' | 'dock' | 'feeder' | 'outflow' | 'village'>;
   cfg: Config;
 }
 
@@ -81,6 +82,10 @@ export function canDig(ctx: RouteContext, c: Pt, extra: Pt[] = []): boolean {
 export function tooLow({ map, cfg }: RouteContext, c: Pt): boolean {
   return map.hm.groundAt(c.x, c.z) < map.H - cfg.canal.maxEmbankment;
 }
+
+/** May a planned line not take a sample at `c`? */
+const refused = (ctx: RouteContext, c: Pt, extra: Pt[]): boolean =>
+  tooLow(ctx, c) || !canDig(ctx, c, extra) || !hasRoom(ctx, c, extra);
 
 /**
  * What the crew would dig from the canal end toward `target`, without digging it. `status` says
@@ -128,7 +133,7 @@ export function planRoute(
     for (let i = 0; i < maxSteps; i++) {
       if (best < SAMPLE_SPACING) break;
       const c = arcStep(l, pv, gravity.curvature, SAMPLE_SPACING);
-      if (tooLow(ctx, c) || !canDig(ctx, c, points)) return done('blocked', gravity.pull, c);
+      if (refused(ctx, c, points)) return done('blocked', gravity.pull, c);
       const d = dist(target, c);
       // Stop at the point of the arc closest to the cursor.
       if (d > best && points.length > 0) break;
@@ -146,7 +151,7 @@ export function planRoute(
     if (dist(target, l) < SAMPLE_SPACING) return done('ok', 0);
     const c = steerStep(l, pv, target, R, SAMPLE_SPACING);
     if (!c) return done('tooTight', 0);
-    if (tooLow(ctx, c) || !canDig(ctx, c, points)) return done('blocked', 0, c);
+    if (refused(ctx, c, points)) return done('blocked', 0, c);
     points.push(c);
     pv = l;
     l = c;

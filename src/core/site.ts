@@ -1,3 +1,4 @@
+import { DOCK_GROUND, LOCK_GROUND } from './room';
 import type { Planner } from './buildQueue';
 import { CanalPath } from './canal';
 import type { ChangeTarget } from './changes';
@@ -12,10 +13,6 @@ import { bridgeWorks } from './pathBridges';
 import { Pound } from './pound';
 import { HoldingWalls, wallWorks } from './retaining';
 import type { RouteContext } from './routePlanner';
-
-/** The ground the stonework of the lock and of the dock takes. No slope may reach it. */
-const LOCK_GROUND = 4;
-const DOCK_GROUND = 4;
 
 /**
  * The map and everything the player's works change on it: the ground, the dug canal,

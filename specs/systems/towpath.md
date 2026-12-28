@@ -36,6 +36,9 @@ code:
     src/studio/subjects.ts,
     src/studio/earth.ts,
     src/studio/land.ts,
+    src/core/room.ts,
+    src/core/quayLink.ts,
+    tests/room.test.ts,
   ]
 tests:
   [
@@ -187,9 +190,9 @@ engineering, with a working side and a wild side, and not just a ditch with wate
       land, embankments and cuttings, except where it climbs (AC-3) or rises to the quay (AC-11).
       (check: `tests/towpath.test.ts` › "towpath AC-2 and AC-3: …")
 - [x] AC-3: Where the land is too high to cut, the towpath climbs with the bed with no step. (check: `tests/towpath.test.ts` › "towpath AC-3: …")
-- [ ] AC-4: In a tight place the towpath narrows, never below `towpath.minWidth`, and nothing that
+- [x] AC-4: In a tight place the towpath narrows, never below `towpath.minWidth`, and nothing that
       must stay is touched. A line with less room than that is blocked at the pinch, drawn in ochre,
-      and can't be approved. (check: unit test)
+      and can't be approved. (check: `tests/room.test.ts` › "towpath AC-4: tight places")
 - [x] AC-5: The towpath appears as the crew passes, and a line takes no longer to dig than before.
       (check: `tests/towpath.test.ts` › "towpath AC-5: …")
 - [x] AC-6: Exactly the trees and flowers in the way of the works, towpath included, are marked in
@@ -210,16 +213,14 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 - [ ] AC-14: The owner approves the towpath's studio sheet before it goes into the world, and a QA
       playthrough screenshot shows it told apart at a glance from the village path and bare earth.
       (check: manual, studio sheet and QA playthrough)
-- [ ] AC-15: A line that would build into the protected width of any canal already there (the
+- [x] AC-15: A line that would build into the protected width of any canal already there (the
       player's own, supply or outflow), from either side, is blocked in ochre and can't be approved;
       one just outside it can be. Carrying on from the canal end and joining the dock are never
-      blocked by it. (check: unit test)
-- [ ] AC-16: Where two stretches of canal pass as close as is allowed, both keep their channel, their
-      banks hold the water, and both towpaths are at least `towpath.minWidth` wide. (check: unit
-      test)
-- [ ] AC-17: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
-      longer than 0.5 s, as in pounds AC-18. (check: manual, timed on the 12 tested seeds before and
-      after, in the PR)
+      blocked by it. (check: `tests/room.test.ts` › "towpath AC-15: …")
+- [x] AC-16: Where two stretches of canal pass as close as is allowed, both keep their channel, their
+      banks hold the water, and both towpaths are at least `towpath.minWidth` wide. (check: `tests/room.test.ts` › "towpath AC-16: …")
+- [x] AC-17: Aiming stays as smooth as before: no plan of bridges, ramps, walls and re-routes takes
+      longer than 0.5 s, as in pounds AC-18. (check: manual: 60 aims on each of seeds 1 to 12, worst 241 ms before and 276 ms after)
 - [x] AC-18: Digging leaves no spoil piles: past the outer edge of the works the ground and its grass
       are exactly as before. The spoil's code, setting and drawing are gone, and the specs that
       describe it are updated. This replaces digging AC-5. (check: `tests/towpath.test.ts` ›

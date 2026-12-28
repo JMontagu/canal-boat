@@ -200,3 +200,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The towpath runs up to the dock's quay, and the boat now moors against the quay instead of shifting away from it.
 
   ![The towpath meeting the quay, with the crowd waiting on it](docs/changelog/towpath-dock.jpg)
+
+- A canal now needs room for itself: a line that would run too close to another canal, or squeeze past a house or the lock with no room for the towpath, is blocked in ochre. Where there is only just room, the towpath narrows.

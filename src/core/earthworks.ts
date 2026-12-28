@@ -68,6 +68,9 @@ function digAcross(samples: readonly Pt[], i: number): Pt {
   return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
 }
 
+/** Where the face of the wall that holds an earth slope off a building stands, from its walls. */
+export const HOUSE_EARTH = 1.15;
+
 /** Must the ground at `p` stay as it is beside canal sample `i`, which is at `from`? */
 export type Keep = (p: Pt, i: number, from: Pt) => boolean;
 

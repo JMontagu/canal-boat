@@ -169,8 +169,8 @@ export function raiseWalls(game: Game, height = -1.1): House {
   const end = path.end as Pt;
   const h = map.lock.dir;
   const house: House = {
-    x: end.x + h.x * 12 + h.z * 6.5,
-    z: end.z + h.z * 12 - h.x * 6.5,
+    x: end.x + h.x * 12 + h.z * 6.9,
+    z: end.z + h.z * 12 - h.x * 6.9,
     yaw: Math.atan2(-h.z, h.x),
     w: 4.6,
     d: 3.6,
