@@ -159,7 +159,8 @@ describe('clearing out to the slopes', () => {
       surveyTo(game, 28);
       const { samples } = game.site.path;
       const all = [...samples, ...points];
-      const reach = canalReach(game.site.hm, all, { level: planted.H, canal: probe.cfg.canal });
+      const { canal, towpath } = probe.cfg;
+      const reach = canalReach(game.site.hm, all, { level: planted.H, canal, towpath });
       const expected = (along: number, margin: number): number[] => {
         const r = reach[samples.length + 26 + along * 2] as { left: number; right: number };
         expect(Math.min(r.left, r.right)).toBeGreaterThan(edgeOf(probe.cfg.canal) + 1);

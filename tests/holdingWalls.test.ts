@@ -68,7 +68,7 @@ describe('holding walls', () => {
       expect(checked).toBeGreaterThan(50);
       // Behind the house, as seen from the canal, nothing is touched either.
       const line = game.site.path.samples;
-      const far = distToPolyline(house, line);
+      const far = distToPolyline(house, line) + house.d / 2;
       for (const g of ground(
         game,
         (p) => distToRect(p, house) < 3 && distToPolyline(p, line) > far,

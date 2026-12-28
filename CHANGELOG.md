@@ -192,3 +192,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![The village and the outflow canal at the edge of the model, with the survey sheet carrying the country on beyond it](docs/changelog/survey-backdrop.jpg)
 
 - The crew no longer throws up heaps of spoil beside the canal: the land past the works stays as it was, with its grass. The `canal.spoilClearance` setting has gone.
+
+- A towpath: the crew now builds a muddy, stony track along one bank of your canal, on the same side as the dock's quay, with the digging. It is level above the water, so cuttings are wider and embankments broader on that side, and the village path keeps clear of it. New settings under **Towpath**.
+
+  ![Seed 7 with the lock open: the towpath runs along the left bank of the full canal and under a path bridge](docs/changelog/towpath.jpg)

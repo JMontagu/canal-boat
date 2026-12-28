@@ -2,10 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { bareGround } from '../src/core/bareGround';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { edgeOf, shapeGround, type PoundShape } from '../src/core/earthworks';
-import { distToPolyline } from '../src/core/geometry';
+import { onDeckLine } from '../src/core/footpath';
+import { Game } from '../src/core/game';
+import { dist, distToPolyline } from '../src/core/geometry';
 import { Heightmap, type Pt } from '../src/core/heightmap';
+import { SAMPLE_SPACING, type MapData } from '../src/core/mapgen';
 import { acrossTrack, NO_TOWPATH, trackFar } from '../src/core/towpath';
-import { finishDig, makeGame, surveyTo } from './helpers';
+import { TerrainMesh } from '../src/view/terrainMesh';
+import {
+  copyMap,
+  dig,
+  finishDig,
+  landAhead,
+  makeGame,
+  settle,
+  straightLine,
+  surveyTo,
+  swell,
+} from './helpers';
 
 describe('towpath AC-18: digging leaves no spoil piles', () => {
   it('leaves the ground and its grass past the works exactly as before', () => {
@@ -18,7 +32,7 @@ describe('towpath AC-18: digging leaves no spoil piles', () => {
     finishDig(game);
     const after = bareGround(game.site, cfg, game.time);
     // Past the reach of any cut or bank on this land. The heaps used to lie beyond it.
-    const past = 5.5;
+    const past = 7.5;
     const line: Pt[] = game.site.path.samples;
     let checked = 0;
     for (let i = 0; i < hm.n * hm.n; i++) {
@@ -78,5 +92,331 @@ describe('towpath shape: a level shelf on the right bank, only where asked for',
     const g = dug(0, false);
     expect(g.hm.towpath.every((t) => t === NO_TOWPATH)).toBe(true);
     for (let d = 3.5; d <= far; d += 0.5) expect(g.right(d)).toBeCloseTo(level, 5);
+  });
+});
+
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/** The point `d` to the right (`d` below 0: left) of canal sample `i`. */
+function beside(samples: readonly Pt[], i: number, d: number): Pt {
+  const a = samples[Math.max(0, i - 1)] as Pt;
+  const b = samples[Math.max(1, i)] as Pt;
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const p = samples[i] as Pt;
+  return { x: p.x + ((b.z - a.z) / len) * d, z: p.z - ((b.x - a.x) / len) * d };
+}
+
+/** Where `p` lies across a track, as the ground records it at the nearest grid point. */
+const acrossAt = (hm: Heightmap, p: Pt): number =>
+  hm.towpath[hm.index(Math.round(hm.gridX(p.x)), Math.round(hm.gridX(p.z)))] as number;
+
+const onTrack = (hm: Heightmap, p: Pt): boolean => {
+  const t = acrossAt(hm, p);
+  return t >= 0 && t <= 1;
+};
+
+/** The middle of the track, and its inner and outer parts, from the centre line. */
+const MID = edgeOf(DEFAULT_CONFIG.canal) + 0.3 + 0.8;
+const LEVEL = [MID - 0.4, MID, MID + 0.4];
+
+/** True where nothing that must stay can have narrowed the towpath beside `p`. */
+const open = (game: Game, p: Pt): boolean => {
+  const { map } = game.site;
+  return (
+    dist(p, map.lock.pos) > 5 &&
+    dist(p, map.dock.pos) > 8 &&
+    map.village.houses.every((h) => dist(p, h) > h.radius + 6)
+  );
+};
+
+/** A line dug `ahead` over land `height` from the water, on seed 7. */
+function dugOver(height: number): { game: Game; map: MapData } {
+  const { game, map } = makeGame(7);
+  if (height !== 0) landAhead(game, swell(height));
+  surveyTo(game, 28);
+  expect(game.approveSurvey()).toBe(true);
+  finishDig(game);
+  return { game, map };
+}
+
+describe('towpath AC-1: along the whole of one bank, and none on the other', () => {
+  for (const seed of SEEDS) {
+    it(`seed ${seed}: on the right of every sample, the stub included`, () => {
+      const { game, map } = makeGame(seed);
+      const check = (): void => {
+        const { hm, path } = game.site;
+        const s = path.samples;
+        for (let i = 0; i < s.length - 2; i++) {
+          if (!open(game, s[i] as Pt)) continue;
+          expect(onTrack(hm, beside(s, i, MID)), `sample ${i}`).toBe(true);
+          expect(acrossAt(hm, beside(s, i, -MID)), `sample ${i}`).toBe(NO_TOWPATH);
+        }
+      };
+      check(); // the stub
+      dig(game, map.route);
+      check();
+      // The supply and outflow canals have none.
+      for (const run of [map.feeder, map.outflow]) {
+        for (let i = 12; i < run.length - 1; i++) {
+          if (game.site.path.samples.some((p) => dist(p, run[i] as Pt) < 9)) continue;
+          for (const d of [MID, -MID])
+            expect(acrossAt(game.site.hm, beside(run, i, d))).toBe(NO_TOWPATH);
+        }
+      }
+    }, 30_000);
+  }
+});
+
+describe('towpath AC-2 and AC-3: level above the water, climbing only with the bed', () => {
+  for (const [name, height] of [
+    ['level land', 0],
+    ['an embankment', -1.2],
+    ['a cutting', 1.2],
+  ] as const) {
+    it(`towpath AC-2: level across, \`towpath.height\` over the water, on ${name}`, () => {
+      const { game, map } = dugOver(height);
+      const { hm, path } = game.site;
+      const want = map.H + DEFAULT_CONFIG.towpath.height;
+      for (let i = 8; i < path.length - 3; i++) {
+        for (const d of LEVEL) {
+          const p = beside(path.samples, i, d);
+          expect(hm.surfaceAt(p.x, p.z), `sample ${i}, ${d}`).toBeCloseTo(want, 1);
+        }
+      }
+    });
+  }
+
+  it('towpath AC-3: climbs with the bed over land too high to cut, with no step', () => {
+    const { game, map } = dugOver(4);
+    const { hm, path } = game.site;
+    const track = path.samples.map((_, i) => {
+      const p = beside(path.samples, i, MID);
+      return hm.surfaceAt(p.x, p.z);
+    });
+    expect(Math.max(...track)).toBeGreaterThan(map.H + 1);
+    for (let i = 1; i < track.length; i++)
+      expect(Math.abs((track[i] as number) - (track[i - 1] as number))).toBeLessThan(0.75);
+  });
+});
+
+describe('towpath AC-5: made as the crew passes, in the time the digging took before', () => {
+  it('is there beside what is dug and not ahead of it, and takes the dig speed’s time', () => {
+    const { game, cfg } = makeGame(7);
+    surveyTo(game, 26);
+    const points = [...(game.survey?.points ?? [])];
+    expect(game.approveSurvey()).toBe(true);
+    const start = game.site.path.length;
+    while (game.phase === 'clearing') game.update(0.01);
+    let seconds = 0;
+    while (game.site.path.length < start + 20) {
+      game.update(0.01);
+      seconds += 0.01;
+    }
+    const { hm, path } = game.site;
+    expect(onTrack(hm, beside(path.samples, path.length - 4, MID))).toBe(true);
+    expect(acrossAt(hm, beside(points, points.length - 4, MID))).toBe(NO_TOWPATH);
+    while (game.phase === 'digging') {
+      game.update(0.01);
+      seconds += 0.01;
+    }
+    expect(seconds).toBeCloseTo((points.length * SAMPLE_SPACING) / cfg.canal.digSpeed, 1);
+  });
+});
+
+describe('towpath AC-6: what is in its way is marked and cleared, and no grass grows on it', () => {
+  it('takes a tree on the towpath’s side and leaves one as far out on the other', () => {
+    const probe = makeGame(7);
+    const { samples } = probe.game.site.path;
+    const h = probe.map.lock.dir;
+    const end = samples.at(-1) as Pt;
+    const at = (d: number): Pt => ({
+      x: end.x + h.x * 12 + h.z * d,
+      z: end.z + h.z * 12 - h.x * d,
+    });
+    const planted = copyMap(probe.map);
+    planted.trees = [MID, -MID].map((d) => ({ ...at(d), seed: 1 }));
+    const game = new Game(planted, probe.cfg);
+    surveyTo(game, 24);
+    expect([...game.surveyClearing.marked.trees]).toEqual([0]);
+    expect(game.approveSurvey()).toBe(true);
+    finishDig(game);
+    expect([...game.site.nature.treeState]).toEqual([2, 0]);
+  });
+
+  it('has no grass on the track, on any land', () => {
+    for (const height of [-1.2, 0, 1.2]) {
+      const { game } = dugOver(height);
+      const { hm } = game.site;
+      const bare = bareGround(game.site, DEFAULT_CONFIG, game.time);
+      let n = 0;
+      hm.towpath.forEach((t, i) => {
+        if (t < 0 || t > 1) return;
+        n++;
+        expect(bare[i]).toBe(1);
+      });
+      expect(n).toBeGreaterThan(100);
+    }
+  });
+});
+
+describe('towpath AC-7: undo restores the land, and redo brings the same towpath back', () => {
+  it('matches the ground and the track exactly', () => {
+    const { game, map } = makeGame(7);
+    const { hm } = game.site;
+    const state = (): Float32Array[] => [
+      Float32Array.from(hm.surface),
+      Float32Array.from(hm.towpath),
+    ];
+    const before = state();
+    dig(game, map.route.slice(0, 20));
+    const dug = state();
+    let lines = 0;
+    while (game.undo()) lines++;
+    expect(state()).toEqual(before);
+    for (let i = 0; i < lines; i++) expect(game.redo()).toBe(true);
+    expect(state()).toEqual(dug);
+  });
+});
+
+describe('towpath AC-8: the survey draws no towpath, and hachures only the earthworks', () => {
+  const aimed = (height: number) => {
+    const { game, map } = makeGame(7);
+    if (height !== 0) landAhead(game, swell(height));
+    surveyTo(game, 26);
+    return { game, map };
+  };
+
+  it('paints nothing while aiming, and draws nothing on level land', () => {
+    const { game } = makeGame(7);
+    landAhead(game, swell(0));
+    const track = Float32Array.from(game.site.hm.towpath);
+    surveyTo(game, 26);
+    expect(game.surveySlopes).toEqual([]);
+    expect(game.site.hm.towpath).toEqual(track);
+  });
+
+  for (const [name, height] of [
+    ['embanked', -1.2],
+    ['cut', 1.2],
+  ] as const) {
+    it(`where ${name}, its strokes match the works then built, the towpath included`, () => {
+      const { game, map } = aimed(height);
+      const slopes = [...game.surveySlopes];
+      expect(slopes.length).toBeGreaterThan(0);
+      expect(game.approveSurvey()).toBe(true);
+      finishDig(game);
+      const { hm } = game.site;
+      const want = map.H + DEFAULT_CONFIG.towpath.height;
+      let onTowpath = 0;
+      for (const q of slopes) {
+        for (const [p, y] of [
+          [q.top, q.topY],
+          [q.foot, q.footY],
+        ] as const)
+          expect(Math.abs(hm.surfaceAt(p.x, p.z) - y)).toBeLessThan(0.35);
+        // The end of the slope at the canal's side of it, on the towpath's bank, is the track's edge.
+        const inner = q.kind === 'cutting' ? [q.foot, q.footY] : [q.top, q.topY];
+        if (Math.abs((inner[1] as number) - want) < 1e-6) onTowpath++;
+      }
+      expect(onTowpath).toBeGreaterThan(0);
+    });
+  }
+});
+
+/** A full run of a seed along its route, with the village path. */
+function routed(seed: number): { game: Game; map: MapData } {
+  const { game, map } = makeGame(seed, (c) => (c.path.enabled = true));
+  dig(game, map.route);
+  return { game, map };
+}
+
+describe('towpath AC-9, AC-10 and AC-12: full runs of 12 seeds, with the village path', () => {
+  for (const seed of SEEDS) {
+    it(`seed ${seed}: runs under the bridges, keeps clear of the path, and fills to the dock`, () => {
+      const { game, map } = routed(seed);
+      const { hm, path, footpath } = game.site;
+      const s = path.samples;
+      const want = map.H + DEFAULT_CONFIG.towpath.height;
+      // AC-9: today's bridges, with the track running on under each at its full width.
+      for (const b of footpath.bridges) {
+        expect(b.halfSpan).toBeGreaterThanOrEqual(DEFAULT_CONFIG.path.bridgeHalfSpan);
+        if (!open(game, s[b.i] as Pt)) continue;
+        for (let i = b.i - 4; i <= b.i + 4; i++) {
+          for (const d of LEVEL) {
+            const p = beside(s, i, d);
+            expect(onTrack(hm, p)).toBe(true);
+            expect(hm.surfaceAt(p.x, p.z)).toBeCloseTo(want, 1);
+          }
+        }
+      }
+      // AC-10: the path, off its bridges, is nowhere on the track.
+      for (const p of footpath.points) {
+        if (footpath.bridges.some((b) => onDeckLine(p, b))) continue;
+        expect(onTrack(hm, p), `${p.x}, ${p.z}`).toBe(false);
+      }
+      // AC-12, and AC-9's boat.
+      expect(game.site.connectedToDock).toBe(true);
+      game.toggleLock();
+      settle(game);
+      expect(game.lockRun.water.wetCount).toBe(game.lockRun.profile()?.bed.length);
+      expect(game.lockRun.boat.s).toBeGreaterThan(0);
+    }, 30_000);
+
+    it(`seed ${seed}: a straight dig over the hill still stalls (AC-12)`, () => {
+      const { game } = makeGame(seed);
+      dig(game, straightLine(game));
+      game.toggleLock();
+      expect(game.lockRun.water.wetCount).toBeLessThan(game.site.path.length);
+    }, 30_000);
+  }
+});
+
+describe('towpath AC-13: a live change reshapes or recolours what is dug', () => {
+  it('reshapes for height, width and verge, and undo and redo still restore exactly', () => {
+    const { game, cfg } = makeGame(7);
+    const { hm } = game.site;
+    const state = (): Float32Array[] => {
+      game.update(0.1);
+      return [Float32Array.from(hm.surface), Float32Array.from(hm.towpath)];
+    };
+    const stub = state();
+    surveyTo(game, 24);
+    game.approveSurvey();
+    finishDig(game);
+    for (const [key, value] of [
+      ['height', 0.5],
+      ['width', 2.2],
+      ['verge', 0.6],
+    ] as const) {
+      const was = state();
+      cfg.towpath[key] = value;
+      const now = state();
+      expect(now, key).not.toEqual(was);
+      game.undo();
+      const undone = state();
+      game.redo();
+      expect(state(), key).toEqual(now);
+      game.undo();
+      expect(state(), key).toEqual(undone);
+      game.redo();
+      cfg.towpath[key] = DEFAULT_CONFIG.towpath[key];
+      expect(state(), key).toEqual(was);
+    }
+    game.undo();
+    expect(state()).toEqual(stub);
+  });
+
+  it('takes a new stoniness and colour at once, without reshaping', () => {
+    const { game, cfg } = makeGame(7);
+    const terrain = new TerrainMesh(game.site.hm);
+    const revision = game.site.revision;
+    cfg.towpath.stones = 0.9;
+    cfg.look.towpathColor = '#ff00fe';
+    terrain.applyConfig(cfg, 0);
+    const u = (terrain as unknown as { uniforms: Record<string, { value: unknown }> }).uniforms;
+    expect(u.uStones?.value).toBe(0.9);
+    expect((u.uTow?.value as { getHexString(): string }).getHexString()).toBe('ff00fe');
+    game.update(0.1);
+    expect(game.site.revision).toBe(revision);
   });
 });

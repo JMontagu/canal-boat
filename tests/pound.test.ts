@@ -19,6 +19,7 @@ import {
   surveyTo,
   swell,
 } from './helpers';
+import { trackFar } from '../src/core/towpath';
 
 /** A game with a line dug 30 units ahead over that land. */
 function dugOver(height: number, tweak?: (c: Config) => void): ReturnType<typeof makeGame> {
@@ -121,22 +122,34 @@ describe('pounds: the bed and banks', () => {
     expect(map.H - (bed[wet] as number)).toBeLessThanOrEqual(cfg.water.dryThreshold);
   });
 
-  it('pounds AC-4: embanks low land, level on top, and leaves level land alone', () => {
+  it('pounds AC-4: embanks low land, level on top, and on level land banks only the towpath', () => {
     const { game, cfg, map } = dugOver(-1.2);
     const i = STUB_SAMPLES + 28;
     const { hm, path } = game.site;
     const p = path.samples[i] as Pt;
     const h = map.lock.dir;
     const at = (d: number): number => hm.surfaceAt(p.x - h.z * d, p.z + h.x * d);
-    const crest = edgeOf(cfg.canal) + cfg.canal.embankTop;
-    for (const k of [1, -1]) {
-      expect(at(k * 3.4)).toBeCloseTo(map.H, 1);
-      expect(at(k * (crest + 1))).toBeCloseTo(map.H - 1 / cfg.canal.embankRun, 1);
-      expect(at(k * (crest + 1.2 * cfg.canal.embankRun + 1))).toBeCloseTo(map.H - 1.2, 3);
+    const edge = edgeOf(cfg.canal);
+    // The offside's top is level to its crest; the towpath's, on the other side, at its own height.
+    for (const [k, crest, top] of [
+      [1, edge + cfg.canal.embankTop, map.H],
+      [-1, trackFar(edge, cfg.towpath), map.H + cfg.towpath.height],
+    ] as const) {
+      expect(at(k * 3.4)).toBeCloseTo(top, 1);
+      expect(at(k * (crest + 1))).toBeCloseTo(top - 1 / cfg.canal.embankRun, 1);
+      expect(at(k * (crest + (top - map.H + 1.2) * cfg.canal.embankRun + 1))).toBeCloseTo(
+        map.H - 1.2,
+        3,
+      );
     }
     const level = dugOver(0).game.site.hm;
-    for (let c = 0; c < level.surface.length; c++)
-      expect(level.surface[c] as number).toBeLessThanOrEqual((level.original[c] as number) + 1e-4);
+    for (let c = 0; c < level.surface.length; c++) {
+      // Past the towpath's track, and its low bank, the land is as it was.
+      if ((level.towpath[c] as number) < 1.5) continue;
+      expect(level.surface[c] as number).toBeLessThanOrEqual((level.original[c] as number) + 0.31);
+    }
+    const q = level.surfaceAt(p.x - h.z * 4, p.z + h.x * 4);
+    expect(q).toBeCloseTo(map.H, 4);
   });
 
   for (const seeds of [
