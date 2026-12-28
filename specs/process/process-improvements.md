@@ -47,7 +47,7 @@ pre-flight check said to adopt it again, and `adopt.py` then failed.
 
 - **While the adoption PR is open,** adopting again adds a new `Adopt spec: <id>` commit to that
   same branch and PR, and rewrites the PR's description to match. If other PRs are stacked on it,
-  the script says that they need `gh stack sync`; it does not rebase them itself.
+  the script says that they need rebasing onto it; it does not rebase them itself.
 - **Once it has merged,** adopting again starts a new branch from `main`: `adopt-<id>`, or
   `adopt-<id>-2`, `-3` and so on if that name is taken. Old branches are left alone.
 - **If it was closed without merging,** the same: a new branch from `main`.
@@ -161,7 +161,7 @@ None: this changes no game settings, so nothing goes in `src/core/config.ts`.
 - Everything under Later specs.
 - Resuming a half-finished build in a new session. Known limit: once stages with ticked criteria
   have merged, pre-flight sees the spec as changed and asks for it to be adopted again.
-- Rebasing the PRs stacked on an amended adoption: `gh stack sync` does that.
+- Rebasing the PRs stacked on an amended adoption: see `docs/process/pull-requests.md`.
 - Moving the sheets already in `docs/look-book/studio/`.
 
 ## Later specs
@@ -218,6 +218,9 @@ far, not decisions.
   The audit's report opens with a verdict on each risky assumption.
 - 2026-12-27: Once [audit-findings](audit-findings.md) is built, the audit is done by an agent that
   can write its findings file, and only that. Every other sub-agent stays read-only (AC-6).
+- 2026-12-28: Pull requests and stacks are made with `.claude/hooks/pulls.py` over GitHub's REST
+  API, locally and in the cloud, because cloud sessions refuse GraphQL, which `gh pr` and
+  `gh stack submit` and `sync` use.
 
 ## Open questions
 

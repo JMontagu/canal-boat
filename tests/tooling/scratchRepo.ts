@@ -15,22 +15,24 @@ import { dirname, join, resolve } from 'node:path';
 
 export type PrState = 'OPEN' | 'MERGED' | 'CLOSED';
 
-// PR states are files, <dir>/prs/<branch>; a branch without one has no PR. FAKE_FAIL names a call
-// to fail, such as "stack submit".
-const GH = `#!/bin/sh
-prs="$(dirname "$0")/../prs"
-[ -n "$FAKE_FAIL" ] && case "$*" in "$FAKE_FAIL"*) echo "stand-in failure" >&2; exit 1;; esac
-case "$1 $2" in
-"stack init") ;;
-"stack submit") b=$(git branch --show-current); git push -q origin "$b" && echo OPEN >"$prs/$b";;
-"pr view")
-  [ -f "$prs/$3" ] || { echo "no pull requests found" >&2; exit 1; }
-  case "$*" in *"--json url"*) echo "https://example.invalid/$3";; *) cat "$prs/$3";; esac;;
-"pr edit") cp "$5" "$prs/$3.body";;
-"pr list") [ ! -f "$prs/$4.above" ] || cat "$prs/$4.above";;
-*) echo "unexpected: gh $*" >&2; exit 1;;
-esac
-`;
+const GH = readFileSync(join(__dirname, 'fakeGh.py'), 'utf8');
+
+/** A pull request as the stand-in `gh` holds it. */
+export interface Pr {
+  number: number;
+  head: string;
+  base: string;
+  title: string;
+  body: string;
+  state: PrState;
+  stack: number | null;
+}
+
+interface Db {
+  prs: Pr[];
+  stacks: number;
+  comments: [number, string][];
+}
 
 export class ScratchRepo {
   readonly dir = mkdtempSync(join(tmpdir(), 'hooks-'));
@@ -40,7 +42,6 @@ export class ScratchRepo {
   constructor() {
     const bin = join(this.dir, 'bin');
     mkdirSync(bin);
-    mkdirSync(join(this.dir, 'prs'));
     writeFileSync(join(this.dir, 'gitconfig'), '');
     for (const [name, script] of [
       ['gh', GH],
@@ -88,8 +89,31 @@ export class ScratchRepo {
     return existsSync(p) ? readFileSync(p, 'utf8') : null;
   }
 
-  setPr(branch: string, state: PrState) {
-    writeFileSync(join(this.dir, 'prs', branch), `${state}\n`);
+  /** What the stand-in GitHub holds. */
+  github(): Db {
+    const p = join(this.dir, 'gh.json');
+    return existsSync(p)
+      ? (JSON.parse(readFileSync(p, 'utf8')) as Db)
+      : { prs: [], stacks: 0, comments: [] };
+  }
+
+  /** The newest PR from a branch. */
+  pr(branch: string): Pr | undefined {
+    return this.github()
+      .prs.filter((p) => p.head === branch)
+      .at(-1);
+  }
+
+  /** Set the state of the branch's PR, opening one on main if it has none. */
+  setPr(branch: string, state: PrState, base = 'main') {
+    const db = this.github();
+    const pr = db.prs.filter((p) => p.head === branch).at(-1);
+    if (pr) pr.state = state;
+    else {
+      const number = db.prs.length + 1;
+      db.prs.push({ number, head: branch, base, title: branch, body: '', state, stack: null });
+    }
+    writeFileSync(join(this.dir, 'gh.json'), JSON.stringify(db));
   }
 
   /** Run one of the real hooks in this repo. */

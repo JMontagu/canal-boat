@@ -37,6 +37,8 @@ describe('adopt.py', () => {
     expect(repo.read('specs/README.md')).toContain('| [demo](systems/demo.md) | adopted |');
     expect(repo.read(MARKER)).toBe(`${SPEC}\n${sha}\nadopt-demo\n`);
     expect(repo.read('.claude/state/spec-session')).toBeNull();
+    expect(repo.pr('adopt-demo')).toMatchObject({ base: 'main', title: 'Adopt spec: demo' });
+    expect(prBody(repo, 'adopt-demo')).toContain('- AC-1: One.\n- AC-2: Two.\n');
     expect(repo.git('status', '--porcelain') + repo.git('stash', 'list')).toBe('');
   });
 
@@ -55,11 +57,11 @@ describe('adopt.py', () => {
         repo.git('merge', '-q', '--ff-only', 'adopt-demo');
       }
       repo.write(SPEC, specText('One.', 'Two, changed.', 'Three.'));
-      writeAbove(repo, 'adopt-demo', '7');
+      repo.setPr('stage-1', 'OPEN', 'adopt-demo');
       const r = adopt(repo);
       expect(r.err).toBe('');
       expect(r.code).toBe(0);
-      expect(r.out).toMatch(/Stacked on it: #7\. Run gh stack sync/);
+      expect(r.out).toMatch(/Stacked on it: #2\. Rebase them onto adopt-demo/);
       expect(repo.git('branch', '--show-current')).toBe('adopt-demo');
       expect(repo.git('rev-parse', 'HEAD~1')).toBe(first);
       expect(repo.git('rev-parse', 'origin/adopt-demo')).toBe(repo.git('rev-parse', 'HEAD'));
@@ -127,7 +129,7 @@ it('adopt.py: a failure after the commit says where the commit is', () => {
   const repo = makeRepo();
   const main = repo.git('rev-parse', 'main');
   repo.write(SPEC, specText('One.'));
-  const r = adopt(repo, { FAKE_FAIL: 'stack submit' });
+  const r = adopt(repo, { FAKE_FAIL: 'POST pulls' });
   expect(r.code).not.toBe(0);
   expect(r.err).toMatch(/The commit \w{7} is on adopt-demo; main is untouched/);
   expect(repo.git('log', '-1', '--format=%s', 'adopt-demo')).toBe('Adopt spec: demo');
@@ -135,14 +137,9 @@ it('adopt.py: a failure after the commit says where the commit is', () => {
   expect(repo.read(MARKER)).toBeNull();
 });
 
-/** Give the stand-in `gh` open PRs stacked on a branch. */
-function writeAbove(repo: ScratchRepo, branch: string, numbers: string) {
-  repo.write(`../prs/${branch}.above`, `${numbers}\n`);
-}
-
 /** The description the script gave a PR. */
 function prBody(repo: ScratchRepo, branch: string): string {
-  return repo.read(`../prs/${branch}.body`) ?? '';
+  return repo.pr(branch)?.body ?? '';
 }
 
 describe("adopt.py and the spec's findings file (audit-findings AC-4)", () => {

@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build an adopted spec in a fresh context, as a gh stack of PRs, to every acceptance criterion.
+description: Build an adopted spec in a fresh context, as a stack of PRs, to every acceptance criterion.
 argument-hint: '[spec path]'
 disable-model-invocation: true
 ---
@@ -42,7 +42,7 @@ now. `AGENTS.md` decides _how_ to build, not _what_.
   the spec, the spec wins.
 - With no findings file, or one that can't be read, explore the code the spec names, and start the
   file in the first stage's PR with its Stages part, what you learn and a code map.
-- Split the work into stages. Each stage is one `gh stack` layer and one PR, with its own tests.
+- Split the work into stages. Each stage is one branch in the stack and one PR, with its own tests.
   A refactor that has to come first gets its own layer, with a fingerprint check
   (`FINGERPRINT_OUT=<file> npm run fingerprint`, before and after, then `cmp`).
 - Show the stages as a checklist, each with its ACs, and tick them off as you go.
@@ -55,8 +55,8 @@ now. `AGENTS.md` decides _how_ to build, not _what_.
 Each stage starts from the findings file as the stage below left it, and doesn't explore again what
 it covers.
 
-- Read `docs/process/pull-requests.md`. If the base is the adoption branch, it is already a stack:
-  add the first stage to it. On `main`, start a new stack.
+- Read `docs/process/pull-requests.md`. If the base is the adoption branch, the first stage's branch
+  goes on top of it. On `main`, start a new stack.
 - Tests cite ACs: `"<spec-id> AC-n: ..."`. Commit messages cite them too.
 - **Scope:** don't build past the spec, and don't change what it asks for. If it doesn't cover
   something the build needs, stop (see below).
@@ -83,7 +83,7 @@ Next: <what the owner does, from the steps below>   (route_to: spec only)
 - **`route_to: spec`** if what the player experiences has to change. The brief must make sense
   pasted straight into `/spec`. First commit any unfinished work on its own stage's branch, without
   opening a PR: uncommitted changes would block adopting and the next build. Post the brief as a
-  comment (`gh pr comment <n> --body-file <file>`) on the stack's top finished PR, or on the
+  comment (`.claude/hooks/pulls.py comment <n> <file>`) on the stack's top finished PR, or on the
   adoption PR if no stage is finished; don't change the branches of finished PRs, so nothing has to
   be rebased. If the comment can't be posted, don't retry around it: say so just above the brief,
   so the owner knows this is the only copy. Keep the findings file. Then
