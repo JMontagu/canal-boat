@@ -200,10 +200,9 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 - [x] AC-9: Village-path bridges are built by today's rules, the towpath runs unbroken through them
       at its full width, and the boat still passes. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
 - [x] AC-10: A village path re-routed along the bank stays clear of the towpath. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
-- [ ] AC-11: When the canal joins the dock with its towpath on the quay's side, the towpath meets the
+- [x] AC-11: When the canal joins the dock with its towpath on the quay's side, the towpath meets the
       quay with no gap or step. Arriving the other way round is allowed too: the towpath stops at
-      the dock, clear of the water, and the canal still completes. (check: unit test, and a QA
-      playthrough screenshot)
+      the dock, clear of the water, and the canal still completes. (check: `tests/towpath.test.ts` › "towpath AC-11: …"; playthrough shot 18-watch-leave)
 - [x] AC-12: On every tested seed the guaranteed route still fills to the dock, and a straight dig
       over the hill still stalls. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …", both cases)
 - [x] AC-13: Changing any `towpath` setting live reshapes or recolours the towpath already dug, and
@@ -225,9 +224,8 @@ engineering, with a working side and a wild side, and not just a ditch with wate
       are exactly as before. The spoil's code, setting and drawing are gone, and the specs that
       describe it are updated. This replaces digging AC-5. (check: `tests/towpath.test.ts` ›
       "towpath AC-18: …", and reading the specs)
-- [ ] AC-19: The boat moors against the quay, on the quay's side of the canal, whichever way the line
-      arrives at the dock. Today it shifts away from the quay. (check: unit test on the direction,
-      not only the distance)
+- [x] AC-19: The boat moors against the quay, on the quay's side of the canal, whichever way the line
+      arrives at the dock. Today it shifts away from the quay. (check: `tests/world.test.ts` › "edges the boat across to the quay while moored…")
 
 ## Known limits
 

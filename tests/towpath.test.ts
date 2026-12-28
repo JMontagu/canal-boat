@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { bareGround } from '../src/core/bareGround';
-import { DEFAULT_CONFIG } from '../src/core/config';
+import { CanalPath } from '../src/core/canal';
+import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { edgeOf, shapeGround, type PoundShape } from '../src/core/earthworks';
 import { onDeckLine } from '../src/core/footpath';
 import { Game } from '../src/core/game';
 import { dist, distToPolyline } from '../src/core/geometry';
 import { Heightmap, type Pt } from '../src/core/heightmap';
 import { SAMPLE_SPACING, type MapData } from '../src/core/mapgen';
+import { Pound } from '../src/core/pound';
+import { QUAY, quayLink, quaySide } from '../src/core/quayLink';
 import { acrossTrack, NO_TOWPATH, trackFar } from '../src/core/towpath';
 import { TerrainMesh } from '../src/view/terrainMesh';
 import {
@@ -16,6 +19,7 @@ import {
   landAhead,
   makeGame,
   settle,
+  sharedMap,
   straightLine,
   surveyTo,
   swell,
@@ -419,4 +423,104 @@ describe('towpath AC-13: a live change reshapes or recolours what is dug', () =>
     game.update(0.1);
     expect(game.site.revision).toBe(revision);
   });
+});
+
+/** Where `p` is from the dock: `along` the way the outflow leaves, `lat` toward the quay's side. */
+function fromDock(map: MapData, p: Pt): { along: number; lat: number } {
+  const { pos, dir } = map.dock;
+  const side = quaySide(dir);
+  const x = p.x - pos.x;
+  const z = p.z - pos.z;
+  return { along: x * dir.x + z * dir.z, lat: x * side.x + z * side.z };
+}
+
+const atDock = (map: MapData, along: number, lat: number): Pt => {
+  const { pos, dir } = map.dock;
+  const side = quaySide(dir);
+  return {
+    x: pos.x + dir.x * along + side.x * lat,
+    z: pos.z + dir.z * along + side.z * lat,
+  };
+};
+
+/** Grid points of the track nearest `p`, within half a unit: the highest ground among them. */
+function track(hm: Heightmap, p: Pt): { on: boolean; y: number } {
+  return { on: onTrack(hm, p), y: hm.surfaceAt(p.x, p.z) };
+}
+
+describe('towpath AC-11: meets the quay, or stops tidily at the dock', () => {
+  for (const seed of SEEDS) {
+    it(`seed ${seed}: the route’s canal rises to the quay with no gap or step`, () => {
+      const { game, map } = makeGame(seed);
+      dig(game, map.route);
+      expect(game.site.connectedToDock).toBe(true);
+      const { hm } = game.site;
+      const want = map.H + DEFAULT_CONFIG.towpath.height;
+      let last = want;
+      // Along the middle of the track, from where it still runs level to under the quay's end.
+      for (let along = -5.75; along <= -QUAY.half; along += 0.25) {
+        const lats = Array.from({ length: 17 }, (_, i) => MID - 2 + i * 0.25);
+        const on = lats.map((l) => track(hm, atDock(map, along, l))).filter((t) => t.on);
+        expect(on.length, `along ${along}`).toBeGreaterThan(2);
+        const y = Math.max(...on.map((t) => t.y));
+        expect(y - last, `step at ${along}`).toBeLessThan(0.1);
+        expect(y).toBeGreaterThan(want - 0.05);
+        last = y;
+      }
+      // At the quay's end it is all but at the quay's height.
+      expect(Math.abs(last - (map.H + QUAY.top))).toBeLessThan(0.08);
+    });
+  }
+
+  it('has no rise before the canal joins, and undo takes it away', () => {
+    const { game, map } = makeGame(7);
+    const foot = atDock(map, -QUAY.half - 0.25, MID);
+    const before = game.site.hm.surfaceAt(foot.x, foot.z);
+    dig(game, map.route);
+    const after = game.site.hm.surfaceAt(foot.x, foot.z);
+    expect(after).toBeGreaterThan(map.H + 0.3);
+    while (game.undo());
+    expect(game.site.hm.surfaceAt(foot.x, foot.z)).toBe(before);
+  });
+
+  for (const degrees of [95, 120]) {
+    it(`arriving turned ${degrees} degrees, stops clear of the water and short of the dock`, () => {
+      const map = copyMap(sharedMap(7));
+      const { pos, dir } = map.dock;
+      // A canal coming straight in, `degrees` round from the way the outflow leaves, on the side
+      // that puts its towpath away from the quay.
+      const a = (degrees * Math.PI) / 180;
+      const h = {
+        x: dir.x * Math.cos(a) - dir.z * Math.sin(a),
+        z: dir.z * Math.cos(a) + dir.x * Math.sin(a),
+      };
+      const line = Array.from({ length: 31 }, (_, i) => {
+        const d = (30 - i) * SAMPLE_SPACING;
+        return { x: pos.x - h.x * d, z: pos.z - h.z * d };
+      });
+      expect(quayLink(line, map.dock, map.H, DEFAULT_CONFIG.canal, DEFAULT_CONFIG.towpath)).toEqual(
+        [],
+      );
+      const path = new CanalPath();
+      const pound = new Pound(map.hm, path, map.H, cloneConfig(DEFAULT_CONFIG), {
+        houses: [],
+        canals: [map.outflow],
+        discs: [{ at: pos, radius: 4 }],
+        dock: map.dock,
+      });
+      for (const p of line) pound.dig(p);
+      const { hm } = map;
+      const water = edgeOf(DEFAULT_CONFIG.canal) - 0.5;
+      let painted = 0;
+      hm.towpath.forEach((t, i) => {
+        if (t < 0 || t > 1) return;
+        painted++;
+        const p = { x: hm.worldOf(i % hm.n), z: hm.worldOf(Math.floor(i / hm.n)) };
+        expect(dist(p, pos)).toBeGreaterThan(2.5);
+        const q = fromDock(map, p);
+        if (q.along > 0) expect(Math.abs(q.lat)).toBeGreaterThan(water);
+      });
+      expect(painted).toBeGreaterThan(20);
+    });
+  }
 });

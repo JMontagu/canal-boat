@@ -46,6 +46,8 @@ export interface KeptPlaces {
   canals: ReadonlyArray<readonly Pt[]>;
   /** The lock and the dock, each with the ground its stonework takes. */
   discs: ReadonlyArray<{ at: Pt; radius: number }>;
+  /** The dock the canal is to join, whose quay the towpath rises to. */
+  dock?: { pos: Pt; dir: Pt };
 }
 
 /**

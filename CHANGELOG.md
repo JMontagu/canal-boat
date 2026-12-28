@@ -196,3 +196,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - A towpath: the crew now builds a muddy, stony track along one bank of your canal, on the same side as the dock's quay, with the digging. It is level above the water, so cuttings are wider and embankments broader on that side, and the village path keeps clear of it. New settings under **Towpath**.
 
   ![Seed 7 with the lock open: the towpath runs along the left bank of the full canal and under a path bridge](docs/changelog/towpath.jpg)
+
+- The towpath runs up to the dock's quay, and the boat now moors against the quay instead of shifting away from it.
+
+  ![The towpath meeting the quay, with the crowd waiting on it](docs/changelog/towpath-dock.jpg)

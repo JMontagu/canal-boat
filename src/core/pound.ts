@@ -15,6 +15,7 @@ import { FootPath, type PathBridge } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import { behindPath, KeepOut, type KeptPlaces } from './keepOut';
 import { partRaised, rampsTo, type Ramp } from './pathRamps';
+import { quayLink, type LinkPoint } from './quayLink';
 import { planHoldingWalls, type HoldingPost } from './retaining';
 import type { Revised } from './revised';
 
@@ -58,6 +59,8 @@ export class Pound implements Revised {
   }
 
   private readonly builtShape: PoundShape;
+  /** True while the ground carries the towpath's rise to the quay. */
+  private linked = false;
   /** What the slopes must keep off. */
   private readonly keepOut: KeepOut;
   /** The ground that the canal's slopes leave as it is. */
@@ -129,7 +132,16 @@ export class Pound implements Revised {
   dig(p: Pt): void {
     this.follow();
     this.path.push(p);
-    this.add(this.path.length - 1, (idx) => this.field.settle(idx));
+    // Near the dock the towpath's way up to the quay moves with the canal's end.
+    if (this.linked || this.link().length > 0) this.rebuild();
+    else this.add(this.path.length - 1, (idx) => this.field.settle(idx));
+  }
+
+  /** The towpath's rise to the quay, once the canal has joined the dock. */
+  private link(): LinkPoint[] {
+    const { dock } = this.places;
+    if (!dock) return [];
+    return quayLink(this.path.samples, dock, this.level, this.cfg.canal, this.cfg.towpath);
   }
 
   /** Take the last `count` samples away, and put the land back. */
@@ -168,6 +180,9 @@ export class Pound implements Revised {
       run.forEach((_, i) => this.field.addSample(run, i, this.builtShape));
     this.path.samples.forEach((_, i) => this.add(i));
     for (const b of this.footpath.bridges) this.addRamps(b);
+    const link = this.link();
+    this.linked = link.length > 0;
+    this.field.addLink(link, this.shape);
     for (let idx = 0; idx < this.hm.surface.length; idx++) this.field.settle(idx);
   }
 

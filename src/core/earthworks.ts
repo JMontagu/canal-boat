@@ -279,6 +279,8 @@ export class EarthField {
   private readonly cut: Float32Array;
   private readonly channel: Float32Array;
   private readonly track: Float32Array;
+  /** Ground raised over the cut, outside the channel: the towpath's rise to the quay. */
+  private readonly lift: Float32Array;
   /** True once a slope has been held back from ground that must stay. */
   held = false;
 
@@ -287,6 +289,7 @@ export class EarthField {
     this.cut = new Float32Array(hm.n * hm.n).fill(Infinity);
     this.channel = new Float32Array(hm.n * hm.n);
     this.track = new Float32Array(hm.n * hm.n).fill(NO_TOWPATH);
+    this.lift = new Float32Array(hm.n * hm.n).fill(-Infinity);
   }
 
   clear(): void {
@@ -294,6 +297,7 @@ export class EarthField {
     this.cut.fill(Infinity);
     this.channel.fill(0);
     this.track.fill(NO_TOWPATH);
+    this.lift.fill(-Infinity);
     this.held = false;
   }
 
@@ -301,9 +305,10 @@ export class EarthField {
   settle(idx: number): void {
     const { hm } = this;
     const land = Math.max(hm.original[idx] as number, this.heap[idx] as number);
-    const h = Math.min(land, this.cut[idx] as number);
+    const h = Math.max(Math.min(land, this.cut[idx] as number), this.lift[idx] as number);
     const channel = this.channel[idx] as number;
-    const track = this.track[idx] as number;
+    // No paint well down in a channel, as where a towpath comes up to another canal's water.
+    const track = channel >= 1 ? NO_TOWPATH : (this.track[idx] as number);
     if (hm.surface[idx] === h && hm.channel[idx] === channel && hm.towpath[idx] === track) return;
     hm.surface[idx] = h;
     hm.channel[idx] = channel;
@@ -386,6 +391,27 @@ export class EarthField {
       }
       touched?.(idx);
     });
+  }
+
+  /**
+   * Add a stretch of towpath along `points`, its middle, each at its own height, over what the
+   * canal's own shape made there. The channel stays as it is.
+   */
+  addLink(points: ReadonlyArray<Pt & { top: number }>, s: PoundShape): void {
+    const tow = s.towpath;
+    if (!tow) return;
+    const half = tow.width / 2;
+    for (const p of points) {
+      around(this.hm, p, half + PAINT_PAST, (idx, d) => {
+        if ((this.channel[idx] as number) >= RIM_AT) return;
+        const top = p.top - Math.max(0, d - half) / s.canal.embankRun;
+        if (d <= half + tow.verge) this.lift[idx] = Math.max(this.lift[idx] as number, top);
+        // Middle 0.5, edges 0 and 1: the point nearest the middle of the track wins.
+        const across = 0.5 + d / tow.width;
+        if (Math.abs(across - 0.5) < Math.abs((this.track[idx] as number) - 0.5))
+          this.track[idx] = across;
+      });
+    }
   }
 
   /** Add a ramp's heaps, in order along it, except on the ground that `keep` holds for. */
