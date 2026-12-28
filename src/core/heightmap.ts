@@ -1,3 +1,5 @@
+import { NO_TOWPATH } from './towpath';
+
 export interface Pt {
   x: number;
   z: number;
@@ -25,6 +27,11 @@ export class Heightmap {
    * the heights alone don't tell what is dug.
    */
   readonly channel: Float32Array;
+  /**
+   * Where each point lies across a towpath's track: 0 at its near edge, 1 at its far one, and
+   * `NO_TOWPATH` where there is none. The heights alone don't tell the track from a slope.
+   */
+  readonly towpath: Float32Array;
   private dirtyRect: DirtyRect | null = null;
 
   constructor(
@@ -35,6 +42,7 @@ export class Heightmap {
     this.original = original ?? new Float32Array(n * n);
     this.surface = new Float32Array(this.original);
     this.channel = new Float32Array(n * n);
+    this.towpath = new Float32Array(n * n).fill(NO_TOWPATH);
   }
 
   get halfExtent(): number {

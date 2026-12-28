@@ -242,6 +242,51 @@ export function cuttingScene(): StudioScene {
   };
 }
 
+/** The towpath scene's canal: level across the middle, round a bend as tight as the canal turns. */
+const TOW_LINE: Pt[] = Array.from({ length: 129 }, (_, i) => {
+  const x = -32 + i * 0.5;
+  return { x, z: -3 + 6 * ease(-7, 7, x) };
+});
+
+/** The village path beside it, on the towpath's side (to the back), wandering as it goes. */
+const TOW_PATH: Pt[] = TOW_LINE.map((p) => ({
+  x: p.x,
+  z: p.z - 7.4 - 0.8 * Math.sin(p.x * 0.45) - 3 * ease(9, 14, Math.abs(p.x)),
+}));
+
+/** The towpath on an embankment, level land round a bend and a cutting, by the village path. */
+export function towpathScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const s: PoundShape = { ...shapeOf(cfg), towpath: cfg.towpath };
+  const rise = (x: number, z: number): number =>
+    swell(x, -26, -15, 5) * lowGround(-14, z) + swell(x, 15, 26, 5) * highGround(4, z);
+  const site = flatSite({}, cfg, land(rise));
+  const { hm } = site;
+  shapeGround(hm, TOW_LINE, [], s);
+  site.footpath.reroute(TOW_PATH);
+  const terrain = new TerrainMesh(hm, 7);
+  terrain.setPath([{ points: TOW_PATH, strength: 1 }], cfg.path.width);
+  const water = fullWater(TOW_LINE, MEADOW + 0.02);
+  const grass = new GrassField(site, cfg);
+  const group = new THREE.Group();
+  group.add(terrain.mesh, water.mesh, grass.group);
+  return {
+    group,
+    views: [terrain, water.view, grass],
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 15 },
+    outdoors: 'own-land',
+    cameras: [
+      view('level', 'On level land', [-9, 0, -5], [-13, 8, 5]),
+      view('embankment', 'On an embankment', [-20, -0.3, -4], [-29, 5, 6]),
+      view('cutting', 'In a cutting', [20, 0.5, 1], [12, 8, 12]),
+      view('bend', 'On a bend, from above', [0, 0, -2], [0, 22, 7]),
+      view('path', 'Beside the village path', [4, 0, -6], [-2, 6, 2]),
+      view('game-default', 'In game: default view (70 units)', [0, 0, 0], [36, 40, 45]),
+      view('game-closest', 'In game: closest zoom (8 units)', [-8, 0, -6], [-3.5, 4.6, 0.8]),
+    ],
+  };
+}
+
 /** A survey along `line`, with what it needs of the path, and stakes where `staked` allows them. */
 function surveyState(
   line: Pt[],

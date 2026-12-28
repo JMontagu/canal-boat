@@ -19,7 +19,13 @@ import type { View } from '../view/view';
 import { ReachWash } from '../view/reachWash';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { UndoButton, type UndoLook } from '../ui/undoButton';
-import { cuttingScene, cuttingSurveyScene, embankmentScene, hachuresScene } from './earth';
+import {
+  cuttingScene,
+  cuttingSurveyScene,
+  embankmentScene,
+  hachuresScene,
+  towpathScene,
+} from './earth';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
@@ -270,6 +276,17 @@ export const SUBJECTS: readonly StudioSubject[] = [
       views: [],
       focus: { center: new THREE.Vector3(0, 1, 0), radius: 7 },
     }),
+  },
+  {
+    id: 'towpath',
+    title: 'Towpath',
+    notes:
+      'The towpath on the far bank of a full canal: trodden earth with field stones, on an ' +
+      'embankment over low ground (left), over level land round a bend, and on a ledge in a ' +
+      'cutting (right). The village path winds behind it. A narrow strip of bank slopes up from ' +
+      `the water to it. It stands ${DEFAULT_CONFIG.towpath.height} above the water and is ` +
+      `${DEFAULT_CONFIG.towpath.width} wide.`,
+    build: towpathScene,
   },
   {
     id: 'embankment',

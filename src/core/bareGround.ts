@@ -34,7 +34,9 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
   const bare = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++) {
     const moved = Math.abs((hm.surface[i] as number) - (hm.original[i] as number));
-    if (moved > DUG || (hm.channel[i] as number) >= RIM_AT) bare[i] = 1;
+    const across = hm.towpath[i] as number;
+    const onTrack = across >= 0 && across <= 1;
+    if (moved > DUG || onTrack || (hm.channel[i] as number) >= RIM_AT) bare[i] = 1;
   }
   const disc = (c: Pt, r: number): void =>
     mark(hm, bare, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);

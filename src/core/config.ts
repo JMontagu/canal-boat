@@ -21,6 +21,13 @@ export interface Config {
     /** How far an embankment's sides run out for each unit of height. */
     embankRun: number;
   };
+  towpath: {
+    height: number;
+    width: number;
+    minWidth: number;
+    verge: number;
+    stones: number;
+  };
   water: { frontSpeed: number; drainTime: number; dryThreshold: number };
   boat: {
     speed: number;
@@ -86,6 +93,7 @@ export interface Config {
     waterSky: number;
     /** The worn earth of the village path. */
     pathColor: string;
+    towpathColor: string;
     /** The trees' leaves where the sun catches them, and in their depths. */
     leafLight: string;
     leafDark: string;
@@ -203,6 +211,7 @@ export const DEFAULT_CONFIG: Config = {
     embankTop: 1.2,
     embankRun: 2,
   },
+  towpath: { height: 0.3, width: 1.6, minWidth: 0.8, verge: 0.3, stones: 0.5 },
   water: { frontSpeed: 9.5, drainTime: 4, dryThreshold: 0.05 },
   boat: { speed: 3.5, delay: 3, bowClearance: 1.8, minDepth: 0.6, unloadTime: 3.5 },
   survey: {
@@ -235,6 +244,7 @@ export const DEFAULT_CONFIG: Config = {
     waterOpacity: 0.88,
     waterSky: 0.8,
     pathColor: '#c2a488',
+    towpathColor: '#978367',
     leafLight: '#8d9148',
     leafDark: '#37431f',
     bark: '#6a5641',
