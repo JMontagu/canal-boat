@@ -1,7 +1,7 @@
 ---
 id: towpath
 title: Towpath
-status: adopted
+status: built
 owner:
 updated: 2026-12-28
 code:
@@ -210,9 +210,9 @@ engineering, with a working side and a wild side, and not just a ditch with wate
       over the hill still stalls. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …", both cases)
 - [x] AC-13: Changing any `towpath` setting live reshapes or recolours the towpath already dug, and
       undo and redo still restore the land exactly. (check: `tests/towpath.test.ts` › "towpath AC-13: …"; `tests/liveColours.test.ts`)
-- [ ] AC-14: The owner approves the towpath's studio sheet before it goes into the world, and a QA
+- [x] AC-14: The owner approves the towpath's studio sheet before it goes into the world, and a QA
       playthrough screenshot shows it told apart at a glance from the village path and bare earth.
-      (check: manual, studio sheet and QA playthrough)
+      (check: manual; the owner approved the studio sheet and the playthrough, 2026-12-28)
 - [x] AC-15: A line that would build into the protected width of any canal already there (the
       player's own, supply or outflow), from either side, is blocked in ochre and can't be approved;
       one just outside it can be. Carrying on from the canal end and joining the dock are never
