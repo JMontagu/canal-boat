@@ -4,6 +4,7 @@ import type { Game } from '../core/game';
 import type { TrackPoint } from '../core/lockRun';
 import { stretchesMoving, wornLines } from '../core/pathStretches';
 import { createQuay, createStoneBanks } from './masonry';
+import { quaySide } from '../core/quayLink';
 import {
   createDockCrowd,
   createPassengers,
@@ -341,9 +342,11 @@ export class World {
     const moored = game.lockRun.boat.phase === 'moored';
     const target = moored ? MOOR_SHIFT : 0;
     this.boatShift += (target - this.boatShift) * Math.min(1, dt * 2.5);
+    // Always toward the quay, whichever way the line came in.
+    const quay = quaySide(game.site.map.dock.dir);
     const at = {
-      x: tp.pt.x + -tp.dir.z * this.boatShift,
-      z: tp.pt.z + tp.dir.x * this.boatShift,
+      x: tp.pt.x + quay.x * this.boatShift,
+      z: tp.pt.z + quay.z * this.boatShift,
     };
     this.boat.place(at, y, tp.dir, time);
     this.boat.setAlpha(game.lockRun.boat.alpha);

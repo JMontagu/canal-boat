@@ -75,7 +75,7 @@ Defaults (`src/core/config.ts:193-297`). Distances are from the canal's centre l
 | 1. Remove the spoil piles; the spec's Index row                                                                | 18                                   | finished                            |
 | 2. Towpath look in the studio: the shelf's shape and paint, off in the game. **Pauses for the owner's review** | 14 (studio half)                     | finished; sheet approved 2026-12-28 |
 | 3. Towpath in the world                                                                                        | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13   | finished                            |
-| 4. The dock                                                                                                    | 11, 19                               |                                     |
+| 4. The dock                                                                                                    | 11, 19                               | finished                            |
 | 5. Tight places and protected width                                                                            | 4, 15, 16, 17, 14 (playthrough half) |                                     |
 
 Choices made so far:
@@ -90,9 +90,11 @@ Choices made so far:
 - The owner approved the studio sheet (softer edges, a little muddy).
 - The village path is held only where it clears the narrowest track (`CanalWorks.pastBank`).
 
-For stage 4 (the dock): nothing yet rises to the quay; the dock's kept disc (radius 4) holds the
-ground, so the shelf stops short of the dock point. The quay covers lateral 2.15 to 5.45 (Conflicts
-2). The boat's mooring shift is still the wrong way.
+Stage 4: `src/core/quayLink.ts` gives the points of the rise to the quay's upstream end, and
+`EarthField.addLink` lifts and paints them. `Pound` rebuilds on each dig while the link exists. It
+applies when the canal ends within `OUTFLOW_CONNECT` of the dock, heading at least somewhat the way
+the outflow leaves. The link is a straight leg, so a very sharp last bend could put it off the
+track; it never lifts the channel. The mooring shift now follows `quaySide(dock.dir)`.
 
 For stage 5: houses, the lock and the dock still only hold slopes off (the track narrows where they
 do, with no least width, and no line is blocked). `keepOut` claims only `edgeOf` round dug canal on
@@ -415,11 +417,11 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 ## Code map
 
 - `src/core/config.ts` `f9280676b222` every tunable value, saved-settings merge
-- `src/core/pound.ts` `ddccf3968a16` the ground for one water level, rebuild and reshape
-- `src/core/earthworks.ts` `45201b8e8da0` cross-section, reach, slopes, heap and cut field
+- `src/core/pound.ts` `ae054fd1e048` the ground for one water level, rebuild and reshape
+- `src/core/earthworks.ts` `2e3f97d873a3` cross-section, reach, slopes, heap and cut field
 - `src/core/heightmap.ts` `5a75f41f3991` the 0.5 grid and its channel array
 - `src/core/canal.ts` `f0108d15dd49` canal samples, history
-- `src/core/keepOut.ts` `c7980c32ae77` what slopes keep off, and wall rims
+- `src/core/keepOut.ts` `e7ddd25025f8` what slopes keep off, and wall rims
 - `src/core/retaining.ts` `31fcf335a308` holding walls
 - `src/core/routePlanner.ts` `e2ef00f71d64` route planning and what blocks it
 - `src/core/surveyor.ts` `913359ac1abb` the survey line
@@ -438,7 +440,8 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/core/footprint.ts` `ade85e104941` clearing footprint
 - `src/core/bareGround.ts` `458f0f6fde32` where grass cannot grow
 - `src/core/pathWear.ts` `ed459960c93b` path paint per vertex
-- `src/core/site.ts` `3089a919411d` what is on the map, kept discs
+- `src/core/quayLink.ts` `07f6f7420078` the towpath's rise to the quay, and the quay's side
+- `src/core/site.ts` `cb790eb774a7` what is on the map, kept discs
 - `src/core/game.ts` `5424ceb5301f` core loop
 - `src/core/lineJob.ts` `005dfacff5ff` one line's clearing, dig and build
 - `src/core/digCrew.ts` `3191d51ff94a` the crew
@@ -456,7 +459,7 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/view/inkTextures.ts` `689785831d39` bridge elevation drawing
 - `src/view/hachures.ts` `f74fe624c4f7` hachure strokes
 - `src/view/structures.ts` `d5557eb4238e` lock and boat views
-- `src/view/world.ts` `087fbc5d2d5d` mooring shift, stonework, view list
+- `src/view/world.ts` `6865770fef3e` mooring shift, stonework, view list
 - `src/view/people.ts` `5b5d4e696e57` quay crowd and passengers
 - `src/view/grass.ts` `a7909d807719` grass tuft view
 - `src/view/dust.ts` `21b5bf57f4b7` digging dust
@@ -470,7 +473,7 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `src/studio/land.ts` `586272e40c13` ground studio scene
 - `src/studio/flatSite.ts` `af0398bbe192` studio site
 - `tests/helpers.ts` `51b34eef182c` test game
-- `tests/world.test.ts` `b942f09fa1a7` mooring test
+- `tests/world.test.ts` `56786b76f74f` mooring test
 - `tests/pound.test.ts` `f41014c80234` level land, edges, bare canal
 - `tests/earthworks.test.ts` `8ff83fcb82ab` cross-section
 - `tests/holdingWalls.test.ts` `1bedbe0eca0c` wall placement
@@ -493,6 +496,6 @@ liveColours, fingerprint}.test.ts`, `e2e/sandbox.spec.ts`, `qa/playthrough.spec.
 - `e2e/sandbox.spec.ts` `dddf1c884032` browser smoke test
 - `qa/playthrough.spec.ts` `5a165d68da3b` QA playthrough
 - `README.md` `b6f931e25f94` what the game does
-- `CHANGELOG.md` `20d550a8bced` release notes
-- `tests/towpath.test.ts` `bb3bea8f6a64` towpath's tests
+- `CHANGELOG.md` `c76d0c21301d` release notes
+- `tests/towpath.test.ts` `6f6281f03b75` towpath's tests
 - `src/core/towpath.ts` `fe1de48ca8a7` the towpath's cross-section

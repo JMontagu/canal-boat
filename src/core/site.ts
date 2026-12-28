@@ -55,6 +55,7 @@ export class Site implements ChangeTarget, CrewSite {
           { at: map.lock.pos, radius: LOCK_GROUND },
           { at: map.dock.pos, radius: DOCK_GROUND },
         ],
+        dock: map.dock,
       },
       this.footpath,
     );

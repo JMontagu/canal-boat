@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { quaySide } from '../src/core/quayLink';
+import { createQuay } from '../src/view/masonry';
 import { describe, expect, it } from 'vitest';
 import { quayEdge, PASSENGER_SPOTS } from '../src/view/people';
 import { DECK_SPOTS, MOOR_SHIFT, World } from '../src/view/world';
@@ -292,15 +294,24 @@ describe('World: passengers, mooring and retaining walls', () => {
     const t = { v: 0 };
     while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
     for (let i = 0; i < 40; i++) step(g, t);
-    const prof = g.game.lockRun.profile();
     const end = g.game.site.path.samples[g.game.site.path.length - 1] as { x: number; z: number };
-    void prof;
     const off = Math.hypot(
       g.world.boat.group.position.x - end.x,
       g.world.boat.group.position.z - end.z,
     );
     expect(off).toBeGreaterThan(MOOR_SHIFT * 0.8);
     expect(off).toBeLessThan(MOOR_SHIFT * 1.2);
+    // towpath AC-19: toward the quay, not merely that far.
+    const { dock } = g.game.site.map;
+    const side = quaySide(dock.dir);
+    const toward =
+      (g.world.boat.group.position.x - end.x) * side.x +
+      (g.world.boat.group.position.z - end.z) * side.z;
+    expect(toward).toBeGreaterThan(MOOR_SHIFT * 0.8);
+    // And the quay stands on that side.
+    const quay = createQuay(dock.pos, dock.dir, g.game.site.map.H, g.cfg.canal.width / 2);
+    const mid = new THREE.Box3().setFromObject(quay).getCenter(new THREE.Vector3());
+    expect((mid.x - dock.pos.x) * side.x + (mid.z - dock.pos.z) * side.z).toBeGreaterThan(2);
     while (phaseOf(g) !== 'departing') step(g, t);
     for (let i = 0; i < 90; i++) step(g, t);
     expect(g.game.lockRun.boat.s).toBeGreaterThan(0);
