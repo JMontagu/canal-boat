@@ -8,8 +8,8 @@
   - Read, Grep, Glob: specs/, docs/, .claude/, top-level *.md, and anything outside the repo.
   - Edit, Write, NotebookEdit: specs/ only, or outside the repo.
   - Agent: auditor (the code audit) and Explore (a recheck) only. Calls from inside either may
-    read anything. The auditor may write in specs/audits/ and nowhere else, and its Bash is an
-    allowlist of read-only commands. Any other sub-agent may not write, and its Bash may not
+    read anything. The auditor may write in specs/audits/ and nowhere else, and its Bash is
+    limited to commands that only read (readonly.py). Any other sub-agent may not write, and its Bash may not
     change git or .claude/state.
   - Bash: an allowlist of read-only commands on specs/; no redirects or substitutions.
     `.claude/hooks/adopt.py` is allowed, with its quoted attribution lines, but Claude Code asks
@@ -24,6 +24,9 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True  # a __pycache__ here would leave the working tree dirty
+import readonly  # noqa: E402
+
 ROOT = os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()
 MARKER = os.path.join(ROOT, '.claude', 'state', 'spec-session')
 WHY = '/spec works from the specs only; the code is read by the auditor agent (step 4).'
@@ -36,22 +39,6 @@ BASH_OK = [
     r'ls( -\w+)*( specs(/[\w./-]*)?)+',
     r'date( \+\S+)?',
     r'npx prettier (--write|--check)( specs/[\w./-]+)+',
-]
-# The auditor's commands. Options are listed one by one: git takes --output=<file> (and any
-# abbreviation of it), which writes, and `hash-object -w` does too.
-ARG = r'[\w./][\w./~^@:=-]*'
-LOG_OPT = (r'(--|-p|-n|-\d+|--oneline|--stat|--name-only|--name-status|--no-patch|--follow|--all'
-           r'|--cached|--reverse|--grep=[\w.^:-]+|--since=[\w.-]+|--format=[%\w:-]+)')
-AUDITOR_BASH_OK = [
-    r'git status( [-\w=]+)*',
-    rf'git (log|show|diff)( ({LOG_OPT}|{ARG}))*',
-    rf'git rev-parse( (--short|--verify|--abbrev-ref|{ARG}))*',
-    rf'git ls-files( (--|-s|--others|--exclude-standard|{ARG}))*',
-    rf'git hash-object( --)?( {ARG})+',
-    rf'ls( -\w+)*( {ARG})*',
-    rf'wc( -[lwc]+)*( {ARG})*',
-    r'date( \+\S+)?',
-    r'npx prettier (--write|--check)( specs/audits/[\w.-]+\.md)+',
 ]
 ADOPT = r'(\./)?(\S*/)?\.claude/hooks/adopt\.py .+'
 
@@ -87,7 +74,9 @@ def auditor(name, inp):
         if r is None or not r.startswith(AUDITS):
             out('deny', f'The auditor writes in {AUDITS} only.')
     elif name == 'Bash':
-        bash_parts(inp.get('command', '').strip(), AUDITOR_BASH_OK)
+        part = readonly.refused(inp.get('command', '').strip())
+        if part:
+            out('deny', f'The auditor only reads (.claude/hooks/readonly.py): {part}')
     elif name in ('Agent', 'Task'):
         out('deny', 'The auditor starts no agents.')
 

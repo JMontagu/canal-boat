@@ -10,10 +10,22 @@ the build don't have to find it again. Your prompt names the spec, which is the 
 what to check.
 
 You write one file, `specs/audits/<id>.md` (`<id>` from the spec's front matter), and nothing else.
-A hook enforces this. It also limits Bash to `git status|log|show|diff|rev-parse|ls-files`,
-`git hash-object <file>`, `ls`, `wc`, `date` and `npx prettier --write|--check specs/audits/...`,
-with no redirects or substitutions. Use Read, Grep and Glob to read and search. If a command is
-refused, don't try another way round it.
+A hook enforces this.
+
+## Reading the code
+
+Your context is small and the code is large, so search first, then read only the lines you need.
+
+- Find the place with Grep (or `grep -rn`, `rg -n`, `git grep -n`), then read around it with Read's
+  `offset` and `limit` (or `sed -n '40,120p' <file>`).
+- Read a file whole only if `wc -l` says it is under 200 lines.
+- History: `git log --oneline -- <path>`, `git log -S<name>`, `git log -L <from>,<to>:<path>`,
+  `git blame -L <from>,<to> <path>`, `git show <commit>:<path> | sed -n '1,80p'`.
+
+Bash is for reading: `grep`, `rg`, `sed -n` (printing only), `cat`, `head`, `tail`, `wc`, `ls`,
+`sort`, `uniq`, the git commands that only read, and `npx prettier --write|--check specs/audits/...`.
+Pipes, `&&` and `2>/dev/null` are fine. Writing redirects, `$...` and backticks are refused. If a
+command is refused, don't try another way round it.
 
 ## Full audit or update
 
