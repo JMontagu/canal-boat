@@ -40,7 +40,8 @@ only way to dig, and the line shows before anything is dug whether it can be bui
   - dark ink: can be dug;
   - cinnabar circles, with a link to the cursor: out of reach;
   - ochre ink, stopping where it is blocked: blocked (off the map, into the village, alongside or
-    across the outflow canal).
+    across the outflow canal, into the protected width of a canal, or with no room for the
+    towpath: see [towpath](towpath.md)).
 - **Survey gravity:** a line near the tightest turn is pulled onto it, harder the closer it is.
   Within a few degrees of straight ahead there is no gravity, so straight lines stay straight.
   Gravity never pulls tighter than the limit and is never used on the way to the dock. The

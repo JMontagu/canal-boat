@@ -1,16 +1,17 @@
-import type { Config } from './config';
-import { acrossAt, bedAt, edgeOf, type PoundShape } from './earthworks';
+import { acrossAt, bedAt, edgeOf, HOUSE_EARTH, type PoundShape } from './earthworks';
 import { distToRect, distToSegment, resamplePath, segmentsCross } from './geometry';
 import type { Heightmap, Pt } from './heightmap';
 import type { House } from './mapgen';
+import { leastReach } from './towpath';
 
 /** How near a building an earth slope may come. The wall that holds it stands in this gap. */
 const HOUSE_KEEP = 1;
 /** Where that wall's faces stand: the one against the earth, and the one toward the building. */
-const HOUSE_EARTH = 1.15;
 const HOUSE_FACE = 0.45;
-/** The same for a wall along another canal, from that canal's edge. */
+/** The same for a wall along another canal, from that canal's edge or its least towpath. */
 const CANAL_EARTH = 0.7;
+/** Less past a least towpath, so it stays clear of a channel dug as near as is allowed. */
+const TOW_EARTH = 0.4;
 /** Spacing of the points a wall may stand at. */
 const STEP = 0.4;
 /** Canal dug this many samples ago or less (12 units) is the same stretch, not one to keep off. */
@@ -81,9 +82,14 @@ export class KeepOut {
     for (const d of this.places.discs) this.claim(d.at, d.radius, ALWAYS);
   }
 
-  /** Canal sample `i` is dug at `p`. */
-  dug(p: Pt, i: number, canal: Config['canal']): void {
-    this.claim(p, edgeOf(canal), i);
+  /**
+   * Canal sample `i` is dug at `p`: its channel stays, and on the side `right` points to, its
+   * towpath at the least width.
+   */
+  dug(p: Pt, i: number, s: PoundShape, right: Pt): void {
+    const edge = edgeOf(s.canal);
+    this.claim(p, edge, i);
+    if (s.towpath) this.claim(p, leastReach(edge, s.towpath), i, right);
   }
 
   /** The village path stays put along these stretches. */
@@ -121,13 +127,16 @@ export class KeepOut {
     ];
   }
 
-  private claim(p: Pt, radius: number, by: number): void {
+  /** Claim the ground within `radius` of `p`, or only the half of it toward `side`. */
+  private claim(p: Pt, radius: number, by: number, side?: Pt): void {
     const { hm } = this;
     const lo = (v: number): number => Math.max(0, Math.ceil(hm.gridX(v - radius)));
     const hi = (v: number): number => Math.min(hm.n - 1, Math.floor(hm.gridX(v + radius)));
     for (let iz = lo(p.z); iz <= hi(p.z); iz++) {
       for (let ix = lo(p.x); ix <= hi(p.x); ix++) {
-        if (Math.hypot(hm.worldOf(ix) - p.x, hm.worldOf(iz) - p.z) > radius) continue;
+        const x = hm.worldOf(ix) - p.x;
+        const z = hm.worldOf(iz) - p.z;
+        if (Math.hypot(x, z) > radius || (side && x * side.x + z * side.z < 0)) continue;
         const idx = hm.index(ix, iz);
         this.owner[idx] = Math.min(this.owner[idx] as number, by);
       }
@@ -193,11 +202,13 @@ export class KeepOut {
         const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const n = { x: (-(b.z - a.z) / len) * k, z: ((b.x - a.x) / len) * k };
         const at = (d: number): Pt => ({ x: p.x + n.x * d, z: p.z + n.z * d });
-        const earth = at(edge + CANAL_EARTH);
+        // A wall on the towpath's side stands clear of its least width.
+        const keep = own && k < 0 && s.towpath ? leastReach(edge, s.towpath) : edge;
+        const earth = at(keep + (keep > edge ? TOW_EARTH : CANAL_EARTH));
         const rim = bedAt(this.hm.groundAt(p.x, p.z), s) + s.canal.depth;
         const ground = this.hm.groundAt(earth.x, earth.z);
         const land = Math.max(rim, Math.min(ground, rim + CANAL_EARTH / s.canal.bankRun));
-        return { earth, face: at(edge), land, after: own ? i + SAME_STRETCH : -Infinity };
+        return { earth, face: at(keep), land, after: own ? i + SAME_STRETCH : -Infinity };
       }),
     );
   }

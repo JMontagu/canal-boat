@@ -25,7 +25,7 @@ type Held = ReadonlyArray<readonly Pt[]>;
 /** The settings that shape the ground round a canal. */
 const SHAPE_KEYS = ['width', 'depth', 'bankRun', 'maxCutting', 'embankTop', 'embankRun'] as const;
 /** The towpath settings that shape the ground; the rest only paint it. */
-const TOWPATH_KEYS = ['height', 'width', 'verge'] as const;
+const TOWPATH_KEYS = ['height', 'width', 'verge', 'minWidth'] as const;
 
 /**
  * One pound: the canal on one water level, and the ground shaped to hold it. The ground is worked
@@ -190,7 +190,9 @@ export class Pound implements Revised {
   private add(i: number, touched?: (idx: number) => void): void {
     const { samples } = this.path;
     this.field.addSample(samples, i, this.shape, this.keep, touched);
-    this.keepOut.dug(samples[i] as Pt, i, this.shaped);
+    const a = samples[Math.max(0, i - 1)] as Pt;
+    const b = samples[Math.max(1, i)] ?? a;
+    this.keepOut.dug(samples[i] as Pt, i, this.shape, { x: b.z - a.z, z: a.x - b.x });
   }
 
   /** Heap up the ramps to a bridge, as high as they have been raised. */

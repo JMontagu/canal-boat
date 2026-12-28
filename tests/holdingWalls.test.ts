@@ -19,6 +19,7 @@ import {
   swell,
   wallPosts,
 } from './helpers';
+import { leastReach } from '../src/core/towpath';
 
 /** The grid points for which `on` holds: where each is, and its ground now and at first. */
 function* ground(game: Game, on: (p: Pt) => boolean) {
@@ -98,7 +99,9 @@ describe('holding walls', () => {
           dig(game, straight ? straightLine(game) : map.route);
           const canals = [map.feeder, map.chamber, map.outflow, game.site.path.samples];
           for (const p of wallPosts(game)) {
+            const least = leastReach(edgeOf(cfg.canal), cfg.towpath);
             const near = Math.min(
+              Math.abs(distToPolyline(p.earth, game.site.path.samples) - least),
               ...map.village.houses.map((h) => distToRect(p.earth, h)),
               ...canals.map((c) => distToPolyline(p.earth, c) - edgeOf(cfg.canal)),
             );
@@ -130,20 +133,20 @@ describe('holding walls', () => {
     hm.surface.set(hm.original);
     const cfg = cloneConfig(DEFAULT_CONFIG);
     const pound = new Pound(hm, new CanalPath(), 6, cfg, { houses: [], canals: [], discs: [] });
-    for (let x = -20; x <= 20; x += 0.5) pound.dig({ x, z: 7 });
+    for (let x = -20; x <= 20; x += 0.5) pound.dig({ x, z: 7.75 });
     for (let x = 20; x >= -20; x -= 0.5) pound.dig({ x, z: 0 });
     const posts = pound.holdingWalls.flat();
     expect(posts.length).toBeGreaterThan(40);
     const edge = edgeOf(cfg.canal);
     for (const p of posts) {
       expect(p.i).toBeGreaterThan(80);
-      expect(Math.abs(p.outer.z - 7)).toBeLessThan(edge + 0.8);
+      expect(Math.abs(p.outer.z - 7.75)).toBeLessThan(leastReach(edge, cfg.towpath) + 0.8);
     }
     // The first canal's banks are as they were dug. (Near x = 20 the two count as one stretch, as
     // where a canal turns.)
     const alone = new Heightmap(129, 0.5, Float32Array.from(hm.original));
     const first = new Pound(alone, new CanalPath(), 6, cfg, { houses: [], canals: [], discs: [] });
-    for (let x = -20; x <= 20; x += 0.5) first.dig({ x, z: 7 });
+    for (let x = -20; x <= 20; x += 0.5) first.dig({ x, z: 7.75 });
     for (let x = -15; x <= 10; x += 0.5)
       for (let z = 5; z <= 9; z += 0.5)
         expect(hm.surfaceAt(x, z)).toBeCloseTo(alone.surfaceAt(x, z), 5);
