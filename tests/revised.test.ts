@@ -1,27 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pt } from '../src/core/heightmap';
-import { RevisedList } from '../src/core/revised';
 import { makeGame } from './helpers';
-
-describe('RevisedList', () => {
-  it('counts each change, and nothing for a change that changes nothing', () => {
-    const l = new RevisedList<number>();
-    expect(l.revision).toBe(0);
-    l.push(1, 2, 3);
-    expect(l.revision).toBe(1);
-    expect([...l]).toEqual([1, 2, 3]);
-    l.push();
-    l.dropLast(0);
-    expect(l.revision).toBe(1);
-    l.dropLast(2);
-    expect(l.items).toEqual([1]);
-    expect(l.length).toBe(1);
-    expect(l.revision).toBe(2);
-    l.dropLast(5);
-    expect(l.items).toEqual([]);
-    expect(l.revision).toBe(3);
-  });
-});
 
 describe('Site revisions', () => {
   it('go up as a line is dug and built, and again when it is undone and redone', () => {
@@ -34,7 +13,6 @@ describe('Site revisions', () => {
     const parts = (): number[] => [
       site.path.revision,
       site.pound.revision,
-      site.piles.revision,
       site.walls.revision,
       site.nature.revision,
       site.footpath.revision,

@@ -4,7 +4,6 @@ export interface Config {
     width: number;
     depth: number;
     bankRun: number;
-    spoilClearance: number;
     /** Tightest turn the canal can make, measured at the centreline. */
     minRadius: number;
     /** How fast the crew digs along an approved survey line, in units per second. */
@@ -195,7 +194,6 @@ export const DEFAULT_CONFIG: Config = {
     width: 2.5,
     depth: 1,
     bankRun: 1.5,
-    spoilClearance: 3,
     minRadius: 5,
     digSpeed: 10,
     wallSpeed: 14,

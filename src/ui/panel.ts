@@ -67,7 +67,6 @@ export const PANEL_SCHEMA: Control[] = [
   r('canal', 'width', 'Bed width', 1.5, 6, 0.1),
   r('canal', 'depth', 'Depth', 0.4, 2, 0.05),
   r('canal', 'bankRun', 'Bank slope (run per rise)', 0.3, 3, 0.05),
-  r('canal', 'spoilClearance', 'Spoil clearance', 0.5, 8, 0.1),
   r('canal', 'minRadius', 'Tightest turn (radius)', 2.5, 15, 0.5),
   r('canal', 'digSpeed', 'Digging speed', 1, 60, 1),
   r('canal', 'wallSpeed', 'Wall building speed', 2, 80, 1),

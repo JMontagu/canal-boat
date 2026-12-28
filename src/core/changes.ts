@@ -1,16 +1,13 @@
-import type { Pile } from './canal';
 import type { Cleared, NatureState } from './clearing';
 import type { FootPath, PathBridge } from './footpath';
 import type { PathStretch } from './pathStretches';
 import type { Pt } from './heightmap';
 import type { Pound } from './pound';
 import type { HoldingWalls } from './retaining';
-import type { RevisedList } from './revised';
 
 /** The parts of the game that an undoable change can touch. */
 export interface ChangeTarget {
   readonly pound: Pound;
-  readonly piles: RevisedList<Pile>;
   readonly walls: HoldingWalls;
   readonly nature: NatureState;
   readonly footpath: FootPath;
@@ -32,14 +29,6 @@ export function dugSamples(samples: Pt[]): Change {
       for (const s of samples) t.pound.dig(s);
     },
     revert: (t) => t.pound.undig(samples.length),
-  };
-}
-
-/** Spoil piles thrown up beside the canal. */
-export function spoilPiles(piles: Pile[]): Change {
-  return {
-    apply: (t) => t.piles.push(...piles),
-    revert: (t) => t.piles.dropLast(piles.length),
   };
 }
 

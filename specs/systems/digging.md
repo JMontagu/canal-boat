@@ -3,7 +3,7 @@ id: digging
 title: Digging
 status: draft
 owner:
-updated: 2026-12-27
+updated: 2026-12-28
 baseline: 0.0.13-alpha
 code:
   [
@@ -34,8 +34,7 @@ and the canal's slope follows the land they chose to cross.
   the ground. The bed sits a fixed depth below the water's level, and the land is banked up or cut
   through to suit (see [pounds](pounds.md)). The ground is worked out from the lines dug and the
   settings, so it is the same in whatever order it is dug.
-- **Spoil piles** are decorative bumps at a fixed clearance beside the canal, kept off the feeder
-  canal and the houses. They do not affect water or digging.
+- The crew leaves no heaps of earth beside the canal: the land past the works stays as it was.
 - Dust puffs and a soft dig sound play as the crew works; the contour ink fades in; the camera
   follows the crew.
 - While the crew digs, the lock, undo, redo and a new survey are blocked (the lock nudges).
@@ -51,9 +50,8 @@ and the canal's slope follows the land they chose to cross.
       `tests/game.test.ts` › "does not dig faster than the digging speed…", "digs faster when…")
 - [ ] AC-4: Flags are taken up well before the crew reaches them. (check: `tests/game.test.ts` ›
       "takes each flag up well before the crew reaches it…")
-- [ ] AC-5: Spoil piles sit at the clearance beside the canal, and keep off the feeder canal and
-      houses. (check: `tests/game.test.ts` › "leaves decorative spoil piles…", "keeps spoil piles
-      away from the feeder canal", "keeps spoil piles out of the houses")
+- AC-5 (spoil piles beside the canal) is retired: there are none (see [towpath](towpath.md)
+  AC-18).
 - [ ] AC-6: The lock, undo, redo and a new survey are blocked while the crew digs. (check:
       `tests/game.test.ts` › "blocks the lock, undo, redo and a new survey while the crew digs")
 - [ ] AC-7: Several lines chain end to end. (check: `tests/game.test.ts` › "can chain several survey
@@ -61,7 +59,7 @@ and the canal's slope follows the land they chose to cross.
 
 ## Tuning
 
-`canal.width` (2.5), `depth` (1), `bankRun` (1.5), `spoilClearance`, `digSpeed`.
+`canal.width` (2.5), `depth` (1), `bankRun` (1.5), `digSpeed`.
 
 ## Out of scope
 

@@ -14,7 +14,7 @@ import { finishDig, makeGame } from './helpers';
  *
  * Skipped unless FINGERPRINT_OUT is set. It records, for each survey line along the route, what
  * the survey would clear while aimed, and after each line is dug: the canal, the ground (as a
- * hash), spoil, walls, the village path and its bridges, and the state of every tree and flower.
+ * hash), walls, the village path and its bridges, and the state of every tree and flower.
  * A change meant to alter behaviour changes the dump; then the dump says only that something did.
  */
 const out = process.env.FINGERPRINT_OUT;
@@ -66,7 +66,6 @@ it.skipIf(!out)(
             'dug',
             site.path.length,
             hash(site.hm.surface),
-            site.piles.items.length,
             site.walls.runs.flat().length,
             site.footpath.bridges.length,
             site.footpath.held.length,

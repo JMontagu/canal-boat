@@ -3,7 +3,7 @@ id: pounds
 title: Pounds, embankments and cuttings
 status: built
 owner:
-updated: 2026-12-27
+updated: 2026-12-28
 code:
   [
     src/core/pound.ts,
@@ -31,7 +31,6 @@ code:
     src/core/canalWorks.ts,
     src/core/pathReroute.ts,
     src/core/pathCrossings.ts,
-    src/core/spoil.ts,
   ]
 tests:
   [
@@ -240,7 +239,7 @@ The earthworks are part of the ground, so they need no simpler version at a dist
 - More than one lock, so more than one pound level. The rules are written for each pound, so they
   still hold once there are more.
 - Aqueducts and tunnels, to cross deep drops and hills.
-- Carrying spoil to build embankments: the earth is simply there. Spoil piles stay decorative.
+- Carrying spoil to build embankments: the earth is simply there.
 - Paths passing under the canal: at these heights there is no headroom.
 
 ## Decisions

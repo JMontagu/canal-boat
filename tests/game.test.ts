@@ -21,7 +21,6 @@ describe('Game: surveying', () => {
     const { game } = makeGame();
     expect(game.phase).toBe('idle');
     expect(game.site.path.length).toBe(STUB_SAMPLES);
-    expect(game.site.piles).toHaveLength(0);
     expect(game.flags()).toHaveLength(0);
   });
 
@@ -229,17 +228,6 @@ describe('Game: digging the approved line', () => {
     expect(dug.mock.calls.length).toBe(game.site.path.length - STUB_SAMPLES);
   });
 
-  it('leaves decorative spoil piles at the clearance beside the canal', () => {
-    const { game, cfg, map } = makeGame(7);
-    dig(game, map.route.slice(0, 24));
-    expect(game.site.piles.length).toBeGreaterThan(2);
-    const min = cfg.canal.width / 2 + cfg.canal.spoilClearance;
-    for (const p of game.site.piles) {
-      const d = Math.min(...game.site.path.samples.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
-      expect(d).toBeGreaterThan(min);
-    }
-  });
-
   it('can chain several survey lines end to end', () => {
     const { game, map } = makeGame(7);
     for (const i of [8, 20, 34])
@@ -258,14 +246,13 @@ describe('Game: digging the approved line', () => {
 });
 
 describe('Game: undo and redo', () => {
-  it('undoes a whole surveyed line at once, restoring terrain, path and piles exactly', () => {
+  it('undoes a whole surveyed line at once, restoring terrain and path exactly', () => {
     const { game, map } = makeGame();
     const before = new Float32Array(game.site.hm.surface);
     surveyDig(game, map.route[10] as { x: number; z: number });
     expect(game.site.path.length).toBeGreaterThan(STUB_SAMPLES + 10);
     expect(game.undo()).toBe(true);
     expect(game.site.path.length).toBe(STUB_SAMPLES);
-    expect(game.site.piles).toHaveLength(0);
     expect(Array.from(game.site.hm.surface)).toEqual(Array.from(before));
   });
 
@@ -274,11 +261,9 @@ describe('Game: undo and redo', () => {
     surveyDig(game, map.route[12] as { x: number; z: number });
     const dug = new Float32Array(game.site.hm.surface);
     const len = game.site.path.length;
-    const piles = game.site.piles.length;
     game.undo();
     expect(game.redo()).toBe(true);
     expect(game.site.path.length).toBe(len);
-    expect(game.site.piles).toHaveLength(piles);
     expect(Array.from(game.site.hm.surface)).toEqual(Array.from(dug));
   });
 
@@ -441,17 +426,6 @@ describe('Game: the supply canal and lock chamber', () => {
     for (const p of map.feeder) expect(game.site.hm.surfaceAt(p.x, p.z)).toBeCloseTo(bed, 2);
   });
 
-  it('keeps spoil piles away from the feeder canal', () => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const { game, map } = makeGame(seed);
-      dig(game, map.route);
-      for (const p of game.site.piles) {
-        for (const f of map.feeder)
-          expect(Math.hypot(f.x - p.x, f.z - p.z)).toBeGreaterThanOrEqual(4);
-      }
-    }
-  });
-
   it('does not put the supply canal into the dug path or the water reach', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
@@ -573,7 +547,6 @@ describe('Game: dig plan', () => {
     game.plan({ x: end.x + 10, z: end.z + 4 });
     expect(game.site.path.length).toBe(STUB_SAMPLES);
     expect(Array.from(game.site.hm.surface)).toEqual(Array.from(surface));
-    expect(game.site.piles).toHaveLength(0);
   });
 
   it('reports out of reach, with the turning circles, for a target beside or behind the end', () => {
@@ -721,18 +694,6 @@ describe('Game: the village and clearing flags', () => {
       expect(game.site.connectedToDock, `seed ${seed}`).toBe(true);
     }
   }, 60_000);
-
-  it('keeps spoil piles out of the houses', () => {
-    for (const seed of [1, 2, 3]) {
-      const { game, map } = makeGame(seed);
-      dig(game, map.route);
-      for (const p of game.site.piles) {
-        for (const h of map.village.houses) {
-          expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThanOrEqual(h.radius + 1.5);
-        }
-      }
-    }
-  });
 
   it('takes each flag up well before the crew reaches it, so no flag drops into the canal', () => {
     const { game, cfg } = makeGame(7);

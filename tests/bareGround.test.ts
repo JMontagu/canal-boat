@@ -82,7 +82,7 @@ const wallLines = (game: Game): Array<{ a: Pt; b: Pt; t0: number }> =>
 
 describe('nature-and-clearing AC-14: where grass never grows', () => {
   for (let seed = 1; seed <= 12; seed++) {
-    it(`seed ${seed}: no tuft on the path, its scars, the canal, spoil, walls, bridges, the lock, dock or buildings`, () => {
+    it(`seed ${seed}: no tuft on the path, its scars, the canal, walls, bridges, the lock, dock or buildings`, () => {
       const { game, cfg, map } = makeGame(seed, withNature);
       digRoute(game, map.route);
       game.update(5); // everything the masons began has risen
@@ -98,8 +98,6 @@ describe('nature-and-clearing AC-14: where grass never grows', () => {
         expect(distToLine(t, site.footpath.points)).toBeGreaterThan(cfg.path.width / 2 - SLACK);
         for (const scar of scars)
           expect(distToLine(t, scar)).toBeGreaterThan(cfg.path.width / 2 - SLACK);
-        for (const p of site.piles)
-          expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(p.radius - SLACK);
         for (const b of site.footpath.bridges) expect(onDeck(t, b, -SLACK)).toBe(false);
         for (const { a, b } of wallLines(game)) expect(distToSeg(t, a, b)).toBeGreaterThan(0.1);
         expect(Math.hypot(t.x - map.lock.pos.x, t.z - map.lock.pos.z)).toBeGreaterThan(4);
@@ -196,15 +194,6 @@ describe('nature-and-clearing AC-15: the works take the grass as the ground chan
       expect(line.every((k) => laid[k] === 1)).toBe(true);
     }
   }, 60_000);
-
-  it('goes under spoil', () => {
-    const { game, cfg, map } = makeGame(7);
-    digRoute(game, map.route, 7, 40);
-    const pile = game.site.piles.items[0];
-    expect(pile).toBeDefined();
-    if (!pile) return;
-    expect(grows(game.site.hm, bareGround(game.site, cfg, game.time), pile.x, pile.z)).toBe(false);
-  });
 
   it('comes back exactly on undo, and goes again on redo', () => {
     const { game, cfg, map } = makeGame(7, withNature);

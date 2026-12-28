@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import type { Pile } from '../core/canal';
-import type { Site } from '../core/site';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
-import { brushedMaterial, sunlit } from './sunlit';
+import { sunlit } from './sunlit';
 import type { Frame, View } from './view';
 
 function box(
@@ -151,65 +149,5 @@ export class BoatModel {
     this.group.rotation.y = Math.atan2(dir.x, dir.z);
     this.inner.rotation.z = Math.sin(time * 0.9) * BOAT_SWAY.roll;
     this.inner.rotation.x = Math.sin(time * 1.1 + 1) * BOAT_SWAY.pitch;
-  }
-}
-
-/** Decorative spoil piles, drawn as squashed soil mounds that slump in when they appear. */
-export class PileField implements View {
-  readonly mesh: THREE.InstancedMesh;
-  private readonly born = new Map<Pile, number>();
-  private readonly dummy = new THREE.Object3D();
-  private static readonly MAX = 600;
-
-  constructor(private readonly site: Site) {
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    const mat = brushedMaterial({});
-    this.mesh = new THREE.InstancedMesh(geo, mat, PileField.MAX);
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
-  }
-
-  setSoil(color: string): void {
-    (this.mesh.material as THREE.MeshStandardMaterial).color.set(color);
-  }
-
-  update({ time, cfg }: Frame): void {
-    this.setSoil(cfg.look.soil);
-    const piles = this.site.piles.items;
-    const n = Math.min(piles.length, PileField.MAX);
-    for (let i = 0; i < n; i++) {
-      const p = piles[i] as Pile;
-      let t0 = this.born.get(p);
-      if (t0 === undefined) {
-        t0 = time;
-        this.born.set(p, t0);
-      }
-      const age = Math.min(1, (time - t0) / 0.45);
-      const ease = 1 - Math.pow(1 - age, 3);
-      const over = 1 + Math.sin(age * Math.PI) * 0.12;
-      const y = this.site.hm.surfaceAt(p.x, p.z);
-      this.dummy.position.set(p.x, y - p.height * 0.25, p.z);
-      this.dummy.scale.set(
-        p.radius * (0.5 + 0.5 * ease),
-        p.height * ease * over,
-        p.radius * (0.5 + 0.5 * ease),
-      );
-      this.dummy.rotation.y = (p.x * 13 + p.z * 7) % 6.28;
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
-    }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.born.size > n + 200) {
-      const live = new Set(piles);
-      for (const k of this.born.keys()) if (!live.has(k)) this.born.delete(k);
-    }
-  }
-
-  dispose(): void {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
   }
 }

@@ -1,5 +1,5 @@
 import type { Planner } from './buildQueue';
-import { CanalPath, type Pile } from './canal';
+import { CanalPath } from './canal';
 import type { ChangeTarget } from './changes';
 import { NatureState } from './clearing';
 import type { Config } from './config';
@@ -11,7 +11,6 @@ import { OUTFLOW_CONNECT, type MapData } from './mapgen';
 import { bridgeWorks } from './pathBridges';
 import { Pound } from './pound';
 import { HoldingWalls, wallWorks } from './retaining';
-import { RevisedList } from './revised';
 import type { RouteContext } from './routePlanner';
 
 /** The ground the stonework of the lock and of the dock takes. No slope may reach it. */
@@ -19,7 +18,7 @@ const LOCK_GROUND = 4;
 const DOCK_GROUND = 4;
 
 /**
- * The map and everything the player's works change on it: the ground, the dug canal, the spoil,
+ * The map and everything the player's works change on it: the ground, the dug canal,
  * the retaining walls, the trees and flowers, and the village path with its bridges. It holds no
  * rules about when things happen; the crew, the masons and undo change it.
  */
@@ -27,7 +26,6 @@ export class Site implements ChangeTarget, CrewSite {
   readonly path = new CanalPath();
   /** The canal's level, and the ground shaped to hold its water. */
   readonly pound: Pound;
-  readonly piles = new RevisedList<Pile>();
   /** The walls that hold the canal's slopes off what must stay. */
   readonly walls = new HoldingWalls(() => this.pound.holdingWalls);
   /** The trees and flowers, and how far each is from being cleared. */
@@ -83,7 +81,7 @@ export class Site implements ChangeTarget, CrewSite {
   }
 
   /**
-   * Goes up whenever anything the works change goes up: the canal, the spoil, the walls, the trees
+   * Goes up whenever anything the works change goes up: the canal, the walls, the trees
    * and flowers, or the village path. The ground changes only with the canal and
    * the settings that shape it.
    */
@@ -91,7 +89,6 @@ export class Site implements ChangeTarget, CrewSite {
     return (
       this.path.revision +
       this.pound.revision +
-      this.piles.revision +
       this.walls.revision +
       this.nature.revision +
       this.footpath.revision

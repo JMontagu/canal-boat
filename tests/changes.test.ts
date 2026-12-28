@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  allOf,
-  builtBridges,
-  clearedNature,
-  dugSamples,
-  reroutedPath,
-  spoilPiles,
-} from '../src/core/changes';
+import { allOf, builtBridges, clearedNature, dugSamples, reroutedPath } from '../src/core/changes';
 import type { PathBridge } from '../src/core/footpath';
 import { makeGame } from './helpers';
 
 describe('reversible changes', () => {
-  it('dug samples and spoil piles come off the end and go back on', () => {
+  it('dug samples come off the end and go back on', () => {
     const { game } = makeGame(7);
     const n = game.site.path.length;
     const samples = [
@@ -23,13 +16,6 @@ describe('reversible changes', () => {
     expect(game.site.path.length).toBe(n + 2);
     dug.revert(game.site);
     expect(game.site.path.length).toBe(n);
-
-    const piles = [{ x: 0, z: 0, radius: 1, height: 0.5 }];
-    const spoil = spoilPiles(piles);
-    spoil.apply(game.site);
-    expect(game.site.piles.items).toEqual(piles);
-    spoil.revert(game.site);
-    expect(game.site.piles.items).toEqual([]);
   });
 
   it('cleared trees and flowers grow back when reverted', () => {

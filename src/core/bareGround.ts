@@ -24,7 +24,7 @@ type BareCfg = Pick<Config, 'canal' | 'path'>;
 /**
  * Where grass cannot grow on the site at game time `time`, as one flag per grid point of the
  * height map (1 is bare): anything dug, the village path and the scars of its old lines as they
- * show at `time`, spoil, the walls and bridges that have started to rise, the lock, the dock and
+ * show at `time`, the walls and bridges that have started to rise, the lock, the dock and
  * quay, the buildings and the map edge. It is worked out afresh from the site, so undo and redo
  * need nothing of their own.
  */
@@ -59,8 +59,6 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
     if (b.t0 > time) continue;
     mark(hm, bare, b.at, b.halfSpan + b.width, (x, z) => onDeck({ x, z }, b, 0.2));
   }
-
-  for (const p of site.piles) disc(p, p.radius);
 
   for (const run of site.walls.runs) {
     run.slice(1).forEach((b, k) => {

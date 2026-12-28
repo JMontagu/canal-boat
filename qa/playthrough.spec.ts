@@ -315,7 +315,7 @@ const steps: Step[] = [
     title: 'Crew at work',
     action: 'Wait for the crew (and masons, if needed) to finish this line.',
     expect:
-      'A dug channel along the line, spoil piles beside it, flags gone where the canal reached them, low banks of bare earth where the ground dips, and level water-side edges.',
+      'A dug channel along the line with no heaps of earth beside it, flags gone where the canal reached them, low banks of bare earth where the ground dips, and level water-side edges.',
     settleMs: 1500,
     run: async ({ page }) =>
       void (await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 90_000)),
@@ -333,7 +333,7 @@ const steps: Step[] = [
     title: 'First line dug',
     action: 'Click the parchment undo button in the bottom-left corner to undo the whole line.',
     expect:
-      'A small scrap of parchment with an inked arrow curling back on itself, no words, sits in the bottom-left corner (above the controls hint while it shows), in the survey’s ink and paper (undo-redo AC-12). Clicked, the line disappears: the channel, piles and walls are gone and the cleared trees and flowers grow back, and no survey starts (undo-redo AC-11).',
+      'A small scrap of parchment with an inked arrow curling back on itself, no words, sits in the bottom-left corner (above the controls hint while it shows), in the survey’s ink and paper (undo-redo AC-12). Clicked, the line disappears: the channel and walls are gone and the cleared trees and flowers grow back, and no survey starts (undo-redo AC-11).',
     run: async ({ page }) => page.click('.undo-button'),
     check: (after, { before, start }) => [
       check('undo button shown full', before?.undoButton === 'full', `${before?.undoButton}`),
@@ -425,7 +425,7 @@ const steps: Step[] = [
     action:
       'Fast-forward: survey and dig most of the guaranteed route through the test hook, leaving the last stretch to the dock.',
     expect:
-      'Most of the route is dug, curving around the hill, with spoil piles, and embankments and cuttings where the land needs them.',
+      'Most of the route is dug, curving around the hill, with embankments and cuttings where the land needs them.',
     settleMs: 300,
     run: async ({ page }) => {
       const { route } = await points(page);
@@ -468,7 +468,6 @@ const steps: Step[] = [
     },
     check: (after) => [
       check('connected to the dock', after?.connected === true, `${after?.connected}`),
-      check('spoil piles exist', num(after, 'piles') > 0, `${num(after, 'piles')}`),
       // Seed 7's route crosses the village path near the lock and near the dock (village-path AC-8).
       check('two path bridges', num(after, 'bridges') === 2, `${num(after, 'bridges')}`),
     ],
