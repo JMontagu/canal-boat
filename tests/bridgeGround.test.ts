@@ -43,12 +43,30 @@ describe('where the bridge meets the ground', () => {
   });
 
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {
-    for (const z of along) {
+    // Within about 1.2 of the pinch's ends the ledge dips under the land, which is the surface there.
+    for (const z of [-end + 1.4, ...along.slice(1, -1), end - 1.4]) {
       const { inner } = pinchAt(shape, z, water, cfg.towpath);
       for (let x = inner + 0.05; x <= trackOuter; x += 0.2)
         expect(topAt(x, z), `x ${x.toFixed(2)} z ${z.toFixed(2)}`).toBeGreaterThanOrEqual(
           cfg.towpath.height + 0.005,
         );
+    }
+  });
+
+  it('bridges AC-4: the towpath is solid to its ends: no slot under its edge, no holes in it', () => {
+    for (let z = -end + 0.02; z < end; z += 0.1) {
+      const { inner, outer } = pinchAt(shape, z, water, cfg.towpath);
+      for (const x of [inner + 0.03, (inner + outer) / 2]) {
+        ray.set(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
+        const hit = ray.intersectObjects(shown(), false)[0]!;
+        const fade = (hit.object as THREE.Mesh).geometry.getAttribute('aFade');
+        if (fade) expect(fade.getX(hit.face!.a), `hole at z ${z.toFixed(2)}`).toBe(1);
+      }
+      // Looking in from the canal just under the edge meets the stonework there.
+      const y = topAt(inner + 0.03, z) - 0.04;
+      ray.set(new THREE.Vector3(inner - 0.6, y, z), new THREE.Vector3(1, 0, 0));
+      const wall = ray.intersectObjects(shown(), false)[0];
+      expect(wall?.point.x ?? Infinity, `slot at z ${z.toFixed(2)}`).toBeLessThan(inner + 0.15);
     }
   });
 

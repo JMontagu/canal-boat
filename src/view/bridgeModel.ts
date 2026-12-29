@@ -483,8 +483,7 @@ const BANK_FALL = 0.25;
 /** How deep the bank's ends go down into the land, and over what length. */
 const DIVE = 0.5;
 const DIVE_LONG = 1.2;
-/** Over what length the banks come out of the ground at their ends, and across at their backs. */
-const EMERGE = 1.6;
+/** Over what width the banks give way to the land at their backs. */
 const BLEND = 0.35;
 
 /**
@@ -513,7 +512,8 @@ function addPinch(
     z,
     ...pinchAt(shape, z, water, cfg.towpath),
     bank: BANK - DIVE * (1 - inward(z, DIVE_LONG)),
-    // The stonework of the towpath's face rises out of the bank, and does not start with a step.
+    // The towpath and its stonework dip at their ends, under the land's own towpath, together:
+    // one closed shape that rises out of the ground with no step.
     top: height - DIVE * (1 - inward(z, DIVE_LONG)),
   }));
   type At = (typeof at)[number];
@@ -533,7 +533,7 @@ function addPinch(
       const q = pinchAt(shape, z, water, cfg.towpath);
       const [a, b] = [x0({ ...q, z, bank: 0, top: 0 }), x1({ ...q, z, bank: 0, top: 0 })];
       const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1)));
-      return (from + (to - from) * t) * inward(z, EMERGE);
+      return from + (to - from) * t;
     };
     const m = mesh(onEarth(geo, undefined, tow, fade), soil);
     m.castShadow = false;
@@ -549,7 +549,7 @@ function addPinch(
     into.add(mesh(mat === soil ? onEarth(geo) : geo, mat));
   };
   const foot = (): number => FOOT;
-  const flat = (): number => height;
+  const top = (p: At): number => p.top;
   const covered = (p: At): number => Math.max(p.outer, behind);
   // How far across the track a point of the ledge lies, as the land's own towpath is measured, so
   // that the two run into one another at the pinch's ends.
@@ -560,14 +560,14 @@ function addPinch(
   sheet(
     (p) => p.inner,
     (p) => p.outer,
-    flat,
-    flat,
+    top,
+    top,
     [1, 1],
     across,
   );
-  sheet((p) => p.outer, covered, flat, flat, [1, 1], across);
+  sheet((p) => p.outer, covered, top, top, [1, 1], across);
   // Behind the old track it breaks up into the land.
-  sheet(covered, (p) => covered(p) + BLEND, flat, flat, [1, 0], across);
+  sheet(covered, (p) => covered(p) + BLEND, top, top, [1, 0], across);
   const landward = -(water + BANK_BACK);
   sheet(
     () => landward,
