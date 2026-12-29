@@ -92,7 +92,7 @@ The design goals live in [`specs/`](specs/), and what changed in each version is
 
 ```
 nvm install        # the Node version in .nvmrc
-npm run setup      # packages, Playwright's Chromium, and gh stack for pull requests
+npm run setup      # packages, Playwright's Chromium, and gh stack for merging
 npm run dev        # http://localhost:5173
 npm run build      # single-file build in dist/index.html
 ```

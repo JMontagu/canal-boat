@@ -1,4 +1,4 @@
-// scripts/setup.sh on a local machine, with stand-in tools: no network.
+// scripts/setup.sh, locally and in the cloud, with stand-in tools: no network.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { writeFileSync } from 'node:fs';
@@ -11,8 +11,8 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-/** A copy of the set-up script with stand-ins for node, npm, npx and gh, which log their calls. */
-function run(nodeVersion: string) {
+/** A copy of the set-up script with stand-ins for node, npm, npx, gh and go, which log their calls. */
+function run(nodeVersion: string, remote = '') {
   const dir = mkdtempSync(join(tmpdir(), 'setup-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'bin'));
@@ -21,7 +21,7 @@ function run(nodeVersion: string) {
   writeFileSync(join(dir, '.nvmrc'), '26.1.0\n');
   writeFileSync(join(dir, 'package.json'), '{}');
   writeFileSync(join(dir, 'package-lock.json'), '{}');
-  for (const tool of ['node', 'npm', 'npx', 'gh']) {
+  for (const tool of ['node', 'npm', 'npx', 'gh', 'go']) {
     const body = tool === 'node' ? `echo ${nodeVersion}` : `echo "${tool} $*" >>"${dir}/calls"`;
     writeFileSync(join(dir, 'bin', tool), `#!/bin/sh\n${body}\n`);
     chmodSync(join(dir, 'bin', tool), 0o755);
@@ -30,7 +30,8 @@ function run(nodeVersion: string) {
     spawnSync(join(dir, 'scripts/setup.sh'), {
       env: {
         ...process.env,
-        CLAUDE_CODE_REMOTE: '',
+        CLAUDE_CODE_REMOTE: remote,
+        XDG_DATA_HOME: dir, // no extension installed yet, whatever this machine has
         PATH: join(dir, 'bin') + delimiter + process.env.PATH,
       },
       encoding: 'utf8',
@@ -66,4 +67,10 @@ describe('scripts/setup.sh on a local machine', () => {
     expect(r.setup().status).toBe(0);
     expect(r.calls().filter((c) => c.startsWith('npm ci'))).toHaveLength(1);
   });
+});
+
+it('scripts/setup.sh in the cloud installs the packages only: no Chromium, no gh stack', () => {
+  const r = run('v26.1.0', 'true');
+  expect(r.setup().status).toBe(0);
+  expect(r.calls()).toEqual(['npm ci --no-audit --no-fund']);
 });
