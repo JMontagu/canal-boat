@@ -38,6 +38,8 @@ For stage 2:
   stage 2's `look.brickColor` should drive both.
 - While building, show one solid wall per height, never stacked slabs (they speckle). To compare
   renders pixel by pixel, stop `cloudShade.update` first: drifting cloud shade swamps the result.
+- The walls' joints have relief from a bump map drawn with each wall texture (`RELIEF`). Check in
+  the game that it doesn't shimmer as the camera moves.
 - Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
   building (the game already builds before the water).
 - The owner gave reference images: `docs/studio/reference/`.
@@ -357,4 +359,4 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
 - `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes
 - `tests/bridgeShape.test.ts` `263166084f29` the shape
-- `src/view/bridgeTextures.ts` `76afa4550bda` the bridge's own stone textures
+- `src/view/bridgeTextures.ts` `544e9bae23be` the bridge's own stone textures

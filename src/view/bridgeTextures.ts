@@ -7,11 +7,17 @@ import { sunlit } from './sunlit';
 const SIZE = 512;
 const TILE = 2;
 const PX = SIZE / TILE;
+/** How deeply the joints of a wall seem cut, to the light. */
+const RELIEF = 2;
 
 type Ctx = CanvasRenderingContext2D;
 type Rand = () => number;
 
-function tile(seed: number, draw: (ctx: Ctx, rand: Rand) => void): THREE.CanvasTexture | null {
+function tile(
+  seed: number,
+  draw: (ctx: Ctx, rand: Rand) => void,
+  space: THREE.ColorSpace = THREE.SRGBColorSpace,
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;
@@ -20,7 +26,7 @@ function tile(seed: number, draw: (ctx: Ctx, rand: Rand) => void): THREE.CanvasT
   draw(ctx, mulberry32(seed));
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.colorSpace = space;
   tex.anisotropy = 8;
   tex.repeat.set(1 / TILE, 1 / TILE);
   return tex;
@@ -43,9 +49,10 @@ function mottle(ctx: Ctx, rand: Rand, x: number, y: number, w: number, h: number
 const STONES = ['#9b9384', '#8a8478', '#a79a82', '#7d776c', '#948873', '#b0a790'];
 
 /** Coursed rubble: courses of uneven height, blocks of uneven length with ragged edges. */
-function rubble(): THREE.CanvasTexture | null {
-  return tile(41, (ctx, rand) => {
-    ctx.fillStyle = '#bab09b';
+function rubble(height = false): THREE.CanvasTexture | null {
+  const draw = (ctx: Ctx, rand: Rand): void => {
+    // As heights the same wall is drawn white where it stands out and black in its joints.
+    ctx.fillStyle = height ? '#000000' : '#bab09b';
     ctx.fillRect(0, 0, SIZE, SIZE);
     const heights: number[] = [];
     for (let left = SIZE; left > 0;) {
@@ -73,18 +80,21 @@ function rubble(): THREE.CanvasTexture | null {
           [2 + j(), h - 2 - j()],
         ] as const;
         for (const at of [x, x - SIZE]) {
-          ctx.fillStyle = colour;
+          ctx.fillStyle = height ? '#c8c8c8' : colour;
+          ctx.filter = height ? 'blur(3px)' : 'none';
           ctx.beginPath();
           for (const [cx, cy] of corners) ctx.lineTo(at + cx, y + cy);
           ctx.closePath();
           ctx.fill();
+          ctx.filter = 'none';
         }
         mottle(ctx, rand, x + 3, y + 3, w - 6, h - 6);
         done += w;
       }
       y += h;
     }
-  });
+  };
+  return tile(41, draw, height ? THREE.NoColorSpace : THREE.SRGBColorSpace);
 }
 
 /** New brick: one warm orange-red for a bridge's walls and ring, and the odd one burnt darker. */
@@ -92,10 +102,10 @@ const BRICK = '#b45632';
 const BRICK_DARK = '#7c3c2b';
 const LIME = '#c9b99c';
 
-/** Courses of brick, breaking joint, in pale lime mortar. */
-function brickwork(): THREE.CanvasTexture | null {
-  return tile(79, (ctx, rand) => {
-    ctx.fillStyle = LIME;
+/** Courses of brick, breaking joint, in pale lime mortar; or their heights, joints raked back. */
+function brickwork(height = false): THREE.CanvasTexture | null {
+  const draw = (ctx: Ctx, rand: Rand): void => {
+    ctx.fillStyle = height ? '#000000' : LIME;
     ctx.fillRect(0, 0, SIZE, SIZE);
     const h = SIZE / 16;
     const w = SIZE / 8;
@@ -103,16 +113,22 @@ function brickwork(): THREE.CanvasTexture | null {
       for (let x = r % 2 ? -w / 2 : 0; x < SIZE; x += w) {
         const colour = rand() < 0.09 ? BRICK_DARK : BRICK;
         const light = (rand() - 0.5) * 0.24;
+        // Each brick stands a little proud of or back from its neighbours.
+        const stands = Math.round(200 + light * 300);
         // The brick that runs off one edge comes back at the other.
         for (const at of x < 0 ? [x, x + SIZE] : [x]) {
-          ctx.fillStyle = colour;
+          ctx.filter = height ? 'blur(2px)' : 'none';
+          ctx.fillStyle = height ? `rgb(${stands},${stands},${stands})` : colour;
           ctx.fillRect(at + 2, r * h + 2, w - 4, h - 4);
+          ctx.filter = 'none';
+          if (height) continue;
           ctx.fillStyle = light > 0 ? `rgba(255,220,180,${light})` : `rgba(40,10,0,${-light})`;
           ctx.fillRect(at + 2, r * h + 2, w - 4, h - 4);
         }
       }
     }
-  });
+  };
+  return tile(79, draw, height ? THREE.NoColorSpace : THREE.SRGBColorSpace);
 }
 
 /** Dressed stone: one smooth face, as the joints between such stones are built, not painted. */
@@ -156,15 +172,28 @@ export function stoneMaterials(): StoneMaterials {
   if (cache) return cache;
   getMaterials(); // the shared painted light, set up once
   const plain = dressed();
-  const make = (color: string, map: THREE.Texture | null): THREE.MeshStandardMaterial =>
-    sunlit(new THREE.MeshStandardMaterial({ map, color, roughness: 1, side: THREE.DoubleSide }));
+  const make = (
+    color: string,
+    map: THREE.Texture | null,
+    bumpMap: THREE.Texture | null = null,
+  ): THREE.MeshStandardMaterial =>
+    sunlit(
+      new THREE.MeshStandardMaterial({
+        map,
+        bumpMap,
+        bumpScale: RELIEF,
+        color,
+        roughness: 1,
+        side: THREE.DoubleSide,
+      }),
+    );
   cache = {
-    rubble: make('#f2ece0', rubble()),
+    rubble: make('#f2ece0', rubble(), rubble(true)),
     ring: [make('#b9ab90', plain), make('#a39678', plain)],
     dressed: make('#c4b89e', plain),
     coping: make('#c4b89e', coping()),
     mortar: make('#6f6758', null),
-    brick: make('#ffffff', brickwork()),
+    brick: make('#ffffff', brickwork(), brickwork(true)),
     brickRing: [make(BRICK, plain), make('#a64d2d', plain), make(BRICK_DARK, plain)],
     brickMortar: make(LIME, null),
   };
