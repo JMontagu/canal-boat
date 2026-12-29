@@ -8,6 +8,7 @@ import { earthMaterial, onEarth } from './groundPaint';
 export const APRON_LONG = 1.4;
 /** How far under the ground its far end goes, so that the land takes over with no lip. */
 const UNDER = 0.07;
+const OVER = 0.02;
 const ROWS = 8;
 const COLS = 9;
 
@@ -39,7 +40,11 @@ export function apronCorners(
     const half = wide + (Math.min(wide, pathHalf + 0.3) - wide) * ease(t);
     return Array.from({ length: COLS }, (_, j): Corner => {
       const z = half * ((2 * j) / (COLS - 1) - 1);
-      const y = y0 + (ground(x, z) - UNDER - y0) * ease(t);
+      const land = ground(x, z);
+      const eased = y0 + (land - UNDER - y0) * ease(t);
+      // It lies just over any ground that rises into it, up to its far end, so that the two never
+      // cut through one another in stripes.
+      const y = i === 0 ? y0 : Math.max(eased, land + OVER - (OVER + UNDER) * t ** 4);
       return [x, y, z];
     });
   });
@@ -60,15 +65,28 @@ export function bridgeApron(shape: BridgeShape, ground: GroundAt, pathHalf: numb
     };
     const column = (j: number): Corner[] => rows.map((r) => r[j] as Corner);
     const strips: THREE.BufferGeometry[] = [];
-    for (let j = 0; j < COLS - 1; j++)
-      strips.push(onEarth(ribbonGeometry(column(j), column(j + 1)), worn));
+    // The top is lit from above alone, as the lane is, so it does not shade itself in stripes. Which
+    // way round its strips face depends on which way its rows run.
+    const tops = new Set<THREE.BufferGeometry>();
+    for (let j = 0; j < COLS - 1; j++) {
+      const [a, b] = k > 0 ? [j + 1, j] : [j, j + 1];
+      const top = onEarth(ribbonGeometry(column(a), column(b)), worn);
+      // Lit as level ground all over: its gentle bends would otherwise show as bands.
+      const up = top.getAttribute('normal');
+      for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
+      tops.add(top);
+      strips.push(top);
+    }
     for (const j of [0, COLS - 1]) {
       const edge = column(j);
       const foot = edge.map(([x, , z]): Corner => [x, FOOT, z]);
       strips.push(onEarth(ribbonGeometry(foot, edge)));
     }
     for (const geo of strips) {
-      const m = new THREE.Mesh(geo, earthMaterial());
+      const m = new THREE.Mesh(
+        geo,
+        earthMaterial(tops.has(geo) ? THREE.FrontSide : THREE.DoubleSide),
+      );
       m.receiveShadow = true;
       out.add(m);
     }

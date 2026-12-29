@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { laneAt, PINCH_EASE, pinchAt, shapeOver } from '../src/core/bridgeShape';
 import { DEFAULT_CONFIG as cfg } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
-import { apronCorners } from '../src/view/bridgeApron';
+import { apronCorners, bridgeApron } from '../src/view/bridgeApron';
 import { createBridgeModel } from '../src/view/bridgeModel';
 
 /** A finished bridge on level land, and what a ray straight down or along x meets. */
@@ -39,6 +39,15 @@ describe('where the bridge meets the ground', () => {
         expect(y).toBeCloseTo(laneAt(shape, x0) + 0.01);
       }
       for (const [x, y, z] of rows.at(-1)!) expect(y).toBeLessThan(land(x, z));
+    }
+  });
+
+  it('bridges AC-2: the road at each end faces up', () => {
+    const road = bridgeApron(shape, () => 0, cfg.path.width / 2);
+    road.updateMatrixWorld(true);
+    for (const k of [-1, 1] as const) {
+      ray.set(new THREE.Vector3(shape.crown + k * 5, 20, 0.1), new THREE.Vector3(0, -1, 0));
+      expect(ray.intersectObjects(road.children, false).length).toBeGreaterThan(0);
     }
   });
 

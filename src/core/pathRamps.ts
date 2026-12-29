@@ -5,6 +5,7 @@ import {
   heapAt,
   rampAlong,
   rampReach,
+  topAt,
   UNDER,
   type Heap,
   type PoundShape,
@@ -138,7 +139,25 @@ function rampOf(
       half: b.width / 2,
     });
   }
-  return [...under, ...back, ...ramp.map((h) => ({ ...h, from }))];
+  // Each heap falls the way the path goes there, at the ramp's slope.
+  const fall = (i: number): Pt => {
+    const a = ramp[Math.max(0, i - 1)] as Heap;
+    const c = ramp[Math.min(ramp.length - 1, i + 1)] as Heap;
+    const long = Math.hypot(c.x - a.x, c.z - a.z);
+    if (long === 0) return { x: out.x * grade, z: out.z * grade };
+    return { x: ((c.x - a.x) / long) * grade, z: ((c.z - a.z) / long) * grade };
+  };
+  // The level earth behind the end falls from the end on, as the ramp's first heap does.
+  const first = fall(0);
+  return [
+    ...under,
+    ...back.map((h) => ({
+      ...h,
+      fall: first,
+      hold: (end.x - h.x) * first.x + (end.z - h.z) * first.z,
+    })),
+    ...ramp.map((h, i) => ({ ...h, from, fall: fall(i) })),
+  ];
 }
 
 /**
@@ -224,7 +243,11 @@ export function rampedLand(
   return {
     groundAt: (x, z) =>
       heaps.reduce(
-        (top, h) => Math.max(top, heapAt(Math.hypot(x - h.x, z - h.z), h.top, h.half, canal)),
+        (top, h) =>
+          Math.max(
+            top,
+            heapAt(Math.hypot(x - h.x, z - h.z), topAt(h, x - h.x, z - h.z), h.half, canal),
+          ),
         hm.groundAt(x, z),
       ),
   };
