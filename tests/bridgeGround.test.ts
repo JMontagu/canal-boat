@@ -5,6 +5,7 @@ import { DEFAULT_CONFIG as cfg } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
 import { apronCorners, bridgeApron } from '../src/view/bridgeApron';
 import { createBridgeModel } from '../src/view/bridgeModel';
+import { stoneMaterials } from '../src/view/bridgeTextures';
 
 /** A finished bridge on level land, and what a ray straight down or along x meets. */
 const shape = shapeOver({ halfSpan: 4.5, width: cfg.bridge.width }, cfg.bridge, cfg.towpath);
@@ -86,6 +87,25 @@ describe('where the bridge meets the ground', () => {
     for (let x = shape.crown - 4.45; x < shape.crown + 4.45; x += 0.05)
       for (const z of [-0.8, 0, 0.8])
         expect(topAt(x, z), `x ${x.toFixed(2)}`).toBeLessThan(laneAt(shape, x) + 0.015);
+  });
+
+  it('bridges AC-1: no wedge or keystone is painted with the coping’s joints', () => {
+    for (const side of [-1, 1])
+      for (let a = -0.4; a <= 0.4; a += 0.02) {
+        const r = shape.radius + 0.28;
+        ray.set(
+          new THREE.Vector3(
+            shape.crown + r * Math.sin(a),
+            shape.centre + r * Math.cos(a),
+            side * 10,
+          ),
+          new THREE.Vector3(0, 0, -side),
+        );
+        const hit = ray.intersectObjects(shown(), false)[0]!;
+        expect((hit.object as THREE.Mesh).material, `angle ${a.toFixed(2)}`).not.toBe(
+          stoneMaterials().coping,
+        );
+      }
   });
 
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {

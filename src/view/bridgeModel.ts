@@ -170,12 +170,12 @@ export function createBridgeModel(
       }
     };
     // A keystone as wide as three courses of brick, or one wedge of stone.
-    if (key) face(radius, radius + KEYSTONE, 0.13, stone.coping, brick ? step : 0);
+    if (key) face(radius, radius + KEYSTONE, 0.13, stone.dressed, brick ? step : 0);
     else if (brick) {
       const set = fired?.ring ?? stone.ring;
       face(radius, radius + FACE_RING / 2 - 0.012, 0.07, set[i % 2] as THREE.Material);
       face(radius + FACE_RING / 2, radius + FACE_RING, 0.07, set[(i + 1) % 2] as THREE.Material);
-    } else face(radius, radius + FACE_RING, 0.07, i % 2 ? stone.dressed : stone.coping);
+    } else face(radius, radius + FACE_RING, 0.07, i % 2 ? stone.dressed : stone.ring[0]);
     if (key) lay(radius, radius + RING, true, () => stone.dressed);
     else
       for (let r = 0; r < rings; r++) {
