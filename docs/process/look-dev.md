@@ -14,5 +14,8 @@ it is still cheap to change, and only then put into the game world.
    game's daylight. Show the owner the sheet and refine until they are happy with the design.
    Commit the approved sheet as `docs/studio/<id>.jpg` in the studio's PR, commit it again after
    each new approval, and show it in the PR's description.
+   An animation video asked for during design is for quick feedback before deeper investment:
+   make it small, at a low frame rate, short and to the point, in whatever format is cheapest to
+   produce (such as a 480x270 GIF at 10 frames a second).
 4. **World:** only then wire it into the game (`World`, core), and check it there in the QA
    playthrough; its screenshot is the final check, and goes in the changelog.
