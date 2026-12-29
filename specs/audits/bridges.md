@@ -352,7 +352,7 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
 - `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `05d1c2d4f425` the new bridge, posed by beat
+- `src/view/bridgeModel.ts` `efa53cb08758` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
 - `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
 - `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes

@@ -64,6 +64,14 @@ function shared(color: string, side: THREE.Side = THREE.DoubleSide): THREE.MeshS
   return found;
 }
 
+let hidden: THREE.MeshBasicMaterial | null = null;
+
+/** A material that draws nothing, for a shape that is only there to cast its shadow. */
+function unseen(): THREE.MeshBasicMaterial {
+  hidden ??= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  return hidden;
+}
+
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
 
 /** How far the earth ramps and the pinched banks have come, when the bridge is `t` built. */
@@ -307,6 +315,13 @@ export function createBridgeModel(
   }
   bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
   ring.add(bed);
+  // The stones cast none, so an unseen sheet deep in the arch shades what is under the deck.
+  const shade = mesh(
+    sectorGeometry(crown, centre, radius + 0.03, radius + 0.04, -sweep, sweep, w - 0.04),
+    unseen(),
+  );
+  shade.receiveShadow = false;
+  bed.add(shade);
 
   // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
   let finished: THREE.Group | null = null;
