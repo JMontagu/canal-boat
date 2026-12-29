@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createBridgeModel, groundShare } from '../src/view/bridgeModel';
 import { courseStones } from '../src/view/bridgeParts';
 import {
-  BRIDGE_DEFAULTS as settings,
+  bridgeMaterial,
   bridgeShape,
   laneAt,
   pinchAt,
@@ -13,7 +13,7 @@ import {
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
 
-const { towpath: tow, canal } = DEFAULT_CONFIG;
+const { towpath: tow, canal, bridge: settings } = DEFAULT_CONFIG;
 const edge = edgeOf(canal);
 
 /** The lane on a fine step over the bridge and its ramps, down to the land. */
@@ -135,5 +135,14 @@ describe('the humpback bridge’s shape', () => {
     model.pose(1);
     expect(groundShare(2 / 3)).toBe(0);
     expect(groundShare(1)).toBeCloseTo(1);
+  });
+
+  it('bridges AC-15: a seed keeps one material, and seeds 1 to 12 include both', () => {
+    const of = (share: number) =>
+      Array.from({ length: 12 }, (_, i) => bridgeMaterial(i + 1, share));
+    expect(of(settings.brickShare)).toEqual(of(settings.brickShare));
+    expect(new Set(of(settings.brickShare))).toEqual(new Set(['brick', 'stone']));
+    expect(new Set(of(0))).toEqual(new Set(['stone']));
+    expect(new Set(of(1))).toEqual(new Set(['brick']));
   });
 });

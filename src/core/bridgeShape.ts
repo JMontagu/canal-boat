@@ -1,3 +1,4 @@
+import { mulberry32 } from './noise';
 import type { Config } from './config';
 
 /**
@@ -5,33 +6,16 @@ import type { Config } from './config';
  * land at its ends. Cross-section coordinates: `u` runs across the canal from its centre line,
  * positive toward the towpath, and heights are over the water.
  */
-export interface BridgeSettings {
-  /** Along the canal. */
-  width: number;
-  /** The water's width in the bridge hole. */
-  channel: number;
-  /** The towpath's width under the arch, never less than `towpath.minWidth`. */
-  towpath: number;
-  /** Least height of the arch over the towpath. */
-  headroom: number;
-  /** The masonry's length on level land, end to end. */
-  length: number;
-  /** The slope of the hump and its ramps where there is room. */
-  grade: number;
-  /** The parapet over the lane. */
-  parapet: number;
-}
 
-/** The spec's starting values (bridges, Tuning), until they join the config with the world. */
-export const BRIDGE_DEFAULTS: BridgeSettings = {
-  width: 3.2,
-  channel: 3,
-  towpath: 1.2,
-  headroom: 1.6,
-  length: 9,
-  grade: 0.33,
-  parapet: 1,
-};
+/** The settings that give the bridge its shape. */
+export type BridgeSettings = Config['bridge'];
+
+/** What a bridge is built of. All of a map's bridges are of one. */
+export type BridgeMaterial = 'brick' | 'stone';
+
+/** The material for the map of this seed: brick on a `brickShare` of seeds, else stone. */
+export const bridgeMaterial = (seed: number, brickShare: number): BridgeMaterial =>
+  mulberry32(seed * 4099 + 17)() < brickShare ? 'brick' : 'stone';
 
 type Towpath = Config['towpath'];
 

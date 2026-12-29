@@ -188,6 +188,29 @@ export interface Config {
     /** Width of a path bridge over the player's canal, along the canal. */
     bridgeWidth: number;
   };
+  /** The humpback bridges that carry the village path over the player's canal. */
+  bridge: {
+    /** Along the canal. It still decides what counts as a short crossing, for the next line. */
+    width: number;
+    /** The width of the water in the bridge hole. */
+    channel: number;
+    /** The towpath's width under the arch, held at `towpath.minWidth` or more. */
+    towpath: number;
+    /** The least height of the arch above the towpath. */
+    headroom: number;
+    /** The length of the masonry on level land, end to end. */
+    length: number;
+    /** The slope of the hump and its ramps where there is room, as a rise over a run. */
+    grade: number;
+    /** The steepest a ramp may be in a tight place. */
+    maxGrade: number;
+    /** The parapet's height above the lane. */
+    parapet: number;
+    /** How long one bridge takes to build, in seconds, shared equally by its three beats. */
+    buildTime: number;
+    /** The share of maps whose bridges are brick: 0 is always stone, 1 always brick. */
+    brickShare: number;
+  };
   ui: {
     /** How long the undo button takes to fade between hidden, dimmed and full, in seconds. */
     undoFade: number;
@@ -299,6 +322,18 @@ export const DEFAULT_CONFIG: Config = {
     scarStrength: 0.45,
     bridgeHalfSpan: 5.4,
     bridgeWidth: 3.2,
+  },
+  bridge: {
+    width: 3.2,
+    channel: 3,
+    towpath: 1.2,
+    headroom: 1.6,
+    length: 9,
+    grade: 0.33,
+    maxGrade: 0.5,
+    parapet: 1,
+    buildTime: 0.9,
+    brickShare: 0.5,
   },
   ui: { undoFade: 0.6, undoDim: 0.3 },
   map: { seed: 7, wireframe: false, showFps: true },

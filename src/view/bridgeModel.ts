@@ -8,6 +8,7 @@ import {
   pinchAt,
   RING,
   type BridgeShape,
+  type BridgeMaterial,
 } from '../core/bridgeShape';
 import type { Config } from '../core/config';
 import { edgeOf } from '../core/earthworks';
@@ -25,7 +26,7 @@ import { stoneMaterials } from './bridgeTextures';
 import { getMaterials } from './materials';
 import { brushedMaterial, sunlit } from './sunlit';
 
-export type BridgeMaterial = 'brick' | 'stone';
+export type { BridgeMaterial };
 
 /** How thick the walls are, and how far from the crown they begin to splay, and by how much. */
 const WALL = 0.28;
