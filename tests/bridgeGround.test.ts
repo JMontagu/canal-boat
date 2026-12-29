@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { laneAt, PINCH_EASE, pinchAt, shapeOver } from '../src/core/bridgeShape';
 import { DEFAULT_CONFIG as cfg } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
+import { apronCorners } from '../src/view/bridgeApron';
 import { createBridgeModel } from '../src/view/bridgeModel';
 
 /** A finished bridge on level land, and what a ray straight down or along x meets. */
@@ -27,16 +28,17 @@ const end = shape.width / 2 + PINCH_EASE;
 const along = [-end + 0.3, -2.5, -shape.width / 2 - 0.2, 0, shape.width / 2 + 0.2, 2.5, end - 0.3];
 
 describe('where the bridge meets the ground', () => {
-  it('bridges AC-2: the lane goes on down into the earth beyond each end of the masonry', () => {
-    for (const k of [-1, 1]) {
-      const x = shape.crown + k * 4.5;
-      const lane = laneAt(shape, x);
-      for (const z of [-1, 0, 1]) {
-        expect(topAt(x + k * 0.05, z)).toBeGreaterThan(lane - 0.15);
-        expect(topAt(x + k * 0.05, z)).toBeLessThanOrEqual(lane + 0.02);
-        expect(topAt(x + k * 0.75, z)).toBeGreaterThan(-Infinity);
-        expect(topAt(x + k * 0.75, z)).toBeLessThan(lane - 0.55);
+  it('bridges AC-2: the road leaves the lane without a step and comes down under the ground', () => {
+    // Land that dips toward one side, as it does beside the canal.
+    const land = (x: number, z: number): number => 0.9 - 0.25 * Math.abs(z) + 0.02 * x;
+    for (const k of [-1, 1] as const) {
+      const x0 = shape.crown + k * 4.5;
+      const rows = apronCorners(shape, k, land, cfg.path.width / 2);
+      for (const [x, y] of rows[0]!) {
+        expect(x).toBeCloseTo(x0);
+        expect(y).toBeCloseTo(laneAt(shape, x0) + 0.01);
       }
+      for (const [x, y, z] of rows.at(-1)!) expect(y).toBeLessThan(land(x, z));
     }
   });
 

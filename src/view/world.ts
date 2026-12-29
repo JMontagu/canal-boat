@@ -137,7 +137,7 @@ export class World {
     this.water = new CanalWater(game, cfg);
     this.walls = new RetainingWalls(game);
     this.hachures = new Hachures(map.hm, INK.valid);
-    this.pathBridges = new PathBridges(game.site.footpath, map.seed);
+    this.pathBridges = new PathBridges(game.site.footpath, map.seed, game.site);
     this.group.add(
       this.terrain.mesh,
       this.sheet.group,

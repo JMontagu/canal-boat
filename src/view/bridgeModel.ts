@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { earthMaterial, onEarth, paintEarth } from './groundPaint';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   ABUTMENT,
@@ -27,17 +28,13 @@ import {
 import type { WallSlice } from './bridgeParts';
 import { brickMaterials, stoneMaterials } from './bridgeTextures';
 import { getMaterials } from './materials';
-import { brushedMaterial, sunlit } from './sunlit';
 
 export type { BridgeMaterial };
 
 /** How thick the walls are. */
-const WALL = 0.28;
+export const WALL = 0.28;
 /** How deep the masonry goes below the water. */
-const FOOT = -1.3;
-/** How far the lane runs on past the masonry, and how far it drops in that. */
-const APRON_LONG = 0.8;
-const APRON_DROP = 0.7;
+export const FOOT = -1.3;
 const VOUSSOIRS = 15;
 /** The courses of a brick ring, and the longest brick laid in one. */
 const BRICK_COURSES = 37;
@@ -54,27 +51,6 @@ export interface BridgeModel {
   /** Show it `t` of the way built: three equal beats, finished at 1. */
   pose(t: number): void;
   dispose(): void;
-}
-
-const materials = new Map<string, THREE.MeshStandardMaterial>();
-
-/**
- * One material per colour and use, shared by every bridge and kept for the life of the page.
- * `brushed` breaks its colour into the ground's own dabs.
- */
-function shared(
-  color: string,
-  side: THREE.Side = THREE.DoubleSide,
-  brushed = false,
-): THREE.MeshStandardMaterial {
-  const key = `${color} ${side} ${brushed}`;
-  let found = materials.get(key);
-  if (!found) {
-    const params = { color, roughness: 1, side };
-    found = brushed ? brushedMaterial(params, 1) : sunlit(new THREE.MeshStandardMaterial(params));
-    materials.set(key, found);
-  }
-  return found;
 }
 
 let hidden: THREE.MeshBasicMaterial | null = null;
@@ -97,11 +73,11 @@ export function createBridgeModel(
   const fired = material === 'brick' ? brickMaterials(cfg.look.brickColor) : null;
   const walls = fired?.wall ?? stone.rubble;
   const { dressed } = stone;
-  // One face only: lit from both, a lane shades itself in stripes.
-  // Lane, towpath and fill are ground, so they are painted in dabs as the ground is.
-  const lane = shared(cfg.look.pathColor, THREE.FrontSide, true);
-  const ledge = shared(cfg.look.towpathColor, THREE.DoubleSide, true);
-  const soil = shared(cfg.look.soil, THREE.DoubleSide, true);
+  // Lane, towpath and fill are ground, painted as the land is. The lane shows one face only: lit
+  // from both, it shades itself in stripes.
+  paintEarth(cfg);
+  const lane = earthMaterial(THREE.FrontSide);
+  const soil = earthMaterial();
   const { crown, half, width: w, radius, centre, springing } = shape;
   const group = new THREE.Group();
   const base = new THREE.Group(); // abutments
@@ -142,7 +118,7 @@ export function createBridgeModel(
       );
     });
   }
-  addPinch(pinch, shape, cfg, walls, dressed, ledge, soil);
+  addPinch(pinch, shape, cfg, walls, dressed, soil);
 
   const sweep = Math.asin(half / radius);
   addCentering(frame, shape, mats.timber, mats.darkTimber, cfg.canal.depth);
@@ -288,63 +264,15 @@ export function createBridgeModel(
     top(x) + 0.01,
     side * (w / 2 + splay(x) - WALL),
   ];
-  // Beyond each end of the masonry the lane runs on down into the earth of its ramp, closed at
-  // the sides, so that where the ground is low by the canal nothing hangs in the air.
-  for (const [x0, k] of [
-    [from, -1],
-    [to, 1],
-  ] as const) {
-    const x1 = x0 + k * APRON_LONG;
-    const [y0, y1] = [top(x0) + 0.01, top(x0) + 0.01 - APRON_DROP];
-    const z = w / 2 + splay(x0) - WALL;
-    const slope = mesh(
-      ribbonGeometry(
-        [
-          [x0, y0, -z],
-          [x1, y1, -z],
-        ],
-        [
-          [x0, y0, z],
-          [x1, y1, z],
-        ],
-      ),
-      lane,
-    );
-    const sides = [
-      [
-        [x0, -z],
-        [x1, -z],
-      ],
-      [
-        [x0, z],
-        [x1, z],
-      ],
-      [
-        [x1, -z],
-        [x1, z],
-      ],
-    ] as const;
-    const earth = sides.map((side) =>
-      mesh(
-        ribbonGeometry(
-          side.map(([x, sz]) => [x, FOOT, sz] as const),
-          side.map(([x, sz]) => [x, x === x0 ? y0 : y1, sz] as const),
-        ),
-        soil,
-      ),
-    );
-    for (const m of [slope, ...earth]) {
-      m.castShadow = false;
-      lengths.push(m);
-      laid(m, top(x0));
-    }
-  }
   for (let i = 0; i < xs.length - 1; i += LENGTH) {
     const part = xs.slice(i, i + LENGTH + 1);
     const road = mesh(
-      ribbonGeometry(
-        part.map((x) => edge(x, -1)),
-        part.map((x) => edge(x, 1)),
+      onEarth(
+        ribbonGeometry(
+          part.map((x) => edge(x, -1)),
+          part.map((x) => edge(x, 1)),
+        ),
+        () => 1,
       ),
       lane,
     );
@@ -566,7 +494,6 @@ function addPinch(
   cfg: Config,
   walls: THREE.Material,
   dressed: THREE.Material,
-  ledge: THREE.Material,
   soil: THREE.Material,
 ): void {
   const water = edgeOf(cfg.canal);
@@ -587,10 +514,11 @@ function addPinch(
   const sheet = (
     x0: (q: At) => number,
     x1: (q: At) => number,
-    y: (q: At) => number,
-    mat: THREE.Material,
+    y0: (q: At) => number,
+    y1: (q: At) => number,
+    tow?: (x: number, z: number) => number,
   ): void => {
-    into.add(mesh(ribbonGeometry(line(x0, y), line(x1, y)), mat));
+    into.add(mesh(onEarth(ribbonGeometry(line(x0, y0), line(x1, y1)), undefined, tow), soil));
   };
   const wall = (
     x: (q: At) => number,
@@ -598,38 +526,33 @@ function addPinch(
     hi: (q: At) => number,
     mat: THREE.Material,
   ): void => {
-    into.add(mesh(ribbonGeometry(line(x, lo), line(x, hi)), mat));
+    const geo = ribbonGeometry(line(x, lo), line(x, hi));
+    into.add(mesh(mat === soil ? onEarth(geo) : geo, mat));
   };
   const foot = (): number => FOOT;
   const back = (p: At): number => Math.max(p.outer, behind);
+  const flat = (): number => height;
+  // How far across the track a point of the ledge lies, as the land's own towpath is measured, so
+  // that the two run into one another at the pinch's ends.
+  const across = (x: number, z: number): number => {
+    const q = pinchAt(shape, z, water, cfg.towpath);
+    return (x - q.inner) / (q.outer - q.inner);
+  };
   sheet(
     (p) => p.inner,
     (p) => p.outer,
-    () => height,
-    ledge,
+    flat,
+    flat,
+    across,
   );
-  sheet(
-    (p) => p.outer,
-    back,
-    () => height - 0.008,
-    soil,
-  );
-  wall(back, foot, () => height - 0.008, soil);
+  sheet((p) => p.outer, back, flat, flat, across);
+  wall(back, foot, flat, soil);
   const landward = -(water + BANK_BACK);
-  into.add(
-    mesh(
-      ribbonGeometry(
-        line(
-          () => landward,
-          (p) => p.bank - BANK_FALL,
-        ),
-        line(
-          (p) => p.offside,
-          (p) => p.bank,
-        ),
-      ),
-      soil,
-    ),
+  sheet(
+    () => landward,
+    (p) => p.offside,
+    (p) => p.bank - BANK_FALL,
+    (p) => p.bank,
   );
   wall(
     () => landward,
