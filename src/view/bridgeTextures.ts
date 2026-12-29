@@ -87,6 +87,34 @@ function rubble(): THREE.CanvasTexture | null {
   });
 }
 
+/** New brick: one warm orange-red for a bridge's walls and ring, and the odd one burnt darker. */
+const BRICK = '#b45632';
+const BRICK_DARK = '#7c3c2b';
+const LIME = '#c9b99c';
+
+/** Courses of brick, breaking joint, in pale lime mortar. */
+function brickwork(): THREE.CanvasTexture | null {
+  return tile(79, (ctx, rand) => {
+    ctx.fillStyle = LIME;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    const h = SIZE / 16;
+    const w = SIZE / 8;
+    for (let r = 0; r < 16; r++) {
+      for (let x = r % 2 ? -w / 2 : 0; x < SIZE; x += w) {
+        const colour = rand() < 0.09 ? BRICK_DARK : BRICK;
+        const light = (rand() - 0.5) * 0.24;
+        // The brick that runs off one edge comes back at the other.
+        for (const at of x < 0 ? [x, x + SIZE] : [x]) {
+          ctx.fillStyle = colour;
+          ctx.fillRect(at + 2, r * h + 2, w - 4, h - 4);
+          ctx.fillStyle = light > 0 ? `rgba(255,220,180,${light})` : `rgba(40,10,0,${-light})`;
+          ctx.fillRect(at + 2, r * h + 2, w - 4, h - 4);
+        }
+      }
+    }
+  });
+}
+
 /** Dressed stone: one smooth face, as the joints between such stones are built, not painted. */
 function dressed(): THREE.CanvasTexture | null {
   return tile(57, (ctx, rand) => {
@@ -116,8 +144,10 @@ export interface StoneMaterials {
   coping: THREE.MeshStandardMaterial;
   mortar: THREE.MeshStandardMaterial;
   brickMortar: THREE.MeshStandardMaterial;
-  /** The arch ring of a brick bridge, in two firings. */
-  brickRing: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+  /** The walls of a brick bridge. */
+  brick: THREE.MeshStandardMaterial;
+  /** The arch ring of a brick bridge: the walls' own brick in two shades, and a darker one. */
+  brickRing: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
 }
 
 let cache: StoneMaterials | null = null;
@@ -134,8 +164,9 @@ export function stoneMaterials(): StoneMaterials {
     dressed: make('#c4b89e', plain),
     coping: make('#c4b89e', coping()),
     mortar: make('#6f6758', null),
-    brickRing: [make('#e08a66', plain), make('#c46e52', plain)],
-    brickMortar: make('#c9b99c', null),
+    brick: make('#ffffff', brickwork()),
+    brickRing: [make(BRICK, plain), make('#a64d2d', plain), make(BRICK_DARK, plain)],
+    brickMortar: make(LIME, null),
   };
   return cache;
 }

@@ -47,7 +47,7 @@ towpath pass under it, and how it is built.
 ### What it is built of
 
 - **Brick or stone, by map.** Builders used what was local, so the map's seed picks one for all of
-  its bridges: warm red brick throughout, its arch ring of brick too, with a stone keystone and coping, or coursed stone
+  its bridges: warm orange-red brick throughout, the same in its walls and arch ring, with a few darker ones, with a stone keystone and coping, or coursed stone
   throughout, like the lock and quay. The shape is the same in both.
 
 ### The bridge hole

@@ -22,7 +22,7 @@ import {
 } from './bridgeParts';
 import type { WallSlice } from './bridgeParts';
 import { stoneMaterials } from './bridgeTextures';
-import { brickTexture, getMaterials } from './materials';
+import { getMaterials } from './materials';
 import { sunlit } from './sunlit';
 
 export type BridgeMaterial = 'brick' | 'stone';
@@ -38,7 +38,6 @@ const VOUSSOIRS = 15;
 const BRICK_COURSES = 37;
 const BRICK_LONG = 0.36;
 /** The brick of brick bridges, until it joins the config's colours with the world. */
-const BRICK = '#ffe6d4';
 /** The height of each course the walls are laid in during the third beat. */
 const COURSE = 0.2;
 /** Samples of the walls' line under one length of coping, or one stretch of the lane. */
@@ -55,15 +54,11 @@ export interface BridgeModel {
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 
 /** One material per colour and use, shared by every bridge and kept for the life of the page. */
-function shared(
-  color: string,
-  map: THREE.Texture | null = null,
-  side: THREE.Side = THREE.DoubleSide,
-): THREE.MeshStandardMaterial {
-  const key = `${color} ${side} ${map?.uuid ?? ''}`;
+function shared(color: string, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardMaterial {
+  const key = `${color} ${side}`;
   let found = materials.get(key);
   if (!found) {
-    found = sunlit(new THREE.MeshStandardMaterial({ map, color, roughness: 1, side }));
+    found = sunlit(new THREE.MeshStandardMaterial({ color, roughness: 1, side }));
     materials.set(key, found);
   }
   return found;
@@ -81,10 +76,10 @@ export function createBridgeModel(
 ): BridgeModel {
   const mats = getMaterials();
   const stone = stoneMaterials();
-  const walls = material === 'brick' ? shared(BRICK, brickTexture()) : stone.rubble;
+  const walls = material === 'brick' ? stone.brick : stone.rubble;
   const { dressed } = stone;
   // One face only: lit from both, a lane shades itself in stripes.
-  const lane = shared(cfg.look.pathColor, null, THREE.FrontSide);
+  const lane = shared(cfg.look.pathColor, THREE.FrontSide);
   const ledge = shared(cfg.look.towpathColor);
   const soil = shared(cfg.look.soil);
   const { crown, half, width: w, radius, centre, springing } = shape;
@@ -161,8 +156,11 @@ export function createBridgeModel(
       for (let r = 0; r < rings; r++) {
         const r0 = radius + (RING * r) / rings;
         const r1 = radius + (RING * (r + 1)) / rings - (r + 1 < rings ? 0.012 : 0);
+        // Brick takes its darker one here and there; stone only its two tones.
+        const tone = (j: number): number =>
+          brick && (i * 7 + j * 5 + r * 3) % 13 === 0 ? 2 : (i + j + r) % 2;
         const set = brick ? stone.brickRing : stone.ring;
-        lay(r0, r1, (i + r) % 2 === 1, (j) => set[(i + j + r) % 2] as THREE.Material);
+        lay(r0, r1, (i + r) % 2 === 1, (j) => set[tone(j)] as THREE.Material);
       }
     const course = new THREE.Group();
     for (const [mat, parts] of tones) {
