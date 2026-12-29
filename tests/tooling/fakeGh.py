@@ -28,7 +28,7 @@ def shown(pr):
     return {'number': pr['number'], 'title': pr['title'], 'body': pr['body'],
             'state': 'open' if pr['state'] == 'OPEN' else 'closed',
             'merged_at': '2026-01-01' if pr['state'] == 'MERGED' else None,
-            'head': {'ref': pr['head']}, 'base': {'ref': pr['base']},
+            'head': {'ref': pr['head'], 'sha': pr.get('sha', '')}, 'base': {'ref': pr['base']},
             'stack': {'number': pr['stack']} if pr['stack'] else None,
             'html_url': f"https://example.invalid/{pr['head']}"}
 

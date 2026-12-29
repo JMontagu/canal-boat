@@ -26,6 +26,8 @@ export interface Pr {
   body: string;
   state: PrState;
   stack: number | null;
+  /** The head's commit when the PR was last set to a state. */
+  sha?: string;
 }
 
 interface Db {
@@ -113,6 +115,8 @@ export class ScratchRepo {
       const number = db.prs.length + 1;
       db.prs.push({ number, head: branch, base, title: branch, body: '', state, stack: null });
     }
+    const set = db.prs.filter((p) => p.head === branch).at(-1)!;
+    if (this.git('branch', '--list', branch)) set.sha = this.git('rev-parse', branch);
     writeFileSync(join(this.dir, 'gh.json'), JSON.stringify(db));
   }
 

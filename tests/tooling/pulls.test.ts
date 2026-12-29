@@ -88,6 +88,18 @@ describe('pulls.py submit', () => {
     expect(repo.git('ls-remote', '--heads', 'origin', 'one')).toBe('');
   });
 
+  it('opens a new PR from a branch name used again after its PR merged', () => {
+    layer('one', 'First layer');
+    submit('one');
+    repo.setPr('one', 'MERGED');
+    repo.git('push', '-q', 'origin', 'one:main');
+    repo.write('more.txt', 'more\n');
+    repo.git('add', '-A');
+    repo.git('commit', '-q', '-m', 'Follow-up');
+    expect(submit('one')).toBe('#2 open one -> main https://example.invalid/one\n');
+    expect(repo.pr('one')?.title).toBe('Follow-up');
+  });
+
   it('says what GitHub refused', () => {
     layer('one', 'First layer');
     const r = repo.hook('pulls.py', ['submit', 'one'], { env: { FAKE_FAIL: 'POST pulls' } });
