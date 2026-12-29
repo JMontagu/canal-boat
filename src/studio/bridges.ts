@@ -60,12 +60,13 @@ function ramps(hm: Heightmap, b: Site3, s: PoundShape, path: Config['path']): He
   return ([-1, 1] as const).map((k) => {
     const end = b.shape.ends[k < 0 ? 0 : 1];
     const out: Heap[] = [];
-    for (let d = end.reach; d < end.reach + 14; d += 0.25) {
+    for (let d = end.reach - 0.5; d < end.reach + 14; d += 0.25) {
       const u = b.shape.crown + k * d;
       const top = s.level + laneAt(b.shape, u);
       if (top <= hm.groundAt(b.x, -u)) break;
       const half = mouth + (rampHalf - mouth) * ease(0, 1.6, d - end.reach);
-      out.push({ x: b.x, z: -u, top, half });
+      // Just under the lane, so the earth never shows through it at the masonry's end.
+      out.push({ x: b.x, z: -u, top: top - 0.05, half });
     }
     return out;
   });
@@ -80,7 +81,7 @@ function heap(hm: Heightmap, b: Site3, lines: Heap[][], s: PoundShape): void {
       for (let ix = 0; ix < hm.n; ix++) {
         const x = hm.worldOf(ix);
         const u = -hm.worldOf(iz);
-        if (side * (u - b.shape.crown) < end.reach - 0.3) continue;
+        if (side * (u - b.shape.crown) < end.reach - 0.55) continue;
         const idx = hm.index(ix, iz);
         for (const h of line) {
           const y = heapAt(Math.hypot(x - h.x, -u - h.z), h.top, h.half, s.canal);

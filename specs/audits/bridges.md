@@ -22,6 +22,8 @@ For stage 2:
 - The studio heaps ramps on to the shaped ground itself (`heap` in `src/studio/bridges.ts`), past
   the masonry's ends only, over the canal's cut. The game needs this in `earthworks.ts`.
 - Crown lane 2.65 over the water, arch rise 0.5, springing 1.9, lane straight from 1.2 off the crown.
+- Surfaces in one plane flicker: the lane clears the ring's stones by over 0.025 (tested), and the
+  ramps' earth sits 0.05 under the lane at the masonry's ends. Keep both in the game.
 - The owner gave reference images: `docs/studio/reference/`.
 
 ## Verdicts
@@ -333,9 +335,10 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/earthworksView.test.ts` `8d38d9a7740d` bridge ends and crown
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
-- `src/core/bridgeShape.ts` `cf79555b272a` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `9957ae9b92b6` the new bridge, posed by beat
-- `src/view/bridgeParts.ts` `83f9cd193dab` its geometry helpers
+- `src/core/bridgeShape.ts` `412c33ba611e` the new bridge's shape and pinch
+- `src/view/bridgeModel.ts` `7546edc3a0a7` the new bridge, posed by beat
+- `src/view/bridgeParts.ts` `9ce13df0bf97` its geometry helpers
 - `src/view/bridgeInk.ts` `4ca3acf57232` the new paper bridge
-- `src/studio/bridges.ts` `6fe636337190` the bridge studio scenes
-- `tests/bridgeShape.test.ts` `6198c1a5fdb4` the shape
+- `src/studio/bridges.ts` `5f70a31b1972` the bridge studio scenes
+- `tests/bridgeShape.test.ts` `b2de596de151` the shape
+- `src/view/bridgeTextures.ts` `ca9ab29f3978` the bridge's own stone textures

@@ -4,6 +4,7 @@ import {
   bridgeShape,
   laneAt,
   pinchAt,
+  RING,
   soffitAt,
 } from '../src/core/bridgeShape';
 import { DEFAULT_CONFIG } from '../src/core/config';
@@ -77,6 +78,12 @@ describe('the humpback bridge’s shape', () => {
       expect(soffitAt(s, u) - tow.height).toBeGreaterThanOrEqual(settings.headroom - 1e-9);
     for (let u = s.crown - s.half; u <= s.crown + s.half; u += 0.05)
       expect(laneAt(s, u) - soffitAt(s, u)).toBeGreaterThan(0.15);
+    // The ring's stones stay under the lane, well enough that they never flicker through it.
+    for (let a = -Math.asin(s.half / s.radius); a <= Math.asin(s.half / s.radius); a += 0.01) {
+      const r = s.radius + RING;
+      const u = s.crown + r * Math.sin(a);
+      expect(laneAt(s, u) - (s.centre + r * Math.cos(a))).toBeGreaterThan(0.025);
+    }
   });
 
   it('bridges AC-3: the channel eases from the canal’s width to the bridge hole with no step', () => {

@@ -66,6 +66,14 @@ export function wallGeometry(slices: readonly WallSlice[]): THREE.BufferGeometry
     quad(pos, p.b, q.b, q.c, p.c);
     quad(pos, p.a, p.d, q.d, q.a);
   });
+  // A wall whose outer face looks toward -z is wound the other way, to keep its faces outward.
+  const first = slices[0];
+  if (first && first.out < first.in) {
+    for (let i = 0; i < pos.length; i += 9) {
+      const b = pos.slice(i + 3, i + 6);
+      pos.splice(i + 3, 6, ...pos.slice(i + 6, i + 9), ...b);
+    }
+  }
   return geometry(pos);
 }
 

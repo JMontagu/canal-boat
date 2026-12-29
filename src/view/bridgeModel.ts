@@ -12,6 +12,7 @@ import type { Config } from '../core/config';
 import { edgeOf } from '../core/earthworks';
 import { beam, block, mesh, ribbonGeometry, sectorGeometry, wallGeometry } from './bridgeParts';
 import type { WallSlice } from './bridgeParts';
+import { stoneMaterials } from './bridgeTextures';
 import { brickTexture, getMaterials } from './materials';
 import { sunlit } from './sunlit';
 
@@ -26,8 +27,6 @@ const FOOT = -1.3;
 const VOUSSOIRS = 15;
 /** The brick of brick bridges, until it joins the config's colours with the world. */
 const BRICK = '#ffe6d4';
-/** The arch ring of a stone bridge, a shade darker than its walls, so the arch reads. */
-const RING_STONE = '#a89c88';
 /** The courses the walls rise in during the third beat. */
 const COURSES = 6;
 
@@ -49,15 +48,17 @@ export function createBridgeModel(
   const mats = getMaterials();
   const own = (color: string, map: THREE.Texture | null = null): THREE.MeshStandardMaterial =>
     sunlit(new THREE.MeshStandardMaterial({ map, color, roughness: 1, side: THREE.DoubleSide }));
-  const walls = material === 'brick' ? own(BRICK, brickTexture()) : mats.stone;
-  const dressed = mats.stone;
-  const arch = material === 'brick' ? dressed : own(RING_STONE, mats.stone.map);
+  const stone = stoneMaterials();
+  const walls = material === 'brick' ? own(BRICK, brickTexture()) : stone.rubble;
+  const { dressed } = stone;
   const lane = own(cfg.look.pathColor);
+  // One face only: lit from both, a lane shades itself in stripes.
+  lane.side = THREE.FrontSide;
   const ledge = own(cfg.look.towpathColor);
   const soil = own(cfg.look.soil);
   const made = [lane, ledge, soil];
 
-  made.push(material === 'brick' ? walls : arch);
+  if (material === 'brick') made.push(walls);
   const { crown, half, width: w, radius, centre, springing } = shape;
   const group = new THREE.Group();
   const base = new THREE.Group(); // abutments and the pinch's faces
@@ -68,7 +69,8 @@ export function createBridgeModel(
 
   // --- The abutments, a solid block on each bank, up to where the arch springs.
   for (const k of [-1, 1]) {
-    const face = crown + k * half;
+    // A hair behind the walls' own faces under the arch, so the two never fight.
+    const face = crown + k * (half + 0.01);
     const back = face + k * ABUTMENT;
     base.add(
       block(
@@ -101,7 +103,7 @@ export function createBridgeModel(
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
   const stones: THREE.Mesh[] = [];
   const step = (sweep * 2) / VOUSSOIRS;
-  const gap = 0.005;
+  const gap = 0.0018;
   for (let i = 0; i < VOUSSOIRS; i++) {
     const key = i === (VOUSSOIRS - 1) / 2;
     const a0 = -sweep + i * step + gap;
@@ -116,7 +118,7 @@ export function createBridgeModel(
           a0 + step - 2 * gap,
           w + (key ? 0.12 : 0.06),
         ),
-        arch,
+        key ? stone.dressed : (stone.ring[i % 2] as THREE.Material),
       ),
     );
   }
@@ -125,6 +127,11 @@ export function createBridgeModel(
     closing.push(stones[i] as THREE.Mesh, stones[VOUSSOIRS - 1 - i] as THREE.Mesh);
   closing.push(stones[(VOUSSOIRS - 1) / 2] as THREE.Mesh);
   ring.add(...closing);
+  // Mortar behind the joints, so no light shows through the ring.
+  const bed = mesh(
+    sectorGeometry(crown, centre, radius + 0.02, radius + RING - 0.02, -sweep, sweep, w - 0.02),
+    stone.mortar,
+  );
 
   // --- Walls: a spandrel over each face of the arch, running on as splayed wings.
   const reach = [shape.ends[0].reach, shape.ends[1].reach] as const;
@@ -143,7 +150,7 @@ export function createBridgeModel(
   const top = (x: number): number => laneAt(shape, x);
   const foot = (x: number): number => {
     const d = Math.abs(x - crown);
-    return d < half ? centre + Math.sqrt((radius + RING * 0.6) ** 2 - d * d) : FOOT;
+    return d < half ? centre + Math.sqrt((radius + RING - 0.01) ** 2 - d * d) : FOOT;
   };
   const highest = Math.max(shape.top, ...shape.ends.map((e) => e.land)) + 0.01;
   const courses: THREE.Group[] = Array.from({ length: COURSES }, () => new THREE.Group());
@@ -169,6 +176,8 @@ export function createBridgeModel(
   // --- The lane, the parapet either side of it, its coping, and the piers at the ends.
   const crest = new THREE.Group();
   upper.add(crest);
+  bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
+  ring.add(bed);
   const edge = (x: number, side: number): [number, number, number] => [
     x,
     top(x) + 0.01,
@@ -193,8 +202,9 @@ export function createBridgeModel(
         y0: top(x) + lo,
         y1: top(x) + hi,
       }));
-    crest.add(mesh(wallGeometry(band(-0.02, P - 0.14, 0)), walls));
-    crest.add(mesh(wallGeometry(band(P - 0.14, P, 0.07)), dressed));
+    // From the walls' own top, never over it: two faces in one plane flicker.
+    crest.add(mesh(wallGeometry(band(0, P - 0.14, 0)), walls));
+    crest.add(mesh(wallGeometry(band(P - 0.14, P, 0.07)), stone.coping));
     for (const x of [from, to]) {
       const z = side * (w / 2 + splay(x) - WALL / 2);
       const y = top(x) + P + 0.12;
@@ -206,7 +216,9 @@ export function createBridgeModel(
   for (const x of [from, to]) {
     const s = w / 2 + SPLAY - WALL;
     const inward = x < crown ? 0.2 : -0.2;
-    crest.add(block(Math.min(x, x + inward), Math.max(x, x + inward), FOOT, top(x), -s, s, walls));
+    crest.add(
+      block(Math.min(x, x + inward), Math.max(x, x + inward), FOOT, top(x) - 0.15, -s, s, walls),
+    );
   }
 
   const sunk = springing + 1.6;
@@ -220,11 +232,15 @@ export function createBridgeModel(
     frame.position.y = -sunk * (1 - one) - springing * clamp(three / 0.3) ** 2;
     const set = two >= 1 ? closing.length : Math.floor(two * closing.length);
     closing.forEach((m, i) => (m.visible = i < set));
+    bed.visible = two >= 1;
     const rise = clamp((three - 0.1) / 0.9);
     courses.forEach((c, i) => (c.visible = rise > i / (COURSES + 1)));
     crest.visible = rise >= 1;
   };
   pose(1);
+  crest.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material === lane) o.castShadow = false;
+  });
 
   return {
     group,
@@ -304,7 +320,8 @@ function addPinch(
   soil: THREE.Material,
 ): void {
   const water = edgeOf(cfg.canal);
-  const height = cfg.towpath.height;
+  // Just over the track the ground is shaped to, where the two overlap.
+  const height = cfg.towpath.height + 0.02;
   const end = shape.width / 2 + PINCH_EASE;
   const n = 48;
   const zs = Array.from({ length: n + 1 }, (_, i) => -end + (2 * end * i) / n);
