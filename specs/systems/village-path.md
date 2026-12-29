@@ -117,7 +117,7 @@ lived in, and gives the player's line a consequence they can see.
   appears as the masons build it. It is laid from each end where it leaves the old line, and
   extends along its route to meet the bridge, both halves reaching the bridge's deck as the
   bridge finishes rising. It starts when the masons begin their pass along the line and grows
-  steadily until the bridge has risen (its start along the line plus `canal.wallRise`), so path
+  steadily until the bridge is built (its start along the line plus `bridge.buildTime`), so path
   and bridge finish together. Over the same time the old stretch fades from the path to its scar.
   A re-route along the bank, with no bridge, is laid the same way from both ends to its middle,
   finishing when the masons have passed its place (its build item's start plus the rise time).
@@ -212,10 +212,10 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 - `survey.previewEvery` (0.25 s), in the "Survey" group: while a line is aimed, the bridges and
   re-routes it would need are planned again at most this often, since a plan can take a good part
   of a frame. Until then the last cut-outs stay.
-- Bridges are built at the retaining walls' speed and rise time (`canal.wallSpeed`,
-  `canal.wallRise`), so they need no speed of their own. A re-routed stretch is laid from the start
-  of the masons' pass until its bridge has risen, so it has none either; changing
-  `canal.wallRise` live re-times both.
+- Bridges are built at the retaining walls' speed (`canal.wallSpeed`) and take `bridge.buildTime`
+  each. A re-routed stretch is laid from the start of the masons' pass until its bridge is built, or
+  for one along the bank until `canal.wallRise` after the masons reach it, so it needs no speed of
+  its own.
 
 The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 

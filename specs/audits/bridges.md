@@ -12,7 +12,7 @@ spec's settings, and placement on the seeds is not measured.
 1. **Studio** (AC-14, studio part): finished; the owner approved the design on 2026-12-29. Sheets and
    animation are `docs/studio/bridge-*`.
 2. **In the world** (AC-1 to 5, 9, 11 to 13, 15, 16): finished.
-3. **Three beats** (AC-6 to 8): planned. `BridgeModel.pose(t)` already shows any point of them.
+3. **Three beats** (AC-6 to 8): finished.
 4. **Survey paper and QA screenshots** (AC-10, AC-14): planned. `standingElevation` draws it.
 
 For stages 3 and 4:
@@ -21,9 +21,9 @@ For stages 3 and 4:
   towpath's side of canal sample `i`. `ends`, `halfSpan`, `width`, `level` come from `bridgeSpan`;
   `steep` is each ramp's steepness as a multiple of `bridge.grade`. `Pound.refitBridges` sizes
   standing bridges again when settings change.
-- `src/view/pathBridges.ts` (`placedBridge`, `PathBridges`) poses each model with
-  `risen(t0, time, canal.wallRise)`. Stage 3 takes this to `bridge.buildTime`, and the ramps
-  (`Pound.addRamps`, `partRaised`) and the path stretch with it (`groundShare`, AC-8).
+- `src/view/pathBridges.ts` poses each model with `built(t0, time, bridge.buildTime)`, even time a
+  beat. Ramps rise by `groundShare` of it (`Pound.raiseRamps`). Path stretches that lead to a bridge
+  are marked `bridge` and timed by `takesOf` (`src/core/pathStretches.ts`).
 - Ramps (`src/core/pathRamps.ts`) start at the lane's height at each masonry end and override the
   canal's cut there (`Heap.from`, `EarthField.addRamp`), never water or a towpath.
 - The canal's ground and water are unchanged under a bridge: the model's banks cover them.
@@ -302,21 +302,21 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 
 ## Code map
 
-- `src/core/pathBridges.ts` `5b222ac7351e` plans bridges, re-routes and ramps
+- `src/core/pathBridges.ts` `6409b8e42f2f` plans bridges, re-routes and ramps
 - `src/core/bridgeSpan.ts` `89b52632d166` a bridge's length and end heights
 - `src/core/footpath.ts` `9b49b08188e9` `PathBridge`, `deckEnds`, `onDeck`
 - `src/core/pathRamps.ts` `11bd814e32ab` earth ramps and their grades
 - `src/core/pathReroute.ts` `8f4e34455013` re-routes, gradient check, `LEAD`
 - `src/core/pathCrossings.ts` `eff2a1de38ce` crossings and candidate sites
-- `src/core/pathStretches.ts` `098e6e7854d8` how stretches are laid over time
+- `src/core/pathStretches.ts` `60596a41b771` how stretches are laid over time
 - `src/core/footprint.ts` `ade85e104941` the ground a line's works take
 - `src/core/changes.ts` `67ae8d93bc53` undoable changes
-- `src/core/buildQueue.ts` `da2ac50dfb8e` the masons' queue, `risen`
-- `src/core/lineJob.ts` `005dfacff5ff` clearing, digging, building
+- `src/core/buildQueue.ts` `69f033e303c8` the masons' queue, `risen`
+- `src/core/lineJob.ts` `86fa8dd9d62b` clearing, digging, building
 - `src/core/config.ts` `694500722cc6` settings
 - `src/core/earthworks.ts` `a9c339862a78` ground shaping, cut ranges, ramps
 - `src/core/towpath.ts` `59394c16c652` towpath cross-section
-- `src/core/pound.ts` `3d5d43ed9660` derived ground, ramp raising, follow
+- `src/core/pound.ts` `8928a51c43a6` derived ground, ramp raising, follow
 - `src/core/keepOut.ts` `f3cfd8f73162` what heaps may not reach
 - `src/core/canalWorks.ts` `5c4a36af4ce1` `inLane`
 - `src/core/heightmap.ts` `5a75f41f3991` the 0.5 grid
@@ -325,28 +325,28 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/core/lockRun.ts` `f00d769186d9` the boat's track
 - `src/core/slopePreview.ts` `054d725bdd2e` survey hachures with ramps
 - `src/view/masonry.ts` `c9d11007a718` stone banks, wall geometry
-- `src/view/pathBridges.ts` `71ee612a07e0` bridge view
+- `src/view/pathBridges.ts` `29583d724664` bridge view
 - `src/view/pathCutouts.ts` `198cb0a00b16` paper bridge and strip
 - `src/view/inkTextures.ts` `689785831d39` bridge drawing
 - `src/view/guideState.ts` `7227c6639eae` stakes kept out of paper bridges
 - `src/view/terrainMesh.ts` `e2e7ed28f7b3` heaped earth's colour
 - `src/view/waterMesh.ts` `5fec08681240` water width
-- `src/view/world.ts` `9b40b124ff72` boat placing, passengers, path paint
+- `src/view/world.ts` `5dfc2f20fa26` boat placing, passengers, path paint
 - `src/view/structures.ts` `d5557eb4238e` boat model
 - `src/view/people.ts` `5b5d4e696e57` figure sizes
 - `src/view/materials.ts` `e65409e3abb2` stone and brick materials
-- `src/studio/subjects.ts` `a3a28fa48fdf` studio subjects
+- `src/studio/subjects.ts` `cb2110179dd5` studio subjects
 - `src/studio/earth.ts` `1758a55365ad` earthwork studio scenes
-- `tests/pathOverWorks.test.ts` `9d3a84d850c1` ramps to bridges
+- `tests/pathOverWorks.test.ts` `b6168c914c17` ramps to bridges
 - `tests/pathBridgesRun.test.ts` `0d5001619967` boat under the arch
 - `tests/towpath.test.ts` `70c156ea8434` towpath AC-9
 - `tests/earthworksView.test.ts` `587ed79379af` earthwork views
 - `tests/masonry.test.ts` `6adc8214daee` stonework
 - `tests/pathBridgesView.test.ts` `b6361a72ee54` bridge view
-- `src/core/bridgeShape.ts` `998189eae7de` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `685e738761ab` the new bridge, posed by beat
+- `src/core/bridgeShape.ts` `b004bd09f3da` the new bridge's shape and pinch
+- `src/view/bridgeModel.ts` `20b407f11730` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
 - `src/view/bridgeInk.ts` `d478e5f2393a` the new paper bridge
 - `src/studio/bridges.ts` `5b4b2f6e285a` the bridge studio scenes
-- `tests/bridgeShape.test.ts` `505ed5ea1653` the shape
+- `tests/bridgeShape.test.ts` `53e3a51dfa3e` the shape
 - `src/view/bridgeTextures.ts` `a9243e557856` the bridge's own stone textures

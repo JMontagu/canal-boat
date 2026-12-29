@@ -204,6 +204,9 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - A canal now needs room for itself: a line that would run too close to another canal, or squeeze past a house or the lock with no room for the towpath, is blocked in ochre. Where there is only just room, the towpath narrows.
 
 - Bridges are new: low humpbacks of brick or stone, one material to a map. The lane climbs over a
-  single arch from earth ramps, and the canal and towpath narrow to pass under it.
+  single arch from earth ramps, and the canal and towpath narrow to pass under it. The masons build
+  each in three beats: frame, arch, hump.
+
+  ![A bridge going up: timber frame, arch ring, then walls, lane and ramps](docs/changelog/bridge-building.gif)
 
   ![Seed 7 with the lock open: a stone humpback bridge over the canal, the village path climbing over it](docs/changelog/bridges.jpg)
