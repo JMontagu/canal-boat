@@ -14,11 +14,11 @@ A hook enforces this.
 
 ## Reading the code
 
-Your context is small and the code is large, so search first, then read only the lines you need.
+Your context is small and the code is large: keep to "Keep context small" in `AGENTS.md`.
 
 - Find the place with Grep (or `grep -rn`, `rg -n`, `git grep -n`), then read around it with Read's
   `offset` and `limit` (or `sed -n '40,120p' <file>`).
-- Read a file whole only if `wc -l` says it is under 200 lines.
+- A hook refuses a whole Read of a code file over 400 lines.
 - History: `git log --oneline -- <path>`, `git log -S<name>`, `git log -L <from>,<to>:<path>`,
   `git blame -L <from>,<to> <path>`, `git show <commit>:<path> | sed -n '1,80p'`.
 

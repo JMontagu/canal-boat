@@ -221,6 +221,9 @@ far, not decisions.
 - 2026-12-28: Pull requests and stacks are made with `.claude/hooks/pulls.py` over GitHub's REST
   API, locally and in the cloud, because cloud sessions refuse GraphQL, which `gh pr` and
   `gh stack submit` and `sync` use.
+- 2026-12-29: A hook (`.claude/hooks/big-read.py`) refuses a whole read of a code file over 400
+  lines, and `.ignore` keeps files with very long lines out of searches, because agents kept filling
+  their context and a rule in a prompt is not enough.
 
 ## Open questions
 

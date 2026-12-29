@@ -1,0 +1,4 @@
+# Kept out of searches (ripgrep, so the Grep and Glob tools): very long lines.
+reference/
+docs/logo/*.svg
+package-lock.json

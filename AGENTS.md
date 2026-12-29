@@ -136,6 +136,9 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 
 ## Conventions
 
+- **Keep context small:** search, then read the lines you need. A hook refuses a whole Read of a
+  code file over 400 lines. Don't `cat` several files at once, and pipe long command output through
+  `tail`.
 - Prettier: single quotes, 100-column lines, trailing commas. Run `npm run format`.
 - Unused parameters must start with `_` (ESLint).
 - Every tunable number belongs in `src/core/config.ts` so it shows in the tuning panel (backtick)
