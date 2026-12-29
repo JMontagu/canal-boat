@@ -25,8 +25,8 @@ export interface PathBridge {
    * way: above 0 over a cutting. None on level ground.
    */
   ends?: DeckEnds;
-  /** How steep the earth ramp up to each end is, where the land there is below the water. */
-  grades?: DeckEnds;
+  /** How steep each ramp is, as a multiple of `bridge.grade`, never past `bridge.maxGrade`. */
+  steep?: DeckEnds;
   /** Water level under it, where its arch springs from. */
   level: number;
   /** Game time it starts to rise. */

@@ -27,6 +27,10 @@ const UNDER_LANE = 0.05;
 /** How near a building a ramp's side may come. */
 const HOUSE_GAP = 1;
 
+/** The gradient of a ramp `k` times as steep as the hump, as the settings stand. */
+export const rampGrade = (k: number, bridge: Config['bridge']): number =>
+  Math.min(k * bridge.grade, Math.max(bridge.grade, bridge.maxGrade));
+
 /** What a bridge's ramps are worked out from. */
 export type RampSettings = Pick<Config, 'path' | 'bridge' | 'towpath'>;
 
@@ -134,7 +138,7 @@ function rampOf(
     under.push({
       x: b.at.x + (end.x - b.at.x) * t,
       z: b.at.z + (end.z - b.at.z) * t,
-      top: s.level,
+      top: b.level,
       half: b.width / 2,
     });
   }
@@ -156,10 +160,10 @@ export function rampsTo(
   const ways = approaches(b, points, bridges);
   if (!ways) return [];
   const lane = laneEnds(b, cfg);
-  const { left, right } = b.grades ?? { left: cfg.bridge.grade, right: cfg.bridge.grade };
+  const { left, right } = b.steep ?? { left: 1, right: 1 };
   return [
-    rampOf(hm, b, ways.left, lane.left, left, s, rampHalf(cfg.path)),
-    rampOf(hm, b, ways.right, lane.right, right, s, rampHalf(cfg.path)),
+    rampOf(hm, b, ways.left, lane.left, rampGrade(left, cfg.bridge), s, rampHalf(cfg.path)),
+    rampOf(hm, b, ways.right, lane.right, rampGrade(right, cfg.bridge), s, rampHalf(cfg.path)),
   ].filter((r) => r.length > 0);
 }
 
@@ -176,7 +180,7 @@ export function fitRamps(
   s: PoundShape,
   cfg: RampSettings,
   houses: readonly House[],
-): { grades: DeckEnds; steepest: number } {
+): { steep: DeckEnds; steepest: number } {
   const ways = approaches(b, points, bridges);
   const lane = laneEnds(b, cfg);
   const most = Math.max(1, cfg.bridge.maxGrade / cfg.bridge.grade);
@@ -194,8 +198,8 @@ export function fitRamps(
     return Infinity;
   };
   const [l, r] = ways ? [fit(ways.left, lane.left), fit(ways.right, lane.right)] : [1, 1];
-  const grade = (k: number): number => cfg.bridge.grade * Math.min(k, most);
-  return { grades: { left: grade(l), right: grade(r) }, steepest: Math.max(l, r) };
+  const steep = { left: Math.min(l, most), right: Math.min(r, most) };
+  return { steep, steepest: Math.max(l, r) };
 }
 
 /** A ramp as it stands part way through being raised: sunk so that it comes up out of the land. */

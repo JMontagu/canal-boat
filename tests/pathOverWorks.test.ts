@@ -1,4 +1,4 @@
-import { laneEnds } from '../src/core/pathRamps';
+import { laneEnds, rampGrade, rampsTo } from '../src/core/pathRamps';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -79,7 +79,7 @@ function ends(game: Game, b: PathBridge): Array<{ deck: number; ground: number }
       // A ramp falls away at the hump's own slope, or a little steeper.
       ground:
         game.site.hm.surfaceAt(e.x + out.x * 0.3, e.z + out.z * 0.3) +
-        0.3 * (k === 0 ? b.grades!.left : b.grades!.right),
+        0.3 * rampGrade(k === 0 ? b.steep!.left : b.steep!.right, game.site.route.cfg.bridge),
     };
   });
 }
@@ -125,13 +125,13 @@ describe('the village path over an embankment', () => {
     survey(game, at, 26);
     game.approveSurvey();
     finishDig(game);
-    const { grades } = game.site.footpath.bridges[0]!;
-    const most = Math.max(grades!.left, grades!.right);
+    const { steep } = game.site.footpath.bridges[0]!;
+    const most = rampGrade(Math.max(steep!.left, steep!.right), cfg.bridge);
     expect(most).toBeGreaterThan(cfg.bridge.grade);
     expect(most).toBeLessThanOrEqual(cfg.bridge.maxGrade);
   });
 
-  it('pounds AC-15: raises the ramps with the bridge, and undo and redo restore the ground exactly', () => {
+  it('pounds AC-15, bridges AC-9: raises the ramps with the bridge, and undo and redo restore the ground exactly', () => {
     const { game, at } = withPath(across, swell(-1.2));
     const before = Float32Array.from(game.site.hm.surface);
     const top = (): number => {
@@ -184,6 +184,80 @@ describe('the village path over a cutting', () => {
       expect(crown).toBeGreaterThanOrEqual(Math.max(b.ends!.left, b.ends!.right) - 1e-6);
     });
   }
+});
+
+describe('humpback bridges on made land', () => {
+  /** Level by the canal's start, climbing to `height` over the water where the bridge stands. */
+  const climb =
+    (height: number) =>
+    (u: number): number =>
+      u > 4 ? height * Math.min(1, (u - 4) / 6) : 0;
+
+  it('bridges AC-4: lifts the whole bridge where the bed climbs, the towpath with it', () => {
+    const { game, at, cfg } = withPath(across, climb(2.5));
+    survey(game, at, 24);
+    game.approveSurvey();
+    finishDig(game);
+    const b = game.site.footpath.bridges[0]!;
+    const { hm, map, path } = game.site;
+    expect(b.level).toBeCloseTo(map.H + 2.5 - cfg.canal.maxCutting, 1);
+    const i = b.i;
+    const [a, p] = [path.samples[i - 1]!, path.samples[i]!];
+    const len = Math.hypot(p.x - a.x, p.z - a.z);
+    const out = edgeOf(cfg.canal) + cfg.towpath.verge + cfg.towpath.width / 2;
+    const x = p.x + ((p.z - a.z) / len) * out;
+    const z = p.z - ((p.x - a.x) / len) * out;
+    expect(hm.surfaceAt(x, z)).toBeCloseTo(b.level + cfg.towpath.height, 1);
+  });
+
+  it('bridges AC-11: reshapes standing bridges as their settings change, undo and redo exact', () => {
+    const { game, at, cfg } = withPath(across, swell(-1.2));
+    const land = Float32Array.from(game.site.hm.surface);
+    survey(game, at, 26);
+    game.approveSurvey();
+    finishDig(game);
+    const built = Float32Array.from(game.site.hm.surface);
+    cfg.bridge.length = 11;
+    cfg.bridge.width = 4;
+    game.update(0.05);
+    const b = game.site.footpath.bridges[0]!;
+    expect(b.halfSpan).toBeCloseTo(5.5);
+    expect(b.width).toBe(4);
+    expect(game.site.hm.surface).not.toEqual(built);
+    const reshaped = Float32Array.from(game.site.hm.surface);
+    game.undo();
+    expect(game.site.footpath.bridges).toEqual([]);
+    expect(game.site.hm.surface).toEqual(land);
+    game.redo();
+    expect(game.site.hm.surface).toEqual(reshaped);
+  });
+
+  it('bridges AC-16: on level land with room, keeps within its most length and height', () => {
+    const { game, at, cfg } = withPath(across, () => 0);
+    survey(game, at, 26);
+    game.approveSurvey();
+    finishDig(game);
+    const { hm, footpath, route } = game.site;
+    const b = footpath.bridges[0]!;
+    expect(b.halfSpan * 2).toBeLessThanOrEqual(9.5);
+    const ramps = rampsTo(
+      hm,
+      b,
+      footpath.points,
+      footpath.bridges,
+      { level: b.level, canal: cfg.canal, towpath: cfg.towpath },
+      route.cfg,
+    );
+    const past = ramps.map((r) =>
+      Math.max(
+        ...r.map((h) =>
+          h.from ? (h.x - h.from.x) * h.from.out.x + (h.z - h.from.z) * h.from.out.z : 0,
+        ),
+      ),
+    );
+    expect(b.halfSpan * 2 + past.reduce((a, c) => a + c, 0)).toBeLessThanOrEqual(17.5);
+    expect(bridgeShape(cfg.bridge, cfg.towpath).top).toBeLessThanOrEqual(2.8);
+  });
 });
 
 describe('the village path beside a slope', () => {
@@ -340,7 +414,7 @@ describe('full runs with the path', () => {
     [5, 6, 7, 8],
     [9, 10, 11, 12],
   ]) {
-    it(`pounds AC-15, AC-16: seeds ${seeds.join(', ')}: every bridge meets the path with no step, and no slope covers the path`, () => {
+    it(`pounds AC-15, AC-16, bridges AC-2: seeds ${seeds.join(', ')}: every bridge meets the path with no step, and no slope covers the path`, () => {
       for (const seed of seeds) {
         const { game, map, cfg } = makeGame(seed, (c) => (c.path.enabled = true));
         for (let i = 5; i < map.route.length; i += 6) {
@@ -354,8 +428,8 @@ describe('full runs with the path', () => {
         for (const b of bridges) {
           for (const e of ends(game, b))
             expect(Math.abs(e.deck - e.ground), `seed ${seed}`).toBeLessThan(0.15);
-          for (const g of [b.grades!.left, b.grades!.right])
-            expect(g).toBeLessThanOrEqual(cfg.bridge.maxGrade);
+          for (const k of [b.steep!.left, b.steep!.right])
+            expect(rampGrade(k, cfg.bridge)).toBeLessThanOrEqual(cfg.bridge.maxGrade);
         }
         expect(steepest(game), `seed ${seed}`).toBeLessThanOrEqual(cfg.bridge.maxGrade * 1.05);
       }

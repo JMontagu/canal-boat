@@ -51,7 +51,6 @@ function bridgeAt(
     dir,
     ...bridgeSpan(hm, samples, k, dir, s, cfg.bridge, cfg.towpath),
     width: cfg.bridge.width,
-    level: s.level,
     t0: 0,
   };
   // The deck's corners and centre line must keep off every other bridge, and theirs off this.
@@ -164,7 +163,7 @@ export function planPathWorks(
   if (bridges.length === 0 && banks.length === 0 && held.length === 0) return null;
   // The ramps follow the path as it is once every crossing is settled.
   const all = [...path.bridges, ...bridges];
-  for (const b of bridges) b.grades = fitRamps(hm, b, points, all, shape, cfg, houses).grades;
+  for (const b of bridges) b.steep = fitRamps(hm, b, points, all, shape, cfg, houses).steep;
   const ramps = bridges.flatMap((b) => rampsTo(hm, b, points, all, shape, cfg));
   return { points, bridges, banks, held, ramps };
 }

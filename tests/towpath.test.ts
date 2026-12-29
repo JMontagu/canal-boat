@@ -334,7 +334,7 @@ function routed(seed: number): { game: Game; map: MapData } {
   return { game, map };
 }
 
-describe('towpath AC-9, AC-10 and AC-12: full runs of 12 seeds, with the village path', () => {
+describe('towpath AC-9, AC-10 and AC-12, bridges AC-12: full runs of 12 seeds, with the village path', () => {
   for (const seed of SEEDS) {
     it(`seed ${seed}: runs under the bridges, keeps clear of the path, and fills to the dock`, () => {
       const { game, map } = routed(seed);
