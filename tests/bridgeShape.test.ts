@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BRIDGE_DEFAULTS as settings,
+  bridgeShape,
+  laneAt,
+  pinchAt,
+  soffitAt,
+} from '../src/core/bridgeShape';
+import { DEFAULT_CONFIG } from '../src/core/config';
+import { edgeOf } from '../src/core/earthworks';
+
+const { towpath: tow, canal } = DEFAULT_CONFIG;
+const edge = edgeOf(canal);
+
+/** The lane on a fine step over the bridge and its ramps, down to the land. */
+function profile(shape: ReturnType<typeof bridgeShape>, to = 10): number[] {
+  const out: number[] = [];
+  for (let u = shape.crown - to; u <= shape.crown + to; u += 0.05) out.push(laneAt(shape, u));
+  return out;
+}
+
+const steepest = (ys: number[]): number =>
+  Math.max(...ys.slice(1).map((y, i) => Math.abs(y - (ys[i] as number)) / 0.05));
+
+describe('the humpback bridge’s shape', () => {
+  it('bridges AC-16: on level land it is about 9 of masonry, 17 with its ramps, 2.7 high', () => {
+    const s = bridgeShape(settings, tow);
+    expect(s.ends[0].reach + s.ends[1].reach).toBeLessThanOrEqual(9.5);
+    let lo = s.crown;
+    let hi = s.crown;
+    while (laneAt(s, lo) > 0) lo -= 0.01;
+    while (laneAt(s, hi) > 0) hi += 0.01;
+    expect(hi - lo).toBeLessThanOrEqual(17.5);
+    expect(s.top).toBeLessThanOrEqual(2.8);
+  });
+
+  it('bridges AC-1: the arch is the same on level land, embankments and cuttings', () => {
+    const level = bridgeShape(settings, tow);
+    const cutting = bridgeShape(settings, tow, { land: [1.5, 1.5], reach: [6, 6.3] });
+    const embanked = bridgeShape(settings, tow, { land: [-1, -1] });
+    for (const s of [cutting, embanked]) {
+      expect([s.half, s.springing, s.radius, s.crown]).toEqual([
+        level.half,
+        level.springing,
+        level.radius,
+        level.crown,
+      ]);
+    }
+  });
+
+  it('bridges AC-2: the lane climbs to one crown and down, no steeper than the grade', () => {
+    for (const land of [
+      [0, 0],
+      [1.5, 1.5],
+      [1.5, 0],
+    ] as Array<[number, number]>) {
+      const ys = profile(bridgeShape(settings, tow, { land, reach: [6, 6] }));
+      const peak = ys.indexOf(Math.max(...ys));
+      ys.forEach((y, i) => {
+        if (i > 0 && i <= peak) expect(y).toBeGreaterThanOrEqual(ys[i - 1] as number);
+        if (i > peak) expect(y).toBeLessThanOrEqual(ys[i - 1] as number);
+      });
+      expect(steepest(ys)).toBeLessThanOrEqual(settings.grade + 1e-9);
+    }
+  });
+
+  it('bridges AC-2: the lane climbs on to an end whose land is higher than the crown', () => {
+    const s = bridgeShape(settings, tow, { land: [0, 4], reach: [4.5, 7] });
+    expect(laneAt(s, s.crown + 7)).toBeCloseTo(4);
+    expect(laneAt(s, s.crown)).toBeCloseTo(s.top);
+  });
+
+  it('bridges AC-4: there is headroom over the towpath, and the lane is over the arch', () => {
+    const s = bridgeShape(settings, tow);
+    const far = s.channel / 2 + s.towpath;
+    for (let u = s.channel / 2; u <= far; u += 0.05)
+      expect(soffitAt(s, u) - tow.height).toBeGreaterThanOrEqual(settings.headroom - 1e-9);
+    for (let u = s.crown - s.half; u <= s.crown + s.half; u += 0.05)
+      expect(laneAt(s, u) - soffitAt(s, u)).toBeGreaterThan(0.15);
+  });
+
+  it('bridges AC-3: the channel eases from the canal’s width to the bridge hole with no step', () => {
+    const s = bridgeShape(settings, tow);
+    const at = (z: number) => pinchAt(s, z, edge, tow);
+    expect(at(0).near - at(0).offside).toBeCloseTo(settings.channel);
+    expect(at(20).near - at(20).offside).toBeCloseTo(edge * 2);
+    for (let z = -8; z < 8; z += 0.05)
+      expect(Math.abs(at(z + 0.05).near - at(z).near)).toBeLessThan(0.05);
+  });
+});
