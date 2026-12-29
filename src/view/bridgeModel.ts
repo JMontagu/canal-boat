@@ -52,6 +52,23 @@ export interface BridgeModel {
   dispose(): void;
 }
 
+const materials = new Map<string, THREE.MeshStandardMaterial>();
+
+/** One material per colour and use, shared by every bridge and kept for the life of the page. */
+function shared(
+  color: string,
+  map: THREE.Texture | null = null,
+  side: THREE.Side = THREE.DoubleSide,
+): THREE.MeshStandardMaterial {
+  const key = `${color} ${side} ${map?.uuid ?? ''}`;
+  let found = materials.get(key);
+  if (!found) {
+    found = sunlit(new THREE.MeshStandardMaterial({ map, color, roughness: 1, side }));
+    materials.set(key, found);
+  }
+  return found;
+}
+
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
 
 /** How far the earth ramps and the pinched banks have come, when the bridge is `t` built. */
@@ -63,19 +80,13 @@ export function createBridgeModel(
   material: BridgeMaterial,
 ): BridgeModel {
   const mats = getMaterials();
-  const own = (color: string, map: THREE.Texture | null = null): THREE.MeshStandardMaterial =>
-    sunlit(new THREE.MeshStandardMaterial({ map, color, roughness: 1, side: THREE.DoubleSide }));
   const stone = stoneMaterials();
-  const walls = material === 'brick' ? own(BRICK, brickTexture()) : stone.rubble;
+  const walls = material === 'brick' ? shared(BRICK, brickTexture()) : stone.rubble;
   const { dressed } = stone;
-  const lane = own(cfg.look.pathColor);
   // One face only: lit from both, a lane shades itself in stripes.
-  lane.side = THREE.FrontSide;
-  const ledge = own(cfg.look.towpathColor);
-  const soil = own(cfg.look.soil);
-  const made = [lane, ledge, soil];
-
-  if (material === 'brick') made.push(walls);
+  const lane = shared(cfg.look.pathColor, null, THREE.FrontSide);
+  const ledge = shared(cfg.look.towpathColor);
+  const soil = shared(cfg.look.soil);
   const { crown, half, width: w, radius, centre, springing } = shape;
   const group = new THREE.Group();
   const base = new THREE.Group(); // abutments
@@ -200,10 +211,8 @@ export function createBridgeModel(
   const crest = highest + P + 0.3;
 
   // --- Walls, parapets, piers and ends, all laid together in level courses from the foot up.
-  const courses: THREE.Mesh[] = [];
-  for (let k = 0; k * COURSE < crest; k++) {
-    const y0 = k === 0 ? FOOT : k * COURSE;
-    const y1 = (k + 1) * COURSE;
+  /** The brickwork between two levels: null where none of it reaches. */
+  const brickwork = (y0: number, y1: number): THREE.Mesh | null => {
     const parts: THREE.BufferGeometry[] = [];
     const add = (x0: number, x1: number, z0: number, z1: number, head: number): void => {
       if (Math.min(head, y1) - y0 < 1e-3) return;
@@ -236,8 +245,12 @@ export function createBridgeModel(
     const some = parts.filter((g) => g.getAttribute('position').count > 0);
     const merged = some.length ? mergeGeometries(some) : null;
     for (const g of parts) g.dispose();
-    if (!merged) continue;
-    const course = mesh(merged, walls);
+    return merged && mesh(merged, walls);
+  };
+  const courses: THREE.Mesh[] = [];
+  for (let k = 0; k * COURSE < crest; k++) {
+    const course = brickwork(k === 0 ? FOOT : k * COURSE, (k + 1) * COURSE);
+    if (!course) continue;
     course.userData.from = k * COURSE;
     courses.push(course);
   }
@@ -295,6 +308,16 @@ export function createBridgeModel(
   bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
   ring.add(bed);
 
+  // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
+  let finished: THREE.Group | null = null;
+  const finish = (): THREE.Group => {
+    const whole = brickwork(FOOT, crest) as THREE.Mesh;
+    const made = joined(group, [base, pinch, ring, ...lengths, whole]);
+    whole.geometry.dispose();
+    group.add(made);
+    return made;
+  };
+
   const sunk = springing + 1.6;
   const pose = (t: number): void => {
     const one = clamp(t * 3);
@@ -315,6 +338,11 @@ export function createBridgeModel(
     const ground = groundShare(t);
     pinch.visible = ground > 0;
     pinch.position.y = -(cfg.towpath.height + 0.25) * (1 - ground);
+    const done = t >= 1;
+    for (const part of [base, pinch, ring, upper]) if (done) part.visible = false;
+    if (!done) ring.visible = upper.visible = true;
+    if (done) finished ??= finish();
+    if (finished) finished.visible = done;
   };
   pose(1);
 
@@ -325,9 +353,35 @@ export function createBridgeModel(
       group.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
-      for (const m of made) m.dispose();
     },
   };
+}
+
+/** Everything in `parts`, as it stands, joined into one mesh for each material and shadow. */
+function joined(group: THREE.Group, parts: readonly THREE.Object3D[]): THREE.Group {
+  group.updateMatrixWorld(true);
+  const back = group.matrixWorld.clone().invert();
+  const kinds = new Map<string, { like: THREE.Mesh; geos: THREE.BufferGeometry[] }>();
+  const take = (o: THREE.Object3D): void => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.updateWorldMatrix(true, false);
+    const own = o.geometry as THREE.BufferGeometry;
+    const geo = own.index ? own.toNonIndexed() : own.clone();
+    geo.applyMatrix4(back.clone().multiply(o.matrixWorld));
+    const key = `${(o.material as THREE.Material).uuid} ${o.castShadow}`;
+    const kind = kinds.get(key) ?? { like: o, geos: [] as THREE.BufferGeometry[] };
+    kind.geos.push(geo);
+    kinds.set(key, kind);
+  };
+  for (const part of parts) part.traverse(take);
+  const out = new THREE.Group();
+  for (const { like, geos } of kinds.values()) {
+    const m = mesh(mergeGeometries(geos) as THREE.BufferGeometry, like.material as THREE.Material);
+    m.castShadow = like.castShadow;
+    out.add(m);
+    for (const g of geos) g.dispose();
+  }
+  return out;
 }
 
 /**
