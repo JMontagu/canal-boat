@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { laneAt, PINCH_EASE, pinchAt, shapeOver } from '../src/core/bridgeShape';
+import { DEFAULT_CONFIG as cfg } from '../src/core/config';
+import { edgeOf } from '../src/core/earthworks';
+import { createBridgeModel } from '../src/view/bridgeModel';
+
+/** A finished bridge on level land, and what a ray straight down or along x meets. */
+const shape = shapeOver({ halfSpan: 4.5, width: cfg.bridge.width }, cfg.bridge, cfg.towpath);
+const model = createBridgeModel(shape, cfg, 'stone');
+model.pose(1);
+model.group.updateMatrixWorld(true);
+const ray = new THREE.Raycaster();
+const shown = (): THREE.Object3D[] => {
+  const out: THREE.Object3D[] = [];
+  model.group.traverseVisible((o) => o instanceof THREE.Mesh && out.push(o));
+  return out;
+};
+const topAt = (x: number, z: number): number => {
+  ray.set(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
+  return ray.intersectObjects(shown(), false)[0]?.point.y ?? -Infinity;
+};
+
+const water = edgeOf(cfg.canal);
+const trackOuter = water + cfg.towpath.verge + cfg.towpath.width;
+const end = shape.width / 2 + PINCH_EASE;
+const along = [-end + 0.3, -2.5, -shape.width / 2 - 0.2, 0, shape.width / 2 + 0.2, 2.5, end - 0.3];
+
+describe('where the bridge meets the ground', () => {
+  it('bridges AC-2: the lane goes on down into the earth beyond each end of the masonry', () => {
+    for (const k of [-1, 1]) {
+      const x = shape.crown + k * 4.5;
+      const lane = laneAt(shape, x);
+      for (const z of [-1, 0, 1]) {
+        expect(topAt(x + k * 0.05, z)).toBeGreaterThan(lane - 0.15);
+        expect(topAt(x + k * 0.05, z)).toBeLessThanOrEqual(lane + 0.02);
+        expect(topAt(x + k * 0.75, z)).toBeGreaterThan(-Infinity);
+        expect(topAt(x + k * 0.75, z)).toBeLessThan(lane - 0.55);
+      }
+    }
+  });
+
+  it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {
+    for (const z of along) {
+      const { inner } = pinchAt(shape, z, water, cfg.towpath);
+      for (let x = inner + 0.05; x <= trackOuter; x += 0.2)
+        expect(topAt(x, z), `x ${x.toFixed(2)} z ${z.toFixed(2)}`).toBeGreaterThanOrEqual(
+          cfg.towpath.height + 0.005,
+        );
+    }
+  });
+
+  it('bridges AC-3: the offside bank has no hanging edge: it slopes down into the land', () => {
+    for (const z of [-2.5, 0, 2.5]) {
+      const { offside } = pinchAt(shape, z, water, cfg.towpath);
+      for (let x = -water - 0.4; x < offside - 0.05; x += 0.2)
+        expect(topAt(x, z), `x ${x.toFixed(2)} z ${z}`).toBeGreaterThan(-0.2);
+      // Its back edge is under the land's level.
+      // Beside the bridge (under its deck there is the lane overhead).
+      if (z !== 0) expect(topAt(-water - 0.74, z)).toBeLessThan(-0.05);
+    }
+    for (const z of [-end + 0.02, end - 0.02]) expect(topAt(-water - 0.5, z)).toBeLessThan(-0.3);
+  });
+});

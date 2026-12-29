@@ -35,6 +35,9 @@ export type { BridgeMaterial };
 const WALL = 0.28;
 /** How deep the masonry goes below the water. */
 const FOOT = -1.3;
+/** How far the lane runs on past the masonry, and how far it drops in that. */
+const APRON_LONG = 0.8;
+const APRON_DROP = 0.7;
 const VOUSSOIRS = 15;
 /** The courses of a brick ring, and the longest brick laid in one. */
 const BRICK_COURSES = 37;
@@ -285,6 +288,57 @@ export function createBridgeModel(
     top(x) + 0.01,
     side * (w / 2 + splay(x) - WALL),
   ];
+  // Beyond each end of the masonry the lane runs on down into the earth of its ramp, closed at
+  // the sides, so that where the ground is low by the canal nothing hangs in the air.
+  for (const [x0, k] of [
+    [from, -1],
+    [to, 1],
+  ] as const) {
+    const x1 = x0 + k * APRON_LONG;
+    const [y0, y1] = [top(x0) + 0.01, top(x0) + 0.01 - APRON_DROP];
+    const z = w / 2 + splay(x0) - WALL;
+    const slope = mesh(
+      ribbonGeometry(
+        [
+          [x0, y0, -z],
+          [x1, y1, -z],
+        ],
+        [
+          [x0, y0, z],
+          [x1, y1, z],
+        ],
+      ),
+      lane,
+    );
+    const sides = [
+      [
+        [x0, -z],
+        [x1, -z],
+      ],
+      [
+        [x0, z],
+        [x1, z],
+      ],
+      [
+        [x1, -z],
+        [x1, z],
+      ],
+    ] as const;
+    const earth = sides.map((side) =>
+      mesh(
+        ribbonGeometry(
+          side.map(([x, sz]) => [x, FOOT, sz] as const),
+          side.map(([x, sz]) => [x, x === x0 ? y0 : y1, sz] as const),
+        ),
+        soil,
+      ),
+    );
+    for (const m of [slope, ...earth]) {
+      m.castShadow = false;
+      lengths.push(m);
+      laid(m, top(x0));
+    }
+  }
   for (let i = 0; i < xs.length - 1; i += LENGTH) {
     const part = xs.slice(i, i + LENGTH + 1);
     const road = mesh(
@@ -493,7 +547,19 @@ function addCentering(
   }
 }
 
-/** The pinched banks: a faced ledge for the towpath, and the offside's bank built out to meet it. */
+/** How high the offside's built-out bank stands, and how far back into the land it runs. */
+const BANK = 0.08;
+const BANK_BACK = 0.75;
+/** How far below its front the bank's back edge lies, so that it slopes down into the land. */
+const BANK_FALL = 0.25;
+/** How deep the bank's ends go down into the land, and over what length. */
+const DIVE = 0.5;
+const DIVE_LONG = 1.2;
+
+/**
+ * The pinched banks: a faced ledge for the towpath, backed with earth over the track the ground
+ * still has behind it, and the offside's bank built out to meet it.
+ */
 function addPinch(
   into: THREE.Group,
   shape: BridgeShape,
@@ -506,45 +572,89 @@ function addPinch(
   const water = edgeOf(cfg.canal);
   // Just over the track the ground is shaped to, where the two overlap.
   const height = cfg.towpath.height + 0.02;
+  const behind = water + cfg.towpath.verge + cfg.towpath.width + 0.15;
   const end = shape.width / 2 + PINCH_EASE;
   const n = 48;
   const zs = Array.from({ length: n + 1 }, (_, i) => -end + (2 * end * i) / n);
-  const at = zs.map((z) => ({ z, ...pinchAt(shape, z, water, cfg.towpath) }));
-  const flat = (x: (q: (typeof at)[number]) => number, y: number) =>
-    at.map((q) => [x(q), y, q.z] as const);
+  const at = zs.map((z) => ({
+    z,
+    ...pinchAt(shape, z, water, cfg.towpath),
+    bank: BANK - DIVE * Math.max(0, 1 - (end - Math.abs(z)) / DIVE_LONG),
+  }));
+  type At = (typeof at)[number];
+  const line = (x: (q: At) => number, y: (q: At) => number) =>
+    at.map((q) => [x(q), y(q), q.z] as const);
+  const sheet = (
+    x0: (q: At) => number,
+    x1: (q: At) => number,
+    y: (q: At) => number,
+    mat: THREE.Material,
+  ): void => {
+    into.add(mesh(ribbonGeometry(line(x0, y), line(x1, y)), mat));
+  };
+  const wall = (
+    x: (q: At) => number,
+    lo: (q: At) => number,
+    hi: (q: At) => number,
+    mat: THREE.Material,
+  ): void => {
+    into.add(mesh(ribbonGeometry(line(x, lo), line(x, hi)), mat));
+  };
+  const foot = (): number => FOOT;
+  const back = (p: At): number => Math.max(p.outer, behind);
+  sheet(
+    (p) => p.inner,
+    (p) => p.outer,
+    () => height,
+    ledge,
+  );
+  sheet(
+    (p) => p.outer,
+    back,
+    () => height - 0.008,
+    soil,
+  );
+  wall(back, foot, () => height - 0.008, soil);
+  const landward = -(water + BANK_BACK);
   into.add(
     mesh(
       ribbonGeometry(
-        flat((p) => p.inner, height),
-        flat((p) => p.outer, height),
-      ),
-      ledge,
-    ),
-    mesh(
-      ribbonGeometry(
-        flat(() => -(water + 0.3), 0.08),
-        flat((p) => p.offside, 0.08),
+        line(
+          () => landward,
+          (p) => p.bank - BANK_FALL,
+        ),
+        line(
+          (p) => p.offside,
+          (p) => p.bank,
+        ),
       ),
       soil,
     ),
   );
+  wall(
+    () => landward,
+    foot,
+    (p) => p.bank - BANK_FALL,
+    soil,
+  );
   // Each face, with a row of dressed stone along its top.
-  const face = (x: (q: (typeof at)[number]) => number, y: number, back: number): void => {
-    for (const [lo, hi, mat, proud] of [
-      [FOOT, y - 0.1, walls, 0],
-      [y - 0.1, y + 0.02, dressed, 0.03],
-    ] as const) {
-      into.add(
-        mesh(
-          ribbonGeometry(
-            at.map((p) => [x(p) - back * proud, lo, p.z]),
-            at.map((p) => [x(p) - back * proud, hi, p.z]),
-          ),
-          mat,
-        ),
-      );
-    }
+  const face = (x: (q: At) => number, y: (q: At) => number, out: number): void => {
+    wall(x, foot, (p) => y(p) - 0.1, walls);
+    wall(
+      (p) => x(p) - out * 0.03,
+      (p) => y(p) - 0.1,
+      (p) => y(p) + 0.02,
+      dressed,
+    );
   };
-  face((p) => p.inner, height, 1);
-  face((p) => p.offside, 0.08, -1);
+  face(
+    (p) => p.inner,
+    () => height,
+    1,
+  );
+  face(
+    (p) => p.offside,
+    (p) => p.bank,
+    -1,
+  );
 }
