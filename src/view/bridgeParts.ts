@@ -115,6 +115,26 @@ export function beam(
   return m;
 }
 
+/** The longest stone laid: what two or three men could set on the frame. */
+const STONE = 0.7;
+const JOINT = 0.015;
+
+/**
+ * How a course `depth` long is made up of stones, as [middle, length] along z. `odd` courses start
+ * with a half stone, so no joint runs from one course into the next.
+ */
+export function courseStones(depth: number, odd: boolean): Array<[number, number]> {
+  const count = Math.ceil(depth / STONE);
+  const each = depth / count;
+  const cuts = [-depth / 2];
+  for (let z = -depth / 2 + (odd ? each / 2 : each); z < depth / 2 - 0.01; z += each) cuts.push(z);
+  cuts.push(depth / 2);
+  return cuts.slice(1).map((end, i) => {
+    const start = cuts[i] as number;
+    return [(start + end) / 2, end - start - JOINT];
+  });
+}
+
 /** A ring sector about (`cx`, `cy`), from angle `a0` to `a1` off the upright, `depth` along z. */
 export function sectorGeometry(
   cx: number,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { courseStones } from '../src/view/bridgeParts';
 import {
   BRIDGE_DEFAULTS as settings,
   bridgeShape,
@@ -93,5 +94,16 @@ describe('the humpback bridge’s shape', () => {
     expect(at(20).near - at(20).offside).toBeCloseTo(edge * 2);
     for (let z = -8; z < 8; z += 0.05)
       expect(Math.abs(at(z + 0.05).near - at(z).near)).toBeLessThan(0.05);
+  });
+
+  it('bridges AC-6: a course is short stones, their joints staggered from the next', () => {
+    const joints = (odd: boolean): number[] =>
+      courseStones(3.26, odd)
+        .slice(1)
+        .map(([z, long]) => z - long / 2);
+    for (const odd of [false, true])
+      for (const [, long] of courseStones(3.26, odd)) expect(long).toBeLessThanOrEqual(0.7);
+    for (const a of joints(false))
+      for (const b of joints(true)) expect(Math.abs(a - b)).toBeGreaterThan(0.2);
   });
 });

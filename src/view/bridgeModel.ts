@@ -10,7 +10,15 @@ import {
 } from '../core/bridgeShape';
 import type { Config } from '../core/config';
 import { edgeOf } from '../core/earthworks';
-import { beam, block, mesh, ribbonGeometry, sectorGeometry, wallGeometry } from './bridgeParts';
+import {
+  beam,
+  block,
+  courseStones,
+  mesh,
+  ribbonGeometry,
+  sectorGeometry,
+  wallGeometry,
+} from './bridgeParts';
 import type { WallSlice } from './bridgeParts';
 import { stoneMaterials } from './bridgeTextures';
 import { brickTexture, getMaterials } from './materials';
@@ -84,17 +92,19 @@ export function createBridgeModel(
         walls,
       ),
     );
-    base.add(
-      block(
-        Math.min(face - k * 0.05, back),
-        Math.max(face - k * 0.05, back),
-        springing - 0.12,
-        springing,
-        -w / 2,
-        w / 2,
-        dressed,
-      ),
-    );
+    courseStones(w, k > 0).forEach(([z, long], i) => {
+      base.add(
+        block(
+          Math.min(face - k * 0.05, back),
+          Math.max(face - k * 0.05, back),
+          springing - 0.12,
+          springing,
+          z - long / 2,
+          z + long / 2,
+          stone.ring[i % 2] as THREE.Material,
+        ),
+      );
+    });
   }
   addPinch(base, shape, cfg, walls, dressed, ledge, soil);
 
@@ -102,31 +112,28 @@ export function createBridgeModel(
   addCentering(frame, shape, mats.timber, mats.darkTimber);
 
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
-  const stones: THREE.Mesh[] = [];
+  const stones: THREE.Group[] = [];
   const step = (sweep * 2) / VOUSSOIRS;
   const gap = 0.0018;
   for (let i = 0; i < VOUSSOIRS; i++) {
     const key = i === (VOUSSOIRS - 1) / 2;
     const a0 = -sweep + i * step + gap;
-    stones.push(
-      mesh(
-        sectorGeometry(
-          crown,
-          centre,
-          radius,
-          radius + (key ? KEYSTONE : RING),
-          a0,
-          a0 + step - 2 * gap,
-          w + (key ? 0.12 : 0.06),
-        ),
-        key ? stone.dressed : (stone.ring[i % 2] as THREE.Material),
-      ),
-    );
+    const course = new THREE.Group();
+    const outer = radius + (key ? KEYSTONE : RING);
+    courseStones(w + (key ? 0.12 : 0.06), i % 2 === 1).forEach(([z, long], j) => {
+      const m = mesh(
+        sectorGeometry(crown, centre, radius, outer, a0, a0 + step - 2 * gap, long),
+        key ? stone.dressed : (stone.ring[(i + j) % 2] as THREE.Material),
+      );
+      m.position.z = z;
+      course.add(m);
+    });
+    stones.push(course);
   }
-  const closing: THREE.Mesh[] = [];
+  const closing: THREE.Group[] = [];
   for (let i = 0; i < (VOUSSOIRS - 1) / 2; i++)
-    closing.push(stones[i] as THREE.Mesh, stones[VOUSSOIRS - 1 - i] as THREE.Mesh);
-  closing.push(stones[(VOUSSOIRS - 1) / 2] as THREE.Mesh);
+    closing.push(stones[i] as THREE.Group, stones[VOUSSOIRS - 1 - i] as THREE.Group);
+  closing.push(stones[(VOUSSOIRS - 1) / 2] as THREE.Group);
   ring.add(...closing);
   // Mortar behind the joints, so no light shows through the ring.
   const bed = mesh(
