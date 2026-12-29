@@ -29,6 +29,11 @@ For stage 2:
 - At the studio review the owner moved the pinch to the end, with the ramps (`groundShare`), had the
   walls grow course by course and the frame struck timber by timber. The spec says so now. In the
   world the ramps and pinch follow `groundShare`, and `LineJob` need not narrow water early.
+- Open: seen from well above, faint dotted stripes cross the lane. They go when the ring's stones
+  are hidden, but not from depth range, shadows off the lane, lowering the ring 0.15 or a second
+  lane layer. Cause unknown; look again in the game.
+- Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
+  building (the game already builds before the water).
 - The owner gave reference images: `docs/studio/reference/`.
 
 ## Verdicts
@@ -332,7 +337,7 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/view/structures.ts` `d5557eb4238e` boat model
 - `src/view/people.ts` `5b5d4e696e57` figure sizes
 - `src/view/materials.ts` `e65409e3abb2` stone and brick materials
-- `src/studio/subjects.ts` `39f1db0a1436` studio subjects
+- `src/studio/subjects.ts` `828e9b3a44cc` studio subjects
 - `src/studio/earth.ts` `6273be9d19ac` earthwork studio scenes
 - `tests/pathOverWorks.test.ts` `755300343e31` ramps to bridges
 - `tests/pathBridgesRun.test.ts` `6620d4a5a2fb` boat under the arch
@@ -340,10 +345,10 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/earthworksView.test.ts` `8d38d9a7740d` bridge ends and crown
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
-- `src/core/bridgeShape.ts` `412c33ba611e` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `506af9ade3a0` the new bridge, posed by beat
-- `src/view/bridgeParts.ts` `e76105f774a0` its geometry helpers
-- `src/view/bridgeInk.ts` `4ca3acf57232` the new paper bridge
-- `src/studio/bridges.ts` `5f70a31b1972` the bridge studio scenes
+- `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
+- `src/view/bridgeModel.ts` `62f24f43ebd4` the new bridge, posed by beat
+- `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
+- `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
+- `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes
 - `tests/bridgeShape.test.ts` `c1bfd275bd62` the shape
-- `src/view/bridgeTextures.ts` `ca9ab29f3978` the bridge's own stone textures
+- `src/view/bridgeTextures.ts` `f0258f045f8f` the bridge's own stone textures

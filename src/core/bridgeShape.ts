@@ -30,7 +30,7 @@ export const BRIDGE_DEFAULTS: BridgeSettings = {
   headroom: 1.6,
   length: 9,
   grade: 0.33,
-  parapet: 0.7,
+  parapet: 1,
 };
 
 type Towpath = Config['towpath'];

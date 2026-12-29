@@ -34,6 +34,9 @@ export const SPLAY = 0.6;
 /** How deep the masonry goes below the water. */
 const FOOT = -1.3;
 const VOUSSOIRS = 15;
+/** The courses of a brick ring, and the longest brick laid in one. */
+const BRICK_COURSES = 37;
+const BRICK_LONG = 0.36;
 /** The brick of brick bridges, until it joins the config's colours with the world. */
 const BRICK = '#ffe6d4';
 /** The height of each course the walls are laid in during the third beat. */
@@ -116,37 +119,58 @@ export function createBridgeModel(
   addPinch(pinch, shape, cfg, walls, dressed, ledge, soil);
 
   const sweep = Math.asin(half / radius);
-  addCentering(frame, shape, mats.timber, mats.darkTimber);
+  addCentering(frame, shape, mats.timber, mats.darkTimber, cfg.canal.depth);
   const strike = striking(frame);
 
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
+  // Stone rings are a few large blocks a course; brick ones are many thin courses in two rings,
+  // one over the other. Either way the keystone is stone.
+  const brick = material === 'brick';
+  const count = brick ? BRICK_COURSES : VOUSSOIRS;
+  const rings = brick ? 2 : 1;
   const stones: THREE.Group[] = [];
-  const step = (sweep * 2) / VOUSSOIRS;
-  const gap = 0.0018;
-  for (let i = 0; i < VOUSSOIRS; i++) {
-    const key = i === (VOUSSOIRS - 1) / 2;
+  const step = (sweep * 2) / count;
+  const gap = brick ? 0.0012 : 0.0018;
+  for (let i = 0; i < count; i++) {
+    const key = i === (count - 1) / 2;
     const a0 = -sweep + i * step + gap;
+    const a1 = a0 + step - 2 * gap;
+    const depth = w + (key ? 0.12 : 0.06);
+    const tones = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const lay = (r0: number, r1: number, odd: boolean, pick: (j: number) => THREE.Material) => {
+      courseStones(depth, odd, brick && !key ? BRICK_LONG : undefined).forEach(([z, long], j) => {
+        const geo = sectorGeometry(crown, centre, r0, r1, a0, a1, long);
+        geo.translate(0, 0, z);
+        const mat = pick(j);
+        tones.set(mat, [...(tones.get(mat) ?? []), geo]);
+      });
+    };
+    if (key) lay(radius, radius + KEYSTONE, true, () => stone.dressed);
+    else
+      for (let r = 0; r < rings; r++) {
+        const r0 = radius + (RING * r) / rings;
+        const r1 = radius + (RING * (r + 1)) / rings - (r + 1 < rings ? 0.012 : 0);
+        const set = brick ? stone.brickRing : stone.ring;
+        lay(r0, r1, (i + r) % 2 === 1, (j) => set[(i + j + r) % 2] as THREE.Material);
+      }
     const course = new THREE.Group();
-    const outer = radius + (key ? KEYSTONE : RING);
-    courseStones(w + (key ? 0.12 : 0.06), i % 2 === 1).forEach(([z, long], j) => {
-      const m = mesh(
-        sectorGeometry(crown, centre, radius, outer, a0, a0 + step - 2 * gap, long),
-        key ? stone.dressed : (stone.ring[(i + j) % 2] as THREE.Material),
-      );
-      m.position.z = z;
-      course.add(m);
-    });
+    for (const [mat, parts] of tones) {
+      course.add(mesh(mergeGeometries(parts) as THREE.BufferGeometry, mat));
+      for (const g of parts) g.dispose();
+    }
+    // Under the lane by so little that its own shadow would stripe the lane above.
+    for (const m of course.children) m.castShadow = false;
     stones.push(course);
   }
   const closing: THREE.Group[] = [];
-  for (let i = 0; i < (VOUSSOIRS - 1) / 2; i++)
-    closing.push(stones[i] as THREE.Group, stones[VOUSSOIRS - 1 - i] as THREE.Group);
-  closing.push(stones[(VOUSSOIRS - 1) / 2] as THREE.Group);
+  for (let i = 0; i < (count - 1) / 2; i++)
+    closing.push(stones[i] as THREE.Group, stones[count - 1 - i] as THREE.Group);
+  closing.push(stones[(count - 1) / 2] as THREE.Group);
   ring.add(...closing);
   // Mortar behind the joints, so no light shows through the ring.
   const bed = mesh(
     sectorGeometry(crown, centre, radius + 0.02, radius + RING - 0.02, -sweep, sweep, w - 0.02),
-    stone.mortar,
+    brick ? stone.brickMortar : stone.mortar,
   );
 
   // --- Walls: a spandrel over each face of the arch, running on as splayed wings.
@@ -342,6 +366,7 @@ function addCentering(
   shape: BridgeShape,
   timber: THREE.Material,
   dark: THREE.Material,
+  depth: number,
 ): void {
   const { crown, half, width: w, radius, centre, springing } = shape;
   const sweep = Math.asin(half / radius);
@@ -369,8 +394,8 @@ function addCentering(
       );
     }
     for (const u of [crown - half + 0.14, crown, crown + half - 0.14]) {
-      // All go down into the canal: the banks are not drawn in until the ground is made up.
-      const foot = -0.9;
+      // All stand on the canal's bed, dry until the works are done.
+      const foot = -depth;
       into.add(
         beam([u, foot], [u, tie - 0.18], z, 0.14, dark),
         beam([u - 0.16, tie - 0.14], [u + 0.16, tie - 0.14], z, 0.09, dark),

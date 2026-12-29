@@ -123,8 +123,12 @@ const JOINT = 0.015;
  * How a course `depth` long is made up of stones, as [middle, length] along z. `odd` courses start
  * with a half stone, so no joint runs from one course into the next.
  */
-export function courseStones(depth: number, odd: boolean): Array<[number, number]> {
-  const count = Math.ceil(depth / STONE);
+export function courseStones(
+  depth: number,
+  odd: boolean,
+  longest = STONE,
+): Array<[number, number]> {
+  const count = Math.ceil(depth / longest);
   const each = depth / count;
   const cuts = [-depth / 2];
   for (let z = -depth / 2 + (odd ? each / 2 : each); z < depth / 2 - 0.01; z += each) cuts.push(z);

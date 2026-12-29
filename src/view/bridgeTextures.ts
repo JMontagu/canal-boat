@@ -115,6 +115,9 @@ export interface StoneMaterials {
   dressed: THREE.MeshStandardMaterial;
   coping: THREE.MeshStandardMaterial;
   mortar: THREE.MeshStandardMaterial;
+  brickMortar: THREE.MeshStandardMaterial;
+  /** The arch ring of a brick bridge, in two firings. */
+  brickRing: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
 }
 
 let cache: StoneMaterials | null = null;
@@ -131,6 +134,8 @@ export function stoneMaterials(): StoneMaterials {
     dressed: make('#c4b89e', plain),
     coping: make('#c4b89e', coping()),
     mortar: make('#6f6758', null),
+    brickRing: [make('#e08a66', plain), make('#c46e52', plain)],
+    brickMortar: make('#c9b99c', null),
   };
   return cache;
 }

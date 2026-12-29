@@ -103,6 +103,8 @@ const pathAt = (x: number): Pt[] =>
 function country(
   rise: (x: number, z: number) => number,
   at: ReadonlyArray<{ x: number; material: BridgeMaterial; built?: number }>,
+  /** No water yet, as while the masons are at work. */
+  dry = false,
 ) {
   const cfg = cloneConfig(DEFAULT_CONFIG);
   const s: PoundShape = { level: MEADOW, canal: cfg.canal, towpath: cfg.towpath };
@@ -127,7 +129,8 @@ function country(
   const water = fullWater(LINE, MEADOW + 0.02);
   const grass = new GrassField(site, cfg);
   const group = new THREE.Group();
-  group.add(terrain.mesh, water.mesh, grass.group);
+  group.add(terrain.mesh, grass.group);
+  if (!dry) group.add(water.mesh);
   return { cfg, s, hm, site, bridges, lines, group, views: [terrain, water.view, grass] };
 }
 
@@ -187,6 +190,7 @@ export function bridgeBeatsScene(): StudioScene {
       { x: 0, material: 'brick', built: 0.6 },
       { x: 14, material: 'brick', built: 1 },
     ],
+    true,
   );
   addBridges(c.group, c.cfg, c.bridges);
   return {

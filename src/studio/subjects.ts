@@ -282,7 +282,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'bridge-brick',
     title: 'Humpback bridge, brick',
     notes:
-      'The new bridge in brick with a stone ring, keystone and coping: on level land, on an ' +
+      'The new bridge in brick, its arch ring too, with a stone keystone and coping: on level land, on an ' +
       'embankment and in a cutting, the towpath running under each arch beside a pinched channel.',
     build: () => bridgeScene('brick'),
   },

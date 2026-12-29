@@ -156,7 +156,8 @@ export function elevationInk(
     for (const k of [-1, 1]) line(4, [at(crown + k * half, -BELOW), ring(radius, k * sweep)]);
     line(4.5, arc(radius, -sweep, sweep));
     line(2.5, arc(radius + RING, -sweep, sweep));
-    const n = 15;
+    const n = material === 'brick' ? 37 : 15;
+    if (material === 'brick') line(1.6, arc(radius + RING / 2, -sweep, sweep));
     const step = (sweep * 2) / n;
     for (let i = 0; i <= n; i++) {
       const angle = -sweep + i * step;

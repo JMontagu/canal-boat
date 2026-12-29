@@ -47,7 +47,7 @@ towpath pass under it, and how it is built.
 ### What it is built of
 
 - **Brick or stone, by map.** Builders used what was local, so the map's seed picks one for all of
-  its bridges: warm red brick with a stone arch ring, keystone and coping, or coursed stone
+  its bridges: warm red brick throughout, its arch ring of brick too, with a stone keystone and coping, or coursed stone
   throughout, like the lock and quay. The shape is the same in both.
 
 ### The bridge hole
@@ -202,7 +202,7 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 - `bridge.grade` (0.33, 1 in 3): the slope of the hump and its ramps where there is room.
 - `bridge.maxGrade` (0.5, 1 in 2): the steepest a ramp may be in a tight place. Where a re-routed path runs is
   settled when its line is dug, so a live change moves the bridge's ends but not the re-route.
-- `bridge.parapet` (0.7): the parapet's height above the lane.
+- `bridge.parapet` (1.0): the parapet's height above the lane.
 - `bridge.buildTime` (0.9 s): how long one bridge takes, shared equally by the three beats. Applies
   at once.
 - `bridge.brickShare` (0.5): the share of maps whose bridges are brick; 0 is always stone, 1 always
@@ -249,6 +249,9 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 - 2026-12-29: Requested at the studio review. The pinch comes at the end with the other ground
   work, not with the abutments; the walls and top grow course by course; and the frame is struck and
   taken down rather than falling away whole.
+- 2026-12-29: Requested at the studio review, to be truer to the period. A brick bridge has a brick
+  arch ring, with a stone keystone; the parapets are 1.0, not 0.7; and the canal is dry while the
+  bridge is built.
 - 2026-12-29: A new system spec, as the bridge's rules were spread over village-path, pounds and
   towpath. Where a bridge stands and how the path reaches it stay in village-path.
 
