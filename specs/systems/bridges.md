@@ -82,7 +82,7 @@ towpath pass under it, and how it is built.
 ### How it is built
 
 After the crew has dug the line, the masons work along it as now (see
-[retaining-walls](retaining-walls.md)). A bridge goes up in under a second, in three beats that give
+[retaining-walls](retaining-walls.md)). A bridge goes up in about three seconds, in three beats that give
 the feel of how it was really done rather than each step of it:
 
 1. **Abutments and frame.** The abutments rise from the banks, and a timber frame (the centering)
@@ -157,7 +157,7 @@ The build updates these specs in the same change:
 - [x] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
       the keystone last; the frame stands until the keystone is in, and none of it is left at the
       end. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-6: …")
-- [x] AC-7: A bridge takes `bridge.buildTime`, under a second by default, and digging, the lock and
+- [x] AC-7: A bridge takes `bridge.buildTime`, 3 seconds by default, and digging, the lock and
       undo are blocked until it is finished. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-7: …")
 - [x] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-8: …")
 - [x] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
@@ -208,7 +208,7 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 - `bridge.maxGrade` (0.5, 1 in 2): the steepest a ramp may be in a tight place. Where a re-routed path runs is
   settled when its line is dug, so a live change moves the bridge's ends but not the re-route.
 - `bridge.parapet` (1.0): the parapet's height above the lane.
-- `bridge.buildTime` (0.9 s): how long one bridge takes, shared equally by the three beats. Applies
+- `bridge.buildTime` (3 s): how long one bridge takes, shared equally by the three beats. Applies
   at once.
 - `bridge.brickShare` (0.5): the share of maps whose bridges are brick; 0 is always stone, 1 always
   brick. Applies at once.
@@ -234,6 +234,8 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
   under the arch.
 - 2026-12-29: A bridge takes under a second to build, about as now. The building needn't be fully
   accurate, only what is needed to see it, so the six historical steps first described are cut down.
+- 2026-12-29: After playing it, under a second was too fast and easily missed: a bridge now takes
+  3 seconds.
 - 2026-12-29: The canal is pinched at every bridge.
 - 2026-12-29: Brick or stone varies by map.
 - 2026-12-29: The masonry is plain: straight splayed wing walls and squat piers, with no pilasters

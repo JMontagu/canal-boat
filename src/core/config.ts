@@ -326,7 +326,7 @@ export const DEFAULT_CONFIG: Config = {
     grade: 0.33,
     maxGrade: 0.5,
     parapet: 1,
-    buildTime: 0.9,
+    buildTime: 3,
     brickShare: 0.5,
   },
   ui: { undoFade: 0.6, undoDim: 0.3 },
