@@ -26,6 +26,9 @@ For stage 2:
   ramps' earth sits 0.05 under the lane at the masonry's ends. Keep both in the game.
 - The ring is one mesh per stone, about 75 a bridge. Merge each course by material in the world,
   as a draw call each is too many under SwiftShader.
+- At the studio review the owner moved the pinch to the end, with the ramps (`groundShare`), had the
+  walls grow course by course and the frame struck timber by timber. The spec says so now. In the
+  world the ramps and pinch follow `groundShare`, and `LineJob` need not narrow water early.
 - The owner gave reference images: `docs/studio/reference/`.
 
 ## Verdicts
@@ -338,9 +341,9 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
 - `src/core/bridgeShape.ts` `412c33ba611e` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `76d8ff6e1646` the new bridge, posed by beat
+- `src/view/bridgeModel.ts` `506af9ade3a0` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e76105f774a0` its geometry helpers
 - `src/view/bridgeInk.ts` `4ca3acf57232` the new paper bridge
 - `src/studio/bridges.ts` `5f70a31b1972` the bridge studio scenes
-- `tests/bridgeShape.test.ts` `2a0af9d964e2` the shape
+- `tests/bridgeShape.test.ts` `c1bfd275bd62` the shape
 - `src/view/bridgeTextures.ts` `ca9ab29f3978` the bridge's own stone textures

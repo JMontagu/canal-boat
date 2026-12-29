@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   ABUTMENT,
   KEYSTONE,
@@ -35,8 +36,10 @@ const FOOT = -1.3;
 const VOUSSOIRS = 15;
 /** The brick of brick bridges, until it joins the config's colours with the world. */
 const BRICK = '#ffe6d4';
-/** The courses the walls rise in during the third beat. */
-const COURSES = 6;
+/** The height of each course the walls are laid in during the third beat. */
+const COURSE = 0.2;
+/** Samples of the walls' line under one length of coping, or one stretch of the lane. */
+const LENGTH = 6;
 
 export interface BridgeModel {
   /** The canal runs along its z, the towpath is toward +x, and y = 0 is the water. */
@@ -47,6 +50,9 @@ export interface BridgeModel {
 }
 
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
+
+/** How far the earth ramps and the pinched banks have come, when the bridge is `t` built. */
+export const groundShare = (t: number): number => clamp((t * 3 - 2.45) / 0.55);
 
 export function createBridgeModel(
   shape: BridgeShape,
@@ -69,11 +75,12 @@ export function createBridgeModel(
   if (material === 'brick') made.push(walls);
   const { crown, half, width: w, radius, centre, springing } = shape;
   const group = new THREE.Group();
-  const base = new THREE.Group(); // abutments and the pinch's faces
+  const base = new THREE.Group(); // abutments
+  const pinch = new THREE.Group(); // the banks drawn in, which come with the ground
   const frame = new THREE.Group(); // the timber centering
   const ring = new THREE.Group(); // the arch
   const upper = new THREE.Group(); // walls, lane and parapet
-  group.add(base, frame, ring, upper);
+  group.add(base, pinch, frame, ring, upper);
 
   // --- The abutments, a solid block on each bank, up to where the arch springs.
   for (const k of [-1, 1]) {
@@ -106,10 +113,11 @@ export function createBridgeModel(
       );
     });
   }
-  addPinch(base, shape, cfg, walls, dressed, ledge, soil);
+  addPinch(pinch, shape, cfg, walls, dressed, ledge, soil);
 
   const sweep = Math.asin(half / radius);
   addCentering(frame, shape, mats.timber, mats.darkTimber);
+  const strike = striking(frame);
 
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
   const stones: THREE.Group[] = [];
@@ -161,82 +169,107 @@ export function createBridgeModel(
     return d < half ? centre + Math.sqrt((radius + RING - 0.01) ** 2 - d * d) : FOOT;
   };
   const highest = Math.max(shape.top, ...shape.ends.map((e) => e.land)) + 0.01;
-  const courses: THREE.Group[] = Array.from({ length: COURSES }, () => new THREE.Group());
-  upper.add(...courses);
-  // The wings come up out of the ground with the earth they hold back, never ahead of it.
-  const wings = new THREE.Group();
-  upper.add(wings);
-  for (const side of [-1, 1]) {
-    const slices = (y0: number, y1: number): WallSlice[] =>
-      xs.map((x) => {
+  const P = shape.parapet;
+  /** The top of the brickwork at `x`: the parapet, under its coping. */
+  const lip = (x: number): number => top(x) + P - 0.14;
+  const pierTop = (x: number): number => top(x) + P + 0.12;
+  const crest = highest + P + 0.3;
+
+  // --- Walls, parapets, piers and ends, all laid together in level courses from the foot up.
+  const courses: THREE.Mesh[] = [];
+  for (let k = 0; k * COURSE < crest; k++) {
+    const y0 = k === 0 ? FOOT : k * COURSE;
+    const y1 = (k + 1) * COURSE;
+    const parts: THREE.BufferGeometry[] = [];
+    const add = (x0: number, x1: number, z0: number, z1: number, head: number): void => {
+      if (Math.min(head, y1) - y0 < 1e-3) return;
+      const b = block(x0, x1, y0, Math.min(head, y1), z0, z1, walls);
+      parts.push(b.geometry);
+    };
+    for (const side of [-1, 1]) {
+      const slices: WallSlice[] = xs.map((x) => {
         const lo = Math.max(foot(x), y0);
         return {
           x,
           out: side * (w / 2 + splay(x)),
           in: side * (w / 2 + splay(x) - WALL),
           y0: lo,
-          y1: Math.max(lo, Math.min(top(x), y1)),
+          y1: Math.max(lo, Math.min(lip(x), y1)),
         };
       });
-    const spandrel = (part: WallSlice[]): WallSlice[] =>
-      part.filter((q) => Math.abs(q.x - crown) <= WING + 1e-6);
-    courses.forEach((course, i) => {
-      const y0 = i === 0 ? FOOT : (highest * i) / COURSES;
-      course.add(mesh(wallGeometry(spandrel(slices(y0, (highest * (i + 1)) / COURSES))), walls));
-    });
-    for (const k of [-1, 1]) {
-      const wing = slices(FOOT, highest).filter((q) => k * (q.x - crown) >= WING - 1e-6);
-      wings.add(mesh(wallGeometry(wing), walls));
+      parts.push(wallGeometry(slices));
+      for (const x of [from, to]) {
+        const z = side * (w / 2 + splay(x) - WALL / 2);
+        add(x - 0.27, x + 0.27, z - 0.27, z + 0.27, pierTop(x));
+      }
     }
+    // The masonry's two ends, which the ramps' earth lies against.
+    for (const x of [from, to]) {
+      const s = w / 2 + SPLAY - WALL;
+      const inward = x < crown ? 0.2 : -0.2;
+      add(Math.min(x, x + inward), Math.max(x, x + inward), -s, s, top(x) - 0.15);
+    }
+    const some = parts.filter((g) => g.getAttribute('position').count > 0);
+    const merged = some.length ? mergeGeometries(some) : null;
+    for (const g of parts) g.dispose();
+    if (!merged) continue;
+    const course = mesh(merged, walls);
+    course.userData.from = k * COURSE;
+    courses.push(course);
   }
+  upper.add(...courses);
 
-  // --- The lane, the parapet either side of it, its coping, and the piers at the ends.
-  const crest = new THREE.Group();
-  upper.add(crest);
-  bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
-  ring.add(bed);
+  // --- The lane and the coping, laid length by length as the walls come up to them.
+  const laid = (m: THREE.Mesh, at: number): void => {
+    m.userData.at = at;
+    upper.add(m);
+  };
+  const lengths: THREE.Mesh[] = [];
   const edge = (x: number, side: number): [number, number, number] => [
     x,
     top(x) + 0.01,
     side * (w / 2 + splay(x) - WALL),
   ];
-  crest.add(
-    mesh(
+  for (let i = 0; i < xs.length - 1; i += LENGTH) {
+    const part = xs.slice(i, i + LENGTH + 1);
+    const road = mesh(
       ribbonGeometry(
-        xs.map((x) => edge(x, -1)),
-        xs.map((x) => edge(x, 1)),
+        part.map((x) => edge(x, -1)),
+        part.map((x) => edge(x, 1)),
       ),
       lane,
-    ),
-  );
-  const P = shape.parapet;
-  for (const side of [-1, 1]) {
-    const band = (lo: number, hi: number, proud: number): WallSlice[] =>
-      xs.map((x) => ({
-        x,
-        out: side * (w / 2 + splay(x) + proud),
-        in: side * (w / 2 + splay(x) - WALL - proud),
-        y0: top(x) + lo,
-        y1: top(x) + hi,
-      }));
-    // From the walls' own top, never over it: two faces in one plane flicker.
-    crest.add(mesh(wallGeometry(band(0, P - 0.14, 0)), walls));
-    crest.add(mesh(wallGeometry(band(P - 0.14, P, 0.07)), stone.coping));
-    for (const x of [from, to]) {
-      const z = side * (w / 2 + splay(x) - WALL / 2);
-      const y = top(x) + P + 0.12;
-      crest.add(block(x - 0.27, x + 0.27, FOOT, y, z - 0.27, z + 0.27, walls));
-      crest.add(block(x - 0.33, x + 0.33, y, y + 0.14, z - 0.33, z + 0.33, dressed));
+    );
+    road.castShadow = false;
+    lengths.push(road);
+    laid(road, Math.max(...part.map(top)));
+    for (const side of [-1, 1]) {
+      const stones = mesh(
+        wallGeometry(
+          part.map((x) => ({
+            x,
+            out: side * (w / 2 + splay(x) + 0.07),
+            in: side * (w / 2 + splay(x) - WALL - 0.07),
+            y0: lip(x),
+            y1: top(x) + P,
+          })),
+        ),
+        stone.coping,
+      );
+      lengths.push(stones);
+      laid(stones, Math.max(...part.map(lip)));
     }
   }
-  // The masonry's two ends, which the ramps' earth lies against.
-  for (const x of [from, to]) {
-    const s = w / 2 + SPLAY - WALL;
-    const inward = x < crown ? 0.2 : -0.2;
-    crest.add(
-      block(Math.min(x, x + inward), Math.max(x, x + inward), FOOT, top(x) - 0.15, -s, s, walls),
-    );
+  for (const side of [-1, 1]) {
+    for (const x of [from, to]) {
+      const z = side * (w / 2 + splay(x) - WALL / 2);
+      const y = pierTop(x);
+      const cap = block(x - 0.33, x + 0.33, y, y + 0.14, z - 0.33, z + 0.33, dressed);
+      lengths.push(cap);
+      laid(cap, y);
+    }
   }
+  bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
+  ring.add(bed);
 
   const sunk = springing + 1.6;
   const pose = (t: number): void => {
@@ -245,22 +278,21 @@ export function createBridgeModel(
     const three = clamp(t * 3 - 2);
     base.visible = one > 0;
     base.position.y = -sunk * (1 - one);
-    frame.visible = one > 0 && three < 0.3;
-    frame.position.y = -sunk * (1 - one) - springing * clamp(three / 0.3) ** 2;
+    frame.visible = one > 0 && three < 0.4;
+    frame.position.y = -sunk * (1 - one);
+    strike(three);
     const set = two >= 1 ? closing.length : Math.floor(two * closing.length);
     closing.forEach((m, i) => (m.visible = i < set));
     bed.visible = two >= 1;
-    const rise = clamp((three - 0.1) / 0.9);
-    courses.forEach((c, i) => (c.visible = rise > i / (COURSES + 1)));
-    wings.visible = rise > 0;
-    // Sunk by the whole height, their tops stay at or under the ramps' as both rise.
-    wings.position.y = -highest * (1 - rise);
-    crest.visible = rise >= 1;
+    const rise = clamp((three - 0.15) / 0.7);
+    const level = rise * crest;
+    for (const c of courses) c.visible = rise > 0 && level > (c.userData.from as number);
+    for (const m of lengths) m.visible = level >= (m.userData.at as number);
+    const ground = groundShare(t);
+    pinch.visible = ground > 0;
+    pinch.position.y = -(cfg.towpath.height + 0.25) * (1 - ground);
   };
   pose(1);
-  crest.traverse((o) => {
-    if (o instanceof THREE.Mesh && o.material === lane) o.castShadow = false;
-  });
 
   return {
     group,
@@ -271,6 +303,33 @@ export function createBridgeModel(
       });
       for (const m of made) m.dispose();
     },
+  };
+}
+
+/**
+ * Striking the centering: its wedges are knocked out, so it drops clear of the arch, and then it
+ * comes down into the canal timber by timber, from the boards on top to the posts. Call the
+ * returned function with how far through the third beat the building is.
+ */
+function striking(frame: THREE.Group): (three: number) => void {
+  const pieces = (frame.children as THREE.Mesh[])
+    .map((m, i) => {
+      m.geometry.computeBoundingBox();
+      const middle = (m.geometry.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
+      const height = middle.y + m.position.y;
+      // Those made about their own middles can tumble as they fall.
+      const tumble = m.position.x || m.position.y ? (i % 2 ? 0.9 : -0.9) : 0;
+      return { m, height, tumble, y: m.position.y, angle: m.rotation.z };
+    })
+    .sort((a, b) => b.height - a.height);
+  return (three) => {
+    const wedges = 0.12 * clamp(three / 0.05);
+    pieces.forEach(({ m, height, tumble, y, angle }, i) => {
+      const k = clamp((three - 0.08 - (0.2 * i) / pieces.length) / 0.12);
+      m.position.y = y - wedges - k * k * (height + 1);
+      m.rotation.z = angle + k * tumble;
+      m.visible = k < 1;
+    });
   };
 }
 
@@ -310,8 +369,8 @@ function addCentering(
       );
     }
     for (const u of [crown - half + 0.14, crown, crown + half - 0.14]) {
-      // The towpath's side stands on its ledge; the rest go down into the water.
-      const foot = u > shape.channel / 2 ? 0.3 : -0.9;
+      // All go down into the canal: the banks are not drawn in until the ground is made up.
+      const foot = -0.9;
       into.add(
         beam([u, foot], [u, tie - 0.18], z, 0.14, dark),
         beam([u - 0.16, tie - 0.14], [u + 0.16, tie - 0.14], z, 0.09, dark),

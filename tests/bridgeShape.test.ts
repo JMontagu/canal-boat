@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createBridgeModel, groundShare } from '../src/view/bridgeModel';
 import { courseStones } from '../src/view/bridgeParts';
 import {
   BRIDGE_DEFAULTS as settings,
@@ -105,5 +106,25 @@ describe('the humpback bridge’s shape', () => {
       for (const [, long] of courseStones(3.26, odd)) expect(long).toBeLessThanOrEqual(0.7);
     for (const a of joints(false))
       for (const b of joints(true)) expect(Math.abs(a - b)).toBeGreaterThan(0.2);
+  });
+
+  it('bridges AC-6: the frame is gone at the end, and the banks draw in last', () => {
+    const model = createBridgeModel(bridgeShape(settings, tow), DEFAULT_CONFIG, 'brick');
+    const [, pinch, frame, , upper] = model.group.children;
+    const shown = () => upper!.children.filter((c) => c.visible).length;
+    model.pose(0.6);
+    expect([pinch!.visible, frame!.visible, shown()]).toEqual([false, true, 0]);
+    let before = 0;
+    for (let t = 2 / 3; t <= 1; t += 0.01) {
+      model.pose(t);
+      expect(shown()).toBeGreaterThanOrEqual(before);
+      before = shown();
+    }
+    model.pose(1);
+    expect([pinch!.visible, frame!.visible]).toEqual([true, false]);
+    expect(pinch!.position.y).toBeCloseTo(0);
+    expect(shown()).toBe(upper!.children.length);
+    expect(groundShare(2 / 3)).toBe(0);
+    expect(groundShare(1)).toBeCloseTo(1);
   });
 });

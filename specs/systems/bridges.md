@@ -85,13 +85,15 @@ After the crew has dug the line, the masons work along it as now (see
 [retaining-walls](retaining-walls.md)). A bridge goes up in under a second, in three beats that give
 the feel of how it was really done rather than each step of it:
 
-1. **Abutments and frame.** The abutments rise from the banks, drawing the channel in to the width of
-   the bridge hole, and a timber frame (the centering) stands up between them, its curved top
-   matching the underside of the arch.
+1. **Abutments and frame.** The abutments rise from the banks, and a timber frame (the centering)
+   stands up between them, its curved top matching the underside of the arch.
 2. **The arch.** The ring closes over the frame from both sides at once, and the keystone drops in
    last.
-3. **The hump.** The frame falls away and the arch stands alone, while the walls, lane and parapet
-   rise over it and the earth ramps rise to meet them.
+3. **The hump.** The frame is struck: it drops clear of the arch and comes down timber by timber,
+   and the arch stands alone. The walls, wing walls, parapet and piers are built up course by course,
+   with the lane and coping laid as the courses reach them. Last, with the rest of the ground work,
+   the earth ramps rise to meet them and the banks draw the channel in to the width of the bridge
+   hole, the towpath swinging in with its bank.
 
 - The new stretch of path reaches the bridge from both sides as the last beat ends, and the old
   stretch has faded to its scar by then (village-path AC-15).
@@ -244,6 +246,9 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
   its timber frame. Its ink tells brick from stone, and the pinch is not drawn.
 - 2026-12-29: Requested. Both wings of the paper bridge fold toward its inked face. This replaces the
   zig-zag of village-path (2026-12-21).
+- 2026-12-29: Requested at the studio review. The pinch comes at the end with the other ground
+  work, not with the abutments; the walls and top grow course by course; and the frame is struck and
+  taken down rather than falling away whole.
 - 2026-12-29: A new system spec, as the bridge's rules were spread over village-path, pounds and
   towpath. Where a bridge stands and how the path reaches it stay in village-path.
 
