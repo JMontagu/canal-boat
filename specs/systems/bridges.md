@@ -140,46 +140,44 @@ The build updates these specs in the same change:
 
 ## Acceptance criteria
 
-- [ ] AC-1: Every bridge has one arch of the same span and rise, on level land, embankments and
-      cuttings, and stands square to the canal. (check: unit test)
-- [ ] AC-2: The lane climbs without a break to one crown and down again, or on up to an end whose land
+- [x] AC-1: Every bridge has one arch of the same span and rise, on level land, embankments and
+      cuttings, and stands square to the canal. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-1: …", `tests/pathBridges.test.ts`)
+- [x] AC-2: The lane climbs without a break to one crown and down again, or on up to an end whose land
       is higher than the crown. With its ramps it meets the path at both ends with no step. It is no
-      steeper than `bridge.grade` where there is room, and never steeper than `bridge.maxGrade` but for the known limits. (check: unit test, on full runs of 12 seeds)
-- [ ] AC-3: Under a bridge the channel is `bridge.channel` wide, easing in and out with no step. Its
+      steeper than `bridge.grade` where there is room, and never steeper than `bridge.maxGrade` but for the known limits. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-2: …"; `tests/pathOverWorks.test.ts` › "bridges AC-2: seeds …")
+- [x] AC-3: Under a bridge the channel is `bridge.channel` wide, easing in and out with no step. Its
       bed carries on from the canal's on both sides with no step, and its water is level with the
-      canal's. (check: unit test)
-- [ ] AC-4: The towpath runs unbroken under the arch at its usual height, never narrower than
+      canal's. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-3: …")
+- [x] AC-4: The towpath runs unbroken under the arch at its usual height, never narrower than
       `towpath.minWidth`, touching no masonry, with at least `bridge.headroom` above it, also where
-      the bed climbs. (check: unit test, the climb on land made for it, as the tested seeds may not
-      have one)
-- [ ] AC-5: The boat, with its passengers, passes under every bridge without touching the masonry or
-      the towpath; today the passengers clip the arch. (check:
-      unit test, on full runs of 12 seeds)
+      the bed climbs. (check: unit test: `tests/bridgeShape.test.ts` and `tests/pathOverWorks.test.ts` › "bridges AC-4: …")
+- [x] AC-5: The boat, with its passengers, passes under every bridge without touching the masonry or
+      the towpath; today the passengers clip the arch. (check: unit test: `tests/pathBridgesRun.test.ts` › "bridges AC-5: …")
 - [ ] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
       the keystone last; the frame stands until the keystone is in, and none of it is left at the
       end. (check: unit test)
 - [ ] AC-7: A bridge takes `bridge.buildTime`, under a second by default, and digging, the lock and
       undo are blocked until it is finished. (check: unit test)
 - [ ] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test)
-- [ ] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
-      the finished bridge at once. (check: unit test)
+- [x] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
+      the finished bridge at once. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-9: …")
 - [ ] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then
       built, with the arch whole on its middle panel and both wings folded toward the inked face.
       Exactly the trees and flowers in its way are marked and then cleared. (check: unit test)
-- [ ] AC-11: Changing any `bridge` setting live reshapes the bridges already standing, and undo and
-      redo still restore the land exactly. (check: unit test)
-- [ ] AC-12: On every tested seed the guaranteed route still fills to the dock with its bridges
-      built, and a straight dig over the hill still stalls. (check: unit test, 12 seeds)
-- [ ] AC-13: No plan of bridges, ramps, walls and re-routes takes longer than 0.5 s, as in pounds
-      AC-18. (check: manual: 60 aims on each of seeds 1 to 12, before and after)
+- [x] AC-11: Changing any `bridge` setting live reshapes the bridges already standing, and undo and
+      redo still restore the land exactly. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-11: …")
+- [x] AC-12: On every tested seed the guaranteed route still fills to the dock with its bridges
+      built, and a straight dig over the hill still stalls. (check: unit test: `tests/towpath.test.ts` › "bridges AC-12: …", `tests/mapgen.test.ts` › "bridges AC-12")
+- [x] AC-13: No plan of bridges, ramps, walls and re-routes takes longer than 0.5 s, as in pounds
+      AC-18. (check: manual, 2026-12-29: 720 aims on seeds 1 to 12, slowest 36 ms, 57 ms before)
 - [ ] AC-14: The owner approves the studio sheets before the bridge goes into the world, and QA
       playthrough screenshots show a finished bridge with the towpath under it, and one with its
       frame up. (check: manual)
-- [ ] AC-15: All of a map's bridges are of one material, the same each time for a seed, and seeds 1 to
-      12 include both. (check: unit test)
-- [ ] AC-16: At the default settings, on level land with room, a bridge's masonry is no more than 9.5
+- [x] AC-15: All of a map's bridges are of one material, the same each time for a seed, and seeds 1 to
+      12 include both. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-15: …")
+- [x] AC-16: At the default settings, on level land with room, a bridge's masonry is no more than 9.5
       long, the whole with its ramps no more than 17.5, and its lane no more than 2.8 above the water.
-      (check: unit test)
+      (check: unit test: `tests/bridgeShape.test.ts` and `tests/pathOverWorks.test.ts` › "bridges AC-16: …")
 
 ## Known limits
 

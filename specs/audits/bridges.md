@@ -11,39 +11,28 @@ spec's settings, and placement on the seeds is not measured.
 
 1. **Studio** (AC-14, studio part): finished; the owner approved the design on 2026-12-29. Sheets and
    animation are `docs/studio/bridge-*`.
-2. **In the world** (AC-1 to 5, 9, 11 to 13, 15, 16): planned.
+2. **In the world** (AC-1 to 5, 9, 11 to 13, 15, 16): finished.
 3. **Three beats** (AC-6 to 8): planned. `BridgeModel.pose(t)` already shows any point of them.
 4. **Survey paper and QA screenshots** (AC-10, AC-14): planned. `standingElevation` draws it.
 
-For stage 2:
+For stages 3 and 4:
 
-- `src/core/bridgeShape.ts` is the shape (crown toward the towpath, lane, soffit, pinch). Its
-  `BRIDGE_DEFAULTS` move to a `bridge` config group, with panel rows; `maxGrade`, `buildTime`,
-  `brickShare` and `look.brickColor` (`BRICK` in `bridgeTextures.ts`) are still to add.
-- The studio heaps ramps on to the shaped ground itself (`heap` in `src/studio/bridges.ts`), past
-  the masonry's ends only, over the canal's cut. The game needs this in `earthworks.ts`.
-- Crown lane 2.65 over the water, arch rise 0.5, springing 1.9, lane straight from 1.2 off the crown.
-- Surfaces in one plane flicker: the lane clears the ring's stones by over 0.025 (tested), and the
-  ramps' earth sits 0.05 under the lane at the masonry's ends. Keep both in the game.
-- At the studio review the owner moved the pinch to the end, with the ramps (`groundShare`), had the
-  walls grow course by course and the frame struck timber by timber. The spec says so now. In the
-  world the ramps and pinch follow `groundShare`, and `LineJob` need not narrow water early.
-- Open: seen from well above, faint dotted stripes cross the lane. They go when the ring's stones
-  are hidden, but not from depth range, shadows off the lane, lowering the ring 0.15 or a second
-  lane layer. Cause unknown; look again in the game.
-- A finished model draws itself joined, one mesh a material (19 draw calls with shadows, was 221
-  for brick); `pose(t<1)` shows the pieces again. Stage 2 need not merge anything.
-- The owner chose one warm orange-red brick for walls and ring (`BRICK` in `bridgeTextures.ts`);
-  stage 2's `look.brickColor` should drive both.
-- While building, show one solid wall per height, never stacked slabs (they speckle). To compare
-  renders pixel by pixel, stop `cloudShade.update` first: drifting cloud shade swamps the result.
-- The walls' joints have relief from a normal map worked out from each wall's heights (`RELIEF`). A
-  bump map turned to black scales on steeply seen faces. Check in
-  the game that it doesn't shimmer as the camera moves.
-- The lane, towpath ledge and fill use `brushedMaterial`, as ground does.
-- Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
-  building (the game already builds before the water).
-- The owner gave reference images: `docs/studio/reference/`.
+- `PathBridge.at` is the deck's middle, at the crown of the arch, `bridge.towpath / 2` to the
+  towpath's side of canal sample `i`. `ends`, `halfSpan`, `width`, `level` come from `bridgeSpan`;
+  `steep` is each ramp's steepness as a multiple of `bridge.grade`. `Pound.refitBridges` sizes
+  standing bridges again when settings change.
+- `src/view/pathBridges.ts` (`placedBridge`, `PathBridges`) poses each model with
+  `risen(t0, time, canal.wallRise)`. Stage 3 takes this to `bridge.buildTime`, and the ramps
+  (`Pound.addRamps`, `partRaised`) and the path stretch with it (`groundShare`, AC-8).
+- Ramps (`src/core/pathRamps.ts`) start at the lane's height at each masonry end and override the
+  canal's cut there (`Heap.from`, `EarthField.addRamp`), never water or a towpath.
+- The canal's ground and water are unchanged under a bridge: the model's banks cover them.
+- The survey still draws the old elevation on a paper the bridge's length (AC-10, stage 4).
+- To compare renders pixel by pixel, stop `cloudShade.update` first. While building, show one solid
+  wall per height, never stacked slabs (they speckle).
+- Open: faint dotted stripes on the lane seen from well above, cause unknown; frame rate unmeasured;
+  on a tight bend the straight ledge under the arch may meet the curved track with a small jog
+  (not looked at).
 
 ## Verdicts
 
@@ -313,21 +302,21 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 
 ## Code map
 
-- `src/core/pathBridges.ts` `aeae3197e12d` plans bridges, re-routes and ramps
-- `src/core/bridgeSpan.ts` `615465380255` a bridge's length and end heights
-- `src/core/footpath.ts` `e40d16c599b0` `PathBridge`, `deckEnds`, `onDeck`
-- `src/core/pathRamps.ts` `e45b84945c68` earth ramps and their grades
-- `src/core/pathReroute.ts` `8448857540ce` re-routes, gradient check, `LEAD`
+- `src/core/pathBridges.ts` `5b222ac7351e` plans bridges, re-routes and ramps
+- `src/core/bridgeSpan.ts` `89b52632d166` a bridge's length and end heights
+- `src/core/footpath.ts` `9b49b08188e9` `PathBridge`, `deckEnds`, `onDeck`
+- `src/core/pathRamps.ts` `11bd814e32ab` earth ramps and their grades
+- `src/core/pathReroute.ts` `8f4e34455013` re-routes, gradient check, `LEAD`
 - `src/core/pathCrossings.ts` `eff2a1de38ce` crossings and candidate sites
 - `src/core/pathStretches.ts` `098e6e7854d8` how stretches are laid over time
 - `src/core/footprint.ts` `ade85e104941` the ground a line's works take
 - `src/core/changes.ts` `67ae8d93bc53` undoable changes
 - `src/core/buildQueue.ts` `da2ac50dfb8e` the masons' queue, `risen`
 - `src/core/lineJob.ts` `005dfacff5ff` clearing, digging, building
-- `src/core/config.ts` `f9280676b222` settings
-- `src/core/earthworks.ts` `2ac5dd156b92` ground shaping, cut ranges, ramps
+- `src/core/config.ts` `694500722cc6` settings
+- `src/core/earthworks.ts` `a9c339862a78` ground shaping, cut ranges, ramps
 - `src/core/towpath.ts` `59394c16c652` towpath cross-section
-- `src/core/pound.ts` `48ea836cdbff` derived ground, ramp raising, follow
+- `src/core/pound.ts` `3d5d43ed9660` derived ground, ramp raising, follow
 - `src/core/keepOut.ts` `f3cfd8f73162` what heaps may not reach
 - `src/core/canalWorks.ts` `5c4a36af4ce1` `inLane`
 - `src/core/heightmap.ts` `5a75f41f3991` the 0.5 grid
@@ -335,29 +324,29 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/core/boat.ts` `425e0b866232` boat states
 - `src/core/lockRun.ts` `f00d769186d9` the boat's track
 - `src/core/slopePreview.ts` `054d725bdd2e` survey hachures with ramps
-- `src/view/masonry.ts` `6877862642ce` today's bridge mesh, stone banks, wall geometry
-- `src/view/pathBridges.ts` `0079b2f5b75e` bridge view
+- `src/view/masonry.ts` `c9d11007a718` stone banks, wall geometry
+- `src/view/pathBridges.ts` `71ee612a07e0` bridge view
 - `src/view/pathCutouts.ts` `198cb0a00b16` paper bridge and strip
 - `src/view/inkTextures.ts` `689785831d39` bridge drawing
 - `src/view/guideState.ts` `7227c6639eae` stakes kept out of paper bridges
 - `src/view/terrainMesh.ts` `e2e7ed28f7b3` heaped earth's colour
 - `src/view/waterMesh.ts` `5fec08681240` water width
-- `src/view/world.ts` `6865770fef3e` boat placing, passengers, path paint
+- `src/view/world.ts` `9b40b124ff72` boat placing, passengers, path paint
 - `src/view/structures.ts` `d5557eb4238e` boat model
 - `src/view/people.ts` `5b5d4e696e57` figure sizes
 - `src/view/materials.ts` `e65409e3abb2` stone and brick materials
-- `src/studio/subjects.ts` `828e9b3a44cc` studio subjects
-- `src/studio/earth.ts` `6273be9d19ac` earthwork studio scenes
-- `tests/pathOverWorks.test.ts` `755300343e31` ramps to bridges
-- `tests/pathBridgesRun.test.ts` `6620d4a5a2fb` boat under the arch
-- `tests/towpath.test.ts` `6f6281f03b75` towpath AC-9
-- `tests/earthworksView.test.ts` `8d38d9a7740d` bridge ends and crown
-- `tests/masonry.test.ts` `270d345c0e47` bridge mesh
-- `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
-- `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `c13a89c92bff` the new bridge, posed by beat
+- `src/studio/subjects.ts` `a3a28fa48fdf` studio subjects
+- `src/studio/earth.ts` `1758a55365ad` earthwork studio scenes
+- `tests/pathOverWorks.test.ts` `9d3a84d850c1` ramps to bridges
+- `tests/pathBridgesRun.test.ts` `0d5001619967` boat under the arch
+- `tests/towpath.test.ts` `70c156ea8434` towpath AC-9
+- `tests/earthworksView.test.ts` `587ed79379af` earthwork views
+- `tests/masonry.test.ts` `6adc8214daee` stonework
+- `tests/pathBridgesView.test.ts` `b6361a72ee54` bridge view
+- `src/core/bridgeShape.ts` `998189eae7de` the new bridge's shape and pinch
+- `src/view/bridgeModel.ts` `685e738761ab` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
-- `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
-- `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes
-- `tests/bridgeShape.test.ts` `263166084f29` the shape
-- `src/view/bridgeTextures.ts` `c3b245228dbf` the bridge's own stone textures
+- `src/view/bridgeInk.ts` `d478e5f2393a` the new paper bridge
+- `src/studio/bridges.ts` `5b4b2f6e285a` the bridge studio scenes
+- `tests/bridgeShape.test.ts` `505ed5ea1653` the shape
+- `src/view/bridgeTextures.ts` `a9243e557856` the bridge's own stone textures

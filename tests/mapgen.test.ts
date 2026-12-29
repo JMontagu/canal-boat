@@ -64,7 +64,7 @@ it('pounds AC-12: the hill’s crest is too high to cut on every seed the panel 
 
 describe('map playability across seeds', () => {
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-    it(`seed ${seed}: the route fills to the dock and a straight dig stalls (pounds AC-12)`, () => {
+    it(`seed ${seed}: the route fills to the dock and a straight dig stalls (pounds AC-12, bridges AC-12)`, () => {
       // With the village path on, which never blocks the route (village-path AC-7).
       const good = makeGame(seed, (c) => (c.path.enabled = true));
       expect(good.map.path).not.toBeNull();
