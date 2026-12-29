@@ -49,6 +49,16 @@ def find(branch):
     return next((p for p in prs if p['state'] == 'open'), prs[0] if prs else None)
 
 
+def finished(branch, pr):
+    """Whether the branch holds nothing beyond its merged PR. A name can be used again, with new
+    commits, and then it needs a new PR."""
+    if not pr or state(pr) != 'MERGED':
+        return False
+    r = subprocess.run(['git', 'merge-base', '--is-ancestor', branch, pr['head']['sha']],
+                       cwd=ROOT, capture_output=True)
+    return r.returncode == 0
+
+
 def resolve(pr):
     """The PR named by a number or a branch."""
     if pr.isdigit():
@@ -82,13 +92,13 @@ def submit(branches):
     """Push, open or retarget each PR, and put them in one stack. Returns the PRs."""
     found = [find(b) for b in branches]
     for branch, pr in zip(branches, found):
-        if pr and state(pr) == 'MERGED':
+        if finished(branch, pr):
             raise Refused(f'{branch} has already merged: leave it out.')
     run('git', 'push', '-q', '--atomic', '--force-with-lease', '-u', 'origin', *branches)
     prs, base = [], 'main'
     for i, (branch, pr) in enumerate(zip(branches, found)):
         if not pr or state(pr) != 'OPEN':
-            subjects = run('git', 'log', '--reverse', '--format=%s', f'{base}..{branch}', '--')
+            subjects = run('git', 'log', '--reverse', '--format=%s', f'origin/{base}..{branch}', '--')
             pr = create(branch, base, subjects.split('\n')[0] or branch)
         elif i and pr['base']['ref'] != base:
             pr = api('PATCH', f"pulls/{pr['number']}", {'base': base})

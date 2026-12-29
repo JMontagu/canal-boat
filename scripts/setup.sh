@@ -1,8 +1,8 @@
 #!/bin/bash
 # Set up this repo's tools, on a local machine or in a cloud session: `npm run setup`.
 # Node must already be the version in .nvmrc (`nvm install`; the cloud hook installs it).
-# Installs the locked npm packages, `gh stack`, and Playwright's Chromium (local only: a cloud
-# container has its own).
+# Installs the locked npm packages and, on a local machine only, Playwright's Chromium (a cloud
+# container has its own) and `gh stack`, which the owner merges with.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -25,21 +25,9 @@ if [ "$(cat "$hashes" 2>/dev/null)" != "$(stamp | cksum)" ]; then
   stamp | cksum >"$hashes"
 fi
 
-# gh stack (docs/process/pull-requests.md), pinned.
-if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
-  # Built through the Go proxy: the cloud session may not download from another repository.
-  # Its commands that call GitHub's GraphQL API are refused by the cloud GitHub proxy.
-  gh_stack_dir="/opt/gh-stack-$GH_STACK_VERSION/gh-stack"
-  extension="${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-stack"
-  if [ ! -x "$gh_stack_dir/gh-stack" ]; then
-    GOBIN="$gh_stack_dir" go install "github.com/github/gh-stack@$GH_STACK_VERSION"
-  fi
-  if [ "$(readlink -f "$extension")" != "$gh_stack_dir" ]; then
-    rm -rf "$extension"
-    (cd "$gh_stack_dir" && gh extension install .)
-  fi
-else
+if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   npx playwright install chromium
+  # gh stack (docs/process/pull-requests.md), pinned. Cloud sessions use .claude/hooks/pulls.py.
   # Anything missing here only matters for pull requests and the repo's Claude hooks, so warn.
   if ! command -v gh >/dev/null; then
     echo "setup: gh not found; install it for pull requests (https://cli.github.com)" >&2

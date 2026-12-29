@@ -16,7 +16,7 @@ how it is played. This file covers how to work on it.
 ## Commands
 
 ```
-npm run setup        # packages, Playwright's Chromium, gh stack
+npm run setup        # packages; locally also Playwright's Chromium, gh stack
 npm run dev          # http://localhost:5173
 npm run check        # typecheck, lint, format check, unit tests, build: run before finishing
 npm test             # all unit tests (Vitest): the two suites below
