@@ -22,8 +22,10 @@ type Towpath = Config['towpath'];
 /** The arch: a segment of a circle rising this much over its springing. */
 const RISE = 0.5;
 /** The voussoirs' depth. The keystone is a little deeper. */
-export const RING = 0.16;
-export const KEYSTONE = 0.2;
+export const RING = 0.125;
+/** The depth of the ring of stones that stands proud on each face of the arch, and its keystone. */
+export const FACE_RING = 0.34;
+export const KEYSTONE = 0.46;
 /** The lane over the crown of the intrados. */
 const COVER = 0.25;
 /** How far from the crown the lane rounds off before it runs straight. */

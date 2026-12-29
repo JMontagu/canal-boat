@@ -29,17 +29,19 @@ towpath pass under it, and how it is built.
 - **The hump:** the lane follows the top of the arch, climbing to a rounded crown and down again with
   no level stretch on top. It is steeper than the path is on open land, so it reads as a humpback.
 - **The approaches:** the ground rises to meet the bridge. An earth ramp on each side carries the path
-  up to the masonry in one even slope with the hump, usually 1 in 3. Where there is no room for that
+  up to the masonry in one even slope with the hump, usually about 1 in 2.7, so that the lane
+  ends at the height of the masonry's end walls and runs off them with no ledge. Where there is no room for that
   (a house, the canal, another crossing) the ramp may steepen, to 1 in 2 at most, but only beyond the
   masonry: over the arch the slope never changes. The ramps' sides slope
   like an embankment's and are bare earth, like the canal's banks.
 - **The arch** is a ring of wedge-shaped voussoirs with a keystone, springing from a thick abutment
-  on each bank.
+  on each bank. On each face the ring stands proud of the wall, deep enough to read
+  as cut wedges, and the keystone stands out furthest.
 - **The walls:** spandrel walls rise from the ring on each face. Beyond the abutments they carry on
   as straight wing walls that splay outward, coming down with the lane and holding back the earth of
   its ramps. Each wing ends in a plain, squat pier.
 - **The parapet:** a low wall along each side of the lane, following the hump in one smooth curve and
-  topped with heavy coping stones.
+  topped with heavy coping stones. Its courses and coping run with the slope of the deck, not level.
 - **The lane** over it is the village path's own worn earth, unbroken from one side to the other.
 - **Its size:** on level land the masonry is about 9 long, and about 17 with its ramps. The lane
   stands about 2.7 above the water at the crown.
@@ -204,7 +206,7 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 - `bridge.towpath` (1.2): the towpath's width under the arch, held at `towpath.minWidth` or more.
 - `bridge.headroom` (1.6): the least height of the arch above the towpath.
 - `bridge.length` (9): the length of the masonry on level land, end to end.
-- `bridge.grade` (0.33, 1 in 3): the slope of the hump and its ramps where there is room.
+- `bridge.grade` (0.37, about 1 in 2.7): the slope of the hump and its ramps where there is room.
 - `bridge.maxGrade` (0.5, 1 in 2): the steepest a ramp may be in a tight place. Where a re-routed path runs is
   settled when its line is dug, so a live change moves the bridge's ends but not the re-route.
 - `bridge.parapet` (1.0): the parapet's height above the lane.
@@ -265,3 +267,6 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 ## Open questions
 
 -
+- 2026-12-29: Requested in play-testing. The slope went from 1 in 3 to about 1 in 2.7, so the lane
+  ends at the end walls' height; the arch ring stands proud on each face; and the parapet is coursed
+  with the deck.

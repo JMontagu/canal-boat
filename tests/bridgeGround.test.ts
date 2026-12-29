@@ -51,6 +51,43 @@ describe('where the bridge meets the ground', () => {
     }
   });
 
+  it('bridges AC-2: the end wall comes up exactly to the road, with no top of its own showing', () => {
+    for (const k of [-1, 1] as const) {
+      const x0 = shape.crown + k * 4.5;
+      const road = laneAt(shape, x0) + 0.01;
+      ray.set(new THREE.Vector3(x0 + k, road - 0.03, 0.2), new THREE.Vector3(-k, 0, 0));
+      expect(ray.intersectObjects(shown(), false)[0]?.point.x).toBeCloseTo(x0);
+      // Under the road just inside the end there is no second surface, as a wall's top would be.
+      ray.set(new THREE.Vector3(x0 - k * 0.1, 20, 0.2), new THREE.Vector3(0, -1, 0));
+      const under = ray.intersectObjects(shown(), false).slice(1);
+      expect(under.filter((h) => h.point.y > road - 0.3)).toEqual([]);
+    }
+  });
+
+  it('bridges AC-1: each face has a deep ring standing proud, and a parapet coursed with the deck', () => {
+    for (const side of [-1, 1]) {
+      const front = (x: number, y: number) => {
+        ray.set(new THREE.Vector3(x, y, side * 10), new THREE.Vector3(0, 0, -side));
+        return ray.intersectObjects(shown(), false)[0]!;
+      };
+      for (const a of [-0.3, 0, 0.3]) {
+        const r = shape.radius + 0.28;
+        const hit = front(shape.crown + r * Math.sin(a), shape.centre + r * Math.cos(a));
+        expect(Math.abs(hit.point.z)).toBeGreaterThan(shape.width / 2 + 0.05);
+      }
+      for (const x of [shape.crown - 1.53, shape.crown + 1.53]) {
+        const hit = front(x, laneAt(shape, x) + 0.5);
+        expect(hit.uv!.y).toBeCloseTo(0.5, 1);
+      }
+    }
+  });
+
+  it('bridges AC-2: nothing under the road comes up through it, from one end to the other', () => {
+    for (let x = shape.crown - 4.45; x < shape.crown + 4.45; x += 0.05)
+      for (const z of [-0.8, 0, 0.8])
+        expect(topAt(x, z), `x ${x.toFixed(2)}`).toBeLessThan(laneAt(shape, x) + 0.015);
+  });
+
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {
     // Within about 1.2 of the pinch's ends the ledge dips under the land, which is the surface there.
     for (const z of [-end + 1.4, ...along.slice(1, -1), end - 1.4]) {

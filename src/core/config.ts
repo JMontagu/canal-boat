@@ -323,7 +323,7 @@ export const DEFAULT_CONFIG: Config = {
     towpath: 1.2,
     headroom: 1.6,
     length: 9,
-    grade: 0.33,
+    grade: 0.37,
     maxGrade: 0.5,
     parapet: 1,
     buildTime: 3,

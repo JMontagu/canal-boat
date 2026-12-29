@@ -3,6 +3,7 @@ import { earthMaterial, onEarth, paintEarth } from './groundPaint';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   ABUTMENT,
+  FACE_RING,
   KEYSTONE,
   laneAt,
   PINCH_EASE,
@@ -92,13 +93,15 @@ export function createBridgeModel(
     // A hair behind the walls' own faces under the arch, so the two never fight.
     const face = crown + k * (half + 0.01);
     const back = face + k * ABUTMENT;
+    // Its top stays under the road, which comes down past it on the way to the end.
+    const springs = Math.min(springing, laneAt(shape, back) - 0.02);
     base.add(
       block(
         Math.min(face, back),
         Math.max(face, back),
         FOOT,
         // Up to under the stone course, not through it: two tops in one plane flicker.
-        springing - 0.12,
+        springs - 0.12,
         -w / 2 + 0.02,
         w / 2 - 0.02,
         walls,
@@ -109,8 +112,8 @@ export function createBridgeModel(
         block(
           Math.min(face - k * 0.05, back),
           Math.max(face - k * 0.05, back),
-          springing - 0.12,
-          springing,
+          springs - 0.12,
+          springs,
           z - long / 2,
           z + long / 2,
           stone.ring[i % 2] as THREE.Material,
@@ -147,7 +150,33 @@ export function createBridgeModel(
         tones.set(mat, [...(tones.get(mat) ?? []), geo]);
       });
     };
-    if (key) lay(radius, radius + KEYSTONE, true, () => stone.dressed);
+    // On each face the ring stands proud of the wall: deep wedges, pale and dark by turns, that a
+    // mason could be seen to have cut, with the keystone standing out furthest.
+    const face = (r0: number, r1: number, out: number, mat: THREE.Material, wider = 0): void => {
+      for (const side of [-1, 1]) {
+        const skew = brick ? gap : gap * 2.5;
+        // A hair inside the soffit, so the two never flicker.
+        const geo = sectorGeometry(
+          crown,
+          centre,
+          r0 - 0.012,
+          r1,
+          a0 - wider + skew,
+          a1 + wider - skew,
+          0.12,
+        );
+        geo.translate(0, 0, side * (w / 2 + out - 0.06));
+        tones.set(mat, [...(tones.get(mat) ?? []), geo]);
+      }
+    };
+    // A keystone as wide as three courses of brick, or one wedge of stone.
+    if (key) face(radius, radius + KEYSTONE, 0.13, stone.coping, brick ? step : 0);
+    else if (brick) {
+      const set = fired?.ring ?? stone.ring;
+      face(radius, radius + FACE_RING / 2 - 0.012, 0.07, set[i % 2] as THREE.Material);
+      face(radius + FACE_RING / 2, radius + FACE_RING, 0.07, set[(i + 1) % 2] as THREE.Material);
+    } else face(radius, radius + FACE_RING, 0.07, i % 2 ? stone.dressed : stone.coping);
+    if (key) lay(radius, radius + RING, true, () => stone.dressed);
     else
       for (let r = 0; r < rings; r++) {
         const r0 = radius + (RING * r) / rings;
@@ -225,7 +254,14 @@ export function createBridgeModel(
           y1: Math.max(lo, Math.min(lip(x), y1)),
         };
       });
-      parts.push(wallGeometry(slices));
+      // Below the lane the courses run level; the parapet's run with the slope of the deck.
+      const low = slices.map((s) => ({ ...s, y1: Math.max(s.y0, Math.min(s.y1, top(s.x))) }));
+      const high = slices.map((s) => {
+        const lo = Math.min(s.y1, Math.max(s.y0, top(s.x)));
+        return { ...s, y0: lo, y1: s.y1 };
+      });
+      parts.push(wallGeometry(low));
+      parts.push(alongDeck(wallGeometry(high), top));
       for (const x of [from, to]) {
         const z = side * (w / 2 + splay(x) - WALL / 2);
         add(x - 0.27, x + 0.27, z - 0.27, z + 0.27, pierTop(x));
@@ -235,7 +271,19 @@ export function createBridgeModel(
     for (const x of [from, to]) {
       const s = w / 2 + SPLAY - WALL;
       const inward = x < crown ? 0.2 : -0.2;
-      add(Math.min(x, x + inward), Math.max(x, x + inward), -s, s, top(x) - 0.15);
+      // It comes up exactly to the road, which is all there is to see of its top once it is built.
+      const head = top(x) + 0.01;
+      if (Math.min(head, y1) - y0 < 1e-3) continue;
+      const end = block(
+        Math.min(x, x + inward),
+        Math.max(x, x + inward),
+        y0,
+        Math.min(head, y1),
+        -s,
+        s,
+        walls,
+      );
+      parts.push(y1 < head ? end.geometry : withoutTop(end.geometry));
     }
     const some = parts.filter((g) => g.getAttribute('position').count > 0);
     const merged = some.length ? mergeGeometries(some) : null;
@@ -280,18 +328,16 @@ export function createBridgeModel(
     lengths.push(road);
     laid(road, Math.max(...part.map(top)));
     for (const side of [-1, 1]) {
-      const stones = mesh(
-        wallGeometry(
-          part.map((x) => ({
-            x,
-            out: side * (w / 2 + splay(x) + 0.07),
-            in: side * (w / 2 + splay(x) - WALL - 0.07),
-            y0: lip(x),
-            y1: top(x) + P,
-          })),
-        ),
-        stone.coping,
+      const coping = wallGeometry(
+        part.map((x) => ({
+          x,
+          out: side * (w / 2 + splay(x) + 0.07),
+          in: side * (w / 2 + splay(x) - WALL - 0.07),
+          y0: lip(x),
+          y1: top(x) + P,
+        })),
       );
+      const stones = mesh(alongDeck(coping, top), stone.coping);
       lengths.push(stones);
       laid(stones, Math.max(...part.map(lip)));
     }
@@ -485,6 +531,39 @@ const DIVE = 0.5;
 const DIVE_LONG = 1.2;
 /** Over what width the banks give way to the land at their backs. */
 const BLEND = 0.35;
+
+/** Lay the texture of `geo`'s upright faces along the deck, `top`, and not level. */
+function alongDeck(geo: THREE.BufferGeometry, top: (x: number) => number): THREE.BufferGeometry {
+  const p = geo.getAttribute('position');
+  const n = geo.getAttribute('normal');
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < p.count; i++)
+    if (Math.abs(n.getY(i)) < 0.7) uv.setY(i, p.getY(i) - top(p.getX(i)));
+  return geo;
+}
+
+/** `geo` without the faces that make its top. */
+function withoutTop(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const flat = geo.index ? geo.toNonIndexed() : geo;
+  const p = flat.getAttribute('position');
+  flat.computeBoundingBox();
+  const head = (flat.boundingBox as THREE.Box3).max.y;
+  const keep: number[] = [];
+  for (let i = 0; i < p.count; i += 3)
+    if ([0, 1, 2].some((j) => p.getY(i + j) < head - 1e-4)) keep.push(i, i + 1, i + 2);
+  const out = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(flat.attributes)) {
+    const size = attr.itemSize;
+    const data = new Float32Array(keep.length * size);
+    keep.forEach((from, to) => {
+      for (let c = 0; c < size; c++) data[to * size + c] = attr.getComponent(from, c);
+    });
+    out.setAttribute(name, new THREE.BufferAttribute(data, size));
+  }
+  if (flat !== geo) flat.dispose();
+  geo.dispose();
+  return out;
+}
 
 /**
  * The pinched banks: a faced ledge for the towpath, backed with earth over the track the ground

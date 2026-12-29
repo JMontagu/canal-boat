@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KEYSTONE, laneAt, RING, wingAt, type BridgeShape } from '../core/bridgeShape';
+import { FACE_RING, KEYSTONE, laneAt, wingAt, type BridgeShape } from '../core/bridgeShape';
 import { mulberry32 } from '../core/noise';
 import type { BridgeMaterial } from '../core/bridgeShape';
 
@@ -154,13 +154,13 @@ export function elevationInk(
       Array.from({ length: 33 }, (_, i) => ring(r, a0 + ((a1 - a0) * i) / 32));
     for (const k of [-1, 1]) line(4, [at(crown + k * half, -BELOW), ring(radius, k * sweep)]);
     line(4.5, arc(radius, -sweep, sweep));
-    line(2.5, arc(radius + RING, -sweep, sweep));
+    line(2.5, arc(radius + FACE_RING, -sweep, sweep));
     const n = material === 'brick' ? 37 : 15;
-    if (material === 'brick') line(1.6, arc(radius + RING / 2, -sweep, sweep));
+    if (material === 'brick') line(1.6, arc(radius + FACE_RING / 2, -sweep, sweep));
     const step = (sweep * 2) / n;
     for (let i = 0; i <= n; i++) {
       const angle = -sweep + i * step;
-      line(2.5, [ring(radius, angle), ring(radius + RING, angle)]);
+      line(2.5, [ring(radius, angle), ring(radius + FACE_RING, angle)]);
     }
     const k0 = -step / 2;
     line(3.5, [ring(radius, k0), ring(radius + KEYSTONE, k0)]);
