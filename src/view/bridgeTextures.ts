@@ -7,8 +7,8 @@ import { sunlit } from './sunlit';
 const SIZE = 512;
 const TILE = 2;
 const PX = SIZE / TILE;
-/** How deeply the joints of a wall seem cut, to the light. */
-const RELIEF = 2;
+/** How deeply the joints of a wall seem cut, to the light: the slope of a joint's edge. */
+const RELIEF = 3;
 
 type Ctx = CanvasRenderingContext2D;
 type Rand = () => number;
@@ -29,6 +29,41 @@ function tile(
   tex.colorSpace = space;
   tex.anisotropy = 8;
   tex.repeat.set(1 / TILE, 1 / TILE);
+  return tex;
+}
+
+/**
+ * Which way a surface of these heights faces, texel by texel. Worked out here, once, it is smoothed
+ * with distance and slant like any picture; a slope found on screen turns to noise on a steep view.
+ */
+function normals(heights: THREE.CanvasTexture | null): THREE.DataTexture | null {
+  if (!heights) return null;
+  const ctx = (heights.image as HTMLCanvasElement).getContext('2d') as Ctx;
+  const from = ctx.getImageData(0, 0, SIZE, SIZE).data;
+  const at = (x: number, y: number): number =>
+    (from[(((y + SIZE) % SIZE) * SIZE + ((x + SIZE) % SIZE)) * 4] as number) / 255;
+  const data = new Uint8Array(SIZE * SIZE * 4);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      // The canvas runs down and the texture up, so the rows are turned over.
+      const row = SIZE - 1 - y;
+      const nx = (at(x - 1, row) - at(x + 1, row)) * RELIEF;
+      const ny = (at(x, row + 1) - at(x, row - 1)) * RELIEF;
+      const long = Math.hypot(nx, ny, 1);
+      data.set(
+        [(nx / long) * 127.5 + 127.5, (ny / long) * 127.5 + 127.5, 127.5 / long + 127.5, 255],
+        (y * SIZE + x) * 4,
+      );
+    }
+  }
+  const tex = new THREE.DataTexture(data, SIZE, SIZE);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  tex.repeat.set(1 / TILE, 1 / TILE);
+  tex.needsUpdate = true;
   return tex;
 }
 
@@ -175,25 +210,24 @@ export function stoneMaterials(): StoneMaterials {
   const make = (
     color: string,
     map: THREE.Texture | null,
-    bumpMap: THREE.Texture | null = null,
+    normalMap: THREE.Texture | null = null,
   ): THREE.MeshStandardMaterial =>
     sunlit(
       new THREE.MeshStandardMaterial({
         map,
-        bumpMap,
-        bumpScale: RELIEF,
+        normalMap,
         color,
         roughness: 1,
         side: THREE.DoubleSide,
       }),
     );
   cache = {
-    rubble: make('#f2ece0', rubble(), rubble(true)),
+    rubble: make('#f2ece0', rubble(), normals(rubble(true))),
     ring: [make('#b9ab90', plain), make('#a39678', plain)],
     dressed: make('#c4b89e', plain),
     coping: make('#c4b89e', coping()),
     mortar: make('#6f6758', null),
-    brick: make('#ffffff', brickwork(), brickwork(true)),
+    brick: make('#ffffff', brickwork(), normals(brickwork(true))),
     brickRing: [make(BRICK, plain), make('#a64d2d', plain), make(BRICK_DARK, plain)],
     brickMortar: make(LIME, null),
   };
