@@ -343,7 +343,7 @@ describe('towpath AC-9, AC-10 and AC-12: full runs of 12 seeds, with the village
       const want = map.H + DEFAULT_CONFIG.towpath.height;
       // AC-9: today's bridges, with the track running on under each at its full width.
       for (const b of footpath.bridges) {
-        expect(b.halfSpan).toBeGreaterThanOrEqual(DEFAULT_CONFIG.path.bridgeHalfSpan);
+        expect(b.halfSpan).toBeGreaterThanOrEqual(DEFAULT_CONFIG.bridge.length / 2);
         if (!open(game, s[b.i] as Pt)) continue;
         for (let i = b.i - 4; i <= b.i + 4; i++) {
           for (const d of LEVEL) {

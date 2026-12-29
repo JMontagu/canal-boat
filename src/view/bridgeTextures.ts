@@ -132,13 +132,18 @@ function rubble(height = false): THREE.CanvasTexture | null {
   return tile(41, draw, height ? THREE.NoColorSpace : THREE.SRGBColorSpace);
 }
 
-/** New brick: one warm orange-red for a bridge's walls and ring, and the odd one burnt darker. */
-const BRICK = '#b45632';
-const BRICK_DARK = '#7c3c2b';
+/** A shade of a `#rrggbb` colour, `k` times as light. */
+const shade = (hex: string, k: number): string =>
+  `#${[1, 3, 5]
+    .map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
 const LIME = '#c9b99c';
 
 /** Courses of brick, breaking joint, in pale lime mortar; or their heights, joints raked back. */
-function brickwork(height = false): THREE.CanvasTexture | null {
+function brickwork(brick: string, height = false): THREE.CanvasTexture | null {
+  // Here and there one is burnt darker.
+  const dark = shade(brick, 0.68);
   const draw = (ctx: Ctx, rand: Rand): void => {
     ctx.fillStyle = height ? '#000000' : LIME;
     ctx.fillRect(0, 0, SIZE, SIZE);
@@ -146,7 +151,7 @@ function brickwork(height = false): THREE.CanvasTexture | null {
     const w = SIZE / 8;
     for (let r = 0; r < 16; r++) {
       for (let x = r % 2 ? -w / 2 : 0; x < SIZE; x += w) {
-        const colour = rand() < 0.09 ? BRICK_DARK : BRICK;
+        const colour = rand() < 0.09 ? dark : brick;
         const light = (rand() - 0.5) * 0.24;
         // Each brick stands a little proud of or back from its neighbours.
         const stands = Math.round(200 + light * 300);
@@ -195,41 +200,65 @@ export interface StoneMaterials {
   coping: THREE.MeshStandardMaterial;
   mortar: THREE.MeshStandardMaterial;
   brickMortar: THREE.MeshStandardMaterial;
-  /** The walls of a brick bridge. */
-  brick: THREE.MeshStandardMaterial;
-  /** The arch ring of a brick bridge: the walls' own brick in two shades, and a darker one. */
-  brickRing: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
 }
 
+export interface BrickMaterials {
+  /** The walls of a brick bridge. */
+  wall: THREE.MeshStandardMaterial;
+  /** Its arch ring: the walls' own brick in two shades, and a darker one. */
+  ring: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+}
+
+const make = (
+  color: string,
+  map: THREE.Texture | null,
+  normalMap: THREE.Texture | null = null,
+): THREE.MeshStandardMaterial =>
+  sunlit(
+    new THREE.MeshStandardMaterial({
+      map,
+      normalMap,
+      color,
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  );
+
 let cache: StoneMaterials | null = null;
+let plain: THREE.Texture | null = null;
 
 export function stoneMaterials(): StoneMaterials {
   if (cache) return cache;
   getMaterials(); // the shared painted light, set up once
-  const plain = dressed();
-  const make = (
-    color: string,
-    map: THREE.Texture | null,
-    normalMap: THREE.Texture | null = null,
-  ): THREE.MeshStandardMaterial =>
-    sunlit(
-      new THREE.MeshStandardMaterial({
-        map,
-        normalMap,
-        color,
-        roughness: 1,
-        side: THREE.DoubleSide,
-      }),
-    );
+  plain = dressed();
   cache = {
     rubble: make('#f2ece0', rubble(), normals(rubble(true))),
     ring: [make('#b9ab90', plain), make('#a39678', plain)],
     dressed: make('#c4b89e', plain),
     coping: make('#c4b89e', coping()),
     mortar: make('#6f6758', null),
-    brick: make('#ffffff', brickwork(), normals(brickwork(true))),
-    brickRing: [make(BRICK, plain), make('#a64d2d', plain), make(BRICK_DARK, plain)],
     brickMortar: make(LIME, null),
   };
   return cache;
+}
+
+let brickCache: { colour: string; set: BrickMaterials } | null = null;
+
+/** The materials of brick in this colour. Only the latest colour's are kept. */
+export function brickMaterials(colour: string): BrickMaterials {
+  if (brickCache?.colour === colour) return brickCache.set;
+  stoneMaterials();
+  for (const m of brickCache ? [brickCache.set.wall, ...brickCache.set.ring] : []) {
+    if (m === brickCache?.set.wall) {
+      m.map?.dispose();
+      m.normalMap?.dispose();
+    }
+    m.dispose();
+  }
+  const set: BrickMaterials = {
+    wall: make('#ffffff', brickwork(colour), normals(brickwork(colour, true))),
+    ring: [make(colour, plain), make(shade(colour, 0.93), plain), make(shade(colour, 0.68), plain)],
+  };
+  brickCache = { colour, set };
+  return set;
 }

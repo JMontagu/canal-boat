@@ -1,8 +1,9 @@
+import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { dist } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
-import { archHeightAt } from '../src/view/masonry';
+import { bridgeShape, soffitAt } from '../src/core/bridgeShape';
 import { BOAT_SINK, BOAT_SWAY, BoatModel } from '../src/view/structures';
 import { dig, makeGame, settle, surveyDig } from './helpers';
 
@@ -41,13 +42,17 @@ describe('undo and redo of path bridges (village-path AC-11)', () => {
   });
 });
 
+const shape = bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath);
+
 describe('water and the boat under path bridges (village-path AC-12)', () => {
   it('a route dug across the path fills to the dock, and the boat moors there', () => {
     const { game, map } = bridgedRoute();
     const samples = game.site.path.samples;
     for (const b of game.site.footpath.bridges) {
-      // On the boat's line, with the arch springing from the water level.
-      expect(dist(b.at, samples[b.i] as Pt)).toBeLessThan(1e-6);
+      // Its crown a little to the towpath's side of the boat's line, on the canal's own level.
+      const on = samples[b.i] as Pt;
+      const crown = { x: on.x + b.dir.z * shape.crown, z: on.z - b.dir.x * shape.crown };
+      expect(dist(b.at, crown)).toBeLessThan(1e-6);
       expect(b.level).toBe(map.H);
     }
     expect(game.toggleLock()).toBe('opened');
@@ -81,7 +86,7 @@ describe('water and the boat under path bridges (village-path AC-12)', () => {
           for (let i = 0; i < pos.count; i++) {
             v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
             if (v.y - level <= 0) continue;
-            worst = Math.min(worst, archHeightAt(v.x) - (v.y - level));
+            worst = Math.min(worst, soffitAt(shape, v.x) - (v.y - level));
           }
         });
         // Clear of the stone by a hand's breadth or more.

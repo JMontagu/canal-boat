@@ -1,3 +1,5 @@
+import { laneEnds } from '../src/core/pathRamps';
+import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/core/game';
@@ -5,7 +7,7 @@ import { edgeOf } from '../src/core/earthworks';
 import { deckEnds, onDeck, onDeckLine, type PathBridge } from '../src/core/footpath';
 import { distToPolyline, resamplePath } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
-import { archHeightAt, BRIDGE } from '../src/view/masonry';
+import { bridgeShape, soffitAt } from '../src/core/bridgeShape';
 import { PathBridges } from '../src/view/pathBridges';
 import { finishDig, frame, landAhead, makeGame, swell, wallPosts } from './helpers';
 
@@ -67,32 +69,38 @@ function steepest(game: Game): number {
   return g;
 }
 
-/** Heights of a bridge's deck ends, and of the ground just beyond them. */
+/** Heights of a bridge's lane where its masonry ends, and of the ramp or land just beyond. */
 function ends(game: Game, b: PathBridge): Array<{ deck: number; ground: number }> {
+  const lane = laneEnds(b, game.site.route.cfg);
   return deckEnds(b, 1).map((e, k) => {
     const out = { x: (e.x - b.at.x) / b.halfSpan, z: (e.z - b.at.z) / b.halfSpan };
     return {
-      deck: b.level + (k === 0 ? (b.ends?.left ?? 0) : (b.ends?.right ?? 0)),
-      ground: game.site.hm.surfaceAt(e.x + out.x * 0.3, e.z + out.z * 0.3),
+      deck: b.level + (k === 0 ? lane.left : lane.right),
+      // A ramp falls away at the hump's own slope, or a little steeper.
+      ground:
+        game.site.hm.surfaceAt(e.x + out.x * 0.3, e.z + out.z * 0.3) +
+        0.3 * (k === 0 ? b.grades!.left : b.grades!.right),
     };
   });
 }
 
+const shape = bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath);
+
 /** How high the bridge's stone stands over the water at `x` across the canal. */
 function deckOver(game: Game, x: number): number {
-  const view = new PathBridges(game.site.footpath);
+  const view = new PathBridges(game.site.footpath, game.site.map.seed);
   view.update(frame({ gameTime: game.time, cfg: game.site.route.cfg }));
-  const mesh = view.group.children[0] as THREE.Mesh;
+  const model = view.group.children[0] as THREE.Object3D;
   const b = game.site.footpath.bridges[0] as PathBridge;
   view.group.updateMatrixWorld(true);
   const from = new THREE.Vector3(b.at.x - b.dir.z * x, b.level + 20, b.at.z + b.dir.x * x);
-  const hit = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
+  const hit = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0)).intersectObject(model)[0];
   return (hit as THREE.Intersection).point.y - b.level;
 }
 
 describe('the village path over an embankment', () => {
   for (const height of [-0.4, -0.8, -1.3]) {
-    it(`pounds AC-15: climbs to its bridge on ramps no steeper than its own gradient, land at ${height}`, () => {
+    it(`pounds AC-15: climbs to its bridge on ramps no steeper than its hump, land at ${height}`, () => {
       const { game, cfg, at } = withPath(across, swell(height));
       survey(game, at, 26);
       game.approveSurvey();
@@ -100,15 +108,15 @@ describe('the village path over an embankment', () => {
       const [b, ...rest] = game.site.footpath.bridges;
       expect(rest).toEqual([]);
       for (const e of ends(game, b!)) expect(Math.abs(e.deck - e.ground)).toBeLessThan(0.08);
-      expect(steepest(game)).toBeLessThanOrEqual(cfg.path.maxGrade * 1.05);
+      expect(steepest(game)).toBeLessThanOrEqual(cfg.bridge.grade * 1.05);
       // It stands clear of the water, with the arch the boat passes under as it always was.
       expect(b!.level).toBe(game.site.map.H);
-      expect(deckOver(game, 0)).toBeCloseTo(BRIDGE.deck);
-      expect(archHeightAt(0)).toBeGreaterThan(1.4);
+      expect(deckOver(game, 0)).toBeCloseTo(shape.top, 1);
+      expect(soffitAt(shape, shape.crown)).toBeGreaterThan(1.4);
     });
   }
 
-  it('pounds AC-15: makes a ramp steeper, but never more than twice, where a building is in the way', () => {
+  it('pounds AC-15: makes a ramp steeper, but never more than the bridge’s most, where a building is in the way', () => {
     const { game, cfg, map, at } = withPath(across, swell(-1.3));
     const p = at(14, 13.5);
     map.village.houses.push({
@@ -119,8 +127,8 @@ describe('the village path over an embankment', () => {
     finishDig(game);
     const { grades } = game.site.footpath.bridges[0]!;
     const most = Math.max(grades!.left, grades!.right);
-    expect(most).toBeGreaterThan(cfg.path.maxGrade);
-    expect(most).toBeLessThanOrEqual(cfg.path.maxGrade * 2);
+    expect(most).toBeGreaterThan(cfg.bridge.grade);
+    expect(most).toBeLessThanOrEqual(cfg.bridge.maxGrade);
   });
 
   it('pounds AC-15: raises the ramps with the bridge, and undo and redo restore the ground exactly', () => {
@@ -166,12 +174,13 @@ describe('the village path over a cutting', () => {
       // Past its ends nothing is dug.
       for (const e of deckEnds(b, 1)) {
         const [x, z] = [e.x + (e.x - b.at.x) * 0.05, e.z + (e.z - b.at.z) * 0.05];
-        expect(hm.surfaceAt(x, z)).toBeCloseTo(hm.groundAt(x, z), 2);
+        // Where the lane ends higher than the land, earth is heaped up to it, but nothing is dug.
+        expect(hm.surfaceAt(x, z)).toBeGreaterThanOrEqual(hm.groundAt(x, z) - 0.01);
       }
-      expect(b.halfSpan).toBeGreaterThanOrEqual(cfg.path.bridgeHalfSpan);
+      expect(b.halfSpan).toBeGreaterThanOrEqual(cfg.bridge.length / 2);
       // The crown is as high over the water as on level ground, and never below the land.
       const crown = deckOver(game, 0);
-      expect(crown).toBeGreaterThanOrEqual(BRIDGE.deck - 1e-6);
+      expect(crown).toBeGreaterThanOrEqual(shape.top - 0.05);
       expect(crown).toBeGreaterThanOrEqual(Math.max(b.ends!.left, b.ends!.right) - 1e-6);
     });
   }
@@ -277,8 +286,12 @@ describe('the survey of the path’s works', () => {
     expect(sketch.bridges[0]).toMatchObject({ halfSpan: built.halfSpan, ends: built.ends });
     // The ramps' tops are the ground the path then runs on.
     expect(sketch.ramps!.length).toBeGreaterThan(20);
-    for (const h of sketch.ramps!)
+    // All but their first step, which lies in and against the masonry.
+    for (const h of sketch.ramps!) {
+      const end = h.from;
+      if (!end || (h.x - end.x) * end.out.x + (h.z - end.z) * end.out.z < 0.5) continue;
       expect(hm.surfaceAt(h.x, h.z)).toBeGreaterThanOrEqual(h.top - 0.05);
+    }
     // The old line over the ramps is drawn as a strip too.
     expect(sketch.stretches.length).toBeGreaterThanOrEqual(2);
     for (const s of sketch.stretches)
@@ -342,9 +355,9 @@ describe('full runs with the path', () => {
           for (const e of ends(game, b))
             expect(Math.abs(e.deck - e.ground), `seed ${seed}`).toBeLessThan(0.15);
           for (const g of [b.grades!.left, b.grades!.right])
-            expect(g).toBeLessThanOrEqual(cfg.path.maxGrade * 2);
+            expect(g).toBeLessThanOrEqual(cfg.bridge.maxGrade);
         }
-        expect(steepest(game), `seed ${seed}`).toBeLessThanOrEqual(cfg.path.maxGrade * 2 * 1.05);
+        expect(steepest(game), `seed ${seed}`).toBeLessThanOrEqual(cfg.bridge.maxGrade * 1.05);
       }
     });
   }

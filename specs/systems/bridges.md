@@ -186,6 +186,9 @@ The build updates these specs in the same change:
 - In a hard layout, such as crossings close together or a bridge squeezed between a house and the
   canal, even a ramp of 1 in 2 may not fit. The bridge still goes in the best place there, and its
   ramp may then be steeper or end in a step. It never blocks a line, and never reaches into the water.
+- Where the path is re-routed to such a bridge, it may climb natural land more steeply than its own
+  gradient, as far as its re-routing already allows (up to twice). Seen on a made-up canal that
+  crosses the path again and again, at up to 1.5 times.
 
 ## Tuning
 

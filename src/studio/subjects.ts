@@ -10,7 +10,6 @@ import { turnCircles } from '../core/steering';
 import { flowerPaper } from '../view/flowerDrawings';
 import { FlowerField } from '../view/flowers';
 import { GrassField } from '../view/grass';
-import { createArchBridge } from '../view/masonry';
 import { PaperCutouts } from '../view/paperCutouts';
 import { TerrainMesh } from '../view/terrainMesh';
 import { treePaper } from '../view/treeDrawings';
@@ -266,17 +265,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'shade. The in-game views show them thinning with distance from the camera (from ' +
       `${DEFAULT_CONFIG.nature.grassNear} to ${DEFAULT_CONFIG.nature.grassFar} units).`,
     build: () => grassScene(),
-  },
-  {
-    id: 'path-bridge',
-    title: 'Village path bridge',
-    notes: 'A stone arch bridge as the masons build it over the canal, at the default size.',
-    build: () => ({
-      // The canal runs across the view, so the front camera sees the arch.
-      group: createArchBridge({ x: 0, z: 0 }, { x: 0, z: 1 }, 0),
-      views: [],
-      focus: { center: new THREE.Vector3(0, 1, 0), radius: 7 },
-    }),
   },
   {
     id: 'bridge-brick',

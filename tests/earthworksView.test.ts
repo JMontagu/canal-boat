@@ -4,7 +4,7 @@ import type { Slope } from '../src/core/earthworks';
 import type { PathBridge } from '../src/core/footpath';
 import { Heightmap } from '../src/core/heightmap';
 import { Hachures } from '../src/view/hachures';
-import { BRIDGE, createArchBridge, createHoldingWall } from '../src/view/masonry';
+import { createHoldingWall } from '../src/view/masonry';
 import { PathCutouts } from '../src/view/pathCutouts';
 import { TerrainMesh } from '../src/view/terrainMesh';
 
@@ -40,33 +40,6 @@ describe('Hachures', () => {
 });
 
 describe('stonework at earthworks', () => {
-  it('pounds AC-15: ends a bridge at the land, its crown never below the land or the usual height', () => {
-    const size = { halfSpan: 6, length: 3.2 };
-    const crown = (left: number, right: number): number =>
-      boxOf(createArchBridge({ x: 0, z: 0 }, { x: 0, z: 1 }, 0, { ...size, ends: { left, right } }))
-        .max.y;
-    expect(crown(1, 1.4)).toBeCloseTo(BRIDGE.deck);
-    expect(crown(1, 3)).toBeCloseTo(3);
-  });
-
-  it('puts the end on the left of the canal’s way on the left', () => {
-    // The canal runs along +z, so its left is -x.
-    const mesh = createArchBridge({ x: 0, z: 0 }, { x: 0, z: 1 }, 0, {
-      halfSpan: 6,
-      length: 3.2,
-      ends: { left: 1.5, right: 0 },
-    });
-    const pos = mesh.geometry.getAttribute('position');
-    const topAt = (x: number): number => {
-      let y = -Infinity;
-      for (let i = 0; i < pos.count; i++)
-        if (Math.abs(pos.getX(i) - x) < 1e-3) y = Math.max(y, pos.getY(i));
-      return y;
-    };
-    expect(topAt(-6)).toBeCloseTo(1.5);
-    expect(topAt(6)).toBeCloseTo(0);
-  });
-
   it('builds a holding wall through its posts, stepping down with the slope', () => {
     const wall = createHoldingWall([
       { earth: { x: 0, z: 0 }, outer: { x: 0, z: 0.7 }, top: 1, foot: -0.3 },

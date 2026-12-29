@@ -94,6 +94,8 @@ export interface Config {
     /** The worn earth of the village path. */
     pathColor: string;
     towpathColor: string;
+    /** The brick of a brick bridge. */
+    brickColor: string;
     /** The trees' leaves where the sun catches them, and in their depths. */
     leafLight: string;
     leafDark: string;
@@ -180,13 +182,6 @@ export interface Config {
     towpathOffset: number;
     /** How worn the scar of a re-routed path's old line is, as a share of the path. */
     scarStrength: number;
-    /**
-     * Half the length of a path bridge the masons build over the player's canal, from the canal's
-     * centre line to the end of each abutment. The supply and outflow canals have no bridges.
-     */
-    bridgeHalfSpan: number;
-    /** Width of a path bridge over the player's canal, along the canal. */
-    bridgeWidth: number;
   };
   /** The humpback bridges that carry the village path over the player's canal. */
   bridge: {
@@ -267,6 +262,7 @@ export const DEFAULT_CONFIG: Config = {
     waterOpacity: 0.88,
     waterSky: 0.8,
     pathColor: '#c2a488',
+    brickColor: '#b45632',
     towpathColor: '#978367',
     leafLight: '#8d9148',
     leafDark: '#37431f',
@@ -320,8 +316,6 @@ export const DEFAULT_CONFIG: Config = {
     wander: 0.5,
     towpathOffset: 1.2,
     scarStrength: 0.45,
-    bridgeHalfSpan: 5.4,
-    bridgeWidth: 3.2,
   },
   bridge: {
     width: 3.2,

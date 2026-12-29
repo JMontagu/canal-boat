@@ -25,7 +25,15 @@ export interface PoundShape {
 export interface Heap extends Pt {
   top: number;
   half: number;
+  /**
+   * Set on a bridge's ramp: the end of the masonry and the way out from it. The heap then raises
+   * the ground over the canal's own cut, so the way up has no notch in it, but only out from there.
+   */
+  from?: Pt & { out: Pt };
 }
+
+/** How far back into the masonry a ramp's earth reaches, so the grid leaves no dip at its end. */
+export const UNDER = 0.5;
 
 /** The furthest a slope is followed from the canal, so a slope that never lands still ends. */
 const FAR = 16;
@@ -433,6 +441,18 @@ export class EarthField {
       around(hm, h, Math.max(r.left, r.right) + near, (idx, d, dx, dz) => {
         if (d > (dx * left.x + dz * left.z >= 0 ? r.left : r.right) + near) return;
         if (keep?.({ x: h.x + dx, z: h.z + dz })) return;
+        const end = h.from;
+        if (end) {
+          const beyond = (h.x + dx - end.x) * end.out.x + (h.z + dz - end.z) * end.out.z;
+          if (beyond < -UNDER) return;
+          // Never into water nor on to a towpath: those of any stretch of canal stay as they are.
+          // Behind the masonry's end, keep a grid step off a track too: the ground between grid
+          // points is shared, and the track may run close by there.
+          const track = this.track[idx] as number;
+          const past = beyond < -hm.spacing / 2 && s.towpath ? hm.spacing / s.towpath.width : 0;
+          if ((this.channel[idx] as number) < RIM_AT && !(track >= -past && track <= 1 + past))
+            this.lift[idx] = Math.max(this.lift[idx] as number, heapAt(d, h.top, h.half, s.canal));
+        }
         this.raise(idx, heapAt(d, h.top, h.half, s.canal));
         touched?.(idx);
       });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LockStructure } from '../src/view/structures';
 import type { Pt } from '../src/core/heightmap';
-import { BRIDGE, createArchBridge, createQuay, createStoneBanks } from '../src/view/masonry';
+import { createQuay, createStoneBanks } from '../src/view/masonry';
 import { getMaterials, stoneTexture, timberTexture } from '../src/view/materials';
 import { generateMap, type MapData } from '../src/core/mapgen';
 import { World } from '../src/view/world';
@@ -60,36 +60,6 @@ describe('createStoneBanks', () => {
     const box = boundsOf(createStoneBanks(curve, style));
     expect(box.max.z).toBeGreaterThan(3 + 2);
     expect(box.min.z).toBeLessThan(-3 - 2);
-  });
-});
-
-describe('createArchBridge', () => {
-  const bridge = createArchBridge({ x: 0, z: 0 }, { x: 0, z: 1 }, 0);
-  bridge.updateMatrixWorld(true);
-  const ray = (x: number, y: number): THREE.Raycaster =>
-    new THREE.Raycaster(new THREE.Vector3(x, y, -10), new THREE.Vector3(0, 0, 1));
-
-  it('spans the canal and rises to a deck above the ground', () => {
-    const box = boundsOf(bridge);
-    expect(box.max.x).toBeCloseTo(BRIDGE.halfSpan);
-    expect(box.min.x).toBeCloseTo(-BRIDGE.halfSpan);
-    expect(box.max.y).toBeCloseTo(BRIDGE.deck);
-    expect(box.max.z - box.min.z).toBeCloseTo(BRIDGE.length);
-  });
-
-  it('lets a boat through the arch along the canal, and blocks the piers and the crown', () => {
-    expect(ray(0, 0.8).intersectObject(bridge).length).toBe(0);
-    expect(ray(0, 1.2).intersectObject(bridge).length).toBe(0);
-    expect(ray(3.5, 0.8).intersectObject(bridge).length).toBeGreaterThan(0);
-    expect(ray(0, 1.8).intersectObject(bridge).length).toBeGreaterThan(0);
-  });
-
-  it('is turned to follow the canal direction', () => {
-    const turned = createArchBridge({ x: 5, z: 5 }, { x: 1, z: 0 }, 6);
-    const box = boundsOf(turned);
-    expect(box.max.z - box.min.z).toBeCloseTo(BRIDGE.halfSpan * 2);
-    expect(box.max.x - box.min.x).toBeCloseTo(BRIDGE.length);
-    expect(box.min.y).toBeCloseTo(5);
   });
 });
 
@@ -216,12 +186,8 @@ describe('World stonework', () => {
     world.update(0, 0, 0);
     expect(game.site.footpath.bridges.length).toBeGreaterThan(0);
     const stone = stoneMeshes(world);
-    expect(arches(stone)).toHaveLength(game.site.footpath.bridges.length);
-    for (const m of arches(stone)) {
-      let p: THREE.Object3D | null = m;
-      while (p && p !== world.pathBridges.group) p = p.parent;
-      expect(p).toBe(world.pathBridges.group);
-    }
+    expect(world.pathBridges.group.children).toHaveLength(game.site.footpath.bridges.length);
+    expect(arches(stone)).toHaveLength(0);
     for (const [name, line] of linedCanals(map))
       expect(coveredSamples(stone, line, map.H), name).toBe(0);
     world.dispose();

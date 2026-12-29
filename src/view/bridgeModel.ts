@@ -22,7 +22,7 @@ import {
   wallGeometry,
 } from './bridgeParts';
 import type { WallSlice } from './bridgeParts';
-import { stoneMaterials } from './bridgeTextures';
+import { brickMaterials, stoneMaterials } from './bridgeTextures';
 import { getMaterials } from './materials';
 import { brushedMaterial, sunlit } from './sunlit';
 
@@ -93,7 +93,8 @@ export function createBridgeModel(
 ): BridgeModel {
   const mats = getMaterials();
   const stone = stoneMaterials();
-  const walls = material === 'brick' ? stone.brick : stone.rubble;
+  const fired = material === 'brick' ? brickMaterials(cfg.look.brickColor) : null;
+  const walls = fired?.wall ?? stone.rubble;
   const { dressed } = stone;
   // One face only: lit from both, a lane shades itself in stripes.
   // Lane, towpath and fill are ground, so they are painted in dabs as the ground is.
@@ -177,7 +178,7 @@ export function createBridgeModel(
         // Brick takes its darker one here and there; stone only its two tones.
         const tone = (j: number): number =>
           brick && (i * 7 + j * 5 + r * 3) % 13 === 0 ? 2 : (i + j + r) % 2;
-        const set = brick ? stone.brickRing : stone.ring;
+        const set = fired?.ring ?? stone.ring;
         lay(r0, r1, (i + r) % 2 === 1, (j) => set[tone(j)] as THREE.Material);
       }
     const course = new THREE.Group();

@@ -1,58 +1,85 @@
 import * as THREE from 'three';
+import { bridgeMaterial, bridgeShape, type BridgeMaterial } from '../core/bridgeShape';
 import { risen } from '../core/buildQueue';
+import type { Config } from '../core/config';
 import type { FootPath, PathBridge } from '../core/footpath';
-import { BRIDGE, createArchBridge } from './masonry';
+import { createBridgeModel, type BridgeModel } from './bridgeModel';
 import type { Frame, View } from './view';
 
-/** How far below its place a bridge starts as it rises: its whole height, abutments and deck. */
-const SUNK = BRIDGE.deck + 1;
+/** The model of a bridge of the village path, stood in its place over the canal. */
+export function placedBridge(b: PathBridge, cfg: Config, material: BridgeMaterial): BridgeModel {
+  const { left = 0, right = 0 } = b.ends ?? {};
+  const shape = bridgeShape(cfg.bridge, cfg.towpath, {
+    reach: [b.halfSpan, b.halfSpan],
+    land: [left, right],
+  });
+  const model = createBridgeModel({ ...shape, width: b.width }, cfg, material);
+  // The model is drawn about the canal's centre line, with the towpath's side along its x.
+  model.group.position.set(b.at.x - b.dir.z * shape.crown, b.level, b.at.z + b.dir.x * shape.crown);
+  model.group.rotation.y = Math.atan2(b.dir.x, b.dir.z);
+  return model;
+}
 
 /**
- * The stone arch bridges that carry the village path over the dug canal. Each rises out of the
- * ground when the masons reach it, over the walls' rise time, like the retaining walls.
+ * The humpback bridges that carry the village path over the dug canal, brick or stone by the map's
+ * seed. Each is built in its three beats when the masons reach it.
  */
 export class PathBridges implements View {
   readonly group = new THREE.Group();
-  private meshes: Array<{ bridge: PathBridge; mesh: THREE.Mesh }> = [];
-  private revision = -1;
+  private models: Array<{ bridge: PathBridge; model: BridgeModel }> = [];
+  private built = '';
 
-  constructor(private readonly path: FootPath) {}
+  constructor(
+    private readonly path: FootPath,
+    private readonly seed: number,
+  ) {}
 
-  /** How many bridges show any height at the moment. */
+  /** How many bridges show anything at the moment. */
   get visible(): number {
-    return this.meshes.filter((m) => m.mesh.visible).length;
+    return this.models.filter((m) => m.model.group.visible).length;
   }
 
   update({ gameTime: time, cfg }: Frame): void {
-    if (this.path.revision !== this.revision) this.rebuild();
-    for (const { bridge, mesh } of this.meshes) {
+    const material = bridgeMaterial(this.seed, cfg.bridge.brickShare);
+    const { pathColor, towpathColor, soil, brickColor } = cfg.look;
+    const key = JSON.stringify([
+      this.path.revision,
+      material,
+      cfg.bridge,
+      cfg.towpath,
+      cfg.canal,
+      [pathColor, towpathColor, soil, brickColor],
+    ]);
+    if (key !== this.built) {
+      this.built = key;
+      this.rebuild(cfg, material);
+    }
+    for (const { bridge, model } of this.models) {
       const g = risen(bridge.t0, time, cfg.canal.wallRise);
-      mesh.visible = g > 0.001;
-      const { left = 0, right = 0 } = bridge.ends ?? {};
-      mesh.position.y = bridge.level - (SUNK + Math.max(left, right)) * (1 - g);
+      model.group.visible = g > 0.001;
+      model.pose(g);
     }
   }
 
-  private rebuild(): void {
-    this.revision = this.path.revision;
-    for (const { mesh } of this.meshes) {
-      mesh.geometry.dispose();
-      mesh.removeFromParent();
-    }
-    this.meshes = this.path.bridges.map((bridge) => {
-      const mesh = createArchBridge(bridge.at, bridge.dir, bridge.level, {
-        halfSpan: bridge.halfSpan,
-        length: bridge.width,
-        ends: bridge.ends,
-      });
-      this.group.add(mesh);
-      return { bridge, mesh };
+  private rebuild(cfg: Config, material: BridgeMaterial): void {
+    this.clear();
+    this.models = this.path.bridges.map((bridge) => {
+      const model = placedBridge(bridge, cfg, material);
+      this.group.add(model.group);
+      return { bridge, model };
     });
   }
 
+  private clear(): void {
+    for (const { model } of this.models) {
+      model.dispose();
+      model.group.removeFromParent();
+    }
+    this.models = [];
+  }
+
   dispose(): void {
-    for (const { mesh } of this.meshes) mesh.geometry.dispose();
-    this.meshes = [];
+    this.clear();
     this.group.removeFromParent();
   }
 }

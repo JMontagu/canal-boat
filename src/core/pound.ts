@@ -200,7 +200,7 @@ export class Pound implements Revised {
     const share = risen(b.t0, this.raised.time, this.raised.rise);
     if (share <= 0) return;
     const { points, bridges } = this.footpath;
-    for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg.path))
+    for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg))
       this.field.addRamp(partRaised(this.hm, ramp, share), this.shape, touched, (p) =>
         this.keepOut.fixed(p),
       );
