@@ -17,5 +17,7 @@ it is still cheap to change, and only then put into the game world.
    An animation video asked for during design is for quick feedback before deeper investment:
    make it small, at a low frame rate, short and to the point, in whatever format is cheapest to
    produce (such as a 480x270 GIF at 10 frames a second).
+   A change confined to the studio doesn't touch the game, so it needs `npm run check` but not
+   `npm run e2e` or `npm run qa:play`; those wait for the world.
 4. **World:** only then wire it into the game (`World`, core), and check it there in the QA
    playthrough; its screenshot is the final check, and goes in the changelog.

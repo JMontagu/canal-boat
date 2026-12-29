@@ -9,7 +9,8 @@ spec's settings, and placement on the seeds is not measured.
 
 ## Stages
 
-1. **Studio** (AC-14, studio part): built, waiting for the owner's review. No PR yet.
+1. **Studio** (AC-14, studio part): finished; the owner approved the design on 2026-12-29. Sheets and
+   animation are `docs/studio/bridge-*`.
 2. **In the world** (AC-1 to 5, 9, 11 to 13, 15, 16): planned.
 3. **Three beats** (AC-6 to 8): planned. `BridgeModel.pose(t)` already shows any point of them.
 4. **Survey paper and QA screenshots** (AC-10, AC-14): planned. `standingElevation` draws it.
@@ -18,14 +19,12 @@ For stage 2:
 
 - `src/core/bridgeShape.ts` is the shape (crown toward the towpath, lane, soffit, pinch). Its
   `BRIDGE_DEFAULTS` move to a `bridge` config group, with panel rows; `maxGrade`, `buildTime`,
-  `brickShare` and `look.brickColor` (`BRICK` in `bridgeModel.ts`) are still to add.
+  `brickShare` and `look.brickColor` (`BRICK` in `bridgeTextures.ts`) are still to add.
 - The studio heaps ramps on to the shaped ground itself (`heap` in `src/studio/bridges.ts`), past
   the masonry's ends only, over the canal's cut. The game needs this in `earthworks.ts`.
 - Crown lane 2.65 over the water, arch rise 0.5, springing 1.9, lane straight from 1.2 off the crown.
 - Surfaces in one plane flicker: the lane clears the ring's stones by over 0.025 (tested), and the
   ramps' earth sits 0.05 under the lane at the masonry's ends. Keep both in the game.
-- The ring is one mesh per stone, about 75 a bridge. Merge each course by material in the world,
-  as a draw call each is too many under SwiftShader.
 - At the studio review the owner moved the pinch to the end, with the ramps (`groundShare`), had the
   walls grow course by course and the frame struck timber by timber. The spec says so now. In the
   world the ramps and pinch follow `groundShare`, and `LineJob` need not narrow water early.
@@ -41,6 +40,7 @@ For stage 2:
 - The walls' joints have relief from a normal map worked out from each wall's heights (`RELIEF`). A
   bump map turned to black scales on steeply seen faces. Check in
   the game that it doesn't shimmer as the camera moves.
+- The lane, towpath ledge and fill use `brushedMaterial`, as ground does.
 - Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
   building (the game already builds before the water).
 - The owner gave reference images: `docs/studio/reference/`.
@@ -355,7 +355,7 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
 - `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `efa53cb08758` the new bridge, posed by beat
+- `src/view/bridgeModel.ts` `c13a89c92bff` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
 - `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
 - `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes

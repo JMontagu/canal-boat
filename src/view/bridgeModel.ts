@@ -23,7 +23,7 @@ import {
 import type { WallSlice } from './bridgeParts';
 import { stoneMaterials } from './bridgeTextures';
 import { getMaterials } from './materials';
-import { sunlit } from './sunlit';
+import { brushedMaterial, sunlit } from './sunlit';
 
 export type BridgeMaterial = 'brick' | 'stone';
 
@@ -53,12 +53,20 @@ export interface BridgeModel {
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 
-/** One material per colour and use, shared by every bridge and kept for the life of the page. */
-function shared(color: string, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardMaterial {
-  const key = `${color} ${side}`;
+/**
+ * One material per colour and use, shared by every bridge and kept for the life of the page.
+ * `brushed` breaks its colour into the ground's own dabs.
+ */
+function shared(
+  color: string,
+  side: THREE.Side = THREE.DoubleSide,
+  brushed = false,
+): THREE.MeshStandardMaterial {
+  const key = `${color} ${side} ${brushed}`;
   let found = materials.get(key);
   if (!found) {
-    found = sunlit(new THREE.MeshStandardMaterial({ color, roughness: 1, side }));
+    const params = { color, roughness: 1, side };
+    found = brushed ? brushedMaterial(params, 1) : sunlit(new THREE.MeshStandardMaterial(params));
     materials.set(key, found);
   }
   return found;
@@ -87,9 +95,10 @@ export function createBridgeModel(
   const walls = material === 'brick' ? stone.brick : stone.rubble;
   const { dressed } = stone;
   // One face only: lit from both, a lane shades itself in stripes.
-  const lane = shared(cfg.look.pathColor, THREE.FrontSide);
-  const ledge = shared(cfg.look.towpathColor);
-  const soil = shared(cfg.look.soil);
+  // Lane, towpath and fill are ground, so they are painted in dabs as the ground is.
+  const lane = shared(cfg.look.pathColor, THREE.FrontSide, true);
+  const ledge = shared(cfg.look.towpathColor, THREE.DoubleSide, true);
+  const soil = shared(cfg.look.soil, THREE.DoubleSide, true);
   const { crown, half, width: w, radius, centre, springing } = shape;
   const group = new THREE.Group();
   const base = new THREE.Group(); // abutments
