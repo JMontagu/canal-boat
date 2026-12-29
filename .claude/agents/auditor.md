@@ -22,9 +22,9 @@ Your context is small and the code is large: keep to "Keep context small" in `AG
 - History: `git log --oneline -- <path>`, `git log -S<name>`, `git log -L <from>,<to>:<path>`,
   `git blame -L <from>,<to> <path>`, `git show <commit>:<path> | sed -n '1,80p'`.
 
-Bash is for reading: `grep`, `rg`, `sed -n` (printing only), `cat`, `head`, `tail`, `wc`, `ls`,
-`sort`, `uniq`, the git commands that only read, and `npx prettier --write|--check specs/audits/...`.
-Pipes, `&&` and `2>/dev/null` are fine. Writing redirects, `$...` and backticks are refused. If a
+Bash is for reading: `grep`, `rg`, `find`, `sed -n` (printing only), `cat`, `head`, `tail`, `wc`,
+`ls`, `sort`, `uniq`, the git commands that only read, and `npx prettier --write|--check specs/audits/...`.
+Pipes, `&&` and `2>/dev/null` are fine. Writing redirects, `$...`, backticks and unquoted braces are refused. If a
 command is refused, don't try another way round it.
 
 ## Full audit or update

@@ -1,7 +1,6 @@
 # Agent guide: Navigation (alpha sandbox)
 
-Instructions for coding agents working in this repo. Read `README.md` for what the game does and
-how it is played. This file covers how to work on it.
+How to work on this repo. `README.md` says what the game does and how it is played.
 
 ## Project
 
@@ -50,9 +49,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   settings at the time. The ground is worked out this way (`Pound`, `src/core/pound.ts`). Some
   older code still copies settings when it builds (bridge sizes, stonework); don't add more, and when adding a setting, check that
   changing it live updates the world.
-- **One generic kind per thing the canal destroys.** Anything the works clear away is handled by
-  kind, never as a special case (see "Shown on paper in the survey" below, and
-  `src/core/footprint.ts`).
+- **One generic kind per thing the canal destroys**, never a special case (see "Shown on paper"
+  below, and `src/core/footprint.ts`).
 - **Don't over-fit hard problems.** Get the realistic cases working and tested, accept imperfect
   behaviour in rare or synthetic edge cases, and record those limits in the spec. Check that a
   failing test input is one the game can produce before chasing it.
@@ -113,14 +111,11 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   written. Scope that comes up while building goes back through the spec the same way.
 - Cite acceptance criteria (`survey AC-2`) in tests and commit messages. When behaviour changes,
   update the system spec in the same change.
-- **The loop:** a feature goes through `/spec <idea>` (draft with the owner until they adopt it;
-  the adoption is opened as a one-PR stack, `adopt-<id>`, which the owner merges), then `/build`
-  in a fresh context, stacking its PRs on top of the adoption's. A Stop
-  hook (`.claude/hooks/handoff.sh`) types `/clear`, `/model sonnet` and `/build` into the iTerm2
-  session once a spec is adopted. While `/spec` runs, `.claude/hooks/spec-guard.py` keeps that session to specs
-  (only its sub-agents read the code), and `.claude/hooks/adopt.py` does the adoption
-  once the owner approves it. To lift the guard by hand: `! rm .claude/state/spec-session`. See
-  `.claude/skills/spec` and `.claude/skills/build`.
+- **The loop:** `/spec <idea>` drafts with the owner until they adopt it, as a one-PR stack
+  `adopt-<id>` that the owner merges; `/build`, in a fresh context, stacks its PRs on top
+  (`adopt.py` adopts once the owner approves, and `handoff.sh` starts `/build` in iTerm2). While
+  `/spec` runs, `spec-guard.py` (in `.claude/hooks`) keeps that session to specs; lift it with
+  `! rm .claude/state/spec-session`. See `.claude/skills/spec` and `.claude/skills/build`.
 
 ## Read when you need it
 
