@@ -23,6 +23,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # a __pycache__ here would leave the working tree dirty
+import pulls  # noqa: E402
 from specfile import (AC_FORM, criteria, field, front_matter, newest_adoption,  # noqa: E402
                       remote_branches)
 
@@ -136,16 +137,15 @@ def check(arg):
         branch = newest_adoption(remote, spec_id)
     base = 'main'
     if branch in remote:
-        code, state, err = run('gh', 'pr', 'view', branch, '--json', 'state', '--jq', '.state')
-        if code != 0:
-            fail(f'cannot read the PR for {branch} ({err or "gh failed"}).')
+        try:
+            state = pulls.state(pulls.resolve(branch))
+        except pulls.Refused as e:
+            fail(f'cannot read the PR for {branch} ({e}).')
         if state == 'OPEN':
             base = branch
         elif state == 'CLOSED':
             fail(f'the adoption PR {branch} was closed without merging. Adopt the spec again '
                  'with /spec.')
-        elif state != 'MERGED':
-            fail(f'the adoption PR {branch} is in an unknown state: {state or "none"}.')
 
     current = git('branch', '--show-current', why='cannot read the current branch')
     git('switch', '-q', base, why=f'cannot switch to {base}')

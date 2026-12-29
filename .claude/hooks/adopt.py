@@ -13,8 +13,8 @@
    replaces any older one there. Set the spec's status to adopted and its updated date, and its row
    in the specs/README.md Index. Prettier, then commit as "Adopt spec: <id>", with the goal and the
    new or changed ACs in the body.
-4. Push. A new branch becomes a gh stack of one with its PR open (gh stack submit --auto --open).
-   Write the PR description. The owner merges it; /build stacks its own PRs on top of it.
+4. Push, and open the PR or rewrite its description (pulls.py). The owner merges it; /build
+   stacks its own PRs on top of it.
 5. Write the hand-off marker for /build (spec path, adopt SHA, branch), and turn off the /spec
    guard.
 
@@ -28,9 +28,9 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 
 sys.dont_write_bytecode = True  # a __pycache__ here would leave the working tree dirty
+import pulls  # noqa: E402
 from specfile import (AC_FORM, adoption_number, criteria, field, front_matter,  # noqa: E402
                       newest_adoption, remote_branches)
 
@@ -157,15 +157,14 @@ def choose_branch(spec_id):
     newest = newest_adoption(remote, spec_id)
     closed = None
     if newest:
-        ok, state = run('gh', 'pr', 'view', newest, '--json', 'state', '--jq', '.state')
-        if not ok:
-            fail(f'cannot read the PR for {newest}, an earlier adoption of this spec:\n{state}')
+        try:
+            state = pulls.state(pulls.resolve(newest))
+        except pulls.Refused as e:
+            fail(f'cannot read the PR for {newest}, an earlier adoption of this spec:\n{e}')
         if state == 'OPEN':
             return newest, True, None
         if state == 'CLOSED':
             closed = newest
-        elif state != 'MERGED':
-            fail(f'the PR for {newest} is in an unknown state: {state or "none"}.')
     local = git('branch', '--format=%(refname:short)').split()
     last = max([adoption_number(b, spec_id) or 0 for b in remote + local], default=0)
     return f'adopt-{spec_id}' + (f'-{last + 1}' if last else ''), False, closed
@@ -273,21 +272,6 @@ def main():
     # 4. Pushed, with its PR open. Past this point the commit is safe on its branch, and main is
     # untouched, so a failure only needs the step finished by hand.
     left = f'The commit {sha[:7]} is on {branch}; main is untouched.'
-    if amending:
-        ok, msg = run('git', 'push', '-q', 'origin', branch)
-        if not ok:
-            fail(f'git push failed:\n{msg}\n{left}')
-    else:
-        run('git', 'fetch', '-q', '.', 'origin/main:main')  # keep local main up to date, if it can be
-        ok, msg = run('gh', 'stack', 'init', branch)
-        if not ok:
-            fail(f'gh stack init {branch} failed:\n{msg}\n{left}')
-        ok, msg = run('gh', 'stack', 'submit', '--auto', '--open')
-        if not ok:
-            fail(f'gh stack submit failed:\n{msg}\n{left}')
-    ok, url = run('gh', 'pr', 'view', branch, '--json', 'url', '--jq', '.url')
-    if not ok:
-        fail(f'no PR found for {branch}:\n{url}\n{left}')
     pr_body = [f'Adopts the spec `{spec}`. Specs only, no code.', '']
     if goal:
         pr_body += [f'**Goal:** {goal}', '']
@@ -295,19 +279,29 @@ def main():
     if acs:
         pr_body += ['Acceptance criteria this adoption adds or changes:', ''] + acs + ['']
     pr_body += ['/build stacks the implementation on top of this PR.', '', pr_footer, '']
-    with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
-        f.write('\n'.join(pr_body))
-    ok, msg = run('gh', 'pr', 'edit', branch, '--body-file', f.name)
-    os.remove(f.name)
+    pr_body = '\n'.join(pr_body)
+    run('git', 'fetch', '-q', '.', 'origin/main:main')  # keep local main up to date, if it can be
+    ok, msg = run('git', 'push', '-q', '-u', 'origin', branch)
     if not ok:
-        print(f'The PR description was not written:\n{msg}', file=sys.stderr)
+        fail(f'git push failed:\n{msg}\n{left}')
     above = ''
-    if amending:
-        ok, numbers = run('gh', 'pr', 'list', '--base', branch, '--state', 'open',
-                          '--json', 'number', '--jq', '.[].number')
-        if ok and numbers:
-            prs = ', '.join(f'#{n}' for n in numbers.split())
-            above = f' Stacked on it: {prs}. Run gh stack sync to bring the stack up to date.'
+    try:
+        if not amending:
+            url = pulls.create(branch, 'main', f'Adopt spec: {spec_id}', pr_body)['html_url']
+        else:
+            pr = pulls.resolve(branch)
+            url = pr['html_url']
+            try:
+                pulls.api('PATCH', f"pulls/{pr['number']}", {'body': pr_body})
+                stacked = pulls.above(branch)
+                if stacked:
+                    prs = ', '.join(f'#{n}' for n in stacked)
+                    above = (f' Stacked on it: {prs}. Rebase them onto {branch} and submit again '
+                             '(docs/process/pull-requests.md).')
+            except pulls.Refused as e:
+                print(f'The PR description was not written:\n{e}', file=sys.stderr)
+    except pulls.Refused as e:
+        fail(f'no PR for {branch}:\n{e}\n{left}')
 
     # 5. Hand-off marker for /build; guard off.
     os.makedirs(STATE, exist_ok=True)

@@ -127,7 +127,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - `docs/process/look-dev.md`: before designing a new entity or changing how one looks. It goes
   through the look-dev studio, and the owner's review, before the game world.
 - `docs/process/pull-requests.md`: before making a branch or opening, updating or merging a pull
-  request. They are `gh stack` stacks, even a single PR, and the owner merges.
+  request. They are GitHub stacks, even a single PR, made with `.claude/hooks/pulls.py`, and the
+  owner merges.
 - `docs/process/releases.md`: before a release, and before committing any change that players will
   notice, which needs a changelog line in the same commit.
 - `TODO.md`: known bugs, skipped tests and open work. Read it before working on QA, e2e tests, speed
