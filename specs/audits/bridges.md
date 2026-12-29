@@ -356,5 +356,5 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
 - `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
 - `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes
-- `tests/bridgeShape.test.ts` `81901329c8bf` the shape
+- `tests/bridgeShape.test.ts` `263166084f29` the shape
 - `src/view/bridgeTextures.ts` `76afa4550bda` the bridge's own stone textures

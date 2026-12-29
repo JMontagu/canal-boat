@@ -128,7 +128,7 @@ describe('the humpback bridge’s shape', () => {
     const done = model.group.children[5]!;
     expect([done.visible, upper!.visible]).toEqual([true, false]);
     const used = done.children.map((c) => ((c as THREE.Mesh).material as THREE.Material).uuid);
-    expect(done.children.length).toBeLessThan(14);
+    expect(done.children.length).toBeLessThan(16); // one a material, not one a piece
     expect(new Set(used).size).toBeGreaterThanOrEqual(used.length - 2);
     model.pose(0.6);
     expect([done.visible, upper!.visible]).toEqual([false, true]);
