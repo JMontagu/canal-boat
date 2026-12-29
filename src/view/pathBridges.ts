@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bridgeMaterial, bridgeShape, type BridgeMaterial } from '../core/bridgeShape';
-import { risen } from '../core/buildQueue';
+import { built } from '../core/buildQueue';
 import type { Config } from '../core/config';
 import type { FootPath, PathBridge } from '../core/footpath';
 import { createBridgeModel, type BridgeModel } from './bridgeModel';
@@ -55,8 +55,9 @@ export class PathBridges implements View {
       this.rebuild(cfg, material);
     }
     for (const { bridge, model } of this.models) {
-      const g = risen(bridge.t0, time, cfg.canal.wallRise);
-      model.group.visible = g > 0.001;
+      // Even time to each of the three beats: the model eases its own pieces.
+      const g = built(bridge.t0, time, cfg.bridge.buildTime);
+      model.group.visible = g > 0;
       model.pose(g);
     }
   }

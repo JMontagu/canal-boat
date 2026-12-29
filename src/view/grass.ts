@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bareGround, grows } from '../core/bareGround';
 import type { Config } from '../core/config';
 import { nearness, scatterGrass, tuftParams, tuftShows, type Tuft } from '../core/grass';
-import { stretchesMoving } from '../core/pathStretches';
+import { stretchesMoving, takesOf } from '../core/pathStretches';
 import type { Site } from '../core/site';
 import { BRUSH_GLSL, dabAt, softAt } from './brushwork';
 import { sunlit } from './sunlit';
@@ -348,7 +348,7 @@ export class GrassField implements View {
     if (site.walls.runs.some((run) => run.some((p) => started(site.walls.startOf(p.i)))))
       return true;
     if (site.footpath.bridges.some((b) => started(b.t0))) return true;
-    return stretchesMoving(site.footpath.stretches, seen.time, cfg.canal.wallRise);
+    return stretchesMoving(site.footpath.stretches, seen.time, takesOf(cfg));
   }
 
   private markBare(cfg: Config, time: number): void {
@@ -393,4 +393,4 @@ export class GrassField implements View {
 
 /** The settings the bare ground depends on, besides the site. */
 const bareKey = (cfg: Config): string =>
-  `${cfg.path.width}|${cfg.path.scarStrength}|${cfg.canal.wallRise}|${cfg.canal.width}`;
+  `${cfg.path.width}|${cfg.path.scarStrength}|${cfg.canal.wallRise}|${cfg.bridge.buildTime}|${cfg.canal.width}`;

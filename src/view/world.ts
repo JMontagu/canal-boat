@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { TrackPoint } from '../core/lockRun';
-import { stretchesMoving, wornLines } from '../core/pathStretches';
+import { stretchesMoving, takesOf, wornLines } from '../core/pathStretches';
 import { createQuay, createStoneBanks } from './masonry';
 import { quaySide } from '../core/quayLink';
 import {
@@ -91,6 +91,7 @@ export class World {
   private pathRevision = -1;
   private pathScar = -1;
   private pathRise = -1;
+  private pathBeats = 0;
   /** True while a re-route of the path is still being laid, so it is painted every frame. */
   private pathMoving = false;
   /** The bridges that carry the village path over the dug canal. */
@@ -168,6 +169,7 @@ export class World {
             cfg.path.width !== this.pathWidth ||
             cfg.path.scarStrength !== this.pathScar ||
             cfg.canal.wallRise !== this.pathRise ||
+            cfg.bridge.buildTime !== this.pathBeats ||
             game.site.footpath.revision !== this.pathRevision ||
             this.pathMoving
           )
@@ -210,18 +212,14 @@ export class World {
   private paintPath(time: number): void {
     const { footpath } = this.game.site;
     const { path, canal } = this.cfg;
+    const takes = takesOf(this.cfg);
     this.pathWidth = path.width;
     this.pathScar = path.scarStrength;
     this.pathRise = canal.wallRise;
+    this.pathBeats = takes.bridge;
     this.pathRevision = footpath.revision;
-    this.pathMoving = stretchesMoving(footpath.stretches, time, canal.wallRise);
-    const lines = wornLines(
-      footpath.points,
-      footpath.stretches,
-      time,
-      canal.wallRise,
-      path.scarStrength,
-    );
+    this.pathMoving = stretchesMoving(footpath.stretches, time, takes);
+    const lines = wornLines(footpath.points, footpath.stretches, time, takes, path.scarStrength);
     this.terrain.setPath(lines, this.pathWidth);
   }
 

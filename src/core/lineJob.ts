@@ -93,7 +93,7 @@ export class LineJob implements Activity {
   private step(dt: number, time: number): boolean {
     this.site.nature.settle(time, this.cleared);
     if (this.clearing && time >= this.clearing.endTime) this.finishClearing();
-    if (this.phase === 'building') this.site.pound.raiseRamps(time, this.cfg.canal.wallRise);
+    if (this.phase === 'building') this.site.pound.raiseRamps(time, this.cfg.bridge.buildTime);
     if (this.phase === 'building' && this.masons.done(time)) {
       this.masons.clear();
       return true;

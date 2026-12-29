@@ -1,10 +1,11 @@
+import type { Config } from './config';
 import type { Pt } from './heightmap';
 
 /**
  * A stretch of the village path that a re-route changed: an `old` stretch left behind, which
  * fades to a scar, or a `fresh` one the masons lay, which grows from its ends to `meet`. Both run
  * from when the masons begin the line (`start`) until the bridge or item they belong to has risen
- * (`t0` plus the rise time, which is read from the settings when drawn).
+ * (`t0` plus the time it takes, which is read from the settings when drawn).
  */
 export interface PathStretch {
   kind: 'old' | 'fresh';
@@ -16,7 +17,20 @@ export interface PathStretch {
   start: number;
   /** Game time the bridge, or the masons' item, starts to rise. */
   t0: number;
+  /** True if it leads to a bridge, and so ends with its last beat. */
+  bridge?: boolean;
 }
+
+/** How long what the stretches lead to takes to build, in seconds. */
+export interface Takes {
+  wall: number;
+  bridge: number;
+}
+
+export const takesOf = (cfg: Pick<Config, 'canal' | 'bridge'>): Takes => ({
+  wall: cfg.canal.wallRise,
+  bridge: cfg.bridge.buildTime,
+});
 
 /** A line of the path to paint into the ground, with how worn it is (1 is the path itself). */
 export interface WornLine {
@@ -30,6 +44,7 @@ export interface WornLine {
 export interface StretchSite {
   at: Pt;
   t0: number;
+  bridge?: boolean;
 }
 
 const key = (p: Pt): string => `${p.x},${p.z}`;
@@ -92,7 +107,8 @@ export function stretchesOf(
       if (n.d < near.d) [site, near] = [s, n];
     }
     const meet = lengths(points)[near.i] as number;
-    out.push({ kind, points, meet, start: Math.min(start, site.t0), t0: site.t0 });
+    const { t0, bridge } = site;
+    out.push({ kind, points, meet, start: Math.min(start, t0), t0, ...(bridge && { bridge }) });
   };
   for (const run of runsNotIn(after, before)) add('fresh', run);
   for (const run of runsNotIn(before, after)) add('old', run);
@@ -100,8 +116,8 @@ export function stretchesOf(
 }
 
 /** How far a stretch has gone at `time`, 0 to 1. */
-export function progress(s: PathStretch, time: number, rise: number): number {
-  const end = s.t0 + Math.max(0.05, rise);
+export function progress(s: PathStretch, time: number, takes: Takes): number {
+  const end = s.t0 + Math.max(0.05, s.bridge ? takes.bridge : takes.wall);
   if (time >= end) return 1;
   if (time <= s.start) return 0;
   return (time - s.start) / (end - s.start);
@@ -132,14 +148,14 @@ export function wornLines(
   line: readonly Pt[],
   stretches: readonly PathStretch[],
   time: number,
-  rise: number,
+  takes: Takes,
   scar: number,
 ): WornLine[] {
   const out: WornLine[] = [];
   // Points of fresh stretches still being laid, which the path is not yet drawn through.
   const unlaid = new Set<string>();
   for (const s of stretches) {
-    const g = progress(s, time, rise);
+    const g = progress(s, time, takes);
     if (s.kind === 'old') {
       const strength = 1 + (scar - 1) * g;
       if (strength > 0) out.push({ points: s.points, strength, left: true });
@@ -174,7 +190,7 @@ export function wornLines(
 export function stretchesMoving(
   stretches: readonly PathStretch[],
   time: number,
-  rise: number,
+  takes: Takes,
 ): boolean {
-  return stretches.some((s) => progress(s, time, rise) < 1);
+  return stretches.some((s) => progress(s, time, takes) < 1);
 }

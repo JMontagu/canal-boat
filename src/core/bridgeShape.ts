@@ -130,6 +130,12 @@ export function soffitAt(shape: BridgeShape, u: number): number {
   return shape.centre + Math.sqrt(shape.radius ** 2 - d * d);
 }
 
+/**
+ * How far the earth ramps and the pinched banks have come, when the bridge is `t` built: they rise
+ * at the end of the third beat.
+ */
+export const groundShare = (t: number): number => Math.min(1, Math.max(0, (t * 3 - 2.45) / 0.55));
+
 export interface Pinch {
   /** The water's edge on the offside (negative) and on the towpath's side. */
   offside: number;

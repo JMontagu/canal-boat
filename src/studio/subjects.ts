@@ -4,7 +4,7 @@ import type { Felled } from '../core/clearingPreview';
 import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { FLOWER_COLORS, type Flower, type TreeSpec } from '../core/nature';
-import { stretchesOf, wornLines, type WornLine } from '../core/pathStretches';
+import { stretchesOf, takesOf, wornLines, type WornLine } from '../core/pathStretches';
 import { planRoute, type DigPlan, type RouteContext } from '../core/routePlanner';
 import { turnCircles } from '../core/steering';
 import { flowerPaper } from '../view/flowerDrawings';
@@ -409,9 +409,11 @@ function rerouteAt(z: number, share: number): WornLine[] {
   const after = before.map((p) =>
     Math.abs(p.x) < 7 ? { x: p.x, z: z + 5 * Math.cos((p.x / 7) * (Math.PI / 2)) ** 2 } : p,
   );
-  const rise = DEFAULT_CONFIG.canal.wallRise;
-  const stretches = stretchesOf(before, after, [{ at: { x: 0, z: z + 5 }, t0: 10 }], 0);
-  return wornLines(after, stretches, share * (10 + rise), rise, DEFAULT_CONFIG.path.scarStrength);
+  const takes = takesOf(DEFAULT_CONFIG);
+  const site = { at: { x: 0, z: z + 5 }, t0: 10, bridge: true };
+  const stretches = stretchesOf(before, after, [site], 0);
+  const time = share * (10 + takes.bridge);
+  return wornLines(after, stretches, time, takes, DEFAULT_CONFIG.path.scarStrength);
 }
 
 /** The canal end the reach-wash subject holds: near the front of each patch, heading away. */
