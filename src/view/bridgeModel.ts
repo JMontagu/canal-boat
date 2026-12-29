@@ -10,6 +10,8 @@ import {
   RING,
   type BridgeShape,
   type BridgeMaterial,
+  SPLAY,
+  wingAt,
 } from '../core/bridgeShape';
 import type { Config } from '../core/config';
 import { edgeOf } from '../core/earthworks';
@@ -29,10 +31,8 @@ import { brushedMaterial, sunlit } from './sunlit';
 
 export type { BridgeMaterial };
 
-/** How thick the walls are, and how far from the crown they begin to splay, and by how much. */
+/** How thick the walls are. */
 const WALL = 0.28;
-const WING = 2.4;
-export const SPLAY = 0.6;
 /** How deep the masonry goes below the water. */
 const FOOT = -1.3;
 const VOUSSOIRS = 15;
@@ -202,16 +202,17 @@ export function createBridgeModel(
   // --- Walls: a spandrel over each face of the arch, running on as splayed wings.
   const reach = [shape.ends[0].reach, shape.ends[1].reach] as const;
   const xs: number[] = [];
+  const wing = wingAt(shape);
   const from = crown - reach[0];
   const to = crown + reach[1];
   const n = 72;
   for (let i = 0; i <= n; i++) xs.push(from + ((to - from) * i) / n);
-  for (const k of [-1, 1]) xs.push(crown + k * half, crown + k * (half - 1e-4), crown + k * WING);
+  for (const k of [-1, 1]) xs.push(crown + k * half, crown + k * (half - 1e-4), crown + k * wing);
   xs.sort((a, b) => a - b);
   const splay = (x: number): number => {
     const d = Math.abs(x - crown);
     const r = x < crown ? reach[0] : reach[1];
-    return d <= WING ? 0 : (SPLAY * (d - WING)) / (r - WING);
+    return d <= wing ? 0 : (SPLAY * (d - wing)) / (r - wing);
   };
   const top = (x: number): number => laneAt(shape, x);
   const foot = (x: number): number => {

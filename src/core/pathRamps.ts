@@ -1,4 +1,4 @@
-import { bridgeShape, laneAt } from './bridgeShape';
+import { laneAt, shapeOver } from './bridgeShape';
 import type { Config } from './config';
 import {
   edgeOf,
@@ -36,11 +36,7 @@ export type RampSettings = Pick<Config, 'path' | 'bridge' | 'towpath'>;
 
 /** The heights of the lane over the water at the two ends of a bridge's masonry. */
 export function laneEnds(b: PathBridge, cfg: Pick<Config, 'bridge' | 'towpath'>): DeckEnds {
-  const { left = 0, right = 0 } = b.ends ?? {};
-  const shape = bridgeShape(cfg.bridge, cfg.towpath, {
-    reach: [b.halfSpan, b.halfSpan],
-    land: [left, right],
-  });
+  const shape = shapeOver(b, cfg.bridge, cfg.towpath);
   // The left end is the offside, the right one the towpath's side.
   return {
     left: laneAt(shape, shape.crown - b.halfSpan),

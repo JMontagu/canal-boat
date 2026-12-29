@@ -135,9 +135,10 @@ lived in, and gives the player's line a consequence they can see.
 - **Water and boat:** bridges never stop the water. The boat passes under every bridge without
   touching it.
 - **Survey:** while the player aims a survey line, each bridge it would need is shown as a paper
-  drawing of the bridge, as a 1780s surveyor would draw it in ink, cut out, folded twice into a
-  zig-zag and stood on its edge across the canal where the bridge will stand, at the bridge's own
-  size. The creases show as pressed lines, and the folded panels catch the light differently. No
+  drawing of the bridge, as a 1780s surveyor would draw it in ink, cut out, its two wings folded
+  forward and stood on its edge across the canal where the bridge will stand, at the bridge's own
+  size ([bridges](bridges.md), "In the survey"). The creases show as pressed lines, and the folded
+  panels catch the light differently. No
   survey stake stands inside it. Where the line would re-route the path, the new stretch of path is
   shown as an inked paper strip laid along the ground. Trees the bridge or the new stretch would
   fell are drawn as paper trees, like the ones in the canal's way. All of them move as the line is aimed and go when
@@ -279,6 +280,9 @@ it.
   stands up instead: cut to the bridge's outline, solid, creased at the thirds and folded 30
   degrees each way into a zig-zag so it stands on its own, with the arch whole on the middle panel
   square across the canal. It is inked on one face. The survey's stakes inside it are left out.
+
+- 2026-12-29: The zig-zag gave way to both wings folded forward, with the humpback bridge
+  ([bridges](bridges.md) AC-10).
 
 - 2026-12-22: Requested. A re-routed path's old line stays as a faint scar, and the new stretch
   is built like the bridge: it extends along its route to meet the bridge, timed to the bridge's

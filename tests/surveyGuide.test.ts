@@ -1,3 +1,6 @@
+import { bridgeMaterial, shapeOver, wingAt } from '../src/core/bridgeShape';
+import { WING_FOLD } from '../src/view/bridgeInk';
+import { placedBridge } from '../src/view/pathBridges';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { onDeck } from '../src/core/footpath';
@@ -472,7 +475,7 @@ describe('SurveyGuide: village path cut-outs (village-path AC-13)', () => {
   /** Seed 7 with the path on, surveying toward the first route point whose line crosses it. */
   function acrossPath() {
     const g = makeGame(7, (c) => (c.path.enabled = true));
-    const guide = new SurveyGuide(g.game.site.hm);
+    const guide = new SurveyGuide(g.game.site.hm, g.map.seed);
     const show = (time = 0): ReturnType<typeof guideStateFor> => {
       const state = guideStateFor(g.game, null);
       guide.update(state, g.cfg, time);
@@ -498,25 +501,70 @@ describe('SurveyGuide: village path cut-outs (village-path AC-13)', () => {
     // Each re-routed stretch is drawn, broken where it runs over a bridge's drawing.
     expect(strips).toBeGreaterThanOrEqual(sketch.stretches.length);
     // A paper and an ink layer for each, in the survey's parchment and iron-gall ink.
-    const meshes = s.guide.cutouts.group.children as THREE.Mesh[];
+    const meshes: THREE.Mesh[] = [];
+    s.guide.cutouts.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) meshes.push(o);
+    });
     expect(meshes).toHaveLength(2 * (bridges + strips));
     const colours = new Set(meshes.map((m) => hex(colorOf(m))));
     expect(colours).toEqual(new Set([hex(INK.parchment), hex(INK.valid)]));
     // No strip runs over a bridge's drawing.
-    for (const m of meshes.slice(2 * bridges)) {
-      const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (const m of s.guide.cutouts.group.children.filter((o) => o instanceof THREE.Mesh)) {
+      const pos = (m as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i += 6) {
         const p = { x: pos.getX(i), z: pos.getZ(i) };
         for (const b of sketch.bridges) expect(onDeck(p, b, -1.5)).toBe(false);
       }
     }
-    // The first bridge's drawing lies on the ground where the bridge will stand.
-    const b = sketch.bridges[0]!;
-    const box = new THREE.Box3().setFromObject(meshes[0]!);
-    expect(
-      box.containsPoint(new THREE.Vector3(b.at.x, box.getCenter(new THREE.Vector3()).y, b.at.z)),
-    ).toBe(true);
-    expect(box.max.x - box.min.x).toBeLessThan(b.halfSpan * 2 + 0.01);
+  });
+
+  /** The first bridge's paper: its group, and the sheet's corners in the bridge's own space. */
+  const paperOf = (group: THREE.Group) => {
+    const drawing = group.children.find((o) => o instanceof THREE.Group) as THREE.Group;
+    const sheet = drawing.children[0] as THREE.Mesh;
+    const pos = sheet.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const at = Array.from({ length: pos.count }, (_, i) => ({ x: pos.getX(i), z: pos.getZ(i) }));
+    return { drawing, sheet, at };
+  };
+
+  it('bridges AC-10: the paper bridge has the size, place, outline and material of the built one', () => {
+    const s = acrossPath();
+    const b = s.show().pathSketch!.bridges[0]!;
+    const { drawing, at } = paperOf(s.guide.cutouts.group);
+    const shape = shapeOver(b, s.cfg.bridge, s.cfg.towpath);
+    const material = bridgeMaterial(s.map.seed, s.cfg.bridge.brickShare);
+    const model = placedBridge(b, s.cfg, material);
+    expect(drawing.position.distanceTo(model.group.position)).toBeLessThan(1e-9);
+    expect(drawing.rotation.y).toBeCloseTo(model.group.rotation.y);
+    expect(drawing.userData.material).toBe(material);
+    // The arch is whole on the flat middle panel.
+    const flat = at.filter((p) => p.z === 0).map((p) => p.x);
+    expect(Math.min(...flat)).toBeLessThan(shape.crown - shape.half);
+    expect(Math.max(...flat)).toBeGreaterThan(shape.crown + shape.half);
+    // Both wings fold toward the inked face, and end where the masonry does.
+    expect(Math.min(...at.map((p) => p.z))).toBe(0);
+    const ends = [Math.min(...at.map((p) => p.x)), Math.max(...at.map((p) => p.x))];
+    for (const [k, x] of ends.entries()) {
+      expect(at.find((p) => p.x === x)!.z).toBeGreaterThan(0.5);
+      // Unfolded, each wing is as long as the masonry's, with its margin of paper.
+      const fold = shape.crown + (k ? 1 : -1) * wingAt(shape);
+      const long = Math.abs(x - fold) / Math.cos(WING_FOLD) + wingAt(shape);
+      expect(long).toBeCloseTo(shape.ends[k]!.reach + 0.4);
+    }
+    // Both wings and the inked face look back toward the canal's end, against the canal's way.
+    drawing.updateMatrixWorld(true);
+    const ahead = (x: number, z: number): number => {
+      const q = drawing.localToWorld(new THREE.Vector3(x, 0, z));
+      return (q.x - drawing.position.x) * b.dir.x + (q.z - drawing.position.z) * b.dir.z;
+    };
+    for (const p of at.filter((p) => p.z > 0)) expect(ahead(p.x, p.z)).toBeLessThan(0);
+    expect(ahead(0, 1)).toBeCloseTo(-1);
+    // And the bridge then built stands there.
+    s.game.approveSurvey();
+    finishDig(s.game);
+    const built = s.game.site.footpath.bridges[0]!;
+    expect(placedBridge(built, s.cfg, material).group.position).toEqual(model.group.position);
+    expect(built.halfSpan).toBe(b.halfSpan);
   });
 
   it('stands no survey stake inside a bridge’s cut-out', () => {
@@ -532,7 +580,7 @@ describe('SurveyGuide: village path cut-outs (village-path AC-13)', () => {
   it('folds each bridge’s cut-out into three panels, the outer ones in shadow', () => {
     const s = acrossPath();
     s.show();
-    const paper = (s.guide.cutouts.group.children as THREE.Mesh[])[0]!;
+    const paper = paperOf(s.guide.cutouts.group).sheet;
     const light = paper.geometry.getAttribute('color') as THREE.BufferAttribute;
     const shades = new Set<number>();
     for (let i = 0; i < light.count; i++) shades.add(Math.round(light.getX(i) * 100));

@@ -1,7 +1,7 @@
 ---
 id: bridges
 title: Humpback bridges
-status: adopted
+status: built
 owner:
 updated: 2026-12-29
 code: [src/core/pathBridges.ts, src/core/bridgeSpan.ts, src/view/pathBridges.ts]
@@ -110,7 +110,8 @@ the feel of how it was really done rather than each step of it:
 - It is cut to the masonry's outline, as long as the masonry, and stands on its edge across the canal
   with the arch whole on the middle panel, so its creases move to suit the arch. Its two wings both
   fold forward, toward the inked face, like an opened triptych, not one forward and one back in a
-  zig-zag as before.
+  zig-zag as before. The inked face looks back toward the canal's end, where the line is surveyed
+  from.
 - Its ink lines tell brick from stone: fine courses for brick, larger blocks for stone, in the same
   ink on the same paper.
 - The pinch is not drawn: it always comes with a bridge, so the bridge's drawing stands for it.
@@ -161,18 +162,21 @@ The build updates these specs in the same change:
 - [x] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-8: …")
 - [x] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
       the finished bridge at once. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-9: …")
-- [ ] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then
+- [x] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then
       built, with the arch whole on its middle panel and both wings folded toward the inked face.
-      Exactly the trees and flowers in its way are marked and then cleared. (check: unit test)
+      Exactly the trees and flowers in its way are marked and then cleared. (check: unit test:
+      `tests/surveyGuide.test.ts`, `tests/footprint.test.ts` and `tests/clearingPreview.test.ts` ›
+      "bridges AC-10: …")
 - [x] AC-11: Changing any `bridge` setting live reshapes the bridges already standing, and undo and
       redo still restore the land exactly. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-11: …")
 - [x] AC-12: On every tested seed the guaranteed route still fills to the dock with its bridges
       built, and a straight dig over the hill still stalls. (check: unit test: `tests/towpath.test.ts` › "bridges AC-12: …", `tests/mapgen.test.ts` › "bridges AC-12")
 - [x] AC-13: No plan of bridges, ramps, walls and re-routes takes longer than 0.5 s, as in pounds
       AC-18. (check: manual, 2026-12-29: 720 aims on seeds 1 to 12, slowest 36 ms, 57 ms before)
-- [ ] AC-14: The owner approves the studio sheets before the bridge goes into the world, and QA
+- [x] AC-14: The owner approves the studio sheets before the bridge goes into the world, and QA
       playthrough screenshots show a finished bridge with the towpath under it, and one with its
-      frame up. (check: manual)
+      frame up. (check: manual, 2026-12-29: studio sheets approved; `qa/playthrough.spec.ts` ›
+      "QA close-up of a bridge going up")
 - [x] AC-15: All of a map's bridges are of one material, the same each time for a seed, and seeds 1 to
       12 include both. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-15: …")
 - [x] AC-16: At the default settings, on level land with room, a bridge's masonry is no more than 9.5

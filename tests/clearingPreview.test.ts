@@ -125,7 +125,7 @@ describe('trees in the way of the path works (nature AC-10)', () => {
     throw new Error('no line on seed 7 needs a bridge with a re-route clear of its cut');
   }
 
-  it('marks trees under a bridge and on a re-routed stretch, and fells them with the rest', () => {
+  it('bridges AC-10: marks trees under a bridge and on a re-routed stretch, and fells them', () => {
     const { game, onBridge, onPath } = plantedGame();
     expect(sorted(game.surveyClearing.marked.trees)).toEqual([onBridge, onPath]);
     expect(game.approveSurvey()).toBe(true);

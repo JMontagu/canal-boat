@@ -50,7 +50,7 @@ describe('footprint: what the works cut down', () => {
     expect(found[0]?.nearest).toEqual({ x: 5, z: 3 });
   });
 
-  it('a line footprint is its cut, its bridges and its new stretches of path', () => {
+  it('bridges AC-10: a line footprint is its cut, its bridges with their wings, and its new path', () => {
     const cfg = cloneConfig(DEFAULT_CONFIG);
     const bridge: PathBridge = {
       i: 10,
@@ -84,8 +84,12 @@ describe('footprint: what the works cut down', () => {
       { x: 10, z: 5.2 }, // on the bridge's abutment, beyond the cut
       { x: 30.3, z: 0 }, // on the new stretch
       { x: 10, z: -15 }, // on the old path, which is not dug
+      { x: 12.1, z: 5 }, // where a wing splays out beyond the deck’s width
+      { x: 12.6, z: 5 }, // beyond even the splay
     ];
-    expect(cutDown(fp, items, 0.2).map((f) => f.index)).toEqual([0, 1, 2]);
+    expect(cutDown(fp, items, 0.2).map((f) => f.index)).toEqual([0, 1, 2, 4]);
+    // Beside the arch, where the walls have not begun to splay, the same way out is clear of it.
+    expect(cutDown([fp[1]!], [{ x: 12.1, z: 2 }], 0.2)).toEqual([]);
     expect(lineFootprint([], null, before, cfg)).toEqual([]);
   });
 });

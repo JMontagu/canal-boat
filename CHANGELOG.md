@@ -210,3 +210,8 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![A bridge going up: timber frame, arch ring, then walls, lane and ramps](docs/changelog/bridge-building.gif)
 
   ![Seed 7 with the lock open: a stone humpback bridge over the canal, the village path climbing over it](docs/changelog/bridges.jpg)
+
+- The survey's paper bridge now shows the bridge you will get: its size, its arch, and brick or
+  stone, with both wings folded towards you.
+
+  ![A survey line aimed across the village path, with the paper bridge standing where it will be built](docs/changelog/bridge-survey.jpg)

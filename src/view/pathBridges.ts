@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bridgeMaterial, bridgeShape, type BridgeMaterial } from '../core/bridgeShape';
+import { bridgeMaterial, shapeOver, type BridgeMaterial } from '../core/bridgeShape';
 import { built } from '../core/buildQueue';
 import type { Config } from '../core/config';
 import type { FootPath, PathBridge } from '../core/footpath';
@@ -8,12 +8,8 @@ import type { Frame, View } from './view';
 
 /** The model of a bridge of the village path, stood in its place over the canal. */
 export function placedBridge(b: PathBridge, cfg: Config, material: BridgeMaterial): BridgeModel {
-  const { left = 0, right = 0 } = b.ends ?? {};
-  const shape = bridgeShape(cfg.bridge, cfg.towpath, {
-    reach: [b.halfSpan, b.halfSpan],
-    land: [left, right],
-  });
-  const model = createBridgeModel({ ...shape, width: b.width }, cfg, material);
+  const shape = shapeOver(b, cfg.bridge, cfg.towpath);
+  const model = createBridgeModel(shape, cfg, material);
   // The model is drawn about the canal's centre line, with the towpath's side along its x.
   model.group.position.set(b.at.x - b.dir.z * shape.crown, b.level, b.at.z + b.dir.x * shape.crown);
   model.group.rotation.y = Math.atan2(b.dir.x, b.dir.z);

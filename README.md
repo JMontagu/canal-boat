@@ -32,7 +32,7 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    the way. Survey gravity pulls wide bends onto the tightest turn and keeps straights straight.
 2. **See what it costs.** Before you commit, the survey shows the consequences: each tree the
    line would fell stands as a surveyor's ink drawing of a tree, and wherever the line crosses the
-   village path, a folded paper drawing of the bridge it needs stands across it, with the path's
+   village path, a paper drawing of the bridge it needs, its wings folded forward, stands across it, with the path's
    new line laid out in paper.
 3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
    masons build a brick or stone bridge wherever the canal crosses the path. Low ground is banked up to
