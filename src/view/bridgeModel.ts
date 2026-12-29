@@ -163,6 +163,9 @@ export function createBridgeModel(
   const highest = Math.max(shape.top, ...shape.ends.map((e) => e.land)) + 0.01;
   const courses: THREE.Group[] = Array.from({ length: COURSES }, () => new THREE.Group());
   upper.add(...courses);
+  // The wings come up out of the ground with the earth they hold back, never ahead of it.
+  const wings = new THREE.Group();
+  upper.add(wings);
   for (const side of [-1, 1]) {
     const slices = (y0: number, y1: number): WallSlice[] =>
       xs.map((x) => {
@@ -175,10 +178,16 @@ export function createBridgeModel(
           y1: Math.max(lo, Math.min(top(x), y1)),
         };
       });
+    const spandrel = (part: WallSlice[]): WallSlice[] =>
+      part.filter((q) => Math.abs(q.x - crown) <= WING + 1e-6);
     courses.forEach((course, i) => {
       const y0 = i === 0 ? FOOT : (highest * i) / COURSES;
-      course.add(mesh(wallGeometry(slices(y0, (highest * (i + 1)) / COURSES)), walls));
+      course.add(mesh(wallGeometry(spandrel(slices(y0, (highest * (i + 1)) / COURSES))), walls));
     });
+    for (const k of [-1, 1]) {
+      const wing = slices(FOOT, highest).filter((q) => k * (q.x - crown) >= WING - 1e-6);
+      wings.add(mesh(wallGeometry(wing), walls));
+    }
   }
 
   // --- The lane, the parapet either side of it, its coping, and the piers at the ends.
@@ -243,6 +252,9 @@ export function createBridgeModel(
     bed.visible = two >= 1;
     const rise = clamp((three - 0.1) / 0.9);
     courses.forEach((c, i) => (c.visible = rise > i / (COURSES + 1)));
+    wings.visible = rise > 0;
+    // Sunk by the whole height, their tops stay at or under the ramps' as both rise.
+    wings.position.y = -highest * (1 - rise);
     crest.visible = rise >= 1;
   };
   pose(1);
