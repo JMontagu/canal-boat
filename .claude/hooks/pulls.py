@@ -98,7 +98,7 @@ def submit(branches):
     prs, base = [], 'main'
     for i, (branch, pr) in enumerate(zip(branches, found)):
         if not pr or state(pr) != 'OPEN':
-            subjects = run('git', 'log', '--reverse', '--format=%s', f'{base}..{branch}', '--')
+            subjects = run('git', 'log', '--reverse', '--format=%s', f'origin/{base}..{branch}', '--')
             pr = create(branch, base, subjects.split('\n')[0] or branch)
         elif i and pr['base']['ref'] != base:
             pr = api('PATCH', f"pulls/{pr['number']}", {'base': base})
