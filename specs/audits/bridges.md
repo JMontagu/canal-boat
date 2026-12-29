@@ -36,6 +36,8 @@ For stage 2:
   for brick); `pose(t<1)` shows the pieces again. Stage 2 need not merge anything.
 - The owner chose one warm orange-red brick for walls and ring (`BRICK` in `bridgeTextures.ts`);
   stage 2's `look.brickColor` should drive both.
+- While building, show one solid wall per height, never stacked slabs (they speckle). To compare
+  renders pixel by pixel, stop `cloudShade.update` first: drifting cloud shade swamps the result.
 - Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
   building (the game already builds before the water).
 - The owner gave reference images: `docs/studio/reference/`.
@@ -350,7 +352,7 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
 - `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
-- `src/view/bridgeModel.ts` `6aa29927a1d4` the new bridge, posed by beat
+- `src/view/bridgeModel.ts` `05d1c2d4f425` the new bridge, posed by beat
 - `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
 - `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
 - `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes

@@ -209,7 +209,7 @@ export function createBridgeModel(
   const crest = highest + P + 0.3;
 
   // --- Walls, parapets, piers and ends, all laid together in level courses from the foot up.
-  /** The brickwork between two levels: null where none of it reaches. */
+  /** The brickwork from `y0` up to `y1`: null where none of it reaches. */
   const brickwork = (y0: number, y1: number): THREE.Mesh | null => {
     const parts: THREE.BufferGeometry[] = [];
     const add = (x0: number, x1: number, z0: number, z1: number, head: number): void => {
@@ -245,12 +245,14 @@ export function createBridgeModel(
     for (const g of parts) g.dispose();
     return merged && mesh(merged, walls);
   };
+  // One solid wall for each height it reaches, only the tallest so far shown: stacked slabs
+  // would shade one another where they meet.
   const courses: THREE.Mesh[] = [];
   for (let k = 0; k * COURSE < crest; k++) {
-    const course = brickwork(k === 0 ? FOOT : k * COURSE, (k + 1) * COURSE);
-    if (!course) continue;
-    course.userData.from = k * COURSE;
-    courses.push(course);
+    const wall = brickwork(FOOT, (k + 1) * COURSE);
+    if (!wall) continue;
+    wall.userData.from = k * COURSE;
+    courses.push(wall);
   }
   upper.add(...courses);
 
@@ -309,9 +311,7 @@ export function createBridgeModel(
   // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
   let finished: THREE.Group | null = null;
   const finish = (): THREE.Group => {
-    const whole = brickwork(FOOT, crest) as THREE.Mesh;
-    const made = joined(group, [base, pinch, ring, ...lengths, whole]);
-    whole.geometry.dispose();
+    const made = joined(group, [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Mesh]);
     group.add(made);
     return made;
   };
@@ -331,7 +331,8 @@ export function createBridgeModel(
     bed.visible = two >= 1;
     const rise = clamp((three - 0.15) / 0.7);
     const level = rise * crest;
-    for (const c of courses) c.visible = rise > 0 && level > (c.userData.from as number);
+    const tallest = courses.filter((c) => level > (c.userData.from as number)).length - 1;
+    courses.forEach((c, i) => (c.visible = rise > 0 && i === tallest));
     for (const m of lengths) m.visible = level >= (m.userData.at as number);
     const ground = groundShare(t);
     pinch.visible = ground > 0;
