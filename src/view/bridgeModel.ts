@@ -77,7 +77,8 @@ export function createBridgeModel(
         Math.min(face, back),
         Math.max(face, back),
         FOOT,
-        springing,
+        // Up to under the stone course, not through it: two tops in one plane flicker.
+        springing - 0.12,
         -w / 2 + 0.02,
         w / 2 - 0.02,
         walls,
