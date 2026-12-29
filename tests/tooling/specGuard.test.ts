@@ -63,6 +63,10 @@ describe('spec-guard.py, in the /spec session', () => {
       bash('git status > specs/a.md'),
       bash('ls $(cat specs/a.md)'),
       bash('git commit -am x'),
+      bash('date +%F&.claude/x'),
+      bash('ls specs & cat src/main.ts'),
+      bash('ls specs\ncat src/main.ts'),
+      bash('git status {specs,--x}'),
       bash(`${ADOPT}; git push`),
     ]),
   )('denies %s', (_name, call) => {
@@ -98,7 +102,7 @@ describe("spec-guard.py, in the audit's sub-agent", () => {
   });
 });
 
-describe('spec-guard.py, in the auditor (audit-findings AC-3)', () => {
+describe('spec-guard.py, in the auditor (audit-findings AC-3, AC-11 to AC-13)', () => {
   const sub = { agent_id: 'a1', agent_type: 'auditor' };
 
   it.each(
@@ -132,6 +136,12 @@ describe('spec-guard.py, in the auditor (audit-findings AC-3)', () => {
       bash("git grep -n 'class Pound' HEAD~3 -- src"),
       bash('git show HEAD~1:src/core/game.ts | sed -n 1,80p'),
       bash('git cat-file -s HEAD:src/core/game.ts'),
+      bash('git show HEAD@{1}:src/core/game.ts'),
+      bash('git log --date=short --no-merges --author=x -p -U3 -- src'),
+      bash('git grep -nwi -e pound -- src'),
+      bash("find src tests -type f -name '*.ts' -not -path 'tests/tooling/*'"),
+      bash('find src \\( -newer AGENTS.md -o -size +10k \\) -print | sort -rn | head'),
+      bash("rg -n --glob '*.ts' -C3 Pound src"),
     ]),
   )('allows %s', (_name, call) => {
     expect(decide(call, sub)).toBe('allow');
@@ -159,6 +169,19 @@ describe('spec-guard.py, in the auditor (audit-findings AC-3)', () => {
       bash('sort -o src/a.ts src/main.ts'),
       bash('uniq src/main.ts src/a.ts'),
       bash('find src -delete'),
+      bash('find src -exec rm {} ;'),
+      bash('find src -execdir sh ;'),
+      bash('find src -fprint src/a.ts'),
+      bash('rg x {src,--pre=sh}'),
+      bash('sort {-o,src/a.ts} src/main.ts'),
+      bash('git log {--output=x,}'),
+      bash('cat {a{b},--x}'),
+      bash('cat ~/x'),
+      bash('cat src/[ab].ts'),
+      bash('git log --unknown-option'),
+      bash('rg --unknown-option x'),
+      bash('sort --compress-program=sh x'),
+      bash('awk 1 src/main.ts'),
       bash('grep x src/main.ts > src/a.ts'),
       bash('grep x src/main.ts 2>/dev/null >src/a.ts'),
       bash('grep "$(rm -rf src)" src/main.ts'),
@@ -180,6 +203,13 @@ describe('spec-guard.py, in the auditor (audit-findings AC-3)', () => {
     ]),
   )('denies %s', (_name, call) => {
     expect(decide(call, sub)).toBe('deny');
+  });
+
+  it('audit-findings AC-12: says what is allowed when it refuses', () => {
+    const input = { session_id: 's1', tool_name: 'Bash', tool_input: { command: 'awk 1 x' } };
+    const r = repo.hook('spec-guard.py', ['tool'], { input: { ...input, ...sub } });
+    const reason = JSON.parse(r.out).hookSpecificOutput.permissionDecisionReason;
+    expect(reason).toMatch(/awk 1 x.*Allowed: .*find.*git .*grep.*sed -n/s);
   });
 
   it('gives no other sub-agent the right to write its findings', () => {

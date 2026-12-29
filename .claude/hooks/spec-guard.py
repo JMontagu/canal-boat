@@ -62,8 +62,11 @@ def bash_parts(cmd, allowed):
     """Deny unless every command in a compound command is on the list."""
     if re.search(r'[`<>]|\$\(', cmd):
         out('deny', f'{WHY} No redirects or substitutions while /spec runs.')
-    for part in re.split(r'\s*(?:&&|\|\||;|\|)\s*', cmd):
-        if part and not any(re.fullmatch(p, part) for p in allowed):
+    commands = readonly.split(cmd)  # None for a lone &, an expansion and the like
+    if commands is None:
+        out('deny', f'{WHY} Only listed commands, joined with |, &&, || or ;, while /spec runs.')
+    for part in map(' '.join, commands):
+        if not any(re.fullmatch(p, part) for p in allowed):
             out('deny', f'{WHY} Command not on the /spec allowlist: {part}')
 
 
@@ -76,7 +79,7 @@ def auditor(name, inp):
     elif name == 'Bash':
         part = readonly.refused(inp.get('command', '').strip())
         if part:
-            out('deny', f'The auditor only reads (.claude/hooks/readonly.py): {part}')
+            out('deny', f'The auditor only reads. Refused: {part}. Allowed: {readonly.ALLOWED}')
     elif name in ('Agent', 'Task'):
         out('deny', 'The auditor starts no agents.')
 

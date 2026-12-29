@@ -3,7 +3,7 @@ id: audit-findings
 title: Keep the code audit's findings
 status: adopted
 owner:
-updated: 2026-12-27
+updated: 2026-12-29
 code:
   [
     .claude/skills/spec/SKILL.md,
@@ -85,6 +85,25 @@ earlier sessions, can pick up a build step and work solely from what is in the s
 - The auditor is an agent of its own, defined in the repo, because the built-in Explore agent can't
   write files. It has only the tools it needs: reading, searching, writing, and shell commands from
   a list of read-only ones. While `/spec` runs it can write in `specs/audits/` and nowhere else.
+- That list includes the usual tools for searching code, so the auditor isn't refused an ordinary
+  search: `grep`, `rg`, `git grep` and `find`, and `ls`, `cat`, `head`, `tail`, `wc`, `sort`,
+  `uniq`, `cut`, `nl` and `tr` for looking at what they turn up. `sed` is allowed only to print one line or a
+  range of lines, from a file or a pipe, as in `sed -n '10,40p' <file>`, and `awk` not at all.
+- It also keeps what the auditor could already run (the read-only `git` commands, `date`, and
+  `npx prettier` on its own findings file), and gains `git blame` and searching the history with
+  `git log -S` and `-G`. The `git` commands take their ordinary options for choosing and laying out
+  what is shown, such as `git log --date=short`, which is refused today.
+- Commands can be joined with pipes, `&&`, `||`, `;` or a new line when every one of them is on the
+  list. One that isn't refuses the whole call. A lone `&`, which runs a command in the background,
+  is refused.
+- Quoted text is read as text: `grep 'a|b' <file>` is one search, not two commands, and a `$` in a
+  quoted pattern is allowed. Anything the shell would expand into something else (`$(...)`,
+  backticks, variables, braces) is refused, apart from plain `*` and `?` in file names.
+- A command on the list is still refused in any form that writes a file or runs another program,
+  such as `find -delete`, `find -exec`, `rg --pre`, `sort -o`, or output sent to a file. The one
+  exception is `npx prettier --write` on the findings file. Sending error messages to `/dev/null`
+  or into the output (`2>&1`) is allowed. If the guard can't tell what a command does, it refuses
+  it, and the refusal says what is allowed.
 - A recheck on Opus still uses a read-only Explore agent, and the auditor corrects the file.
 
 ### In `/build`
@@ -135,6 +154,17 @@ earlier sessions, can pick up a build step and work solely from what is in the s
 - [ ] AC-10: The `/build` skill writes the Stages part in the first stage's PR and brings it up to
       date in each later one, except the final PR, which deletes the file. (check: manual, reading
       the skill, and the PRs of a real build)
+- [x] AC-11: While `/spec` runs, the guard lets the auditing agent search with `grep`, `rg`,
+      `git grep` and `find`, including for quoted patterns that contain `|`, `;` or `$`, print a
+      range of lines with `sed -n`, and join listed commands with pipes, `&&`, `||` or `;`. What it
+      could run before still works. (check: `tests/tooling/specGuard.test.ts`)
+- [x] AC-12: The guard refuses the auditing agent any listed command in a form that writes a file or
+      runs another program (except `npx prettier --write` on its findings file), any other form of
+      `sed`, and any pipe or chain with a command that is not listed. The refusal says what is
+      allowed. (check: `tests/tooling/specGuard.test.ts`)
+- [x] AC-13: No command on the list, `date` included, can be used to smuggle in another with `&` or
+      shell expansion, for the auditor or for the `/spec` session itself. (check:
+      `tests/tooling/specGuard.test.ts`)
 
 ## Tuning
 
@@ -178,6 +208,20 @@ None: this changes no game settings, so nothing goes in `src/core/config.ts`.
 - 2026-12-27 (code audit): When a build stops for `/spec`, its brief goes on the stack as a comment
   and the next audit records it. Adding a commit to a finished PR would force a rebase, or be lost
   if that PR had merged.
+- 2026-12-28: The auditor's list of read-only commands is spelled out, and includes `grep` and the
+  other usual search tools, joined freely as long as each is listed.
+- 2026-12-28: `sed` is allowed only as `sed -n` with a line range, and `awk` is left out: both can
+  write files and run programs from inside their own scripts, which the guard can't easily see.
+- 2026-12-28 (code audit): The guard has to understand quotes, since an ordinary search such as
+  `grep 'a|b'` is split in two today. Options are allowed one by one, not refused one by one, so an
+  unknown option is refused.
+- 2026-12-28 (code audit): The guard's `date` rule appears to let another command through, so
+  closing that is part of this change (AC-13). It was found by reading the code, not by trying it.
+- 2026-12-28 (code audit): `AGENTS.md` has grown to 10,055 bytes, so AC-8 is unticked and this
+  build trims it back under 10,000 without losing a rule.
+- 2026-12-29 (build): Options are listed for the commands that can write a file or run a program
+  (`git`, `rg`, `sort`, `find`, `sed`, `uniq`, `date`, `npx`). `grep`, `cat`, `head`, `tail`, `wc`,
+  `ls`, `nl`, `cut` and `tr` can do neither, so they take any option.
 
 ## Open questions
 
