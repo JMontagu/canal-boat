@@ -108,6 +108,17 @@ describe('where the bridge meets the ground', () => {
       }
   });
 
+  it('bridges AC-1: the road’s ends are two meshes, and a brick arch has no hidden second ring', () => {
+    expect(bridgeApron(shape, () => 0, cfg.path.width / 2).children).toHaveLength(2);
+    const brick = createBridgeModel(shape, cfg, 'brick');
+    brick.pose(1);
+    let triangles = 0;
+    brick.group.traverseVisible((o) => {
+      if (o instanceof THREE.Mesh) triangles += o.geometry.getAttribute('position').count / 3;
+    });
+    expect(triangles).toBeLessThan(12500);
+  });
+
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {
     // Within about 1.2 of the pinch's ends the ledge dips under the land, which is the surface there.
     for (const z of [-end + 1.4, ...along.slice(1, -1), end - 1.4]) {

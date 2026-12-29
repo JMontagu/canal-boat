@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { laneAt, SPLAY, type BridgeShape } from '../core/bridgeShape';
 import { FOOT, WALL } from './bridgeModel';
 import { ribbonGeometry } from './bridgeParts';
@@ -56,6 +57,8 @@ export function apronCorners(
  */
 export function bridgeApron(shape: BridgeShape, ground: GroundAt, pathHalf: number): THREE.Group {
   const out = new THREE.Group();
+  const tops: THREE.BufferGeometry[] = [];
+  const sides: THREE.BufferGeometry[] = [];
   for (const k of [-1, 1] as const) {
     const rows = apronCorners(shape, k, ground, pathHalf);
     const x0 = (rows[0] as Corner[])[0]![0];
@@ -64,32 +67,31 @@ export function bridgeApron(shape: BridgeShape, ground: GroundAt, pathHalf: numb
       return 1 - t * clamp01((Math.abs(z) - pathHalf * 0.6) / 0.7);
     };
     const column = (j: number): Corner[] => rows.map((r) => r[j] as Corner);
-    const strips: THREE.BufferGeometry[] = [];
     // The top is lit from above alone, as the lane is, so it does not shade itself in stripes. Which
     // way round its strips face depends on which way its rows run.
-    const tops = new Set<THREE.BufferGeometry>();
     for (let j = 0; j < COLS - 1; j++) {
       const [a, b] = k > 0 ? [j + 1, j] : [j, j + 1];
       const top = onEarth(ribbonGeometry(column(a), column(b)), worn);
       // Lit as level ground all over: its gentle bends would otherwise show as bands.
       const up = top.getAttribute('normal');
       for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
-      tops.add(top);
-      strips.push(top);
+      tops.push(top);
     }
     for (const j of [0, COLS - 1]) {
       const edge = column(j);
       const foot = edge.map(([x, , z]): Corner => [x, FOOT, z]);
-      strips.push(onEarth(ribbonGeometry(foot, edge)));
+      sides.push(onEarth(ribbonGeometry(foot, edge)));
     }
-    for (const geo of strips) {
-      const m = new THREE.Mesh(
-        geo,
-        earthMaterial(tops.has(geo) ? THREE.FrontSide : THREE.DoubleSide),
-      );
-      m.receiveShadow = true;
-      out.add(m);
-    }
+  }
+  // One mesh for the tops of both ends and one for their sides, to be drawn in two calls.
+  for (const [strips, side] of [
+    [tops, THREE.FrontSide],
+    [sides, THREE.DoubleSide],
+  ] as const) {
+    const m = new THREE.Mesh(mergeGeometries(strips), earthMaterial(side));
+    m.receiveShadow = true;
+    out.add(m);
+    for (const geo of strips) geo.dispose();
   }
   return out;
 }

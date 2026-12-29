@@ -129,10 +129,9 @@ export function createBridgeModel(
 
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
   // Stone rings are a few large blocks a course; brick ones are many thin courses in two rings,
-  // one over the other. Either way the keystone is stone.
+  // one over the other on the faces. Either way the keystone is stone.
   const brick = material === 'brick';
   const count = brick ? BRICK_COURSES : VOUSSOIRS;
-  const rings = brick ? 2 : 1;
   const stones: THREE.Group[] = [];
   const step = (sweep * 2) / count;
   const gap = brick ? 0.0012 : 0.0018;
@@ -177,16 +176,13 @@ export function createBridgeModel(
       face(radius + FACE_RING / 2, radius + FACE_RING, 0.07, set[(i + 1) % 2] as THREE.Material);
     } else face(radius, radius + FACE_RING, 0.07, i % 2 ? stone.dressed : stone.ring[0]);
     if (key) lay(radius, radius + RING, true, () => stone.dressed);
-    else
-      for (let r = 0; r < rings; r++) {
-        const r0 = radius + (RING * r) / rings;
-        const r1 = radius + (RING * (r + 1)) / rings - (r + 1 < rings ? 0.012 : 0);
-        // Brick takes its darker one here and there; stone only its two tones.
-        const tone = (j: number): number =>
-          brick && (i * 7 + j * 5 + r * 3) % 13 === 0 ? 2 : (i + j + r) % 2;
-        const set = fired?.ring ?? stone.ring;
-        lay(r0, r1, (i + r) % 2 === 1, (j) => set[tone(j)] as THREE.Material);
-      }
+    else {
+      // Behind the face rings only the underside shows, so one ring of blocks is enough.
+      // Brick takes its darker one here and there; stone only its two tones.
+      const tone = (j: number): number => (brick && (i * 7 + j * 5) % 13 === 0 ? 2 : (i + j) % 2);
+      const set = fired?.ring ?? stone.ring;
+      lay(radius, radius + RING, i % 2 === 1, (j) => set[tone(j)] as THREE.Material);
+    }
     const course = new THREE.Group();
     for (const [mat, parts] of tones) {
       course.add(mesh(mergeGeometries(parts) as THREE.BufferGeometry, mat));
