@@ -483,6 +483,9 @@ const BANK_FALL = 0.25;
 /** How deep the bank's ends go down into the land, and over what length. */
 const DIVE = 0.5;
 const DIVE_LONG = 1.2;
+/** Over what length the banks come out of the ground at their ends, and across at their backs. */
+const EMERGE = 1.6;
+const BLEND = 0.35;
 
 /**
  * The pinched banks: a faced ledge for the towpath, backed with earth over the track the ground
@@ -499,26 +502,42 @@ function addPinch(
   const water = edgeOf(cfg.canal);
   // Just over the track the ground is shaped to, where the two overlap.
   const height = cfg.towpath.height + 0.02;
-  const behind = water + cfg.towpath.verge + cfg.towpath.width + 0.15;
+  const behind = water + cfg.towpath.verge + cfg.towpath.width - 0.15;
   const end = shape.width / 2 + PINCH_EASE;
   const n = 48;
   const zs = Array.from({ length: n + 1 }, (_, i) => -end + (2 * end * i) / n);
+  /** 0 at the pinch's two ends, 1 from `long` in from them. */
+  const inward = (z: number, long: number): number =>
+    Math.min(1, Math.max(0, (end - Math.abs(z)) / long));
   const at = zs.map((z) => ({
     z,
     ...pinchAt(shape, z, water, cfg.towpath),
-    bank: BANK - DIVE * Math.max(0, 1 - (end - Math.abs(z)) / DIVE_LONG),
+    bank: BANK - DIVE * (1 - inward(z, DIVE_LONG)),
+    // The stonework of the towpath's face rises out of the bank, and does not start with a step.
+    top: height - DIVE * (1 - inward(z, DIVE_LONG)),
   }));
   type At = (typeof at)[number];
   const line = (x: (q: At) => number, y: (q: At) => number) =>
     at.map((q) => [x(q), y(q), q.z] as const);
+  /** A strip of ground from one line to another, there as much as `from` and `to` say. */
   const sheet = (
     x0: (q: At) => number,
     x1: (q: At) => number,
     y0: (q: At) => number,
     y1: (q: At) => number,
+    [from, to]: readonly [number, number] = [1, 1],
     tow?: (x: number, z: number) => number,
   ): void => {
-    into.add(mesh(onEarth(ribbonGeometry(line(x0, y0), line(x1, y1)), undefined, tow), soil));
+    const geo = ribbonGeometry(line(x0, y0), line(x1, y1));
+    const fade = (x: number, z: number): number => {
+      const q = pinchAt(shape, z, water, cfg.towpath);
+      const [a, b] = [x0({ ...q, z, bank: 0, top: 0 }), x1({ ...q, z, bank: 0, top: 0 })];
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1)));
+      return (from + (to - from) * t) * inward(z, EMERGE);
+    };
+    const m = mesh(onEarth(geo, undefined, tow, fade), soil);
+    m.castShadow = false;
+    into.add(m);
   };
   const wall = (
     x: (q: At) => number,
@@ -530,8 +549,8 @@ function addPinch(
     into.add(mesh(mat === soil ? onEarth(geo) : geo, mat));
   };
   const foot = (): number => FOOT;
-  const back = (p: At): number => Math.max(p.outer, behind);
   const flat = (): number => height;
+  const covered = (p: At): number => Math.max(p.outer, behind);
   // How far across the track a point of the ledge lies, as the land's own towpath is measured, so
   // that the two run into one another at the pinch's ends.
   const across = (x: number, z: number): number => {
@@ -543,22 +562,25 @@ function addPinch(
     (p) => p.outer,
     flat,
     flat,
+    [1, 1],
     across,
   );
-  sheet((p) => p.outer, back, flat, flat, across);
-  wall(back, foot, flat, soil);
+  sheet((p) => p.outer, covered, flat, flat, [1, 1], across);
+  // Behind the old track it breaks up into the land.
+  sheet(covered, (p) => covered(p) + BLEND, flat, flat, [1, 0], across);
   const landward = -(water + BANK_BACK);
   sheet(
     () => landward,
-    (p) => p.offside,
+    () => landward + BLEND,
     (p) => p.bank - BANK_FALL,
-    (p) => p.bank,
+    (p) => p.bank - BANK_FALL * (1 - BLEND / (p.offside - landward)),
+    [0, 1],
   );
-  wall(
-    () => landward,
-    foot,
-    (p) => p.bank - BANK_FALL,
-    soil,
+  sheet(
+    () => landward + BLEND,
+    (p) => p.offside,
+    (p) => p.bank - BANK_FALL * (1 - BLEND / (p.offside - landward)),
+    (p) => p.bank,
   );
   // Each face, with a row of dressed stone along its top.
   const face = (x: (q: At) => number, y: (q: At) => number, out: number): void => {
@@ -572,7 +594,7 @@ function addPinch(
   };
   face(
     (p) => p.inner,
-    () => height,
+    (p) => p.top,
     1,
   );
   face(

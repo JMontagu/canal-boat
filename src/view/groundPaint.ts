@@ -109,12 +109,15 @@ export function earthMaterial(side: THREE.Side = THREE.DoubleSide): THREE.MeshLa
       name: 'built-earth',
       uniforms: EARTH,
       vertexDecl:
-        'attribute float aPath;\nattribute float aTow;\nvarying float vPath;\nvarying float vTow;',
-      vertexBegin: '#include <begin_vertex>\nvPath = aPath;\nvTow = aTow;',
-      fragmentDecl: `uniform vec3 uSoil;\nuniform vec3 uPath;\nvarying float vPath;\nvarying float vTow;\n${TOWPATH_GLSL}`,
+        'attribute float aPath;\nattribute float aTow;\nattribute float aFade;\nvarying float vPath;\nvarying float vTow;\nvarying float vFade;',
+      vertexBegin: '#include <begin_vertex>\nvPath = aPath;\nvTow = aTow;\nvFade = aFade;',
+      fragmentDecl: `uniform vec3 uSoil;\nuniform vec3 uPath;\nvarying float vPath;\nvarying float vTow;\nvarying float vFade;\n${TOWPATH_GLSL}`,
       color: `
 {
   float dab = texture2D(uBrush, vLand.xz / 9.0).r;
+  // Where it gives way to the land it breaks up raggedly, in dabs, and never along a ruled edge.
+  float ragged = 0.5 + 1.7 * (softNoise(vLand.xz / 2.0) - 0.5) + 0.35 * (dab - 0.5);
+  if (vFade < clamp(ragged, 0.02, 0.98)) discard;
   float worn = smoothstep(0.15, 0.75, vPath + 0.35 * (dab - 0.5));
   vec3 col = mix(uSoil, uPath, worn);
   diffuseColor.rgb = brushed(towed(col, vTow, dab), vLand.xz);
@@ -126,13 +129,15 @@ export function earthMaterial(side: THREE.Side = THREE.DoubleSide): THREE.MeshLa
 }
 
 /**
- * Say where the paths lie on `geo`, from each corner's place: how worn by the village path (0 to 1)
- * and how far across the towpath's track (off it below 0 or above 1.2).
+ * Say where the paths lie on `geo`, from each corner's place: how worn by the village path (0 to 1),
+ * how far across the towpath's track (off it below 0 or above 1.2), and how much of it is there
+ * (1) or has given way to the land beneath (0).
  */
 export function onEarth(
   geo: THREE.BufferGeometry,
   path: (x: number, z: number) => number = () => 0,
   tow: (x: number, z: number) => number = () => -1,
+  fade: (x: number, z: number) => number = () => 1,
 ): THREE.BufferGeometry {
   const pos = geo.getAttribute('position');
   const at = (of: (x: number, z: number) => number): THREE.BufferAttribute => {
@@ -142,5 +147,6 @@ export function onEarth(
   };
   geo.setAttribute('aPath', at(path));
   geo.setAttribute('aTow', at(tow));
+  geo.setAttribute('aFade', at(fade));
   return geo;
 }
