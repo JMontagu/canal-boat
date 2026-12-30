@@ -128,9 +128,11 @@ The build updates these specs in the same change:
       `tests/game.test.ts` › "starts again when the lock is closed…")
 - [ ] AC-7: A full run on a seeded map completes the canal, and the boat leaves the map. (check:
       `tests/game.test.ts` › "plays a full run…"; `e2e/sandbox.spec.ts`)
-- [ ] AC-8: The boat has a planked hull, hold with cargo and cloth, stern cabin with a stovepipe,
+- [x] AC-8: The boat has a planked hull, hold with cargo and cloth, stern cabin with a stovepipe,
       rudder with a tiller, and towing mast. The owner approves its studio sheet before it goes into
-      the world. (check: manual, `npm run studio:sheet`, sheet saved in `docs/studio`)
+      the world. (check: manual,
+      `npm run studio:sheet`, approved by the owner 2026-12-30: `docs/studio/boat.jpg`;
+      `tests/cargoBoat.test.ts`)
 - [ ] AC-9: At the default settings the waiting boat touches neither the lock's walls, its shut gates
       nor the supply canal's lining, and no gate touches it at any moment as the gates open and it
       leaves. (check: unit test)

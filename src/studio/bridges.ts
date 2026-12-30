@@ -23,8 +23,8 @@ import { land, swell, view } from './earth';
 import type { StudioScene } from './subjects';
 
 /** A straight canal right across the country, the way +x, with the towpath on its -z side. */
-const LINE: Pt[] = Array.from({ length: 129 }, (_, i) => ({ x: -32 + i * 0.5, z: 0 }));
-const DIR: Pt = { x: 1, z: 0 };
+export const LINE: Pt[] = Array.from({ length: 129 }, (_, i) => ({ x: -32 + i * 0.5, z: 0 }));
+export const DIR: Pt = { x: 1, z: 0 };
 
 /** Ramps are this much wider than the path either side, at their top. */
 const VERGE = 0.4;
@@ -100,7 +100,7 @@ const pathAt = (x: number): Pt[] =>
   });
 
 /** Country with a canal and towpath dug across it, and these bridges over it. */
-function country(
+export function country(
   rise: (x: number, z: number) => number,
   at: ReadonlyArray<{ x: number; material: BridgeMaterial; built?: number }>,
   /** No water yet, as while the masons are at work. */
@@ -134,7 +134,7 @@ function country(
   return { cfg, s, hm, site, bridges, lines, group, views: [terrain, water.view, grass] };
 }
 
-function addBridges(group: THREE.Group, cfg: Config, bridges: readonly Site3[]): void {
+export function addBridges(group: THREE.Group, cfg: Config, bridges: readonly Site3[]): void {
   for (const b of bridges) {
     const model = createBridgeModel(b.shape, cfg, b.material);
     model.pose(b.built);

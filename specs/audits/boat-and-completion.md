@@ -14,6 +14,30 @@ speed and **steers wide** at an angled corner; completion and cheering when the 
 dock; `boat.delay` measured from the bow; `boat.bowClearance` 0.2 ahead of the bow;
 `boat.unloadTime` gone; AC-15, no heading jump at the dock corner.
 
+## Stages
+
+| #   | Stage                                                                                    | ACs                     | State                               |
+| --- | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- |
+| 1   | The new model in the studio                                                              | 8                       | finished: sheet approved 2026-12-30 |
+| 2   | Into the world: settings, placement by two track points, waiting and stopping by the bow | 1, 2, 9, 10, 11, 12, 13 | to do                               |
+| 3   | No mooring, no passengers, cheering                                                      | 3, 4, 5, 6, 7           | to do                               |
+| 4   | Steering wide at the dock corner, final QA                                               | 15, 14                  | to do                               |
+
+What stage 2 needs to know:
+
+- The model is `CargoBoat` (`src/view/cargoBoat.ts`). It is built once at 6 x 1 and **scaled** to its
+  `BoatStyle`, so a live change never rebuilds geometry and the shimmer's shells (children of the
+  meshes) follow. This replaces the rebuild risk in section 8 and "Performance risks".
+- `BoatStyle` is shaped like `Config`, so `configure(cfg)` will work once stage 2 adds `boat.length`,
+  `boat.beam`, `look.boatHull`, `boatTimber`, `boatCloth` to the config (starting values:
+  `BOAT_STYLE`) with their panel rows (`tests/panel.test.ts` requires a row for each value).
+  `tests/liveColours.test.ts` lists every `look` colour, so it needs the three boat colours or an
+  exclusion. Stage 2 then makes `CargoBoat` a `View` and deletes `BoatModel` from `structures.ts`,
+  which `src/studio/bridges.ts` also uses (its sheets in `docs/studio` will change).
+- `place` takes the water's surface height and applies `BOAT_SINK` itself, unlike `BoatModel.place`.
+- The owner approved the sheet as it is (`docs/studio/boat.jpg`), and one branch per later stage:
+  `boat-world`, `boat-passing`, `boat-steering`, stacked on `claude/optimistic-keller-ibgs40`.
+
 ## Verdicts
 
 | #   | Assumption                                       | Verdict                                               |
@@ -326,7 +350,7 @@ about 11 before the dock.
 
 ## Look-dev
 
-A new look, so it goes to the studio first. The studio has no boat subject. It has pieces to reuse:
+A new look, so it goes to the studio first. The studio's `boat` subject (`src/studio/boat.ts`) was built from these pieces:
 
 - Water: `waterScene` (`src/studio/land.ts`), `fullWater` as used in `src/studio/bridges.ts`.
 - Under a bridge: `country` and `addBridges` in `bridges.ts` (not exported); the bridge scenes
@@ -407,9 +431,9 @@ A new look, so it goes to the studio first. The studio has no boat subject. It h
 - `src/main.ts` `0309a2f029e7` lock events, completion, audio
 - `src/ui/panel.ts` `b1c73a9fdc04` tuning rows, saved config
 - `src/ui/audio.ts` `846663151051` boat and gate sounds
-- `src/studio/bridges.ts` `bb6bc30e1a26` bridge scenes with the boat
+- `src/studio/bridges.ts` `a170b909e61c` bridge scenes with the boat
 - `src/studio/stage.ts` `6a74cd59d60e` studio cameras
-- `src/studio/subjects.ts` `cb2110179dd5` studio subjects
+- `src/studio/subjects.ts` `b7471aa520ed` studio subjects
 - `src/studio/land.ts` `586272e40c13` the studio water scene
 - `tests/boat.test.ts` `f50423a9e000` boat phases
 - `tests/water.test.ts` `4cef24301ab9` stop distance
@@ -426,3 +450,6 @@ A new look, so it goes to the studio first. The studio has no boat subject. It h
 - `e2e/sandbox.spec.ts` `dddf1c884032` full run
 - `qa/playthrough.spec.ts` `f9aac3d43ac4` QA expectations
 - `README.md` `0f9ee6c1a6a8` player-facing text
+- `src/view/cargoBoat.ts` `fb641e425a65` the new boat model
+- `src/studio/boat.ts` `5326d1a37776` the boat studio scene
+- `tests/cargoBoat.test.ts` `33910f0584e5` model size, colours, dry hold
