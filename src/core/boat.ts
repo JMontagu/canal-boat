@@ -1,7 +1,12 @@
-export type BoatPhase = 'waiting' | 'sailing' | 'moored' | 'departing' | 'gone';
+export type BoatPhase = 'waiting' | 'sailing' | 'gone';
 
 /** Where the bow waits, along the track from the lock's middle: just behind the shut gates. */
 export const LOCK_BOW = 2;
+
+/** How short of the track's end, at the edge of the map, the bow is when the boat has gone. */
+export const GONE_SHORT = 0.2;
+/** The length of track over which the leaving boat fades. */
+const FADE_OVER = 2.5;
 
 export interface BoatContext {
   waterOpen: boolean;
@@ -11,18 +16,16 @@ export interface BoatContext {
   reachDist: number;
   speed: number;
   delay: number;
-  /** Where the boat moors, at the dock. Missing when the canal is not joined to the dock. */
-  moorDist?: number;
-  /** The end of the track, off the edge of the map, where the boat leaves. */
+  /** Where the dock is. Missing when the canal is not joined to it. */
+  dockDist?: number;
+  /** The end of the track, at the edge of the map. Missing when the canal is not joined. */
   exitDist?: number;
-  /** How long the boat stays moored while the passengers get off, in seconds. */
-  unloadTime?: number;
 }
 
 /**
  * The boat waits in the lock, then follows the fill front at a steady pace. If the canal is joined
- * to the dock it moors there while the passengers get off, then carries on along the outflow
- * canal and leaves the map. If the lock closes while it is away it fades out and reappears in
+ * to the dock it glides past the quay without stopping, on along the outflow canal, and fades out
+ * before the edge of the map. If the lock closes while it is away it fades out and reappears in
  * the lock.
  */
 export class Boat {
@@ -33,10 +36,8 @@ export class Boat {
   alpha = 1;
   fading = false;
   phase: BoatPhase = 'waiting';
-  /** True from the moment the boat reaches the dock until the lock is closed. */
+  /** True from the moment the bow reaches the dock until the lock is closed. */
   arrived = false;
-  /** Seconds spent moored. */
-  unloadT = 0;
 
   update(dt: number, ctx: BoatContext): void {
     const was = this.s;
@@ -54,46 +55,22 @@ export class Boat {
           this.fading = false;
           this.phase = 'waiting';
           this.arrived = false;
-          this.unloadT = 0;
         }
       } else {
         this.alpha = Math.min(1, this.alpha + dt / 0.6);
       }
       return;
     }
-    const moor = ctx.moorDist ?? Infinity;
-    const exit = ctx.exitDist ?? Infinity;
-    switch (this.phase) {
-      case 'waiting':
-      case 'sailing': {
-        this.alpha = Math.min(1, this.alpha + dt / 0.6);
-        const limit = Math.min(ctx.frontDist - ctx.delay, ctx.reachDist);
-        if (limit > this.s) this.s = Math.min(limit, this.s + ctx.speed * dt);
-        this.phase = this.s > LOCK_BOW ? 'sailing' : 'waiting';
-        if (Number.isFinite(moor) && this.s >= moor - 1e-6) {
-          this.s = moor;
-          this.phase = 'moored';
-          this.arrived = true;
-          this.unloadT = 0;
-        }
-        break;
-      }
-      case 'moored':
-        this.unloadT += dt;
-        if (this.unloadT >= (ctx.unloadTime ?? 0)) this.phase = 'departing';
-        break;
-      case 'departing': {
-        const limit = Math.min(ctx.frontDist - ctx.delay, exit);
-        if (limit > this.s) this.s = Math.min(limit, this.s + ctx.speed * dt);
-        this.alpha = Math.max(0, Math.min(1, (exit - this.s) / 2.5));
-        if (this.s >= exit - 1e-6) {
-          this.phase = 'gone';
-          this.alpha = 0;
-        }
-        break;
-      }
-      case 'gone':
-        break;
+    if (this.phase === 'gone') return;
+    const gone = (ctx.exitDist ?? Infinity) - GONE_SHORT;
+    const limit = Math.min(ctx.frontDist - ctx.delay, ctx.reachDist, gone);
+    if (limit > this.s) this.s = Math.min(limit, this.s + ctx.speed * dt);
+    this.phase = this.s > LOCK_BOW ? 'sailing' : 'waiting';
+    if (ctx.dockDist !== undefined && this.s >= ctx.dockDist - 1e-6) this.arrived = true;
+    this.alpha = Math.max(0, Math.min(this.alpha + dt / 0.6, (gone - this.s) / FADE_OVER, 1));
+    if (this.s >= gone - 1e-6) {
+      this.phase = 'gone';
+      this.alpha = 0;
     }
   }
 }

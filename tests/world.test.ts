@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-import { quaySide } from '../src/core/quayLink';
-import { createQuay } from '../src/view/masonry';
 import { describe, expect, it } from 'vitest';
-import { MOOR_SHIFT } from '../src/view/boatView';
 import { World } from '../src/view/world';
 import { LOCK_BOW } from '../src/core/boat';
 import { Game } from '../src/core/game';
@@ -39,7 +36,7 @@ describe('World', () => {
   it('treats a click on the boat away from the lock as a toggle hit too', () => {
     const { game, cfg, map } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
-    dig(game, map.route);
+    dig(game, map.route.slice(0, 60));
     game.toggleLock();
     settle(game);
     world.update(1 / 60, 1, 0);
@@ -124,8 +121,7 @@ describe('World: village and dock crowd', () => {
     }
     expect(game.lockRun.docked).toBe(false);
     expect(arm()).toBeLessThan(0.3);
-    settle(game);
-    expect(game.lockRun.docked).toBe(true);
+    while (!game.lockRun.docked) game.update(1 / 30);
     world.update(1 / 60, 9, 0);
     expect(arm()).toBeGreaterThan(2);
   });
@@ -229,7 +225,7 @@ describe('World: the boat at the dock, and retaining walls', () => {
     g.world.update(1 / 30, t.v, 0);
   };
 
-  it('boat-and-completion AC-5: nobody is aboard or walks ashore, and the crowd cheers from when the boat docks until it has gone', () => {
+  it('boat-and-completion AC-5: nobody is aboard or walks ashore, and the crowd cheers from when the boat reaches the dock until it has gone', () => {
     const g = sailToDock();
     const t = { v: 0 };
     const stood = g.world.dockCrowd.people.map((p) => p.group.position.clone());
@@ -238,12 +234,13 @@ describe('World: the boat at the dock, and retaining walls', () => {
     for (let i = 0; i < 6000 && phaseOf(g) !== 'gone'; i++) {
       step(g, t);
       const up = Math.abs((g.world.dockCrowd.people[0]?.arms[0] as THREE.Group).rotation.z) > 2;
-      const there = phaseOf(g) === 'moored' || phaseOf(g) === 'departing';
+      const there = g.game.lockRun.boat.arrived && phaseOf(g) !== 'gone';
       expect(up).toBe(there);
       if (up) cheered++;
       else quiet++;
     }
     expect(cheered).toBeGreaterThan(60);
+    expect(phaseOf(g)).toBe('gone');
     expect(quiet).toBeGreaterThan(60);
     // The crowd is where it was, and the boat carries only its own timber, tar, cloth and iron.
     g.world.dockCrowd.people.forEach((p, k) => {
@@ -254,47 +251,6 @@ describe('World: the boat at the dock, and retaining walls', () => {
       if (o instanceof THREE.Mesh && !o.userData.noShimmer) parts.push(o.name);
     });
     expect(parts.sort()).toEqual(['cloth', 'hull', 'iron', 'rope', 'timber']);
-  });
-
-  it('edges the boat across to the quay while moored, and back to the middle when it leaves', () => {
-    const g = sailToDock();
-    const t = { v: 0 };
-    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
-    for (let i = 0; i < 40; i++) step(g, t);
-    const end = g.game.site.path.samples[g.game.site.path.length - 1] as { x: number; z: number };
-    const off = Math.hypot(
-      g.world.boat.group.position.x - end.x,
-      g.world.boat.group.position.z - end.z,
-    );
-    expect(off).toBeGreaterThan(MOOR_SHIFT * 0.8);
-    expect(off).toBeLessThan(MOOR_SHIFT * 1.2);
-    // towpath AC-19: toward the quay, not merely that far.
-    const { dock } = g.game.site.map;
-    const side = quaySide(dock.dir);
-    const toward =
-      (g.world.boat.group.position.x - end.x) * side.x +
-      (g.world.boat.group.position.z - end.z) * side.z;
-    expect(toward).toBeGreaterThan(MOOR_SHIFT * 0.8);
-    // And the quay stands on that side.
-    const quay = createQuay(dock.pos, dock.dir, g.game.site.map.H, g.cfg.canal.width / 2);
-    const mid = new THREE.Box3().setFromObject(quay).getCenter(new THREE.Vector3());
-    expect((mid.x - dock.pos.x) * side.x + (mid.z - dock.pos.z) * side.z).toBeGreaterThan(2);
-    while (phaseOf(g) !== 'departing') step(g, t);
-    for (let i = 0; i < 90; i++) step(g, t);
-    expect(g.game.lockRun.boat.s).toBeGreaterThan(0);
-  });
-
-  it('has everyone cheer while the boat is moored, and calm down once it has gone', () => {
-    const g = sailToDock();
-    const t = { v: 0 };
-    const arm = (): number =>
-      Math.abs((g.world.dockCrowd.people[0]?.arms[0] as THREE.Group).rotation.z);
-    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
-    step(g, t);
-    expect(arm()).toBeGreaterThan(2);
-    while (phaseOf(g) !== 'gone') step(g, t);
-    step(g, t);
-    expect(arm()).toBeLessThan(0.3);
   });
 
   it('draws the retaining walls into the world and keeps them in step with the game', () => {
@@ -391,7 +347,7 @@ describe('World: the cargo boat', () => {
   it('boat-and-completion AC-12: the cloth and the mast are part of the weir, like the hull', () => {
     const { game, cfg, map } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
-    dig(game, map.route);
+    dig(game, map.route.slice(0, 60));
     game.toggleLock();
     settle(game);
     world.update(1 / 60, 0, 0);
@@ -435,19 +391,22 @@ describe('World: the cargo boat', () => {
     expect((cloth.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ff0000');
   });
 
-  it('boat-and-completion AC-13: stops where a new length says from the next opening', () => {
+  it('boat-and-completion AC-13: keeps its bow where it stopped, the longer hull reaching back', () => {
     const { game, cfg, map } = makeGame(7);
-    dig(game, map.route);
+    const world = new World(new THREE.Scene(), game, cfg);
+    dig(game, map.route.slice(0, 60));
     game.toggleLock();
     settle(game);
-    const stop = game.lockRun.boat.s;
+    world.update(1 / 60, 0, 0);
+    const bow = game.lockRun.boat.s;
+    const middle = world.boat.group.position.clone();
     cfg.boat.length = 8;
-    game.update(1 / 30);
-    expect(game.lockRun.boat.s).toBe(stop);
+    world.update(1 / 60, 0, 0);
+    expect(world.boat.group.position.distanceTo(middle)).toBeCloseTo(1, 1);
     game.toggleLock();
     for (let i = 0; i < 400; i++) game.update(1 / 30);
     game.toggleLock();
     settle(game);
-    expect(game.lockRun.boat.s).toBeCloseTo(stop + 1, 5);
+    expect(game.lockRun.boat.s).toBeCloseTo(bow, 5);
   });
 });

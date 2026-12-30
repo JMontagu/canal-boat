@@ -171,10 +171,10 @@ export class World {
     scene.add(this.group);
   }
 
-  /** The people on the quay cheer while the boat is moored and as it leaves. */
+  /** The people on the quay cheer from when the boat reaches the dock until it has gone. */
   private get cheering(): boolean {
-    const phase = this.game.lockRun.boat.phase;
-    return phase === 'moored' || phase === 'departing';
+    const { arrived, phase } = this.game.lockRun.boat;
+    return arrived && phase !== 'gone';
   }
 
   /**

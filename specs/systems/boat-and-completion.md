@@ -114,18 +114,15 @@ The build updates these specs in the same change:
       front. (check: `tests/boat.test.ts` › "boat-and-completion AC-1: …")
 - [x] AC-2: When the water is stopped by a crest, or the canal ends unjoined, the whole boat stays in
       deep water. (check: `tests/game.test.ts` › "boat-and-completion AC-2: …"; `tests/water.test.ts` › "boat-and-completion AC-2: …")
-- [ ] AC-3: The boat passes the dock only when the canal is joined and the water reaches it. It keeps
+- [x] AC-3: The boat passes the dock only when the canal is joined and the water reaches it. It keeps
       its steady speed past the quay without stopping, and has faded out before its bow reaches the
-      map edge. (check: `tests/boat.test.ts` › "Boat at the dock" tests, rewritten)
-- [ ] AC-4: Completion fires once when the boat reaches the dock. (check: `tests/game.test.ts` ›
-      "completes the canal when the boat reaches the dock, once…")
+      map edge. (check: `tests/boat.test.ts` › "boat-and-completion AC-3: …" tests)
+- [x] AC-4: Completion fires once when the boat reaches the dock. (check: `tests/game.test.ts` › "boat-and-completion AC-4, AC-7: …")
 - [x] AC-5: Nobody is aboard the boat or walks ashore from it at any stage. The crowd cheers from
       when the boat reaches the dock until it has gone. (check: `tests/world.test.ts` › "boat-and-completion AC-5: …")
-- [ ] AC-6: Closing the weir returns the boat to the lock from any stage, and clears completion.
-      (check: `tests/boat.test.ts` › "returns to the lock when the lock closes, from any stage";
-      `tests/game.test.ts` › "starts again when the lock is closed…")
-- [ ] AC-7: A full run on a seeded map completes the canal, and the boat leaves the map. (check:
-      `tests/game.test.ts` › "plays a full run…"; `e2e/sandbox.spec.ts`)
+- [x] AC-6: Closing the weir returns the boat to the lock from any stage, and clears completion.
+      (check: `tests/boat.test.ts` and `tests/game.test.ts` › "boat-and-completion AC-6: …")
+- [x] AC-7: A full run on a seeded map completes the canal, and the boat leaves the map. (check: `tests/game.test.ts` › "boat-and-completion AC-4, AC-7: …"; `e2e/sandbox.spec.ts` › "plays a full run…")
 - [x] AC-8: The boat has a planked hull, hold with cargo and cloth, stern cabin with a stovepipe,
       rudder with a tiller, and towing mast. The owner approves its studio sheet before it goes into
       the world. (check: manual,

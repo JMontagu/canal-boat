@@ -36,8 +36,6 @@ export interface Config {
     bowClearance: number;
     /** Water this deep, as a fraction of the canal depth, is deep enough for the bow. */
     minDepth: number;
-    /** How long the boat stays moored at the dock while the passengers get off, in seconds. */
-    unloadTime: number;
     /** The hull's length, rudder included, and its width. */
     length: number;
     beam: number;
@@ -243,7 +241,7 @@ export const DEFAULT_CONFIG: Config = {
     delay: 3,
     bowClearance: 0.2,
     minDepth: 0.6,
-    unloadTime: 3.5,
+
     length: 6,
     beam: 1,
   },

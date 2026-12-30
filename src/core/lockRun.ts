@@ -29,8 +29,8 @@ interface Snapshot {
   canal: Config['canal'];
   /** Farthest the boat's bow may travel. */
   boatReach: number;
-  /** Where the bow is when the boat lies moored, its middle at the dock. */
-  moorDist: number;
+  /** Where the dock is along the track. */
+  dockDist: number;
 }
 
 /** A point along the canal the water runs in, from the lock outward. */
@@ -61,7 +61,7 @@ export interface WaterProfile extends WaterState {
 
 /**
  * One run of the water and the boat: the lock opens, the water fills the canal as far as it can,
- * the boat follows the fill front and, if the canal reaches the dock, moors there and sails off
+ * the boat follows the fill front and, if the canal reaches the dock, sails past it and off
  * the map. When the lock closes the water drains and the boat fades back to the lock.
  *
  * As an activity it runs for the whole game and is never done: even with the lock closed the boat
@@ -109,7 +109,7 @@ export class LockRun implements Activity {
       cum.push(acc);
       prev = s;
     }
-    let boatReach = boatStopDistance(
+    const stop = boatStopDistance(
       bed,
       cum,
       H,
@@ -119,9 +119,8 @@ export class LockRun implements Activity {
       boat.minDepth,
       boat.bowClearance,
     );
-    // The boat moors at the end of the dug canal, at the dock, even though the water runs on.
-    const moorDist = (cum[dug.length - 1] as number) + boat.length / 2;
-    if (connected) boatReach = Math.min(boatReach, moorDist);
+    // A boat that can sail to the map's edge goes all the way.
+    const boatReach = connected && wetCount === bed.length ? (cum[cum.length - 1] as number) : stop;
     this.snap = {
       samples,
       connected,
@@ -130,7 +129,7 @@ export class LockRun implements Activity {
       dist: cum,
       wetCount,
       boatReach,
-      moorDist,
+      dockDist: cum[dug.length - 1] ?? 0,
       canal: { ...canal },
     };
     this.water.open(wetCount);
@@ -164,7 +163,6 @@ export class LockRun implements Activity {
     const reachDist = snap.boatReach;
     const filled = this.water.fill >= snap.wetCount;
     const exitDist = snap.dist[snap.dist.length - 1] ?? 0;
-    const moorDist = snap.connected ? snap.moorDist : undefined;
     const wasArrived = this.boat.arrived;
     this.boat.update(dt, {
       waterOpen: this.water.isOpen,
@@ -175,9 +173,8 @@ export class LockRun implements Activity {
       reachDist,
       speed: cfg.boat.speed,
       delay: cfg.boat.delay,
-      moorDist,
-      exitDist,
-      unloadTime: cfg.boat.unloadTime,
+      dockDist: snap.connected ? snap.dockDist : undefined,
+      exitDist: snap.connected ? exitDist : undefined,
     });
     return !wasArrived && this.boat.arrived;
   }
@@ -249,15 +246,19 @@ export class LockRun implements Activity {
     return this.distAtFill(snap, this.water.fill);
   }
 
+  /** Where the dock is along the track, while the run's canal is joined to it. */
+  get dockDist(): number | undefined {
+    return this.snap?.connected ? this.snap.dockDist : undefined;
+  }
+
   /**
    * True once the dug canal is joined to the outflow canal, the water has run through to the map
-   * edge, and the boat has moored at the dock.
+   * edge, and the boat's bow has reached the dock.
    */
   get docked(): boolean {
     const snap = this.snap;
     if (!snap || !snap.connected || this.water.state !== 'full') return false;
-    if (snap.wetCount !== snap.bed.length) return false;
-    return this.boat.s >= snap.boatReach - 1e-6;
+    return snap.wetCount === snap.bed.length && this.boat.arrived;
   }
 
   private distAtFill(snap: Snapshot, fill: number): number {

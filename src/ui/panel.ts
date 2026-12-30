@@ -89,7 +89,6 @@ export const PANEL_SCHEMA: Control[] = [
   r('boat', 'delay', 'Delay behind front', 0, 10, 0.1),
   r('boat', 'bowClearance', 'Water kept ahead of bow', 0, 4, 0.1),
   r('boat', 'minDepth', 'Deep enough (fraction)', 0.1, 1, 0.05),
-  r('boat', 'unloadTime', 'Unloading time (s)', 0, 10, 0.5),
   r('boat', 'length', 'Length', 3, 9, 0.1),
   r('boat', 'beam', 'Beam', 0.6, 1.6, 0.05),
   r('survey', 'markerSize', 'Marker size', 0.5, 2.5, 0.05),

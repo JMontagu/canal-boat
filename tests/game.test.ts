@@ -1,4 +1,4 @@
-import { LOCK_BOW } from '../src/core/boat';
+import { GONE_SHORT, LOCK_BOW } from '../src/core/boat';
 import { describe, expect, it, vi } from 'vitest';
 import { DOCK_SNAP_RADIUS, END_SNAP_RADIUS, FLAG_EVERY } from '../src/core/routePlanner';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
@@ -388,14 +388,15 @@ describe('Game: end to end', () => {
     }
   });
 
-  it('a fully wet canal lets the boat go all the way to the dock', () => {
-    const { game, map, cfg } = makeGame(7);
+  it('a fully wet canal lets the boat sail past the dock to the map edge', () => {
+    const { game, map } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
     settle(game);
     const prof = game.lockRun.profile();
-    const dock = prof?.dist[game.site.path.length - 1] as number;
-    expect(game.lockRun.boat.s).toBeCloseTo(dock + cfg.boat.length / 2, 5);
+    const last = prof?.dist[prof.dist.length - 1] as number;
+    expect(game.lockRun.boat.s).toBeCloseTo(last - GONE_SHORT, 5);
+    expect(game.lockRun.boat.phase).toBe('gone');
   });
 
   it('after a stalled run the player can undo the bad dig and succeed', () => {
@@ -611,18 +612,6 @@ describe('Game: the outflow canal', () => {
     const last = after?.samples[after.samples.length - 1] as { x: number; z: number };
     expect(last).toEqual(map.outflow[map.outflow.length - 1]);
     expect(after?.depth[after.depth.length - 1]).toBeGreaterThan(0.9);
-  });
-
-  it('moors the boat at the end of the dug canal, not out along the outflow', () => {
-    const { game, map, cfg } = makeGame(7);
-    dig(game, map.route);
-    game.toggleLock();
-    settle(game);
-    const prof = game.lockRun.profile();
-    const endDist = prof?.dist[game.site.path.length - 1] as number;
-    const lastDist = prof?.dist[prof.dist.length - 1] as number;
-    expect(game.lockRun.boat.s).toBeCloseTo(endDist + cfg.boat.length / 2, 5);
-    expect(game.lockRun.boat.s).toBeLessThan(lastDist - 10);
   });
 
   it('leaves the outflow dry when the dug canal stops short of the dock', () => {
@@ -1030,43 +1019,26 @@ describe('Game: survey gravity', () => {
 });
 
 describe('Game: arriving at the dock', () => {
-  it('completes the canal when the boat reaches the dock, once, and the boat then leaves the map', () => {
+  it('boat-and-completion AC-4, AC-7: completes once when the bow reaches the dock, then leaves the map', () => {
     const { game, map } = makeGame(7);
     const complete = vi.fn();
     game.events.onComplete = complete;
     dig(game, map.route);
     game.toggleLock();
     expect(game.completed).toBe(false);
-    let arrivedAt = -1;
-    let departedAt = -1;
+    let atArrival = -1;
     for (let i = 0; i < 6000 && game.lockRun.boat.phase !== 'gone'; i++) {
       game.update(1 / 30);
-      if (arrivedAt < 0 && game.lockRun.boat.arrived) arrivedAt = i / 30;
-      if (departedAt < 0 && game.lockRun.boat.phase === 'departing') departedAt = i / 30;
+      if (atArrival < 0 && game.completed) atArrival = game.lockRun.boat.s;
     }
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(game.completed).toBe(true);
-    expect(arrivedAt).toBeGreaterThan(0);
-    expect(departedAt - arrivedAt).toBeGreaterThan(3.3);
-    expect(departedAt - arrivedAt).toBeLessThan(3.8);
+    const dock = game.lockRun.dockDist as number;
+    expect(atArrival).toBeGreaterThanOrEqual(dock - 1e-6);
+    expect(atArrival).toBeLessThan(dock + 0.2);
     const prof = game.lockRun.profile();
-    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[prof.dist.length - 1] as number, 3);
+    expect(game.lockRun.boat.s).toBeLessThan(prof?.dist[prof.dist.length - 1] as number);
     expect(game.lockRun.boat.alpha).toBe(0);
     expect(game.lockRun.docked).toBe(true);
-  });
-
-  it('moors at the end of the dug canal for a while', () => {
-    const { game, map, cfg } = makeGame(7);
-    dig(game, map.route);
-    game.toggleLock();
-    while (game.lockRun.boat.phase !== 'moored') game.update(1 / 30);
-    const prof = game.lockRun.profile();
-    const dock = prof?.dist[game.site.path.length - 1] as number;
-    expect(game.lockRun.boat.s).toBeCloseTo(dock + cfg.boat.length / 2, 3);
-    const s = game.lockRun.boat.s;
-    for (let i = 0; i < 60; i++) game.update(1 / 30);
-    expect(game.lockRun.boat.s).toBe(s);
-    expect(game.lockRun.boat.unloadT).toBeGreaterThan(1.5);
   });
 
   it('is not complete when the canal does not reach the dock, or the water stops short', () => {
@@ -1083,7 +1055,7 @@ describe('Game: arriving at the dock', () => {
     expect(b.game.lockRun.boat.arrived).toBe(false);
   });
 
-  it('starts again when the lock is closed: not complete, and the boat is back in the lock', () => {
+  it('boat-and-completion AC-6: starts again when the lock is closed: not complete, and the boat is back in the lock', () => {
     const { game, map } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
