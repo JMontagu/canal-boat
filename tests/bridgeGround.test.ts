@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { laneAt, PINCH_EASE, pinchAt, shapeOver } from '../src/core/bridgeShape';
 import { DEFAULT_CONFIG as cfg } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
-import { apronCorners, bridgeApron } from '../src/view/bridgeApron';
+import { apronBank, apronCorners, bridgeApron } from '../src/view/bridgeApron';
 import { createBridgeModel } from '../src/view/bridgeModel';
 import { stoneMaterials } from '../src/view/bridgeTextures';
 
@@ -117,6 +117,25 @@ describe('where the bridge meets the ground', () => {
       if (o instanceof THREE.Mesh) triangles += o.geometry.getAttribute('position').count / 3;
     });
     expect(triangles).toBeLessThan(12500);
+  });
+
+  it('bridges AC-2: the road’s sides bank down into the ground, with no upright face', () => {
+    const land = (): number => 0.4;
+    for (const k of [-1, 1] as const) {
+      const rows = apronCorners(shape, k, land, cfg.path.width / 2);
+      for (const j of [0, rows[0]!.length - 1]) {
+        const feet = apronBank(rows, j, land);
+        rows.forEach((row, i) => {
+          // Behind the end pier, the first few rows, it keeps close in.
+          if (i < 4) return;
+          const [, y, z] = row[j]!;
+          const foot = feet[i]!;
+          expect(foot[1]).toBeLessThan(land());
+          // No steeper than one down for one out.
+          expect(Math.abs(foot[2]) - Math.abs(z)).toBeGreaterThanOrEqual(Math.max(0, y - land()));
+        });
+      }
+    }
   });
 
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {

@@ -4,7 +4,7 @@ import { built } from '../core/buildQueue';
 import type { Config } from '../core/config';
 import type { FootPath, PathBridge } from '../core/footpath';
 import type { Heightmap } from '../core/heightmap';
-import { apronCorners, bridgeApron } from './bridgeApron';
+import { apronBank, apronCorners, bridgeApron } from './bridgeApron';
 import { createBridgeModel, type BridgeModel } from './bridgeModel';
 import { paintEarth } from './groundPaint';
 import type { Frame, View } from './view';
@@ -91,7 +91,12 @@ export class PathBridges implements View {
       };
       const half = cfg.path.width / 2;
       const on = ([-1, 1] as const)
-        .flatMap((k) => apronCorners(shape, k, ground, half).flat())
+        .flatMap((k) => {
+          const rows = apronCorners(shape, k, ground, half);
+          // The banks' feet too: they follow the land out beside the road.
+          const last = rows[0]!.length - 1;
+          return [...rows.flat(), ...apronBank(rows, 0, ground), ...apronBank(rows, last, ground)];
+        })
         .map(([, y]) => y.toFixed(3))
         .join();
       if (this.aprons[i]?.on === on) return;

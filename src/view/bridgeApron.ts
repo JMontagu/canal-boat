@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { laneAt, SPLAY, type BridgeShape } from '../core/bridgeShape';
-import { FOOT, WALL } from './bridgeModel';
+import { WALL } from './bridgeModel';
 import { ribbonGeometry } from './bridgeParts';
 import { earthMaterial, onEarth } from './groundPaint';
 
@@ -10,6 +10,11 @@ export const APRON_LONG = 1.4;
 /** How far under the ground its far end goes, so that the land takes over with no lip. */
 const UNDER = 0.07;
 const OVER = 0.02;
+/** How far out the road's side banks go for each one they drop, and the furthest they go. */
+const BANK_RUN = 1.3;
+const BANK_FAR = 1.7;
+/** The rows of the road that the end pier stands beside. */
+const PIER_ROWS = 1;
 const ROWS = 8;
 const COLS = 9;
 
@@ -51,8 +56,31 @@ export function apronCorners(
   });
 }
 
+function lightAsLevel(geo: THREE.BufferGeometry): void {
+  const up = geo.getAttribute('normal');
+  for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
+}
+
 /**
- * The road at both ends of a bridge, laid over the land as it is, closed at its sides. Its colour
+ * Where the earth banked against side `j` of the road's `rows` runs into the ground: out from each
+ * corner of that side far enough that the bank is never steeper than one down for one out.
+ */
+export function apronBank(rows: Corner[][], j: number, ground: GroundAt): Corner[] {
+  return rows.map((row, i): Corner => {
+    const [x, y, z] = row[j] as Corner;
+    const way = Math.sign(z - (row[(COLS - 1) / 2] as Corner)[2]);
+    let out = 0.15;
+    // Land that falls away from the road carries the foot farther out.
+    for (let i = 0; i < 4; i++)
+      out = Math.min(BANK_FAR, Math.max(out, (y - ground(x, z + way * out)) * BANK_RUN + 0.15));
+    // Behind the end pier it keeps close in, or it would show under the pier from the canal.
+    out *= clamp01((i - PIER_ROWS) / 3) * 0.9 + 0.1;
+    return [x, ground(x, z + way * out) - UNDER, z + way * out];
+  });
+}
+
+/**
+ * The road at both ends of a bridge, laid over the land as it is, its sides banked down to it. Its colour
  * is the path's, fading at the edges into the earth as the path on the land does.
  */
 export function bridgeApron(shape: BridgeShape, ground: GroundAt, pathHalf: number): THREE.Group {
@@ -73,14 +101,25 @@ export function bridgeApron(shape: BridgeShape, ground: GroundAt, pathHalf: numb
       const [a, b] = k > 0 ? [j + 1, j] : [j, j + 1];
       const top = onEarth(ribbonGeometry(column(a), column(b)), worn);
       // Lit as level ground all over: its gentle bends would otherwise show as bands.
-      const up = top.getAttribute('normal');
-      for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
+      lightAsLevel(top);
       tops.push(top);
     }
     for (const j of [0, COLS - 1]) {
+      // The road's own colour spills over its edge and gives out down the bank.
       const edge = column(j);
-      const foot = edge.map(([x, , z]): Corner => [x, FOOT, z]);
-      sides.push(onEarth(ribbonGeometry(foot, edge)));
+      const onTop = (x: number, z: number): boolean =>
+        edge.some((c) => Math.abs(c[0] - x) < 1e-4 && Math.abs(c[2] - z) < 1e-4);
+      const atEdge = (x: number, z: number): number => (onTop(x, z) ? 0.65 * worn(x, z) : 0);
+      // Its foot breaks up raggedly into the ground.
+      const bank = onEarth(
+        ribbonGeometry(apronBank(rows, j, ground), edge),
+        atEdge,
+        undefined,
+        (x, z) => (onTop(x, z) ? 1 : 0.2),
+      );
+      // Lit as the land is, so it reads as more of the ground and shows no edge where they meet.
+      lightAsLevel(bank);
+      sides.push(bank);
     }
   }
   // One mesh for the tops of both ends and one for their sides, to be drawn in two calls.
