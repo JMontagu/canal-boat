@@ -161,10 +161,11 @@ export const SUBJECTS: readonly StudioSubject[] = [
   },
   {
     id: 'water',
-    title: 'Still canal water',
+    title: 'Canal water',
     notes:
-      'A full canal: still, softly mirroring the painted sky, dark along the banks and brown-green ' +
-      'looking down into it.',
+      'A full canal: soft, broad ripples of light and dark wander over it, with no direction, over ' +
+      'a level surface. It mirrors the painted sky softly and is brown-green looking down into it. ' +
+      'Orbit it to see it move; add &waterRipple=, &waterRippleSize= or &waterRippleSpeed= to tune.',
     build: waterScene,
   },
   {

@@ -11,6 +11,7 @@ import { TerrainMesh } from '../view/terrainMesh';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
 import { applyWater, createWaterMaterial } from '../view/waterMesh';
+import { waterRipple } from '../view/waterRipple';
 import { flatSite } from './flatSite';
 import type { StudioCamera } from './stage';
 import type { StudioScene } from './subjects';
@@ -195,8 +196,15 @@ export function flowersScene(): StudioScene {
   };
 }
 
-/** Water brim full at height `y` along a canal line, and the view that colours it. */
-export function fullWater(line: readonly Pt[], y: number): { mesh: THREE.Mesh; view: View } {
+/**
+ * Water brim full at height `y` along a canal line, and the view that colours it. `rippling` water
+ * moves by the ripples alone; other water is as the game draws it today.
+ */
+export function fullWater(
+  line: readonly Pt[],
+  y: number,
+  rippling = false,
+): { mesh: THREE.Mesh; view: View } {
   const { width, depth, bankRun } = DEFAULT_CONFIG.canal;
   const half = width / 2 + depth * bankRun * 0.95;
   const pos: number[] = [];
@@ -224,13 +232,17 @@ export function fullWater(line: readonly Pt[], y: number): { mesh: THREE.Mesh; v
   const material = createWaterMaterial();
   const mesh = new THREE.Mesh(geo, material);
   mesh.renderOrder = 2;
-  return { mesh, view: { update: ({ cfg, time }) => applyWater(material, cfg.look, time) } };
+  const update: View['update'] = ({ cfg, dt, time }) => {
+    if (rippling) waterRipple.update(dt, cfg.look);
+    applyWater(material, cfg.look, rippling ? 0 : time);
+  };
+  return { mesh, view: { update } };
 }
 
 /** The dug canal, brim full. */
 export function waterScene(): StudioScene {
   const { views, group } = dugCountry();
-  const water = fullWater(canalLine, MEADOW - 0.3);
+  const water = fullWater(canalLine, MEADOW - 0.3, true);
   group.add(water.mesh);
   return {
     group,

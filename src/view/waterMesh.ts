@@ -7,6 +7,7 @@ import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
 import { SKY_GLSL, SKY_UNIFORMS } from './sky';
 import type { Frame, View } from './view';
+import { RIPPLE_GLSL, waterRipple } from './waterRipple';
 
 const VERT = /* glsl */ `
 attribute float aDepth;
@@ -39,12 +40,18 @@ export const WATER_SKY = {
   cool: [0.74, 0.82, 0.84],
   deep: [0.7, 0.95, 0.6],
 } as const;
+/**
+ * How the ripples show: `light` is how much the water lightens and darkens at full ripple, and
+ * `touch` how strongly the pale touches of sun come and go with them.
+ */
+export const WATER_RIPPLE = { light: 0.3, touch: 2.5 } as const;
 const glsl = (v: number): string => v.toFixed(3);
 const glsl3 = (v: readonly number[]): string => `vec3(${v.map(glsl).join(', ')})`;
 
 /**
  * Still canal water: its own brown-green looking down into it, and a soft reflection of the
- * painted sky toward the far side, kept darker along both banks. It is all but motionless.
+ * painted sky toward the far side, kept darker along both banks. Ripples of light and dark wander
+ * over it, though the surface itself stays level.
  */
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
@@ -57,6 +64,7 @@ varying vec3 vWorld;
 ${BRUSH_GLSL}
 ${CLOUD_GLSL}
 ${SKY_GLSL}
+${RIPPLE_GLSL}
 #include <fog_pars_fragment>
 void main() {
   vec3 view = normalize(cameraPosition - vWorld);
@@ -69,13 +77,15 @@ void main() {
   float shine = uSky * (${glsl(WATER_SKY.least)} + ${glsl(WATER_SKY.low)} * low)
     * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow);
   vec3 toSky = reflect(-view, n);
-  float glint = smoothstep(0.70, 0.82, softNoise(vec2(vUv.x * 0.10 + 0.6, vUv.y * 0.012)))
-    * pow(max(dot(toSky, uSunDir), 0.0), 3.0);
+  float ripple = rippleAt(vWorld.xz);
+  float glint = smoothstep(0.70, 0.82, softNoise(vWorld.xz * 0.012 + 0.6))
+    * pow(max(dot(toSky, uSunDir), 0.0), 3.0) * max(0.0, 1.0 + ${glsl(WATER_RIPPLE.touch)} * ripple);
   toSky.y = max(toSky.y, 0.05);
   vec3 col = uColor * (1.0 + 0.35 * broad + 0.25 * slow);
   vec3 sky = mix(paintedSky(toSky, 0.35), uSkyBlue, ${glsl(WATER_SKY.clear)}) * ${glsl3(WATER_SKY.cool)};
   sky *= mix(${glsl3(WATER_SKY.deep)}, vec3(1.0), min(1.0, 2.0 * low));
   col = mix(col, sky, clamp(shine, 0.0, ${glsl(WATER_SKY.most)}));
+  col *= 1.0 + ${glsl(WATER_RIPPLE.light)} * ripple;
   col += vec3(1.0, 0.95, 0.8) * glint * 0.10;
   col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
   float edge = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
@@ -97,6 +107,7 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
       ...BRUSH_UNIFORMS,
       ...cloudShade.uniforms,
       ...SKY_UNIFORMS,
+      ...waterRipple.uniforms,
       uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.7 },
       uSky: { value: 0 },

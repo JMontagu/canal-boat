@@ -45,6 +45,26 @@ the pointer line in `specs/systems/water-and-lock.md`. The rest of the spec was 
    integrates `dt` into an offset (`src/view/cloudShade.ts:28-35`, driven by `paintedLight`,
    `src/view/sunlit.ts:89-95`). Use that, not `time * speed`, which would jump on a speed change.
 
+## Stages
+
+1. **Studio look-dev** (toward AC-24 to AC-28): built, waiting for the owner's approval of the sheet
+   and video. `src/view/waterRipple.ts` holds the pattern (tests: `tests/waterRipple.test.ts`), the
+   water shader reads it, and `WATER_RIPPLE` in `waterMesh.ts` holds its strengths. The three
+   `look.waterRipple*` settings and panel rows exist (0.6, 1.6, 0.3) but the game never calls
+   `waterRipple.update`, so it shows no ripples yet and the sliders do nothing in game. The pale
+   sun touches are already placed by map position, at their old broad size. On approval, commit the
+   sheet as `docs/studio/water.jpg`. The sheet at `waterRipple=0` matched the one of 2026-12-27.
+2. **Into the game** (AC-24 to AC-29): not started. `CanalWater.update` calls
+   `waterRipple.update(dt, cfg.look)`; drop `uTime` and the drift it feeds (keep the `slow` layer
+   frozen at its offset, so strength 0 keeps today's colours), with `applyWater`'s `time`, and the
+   `rippling` switch of `fullWater` (`src/studio/land.ts`); add the AC-26 and AC-27 tests; fix the
+   feeder's "ripples flow toward the lock" comment; changelog; QA, FPS and fingerprint; then delete
+   this file.
+
+Studio: `STUDIO=water STUDIO_VIDEO=game-default,game-closest npm run studio:sheet` also writes
+videos to `studio-out/`; `STUDIO_QUERY=waterRipple=0` (or `&waterRipple=` in the address) tries
+settings out. In a cloud container, set `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
+
 ## Conflicts
 
 - **The boat already bobs.** `BoatModel.place` bobs it by 0.03 and rolls and pitches it by
@@ -152,7 +172,7 @@ the pointer line in `specs/systems/water-and-lock.md`. The rest of the spec was 
 
 ## Code map
 
-- `src/view/waterMesh.ts` `5fec08681240` water material, shader and the canal water view
+- `src/view/waterMesh.ts` `f8073ca8e932` water material, shader and the canal water view
 - `src/view/cloudShade.ts` `983ef827ac70` drifting cloud shade, the precedent
 - `src/view/sunlit.ts` `57d4e96e2402` `paintedLight` view that drives cloud shade
 - `src/view/brushwork.ts` `6d0958129166` tileable noise and its TypeScript mirror
@@ -164,17 +184,19 @@ the pointer line in `specs/systems/water-and-lock.md`. The rest of the spec was 
 - `src/view/cameraRig.ts` `c858241c4c7a` default camera
 - `src/view/surveySheet.ts` `11d3b9a2653a` paper sheet with water wash
 - `src/main.ts` `0309a2f029e7` frame loop and clocks
-- `src/core/config.ts` `a2418b258097` look settings
+- `src/core/config.ts` `bd3d98f5d816` look settings
 - `src/core/mapgen.ts` `7e765e52e526` lock, feeder and outflow layout
-- `src/ui/panel.ts` `b1c73a9fdc04` tuning panel rows
-- `src/studio/land.ts` `586272e40c13` studio water scene
-- `src/studio/subjects.ts` `cb2110179dd5` studio subjects
+- `src/ui/panel.ts` `051321e353e6` tuning panel rows
+- `src/studio/land.ts` `53d89b76095d` studio water scene
+- `src/studio/subjects.ts` `01721b2078bd` studio subjects
 - `src/studio/stage.ts` `6a74cd59d60e` studio cameras
-- `src/studio/main.ts` `85c95f747b3f` studio loop and sheets
-- `qa/studio.spec.ts` `83ddd7999b27` sheet screenshots
+- `src/studio/main.ts` `6210446131dd` studio loop and sheets
+- `qa/studio.spec.ts` `e3be183ce604` sheet screenshots
 - `qa/judge.ts` `2d9945d66d9c` QA judge's noise notes
 - `tests/waterMesh.test.ts` `f64aa0fc0cea` water geometry and colour tests
 - `tests/pound.test.ts` `f41014c80234` level-water tests
 - `tests/cloudShade.test.ts` `e27b1ec30ca5` drift test pattern
 - `tests/liveColours.test.ts` `fad0bcb098b2` live colour test
 - `docs/process/look-dev.md` `3f8c8c31e418` studio and video process
+- `src/view/waterRipple.ts` `241b482aba4c` the ripple pattern and its shader
+- `tests/waterRipple.test.ts` `6f5a55b86a42` ripple drift tests

@@ -91,6 +91,10 @@ export interface Config {
     waterOpacity: number;
     /** How strongly the sky shows on the water, 0 to 1. */
     waterSky: number;
+    /** The moving water: how strongly the ripples show (0 to 1), how broad and how fast. */
+    waterRipple: number;
+    waterRippleSize: number;
+    waterRippleSpeed: number;
     /** The worn earth of the village path. */
     pathColor: string;
     towpathColor: string;
@@ -261,6 +265,9 @@ export const DEFAULT_CONFIG: Config = {
     waterColor: '#3f4229',
     waterOpacity: 0.88,
     waterSky: 0.8,
+    waterRipple: 0.6,
+    waterRippleSize: 1.6,
+    waterRippleSpeed: 0.3,
     pathColor: '#c2a488',
     brickColor: '#b45632',
     towpathColor: '#978367',

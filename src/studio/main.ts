@@ -13,6 +13,9 @@ import { subject, SUBJECTS, type StudioScene, type StudioSubject } from './subje
  *   studio.html                         a list of subjects
  *   studio.html?subject=trees           one subject, to orbit round (drag, wheel)
  *   studio.html?subject=trees&sheet     a contact sheet: every studio camera at once, for review
+ *   studio.html?subject=water&video=<camera id>   one camera, moved on only by `__studioStep`
+ *
+ * Any of the `TUNABLE` look settings can be given in the address, such as `&waterRipple=0`.
  *
  * `npm run studio:sheet` saves the contact sheets as images.
  */
@@ -23,9 +26,13 @@ declare global {
     __studioReady?: boolean;
     /** Every subject's id, for the script that saves the sheets. */
     __studioSubjects?: string[];
+    /** Move the video on by `dt` seconds and draw it, so a recording steps evenly. */
+    __studioStep?: (dt: number) => void;
   }
 }
 
+/** Look settings that can be tried out from the address. */
+const TUNABLE = ['waterRipple', 'waterRippleSize', 'waterRippleSpeed'] as const;
 const params = new URLSearchParams(location.search);
 const ui = document.getElementById('ui') as HTMLElement;
 const chosen = subject(params.get('subject') ?? '');
@@ -55,8 +62,9 @@ if (!chosen) {
 }
 
 function run(s: StudioSubject, sheet: boolean): void {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: sheet });
-  renderer.setPixelRatio(sheet ? 1 : Math.min(window.devicePixelRatio, 2));
+  const still = sheet || params.has('video');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: still });
+  renderer.setPixelRatio(still ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -68,6 +76,7 @@ function run(s: StudioSubject, sheet: boolean): void {
   // Cloud shade falls only on subjects shown outdoors.
   const cfg = cloneConfig(DEFAULT_CONFIG);
   if (!scene.outdoors) cfg.look.cloudShade = 0;
+  for (const key of TUNABLE) if (params.has(key)) cfg.look[key] = Number(params.get(key));
   scene.views.unshift(paintedLight);
   const frame = (dt: number, time: number): Frame => ({
     dt,
@@ -77,7 +86,9 @@ function run(s: StudioSubject, sheet: boolean): void {
     contourAlpha: 0,
   });
   for (const v of scene.views) v.update(frame(0, 0));
-  if (sheet) runSheet(renderer, stage, s, scene);
+  const video = params.get('video');
+  if (video !== null) runVideo(renderer, stage, scene, frame, video);
+  else if (sheet) runSheet(renderer, stage, s, scene);
   else runOrbit(renderer, stage, s, scene, frame);
 }
 
@@ -138,6 +149,30 @@ function runSheet(
     else window.__studioReady = true;
   };
   draw();
+}
+
+/** One camera filling the window, standing still until it is stepped. */
+function runVideo(
+  renderer: THREE.WebGLRenderer,
+  stage: Stage,
+  scene: StudioScene,
+  frame: (dt: number, time: number) => Frame,
+  id: string,
+): void {
+  const cameras = scene.cameras ?? CAMERAS;
+  const camera = cameras.find((c) => c.id === id) ?? cameras[0];
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  stage.camera.aspect = window.innerWidth / window.innerHeight;
+  stage.camera.updateProjectionMatrix();
+  camera?.place(stage.camera, scene.focus);
+  let time = 0;
+  window.__studioStep = (dt) => {
+    time += dt;
+    for (const v of scene.views) v.update(frame(dt, time));
+    stage.render(renderer);
+  };
+  window.__studioStep(0);
+  window.__studioReady = true;
 }
 
 /** One subject, to orbit round, with buttons for the studio cameras. */
