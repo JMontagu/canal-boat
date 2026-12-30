@@ -221,3 +221,8 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   comes ashore.
 
   ![The new cargo boat in the game](docs/changelog/cargo-boat.jpg)
+
+- The boat no longer moors. It glides past the quay while the dock cheers, and fades away along the
+  outflow before the edge of the map.
+
+  ![The boat passing the quay as the crowd cheers](docs/changelog/boat-quay.jpg)

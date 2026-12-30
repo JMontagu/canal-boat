@@ -547,18 +547,39 @@ const steps: Step[] = [
     id: 'wait-dock',
     title: 'Boat past the first bridge',
     action:
-      'Wait for the water to fill the canal and the boat to reach the dock, then pan to the dock.',
-    expect: 'The whole canal is wet, the boat moors at the dock and the people on the quay cheer.',
+      'Wait for the water to fill the canal, pan to the dock, and catch the boat as it passes the quay.',
+    expect:
+      'The whole canal is wet, the boat glides past the quay without stopping and the people on the quay cheer.',
     settleMs: 300,
     run: async ({ page }) => {
-      await fastWait(page, `window.__canalBoat.state().docked === true`, 120_000);
-      // The camera stayed at the bridge, so pan to the dock to see the boat moor.
+      await fastWait(page, `window.__canalBoat.state().wetCount > 0`, 120_000);
+      // The camera stayed at the bridge, so pan to the dock, with the game all but still so the
+      // boat is not past it before the view gets there.
+      await setTimeScale(page, 0.1);
       await bringIntoView(page, [(await points(page)).dock], 1);
       // Up out of the village's roofs, to see the quay.
       await wheel(page, 300, 2);
+      // The page itself slows the game, on the frame the bow reaches the dock, so the next
+      // screenshot catches the boat alongside the quay.
+      await setTimeScale(page, 1);
+      await page.waitForFunction(
+        () => {
+          const game = window.__canalBoat!;
+          const { boatS, dockS } = game.state() as { boatS: number; dockS: number };
+          if (boatS < dockS) return false;
+          game.setTimeScale!(0.1);
+          return true;
+        },
+        undefined,
+        { timeout: 120_000, polling: 'raf' },
+      );
     },
     check: (after) => [
-      check('boat docked', after?.docked === true, `${after?.docked}`),
+      check(
+        'boat at the quay',
+        num(after, 'boatS') > num(after, 'dockS') - 1.5,
+        `bow at ${num(after, 'boatS').toFixed(1)}, dock at ${num(after, 'dockS').toFixed(1)}`,
+      ),
       // Once joined to the dock the water runs on into the outflow canal, so it can exceed the path.
       check(
         'whole canal wet',
@@ -570,9 +591,12 @@ const steps: Step[] = [
   {
     id: 'watch-leave',
     title: 'Boat at the dock',
-    action: 'Watch for eight seconds of play as the boat carries on along the outflow canal.',
-    expect: 'The boat moves off along the outflow canal towards the edge of the map.',
+    action:
+      'Watch for eight seconds of play as the boat carries on along the outflow canal and leaves.',
+    expect:
+      'The boat moves off along the outflow canal and has faded out before the edge of the map.',
     run: async ({ page, before }) => {
+      await setTimeScale(page, 1);
       const t = Number(before?.time);
       // A build without game time in its state just waits eight real seconds.
       if (Number.isFinite(t))

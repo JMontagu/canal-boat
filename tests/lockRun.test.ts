@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GONE_SHORT } from '../src/core/boat';
 import { LockRun } from '../src/core/lockRun';
 import { dig, makeGame } from './helpers';
 
@@ -12,7 +13,7 @@ const dugToDock = () => {
 };
 
 describe('lock run, on its own', () => {
-  it('fills a canal joined to the dock, moors the boat there once, then sails it off the map', () => {
+  it('fills a canal joined to the dock, tells of the arrival once, then sails the boat off the map', () => {
     const { run, samples, game, docked } = dugToDock();
     expect(game.site.connectedToDock).toBe(true);
     expect(run.open(samples, true)).toBe(true);
@@ -23,7 +24,7 @@ describe('lock run, on its own', () => {
     const prof = run.profile();
     expect(prof?.connected).toBe(true);
     expect(prof?.wetCount).toBe(prof?.bed.length);
-    expect(run.boat.s).toBeCloseTo(prof?.dist.at(-1) as number, 3);
+    expect(run.boat.s).toBeCloseTo((prof?.dist.at(-1) as number) - GONE_SHORT, 3);
     expect(run.docked).toBe(true);
   });
 

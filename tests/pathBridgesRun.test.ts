@@ -45,7 +45,7 @@ describe('undo and redo of path bridges (village-path AC-11)', () => {
 const shape = bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath);
 
 describe('water and the boat under path bridges (village-path AC-12)', () => {
-  it('a route dug across the path fills to the dock, and the boat moors there', () => {
+  it('a route dug across the path fills to the dock, and the boat passes it', () => {
     const { game, map } = bridgedRoute();
     const samples = game.site.path.samples;
     for (const b of game.site.footpath.bridges) {

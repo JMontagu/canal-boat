@@ -85,7 +85,7 @@ engineering, with a working side and a wild side, and not just a ditch with wate
   from the start, so the player can see which side it is before the first line.
 - **Arriving the other way round:** a line may also reach the dock almost backwards, which leaves the
   towpath across the water from the quay. That is allowed. The towpath then stops tidily at the
-  dock, and the canal opens and the boat moors as usual.
+  dock, and the canal opens and the boat passes as usual.
 - The other bank, the **offside**, stays as it is today: bare earth sloping up to the grass.
 - The supply and outflow canals keep their stone lining and have no towpath.
 
@@ -222,8 +222,8 @@ engineering, with a working side and a wild side, and not just a ditch with wate
       are exactly as before. The spoil's code, setting and drawing are gone, and the specs that
       describe it are updated. This replaces digging AC-5. (check: `tests/towpath.test.ts` ›
       "towpath AC-18: …", and reading the specs)
-- [x] AC-19: The boat moors against the quay, on the quay's side of the canal, whichever way the line
-      arrives at the dock. Today it shifts away from the quay. (check: `tests/world.test.ts` › "edges the boat across to the quay while moored…")
+- AC-19: retired (2026-12-30). The boat no longer moors: see
+  [boat-and-completion](boat-and-completion.md).
 
 ## Known limits
 
