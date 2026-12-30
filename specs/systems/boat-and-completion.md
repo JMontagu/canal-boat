@@ -60,10 +60,10 @@ player has been building for looks as if it belongs on the canal they built.
   decoration, lettering, an iron or steel hull, brass, an engine, or a long family cabin.
 - **Its colours** are those of its materials: tar, oak, canvas, rope and iron. They stand in the
   world's light, haze and cloud shade as the other man-made things do.
-- **Its size:** 6 long and 1 wide, nearly twice as long as the boat it replaces and a little
-  narrower. Real boats were about ten times as long as they were wide; this is as long as can pass
-  under a bridge on the tightest bend the crew can dig. Its ends never pass over the banks, and it
-  goes under every bridge without touching it, mast included.
+- **Its size:** 9 long and 1.6 wide, about three times as long as the boat it replaces and a little
+  wider. Real boats were about ten times as long as they were wide; this is the size that looks in
+  proportion on this canal. It goes under the bridges of seeds 1 to 12 without touching them, mast
+  included, and its ends stay off the banks on the tightest bend.
 - There is one boat on a map. It keeps its full detail at every distance, and fades out whole.
 - It bobs slowly, as today.
 - It is a new look, so the build pauses for it: the owner approves its studio sheet before it goes
@@ -159,14 +159,14 @@ mooring.
 
 New. All are read when used, so a live change reshapes or recolours the boat at once, even under way:
 
-- `boat.length` (6) and `boat.beam` (1): the hull's length and width. Where the boat waits follows them at
+- `boat.length` (9) and `boat.beam` (1.6): the hull's length and width. Where the boat waits follows them at
   once, and where it stops from the next opening of the weir.
 - `look.boatHull` (tar), `look.boatTimber` (bare oak) and `look.boatCloth` (canvas). Starting values
   are settled in the studio.
 
 ## Known limits
 
-- The boat needs a canal of about 8.4 to come clear of the gates. On a shorter one it stays in the
+- The boat needs a canal of about 11.4 to come clear of the gates. On a shorter one it stays in the
   lock.
 - Where a canal meets the outflow more sharply than AC-15 covers, or bends or passes under a bridge
   just before the dock, the hull may pass through the quay's edge or the stone lining as it turns.
@@ -174,6 +174,9 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
   code audit, to within about 5 degrees.
 - A `boat.length` or `boat.beam` set beyond the default in the panel may overhang the banks, lock or
   bridges. Nothing stops the boat for it.
+
+- A bridge built on the tightest bend the crew can dig was worked out in the code audit to limit the
+  boat to about 6 by 1. At 9 by 1.6 the hull may touch such a bridge. No test covers it.
 
 ## Out of scope
 
@@ -201,6 +204,8 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
   are clear before the bow gets to them.
 - 2026-12-30 (code audit): Players' routes often meet the outflow at 30 to 70 degrees, where a boat
   6 long on the middle of the water would cut across the quay or lining. It steers wide instead.
+- 2026-12-30: The owner tried 9 long and 1.6 wide in the game and found it more proportional. This
+  replaces 6 by 1, and accepts that it may touch a bridge on the tightest bend.
 - 2026-12-30: Requested. The boat no longer moors. It passes the quay without stopping, and the crowd
   still cheers. This replaces the moorings confirmed on 2026-12-20.
 - 2026-12-20: The "The canal is open." banner stays for now. It is to be replaced by something

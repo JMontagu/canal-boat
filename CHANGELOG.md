@@ -218,7 +218,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - The boat is now a horse-drawn canal boat of the 1790s: a long tarred hull, a cargo hold under a
   canvas cloth, a plank cabin, a rudder with a long tiller and a towing mast. Nobody rides it or
-  comes ashore.
+  comes ashore. It is 9 long and 1.6 wide.
 
   ![The new cargo boat in the game](docs/changelog/cargo-boat.jpg)
 
