@@ -48,11 +48,9 @@ function bridgeAt(
   const dir = tangentAt(samples, k);
   const b: PathBridge = {
     i: k,
-    at: { ...(samples[k] as Pt) },
     dir,
-    ...bridgeSpan(hm, samples, k, dir, s, cfg.path),
-    width: cfg.path.bridgeWidth,
-    level: s.level,
+    ...bridgeSpan(hm, samples, k, dir, s, cfg.bridge, cfg.towpath),
+    width: cfg.bridge.width,
     t0: 0,
   };
   // The deck's corners and centre line must keep off every other bridge, and theirs off this.
@@ -90,7 +88,7 @@ export function planPathWorks(
   to: number,
   cfg: Config,
   level: number,
-  around: Omit<PathSurroundings, 'works' | 'bridges' | 'cfg'>,
+  around: Omit<PathSurroundings, 'works' | 'bridges' | 'cfg' | 'span'>,
   keep?: Keep,
 ): PathWorks | null {
   const { hm } = around;
@@ -113,7 +111,13 @@ export function planPathWorks(
       (x) => !skipped.has(crossingKey(points, x)),
     );
     if (!c) break;
-    const sur: PathSurroundings = { ...around, works, bridges: all, cfg: cfg.path };
+    const sur: PathSurroundings = {
+      ...around,
+      works,
+      bridges: all,
+      cfg: cfg.path,
+      span: cfg,
+    };
     if (c.kind === 'bank') {
       const r = rerouteAlongBank(points, c, sur);
       const stretch = points.slice(c.a - 1, c.b + 2);
@@ -133,14 +137,14 @@ export function planPathWorks(
     }
     let placed: { b: PathBridge; pts: Pt[]; steepest: number } | null = null;
     let first: PathBridge | null = null;
-    for (const k of bridgeSites(c, samples, from, to, cfg.path.bridgeWidth).slice(0, MAX_SITES)) {
+    for (const k of bridgeSites(c, samples, from, to, cfg.bridge.width).slice(0, MAX_SITES)) {
       const b = bridgeAt(k, hm, samples, cfg, shape, all);
       if (!b) continue;
       first ??= b;
       const r = rerouteOverBridge(points, c, b, sur);
       if (!r) continue;
       // Of the places the path can cross, the one whose ramps are the least steep.
-      const { steepest } = fitRamps(hm, b, r.points, [...all, b], shape, cfg.path, houses);
+      const { steepest } = fitRamps(hm, b, r.points, [...all, b], shape, cfg, houses);
       if (!placed || steepest < placed.steepest) placed = { b, pts: r.points, steepest };
       if (steepest <= 1) break;
     }
@@ -159,13 +163,15 @@ export function planPathWorks(
   if (bridges.length === 0 && banks.length === 0 && held.length === 0) return null;
   // The ramps follow the path as it is once every crossing is settled.
   const all = [...path.bridges, ...bridges];
-  for (const b of bridges) b.grades = fitRamps(hm, b, points, all, shape, cfg.path, houses).grades;
-  const ramps = bridges.flatMap((b) => rampsTo(hm, b, points, all, shape, cfg.path));
+  for (const b of bridges) b.steep = fitRamps(hm, b, points, all, shape, cfg, houses).steep;
+  const ramps = bridges.flatMap((b) => rampsTo(hm, b, points, all, shape, cfg));
   return { points, bridges, banks, held, ramps };
 }
 
 /** What the path planner needs from the map. */
-export function pathAround(map: MapData): Omit<PathSurroundings, 'works' | 'bridges' | 'cfg'> {
+export function pathAround(
+  map: MapData,
+): Omit<PathSurroundings, 'works' | 'bridges' | 'cfg' | 'span'> {
   return {
     hm: map.hm,
     A: map.lock.pos,

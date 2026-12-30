@@ -1,3 +1,4 @@
+import { bridgeSpan } from './bridgeSpan';
 import { risen } from './buildQueue';
 import type { CanalPath } from './canal';
 import type { Config } from './config';
@@ -69,6 +70,8 @@ export class Pound implements Revised {
   private raised = { time: 0, rise: 0 };
   /** The path's width when the ground was shaped, which its ramps are as wide as. */
   private pathWidth = 0;
+  /** The bridge settings the standing bridges were last sized by. */
+  private shapedBridge = '';
   private walls: { runs: HoldingPost[][]; key: string } = { runs: [], key: '' };
 
   /** The walls that hold the canal's slopes off what must stay, as it is dug now. */
@@ -155,7 +158,10 @@ export class Pound implements Revised {
     const same =
       SHAPE_KEYS.every((k) => this.shaped[k] === this.cfg.canal[k]) &&
       TOWPATH_KEYS.every((k) => this.shapedTowpath[k] === this.cfg.towpath[k]);
-    if (same && this.pathWidth === this.cfg.path.width) return;
+    const asBuilt =
+      this.pathWidth === this.cfg.path.width &&
+      (this.footpath.bridges.length === 0 || this.shapedBridge === JSON.stringify(this.cfg.bridge));
+    if (same && asBuilt) return;
     this.reshape();
   }
 
@@ -174,6 +180,7 @@ export class Pound implements Revised {
     this.shapedTowpath = { ...this.cfg.towpath };
     this.field.clear();
     this.pathWidth = this.cfg.path.width;
+    this.refitBridges();
     this.keepOut.reset();
     this.keepOut.holdPaths(this.footpath.held, this.pathWidth);
     for (const run of this.places.canals)
@@ -184,6 +191,20 @@ export class Pound implements Revised {
     this.linked = link.length > 0;
     this.field.addLink(link, this.shape);
     for (let idx = 0; idx < this.hm.surface.length; idx++) this.field.settle(idx);
+  }
+
+  /**
+   * Size and place the standing bridges by the settings as they are: a bridge keeps only which
+   * sample it stands over, its way, and how steep its ramps were fitted.
+   */
+  private refitBridges(): void {
+    this.shapedBridge = JSON.stringify(this.cfg.bridge);
+    const { hm, path, cfg } = this;
+    for (const b of this.footpath.bridges) {
+      if (b.i >= path.samples.length) continue;
+      const span = bridgeSpan(hm, path.samples, b.i, b.dir, this.shape, cfg.bridge, cfg.towpath);
+      Object.assign(b, span, { width: cfg.bridge.width });
+    }
   }
 
   /** Shape the ground for canal sample `i`, which from now on is canal already dug. */
@@ -200,7 +221,7 @@ export class Pound implements Revised {
     const share = risen(b.t0, this.raised.time, this.raised.rise);
     if (share <= 0) return;
     const { points, bridges } = this.footpath;
-    for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg.path))
+    for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg))
       this.field.addRamp(partRaised(this.hm, ramp, share), this.shape, touched, (p) =>
         this.keepOut.fixed(p),
       );

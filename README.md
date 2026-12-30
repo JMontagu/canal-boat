@@ -35,7 +35,7 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    village path, a folded paper drawing of the bridge it needs stands across it, with the path's
    new line laid out in paper.
 3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
-   masons build a stone bridge wherever the canal crosses the path. Low ground is banked up to
+   masons build a brick or stone bridge wherever the canal crosses the path. Low ground is banked up to
    hold the water, and a small rise is cut through; a line over too deep a drop is blocked.
 4. **Reach the dock.** Aim at the compass rose under the column of light. When the canal joins
    the dock, the rose is sealed in red wax.

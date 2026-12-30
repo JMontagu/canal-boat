@@ -91,9 +91,9 @@ lived in, and gives the player's line a consequence they can see.
   has dug that line, in the same way as they build retaining walls: in order along the line, at
   the wall speed, with chisel taps, with the camera following them, and with digging, the lock and
   undo blocked until they finish. A line that crosses the path and also needs walls has both built
-  in one pass along the line. The bridge is a humpbacked stone arch, its deck at right angles to
-  the canal, high enough for the boat to pass under. Over an embankment earth ramps carry the path up
-  to it, and over a cutting it reaches from one top edge to the other (see [pounds](pounds.md)).
+  in one pass along the line. The bridge is a humpback of brick or stone, its deck at right angles to
+  the canal, high enough for the boat to pass under; [bridges](bridges.md) has its shape and size.
+  Earth ramps carry the path up to it, and over a cutting it reaches from one top edge to the other.
 - **A short crossing:** where the canal cuts across the path in a stretch no longer than the bridge
   is wide, the bridge stands where the path crossed and the path runs straight over it.
 - **A long crossing:** where the canal runs along the path, or meets it at a shallow angle, for a
@@ -204,10 +204,8 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 - `path.wander` (0.5): how much the path meanders; 0 is the cheapest line. New map.
 - `path.towpathOffset` (1.2): gap from the edge of the canal's works where a re-routed path runs
   alongside the canal.
-- `path.bridgeHalfSpan` (5.4): from the canal's centre line to the end of each abutment, at least:
-  over a cutting a bridge is longer.
-- `path.bridgeWidth` (3.2): a bridge's width along the canal. A crossing no longer than this,
-  along the canal, is a short crossing.
+- A bridge's size is in the `bridge` group ([bridges](bridges.md)). A crossing no longer than
+  `bridge.width`, along the canal, is a short crossing.
 - `path.scarStrength` (0.45): how worn the scar of a re-routed path's old line is, as a share of
   the path (0 leaves no trace). Applies at once.
 - `look.pathColor`: the worn earth's colour.
@@ -221,9 +219,8 @@ In `src/core/config.ts`, the `path` group, shown as "Village path" in the tuning
 
 The crossings are laid square; the 8-degree tolerance in AC-5 is a check, not a setting.
 
-The bridge's size is in config (`path.bridgeHalfSpan`, `path.bridgeWidth`) so the core can use
-it. It was first taken from the supply and outflow bridges, which are now removed
-(village-and-people, 2026-12-23).
+The bridge's size is in config (the `bridge` group, [bridges](bridges.md)) so the core can use
+it.
 
 ## Out of scope
 

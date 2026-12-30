@@ -27,6 +27,18 @@ function scene() {
     c.path.enabled = true;
   });
   const root = new THREE.Scene();
+  cfg.bridge.brickShare = 1;
+  game.site.footpath.addBridges([
+    {
+      i: 0,
+      at: { x: 0, z: 0 },
+      dir: { x: 1, z: 0 },
+      halfSpan: 4.5,
+      width: 3.2,
+      level: 0,
+      t0: -Infinity,
+    },
+  ]);
   const world = new World(root, game, cfg);
   const sky = createSky();
   root.add(sky);
@@ -36,6 +48,7 @@ function scene() {
     tufts: world.grass.group,
     trees: world.trees.group,
     water: world.water.group,
+    bridges: world.pathBridges.group,
     'green path': world.villageGroup,
     sky,
   };
@@ -68,9 +81,10 @@ const USES: Record<Colour, string[]> = {
   // And the flowers' stems, each in its own shade: see flowers.test.ts.
   grassLow: ['ground', 'tufts'],
   grassHigh: ['ground', 'tufts'],
-  soil: ['ground'],
-  pathColor: ['ground', 'green path'],
-  towpathColor: ['ground'],
+  soil: ['ground', 'bridges'],
+  pathColor: ['ground', 'green path', 'bridges'],
+  towpathColor: ['ground', 'bridges'],
+  brickColor: ['bridges'],
   waterColor: ['water'],
   leafLight: ['trees'],
   leafDark: ['trees'],

@@ -24,7 +24,9 @@ import type { Site } from '../core/site';
 import { flagsAlong } from '../core/routePlanner';
 import { GrassField } from '../view/grass';
 import { Hachures } from '../view/hachures';
-import { createArchBridge, createHoldingWall } from '../view/masonry';
+import { bridgeShape } from '../core/bridgeShape';
+import { createHoldingWall } from '../view/masonry';
+import { placedBridge } from '../view/pathBridges';
 import { PaperCutouts } from '../view/paperCutouts';
 import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -80,14 +82,16 @@ const highGround = (x: number, z: number): number =>
   swell(x, -20, 20, 9) * (1.2 - 0.02 * z + 0.1 * Math.sin(x * 0.3 + z * 0.25));
 
 /** A bridge over the canal at `x`, reaching `halfSpan` either way. */
-function bridgeAt(x: number, halfSpan: number = DEFAULT_CONFIG.path.bridgeHalfSpan): PathBridge {
+function bridgeAt(x: number, halfSpan: number = DEFAULT_CONFIG.bridge.length / 2): PathBridge {
   const len = Math.hypot(1, 0.12 * Math.cos(x * 0.1));
+  const dir = { x: 1 / len, z: (0.12 * Math.cos(x * 0.1)) / len };
+  const { crown } = bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath);
   return {
     i: LINE.findIndex((p) => p.x >= x),
-    at: { x, z: lineZ(x) },
-    dir: { x: 1 / len, z: (0.12 * Math.cos(x * 0.1)) / len },
+    at: { x: x + dir.z * crown, z: lineZ(x) - dir.x * crown },
+    dir,
     halfSpan,
-    width: DEFAULT_CONFIG.path.bridgeWidth,
+    width: DEFAULT_CONFIG.bridge.width,
     level: MEADOW,
     t0: -Infinity,
   };
@@ -181,7 +185,7 @@ export function embankmentScene(): StudioScene {
   group.add(
     ...walls.map((w) => createHoldingWall(w)),
     buildHouse(house, hm.groundAt(house.x, house.z)),
-    createArchBridge(bridge.at, bridge.dir, bridge.level),
+    placedBridge(bridge, cfg, 'stone').group,
   );
   return {
     group,
@@ -210,7 +214,7 @@ export function cuttingScene(): StudioScene {
     (q) => Math.hypot(q.foot.x - at.at.x, q.foot.z - at.at.z) < 5,
   );
   const reach = Math.max(...slopes.map((q) => distToPolyline(q.top, LINE)));
-  const bridge = bridgeAt(12, Math.max(cfg.path.bridgeHalfSpan, reach + 0.4));
+  const bridge = bridgeAt(12, Math.max(cfg.bridge.length / 2, reach + 0.4));
   const { line } = pathOver(bridge);
   shapeGround(hm, LINE, [], s);
   site.footpath.reroute(line);
@@ -220,13 +224,8 @@ export function cuttingScene(): StudioScene {
   const end = (k: number): number =>
     hm.groundAt(bridge.at.x + n.x * k * bridge.halfSpan, bridge.at.z + n.z * k * bridge.halfSpan) -
     s.level;
-  group.add(
-    createArchBridge(bridge.at, bridge.dir, bridge.level, {
-      halfSpan: bridge.halfSpan,
-      length: bridge.width,
-      ends: { left: end(1), right: end(-1) },
-    }),
-  );
+  bridge.ends = { left: end(1), right: end(-1) };
+  group.add(placedBridge(bridge, cfg, 'brick').group);
   return {
     group,
     views,
@@ -433,7 +432,7 @@ export function cuttingSurveyScene(): StudioScene {
   const survey = LINE.slice(6, 123);
   const bridges = BRIDGED.map(({ x }) => {
     const b = bridgeAt(x);
-    return { ...b, ...bridgeSpan(hm, LINE, b.i, b.dir, s, cfg.path) };
+    return { ...b, ...bridgeSpan(hm, LINE, b.i, b.dir, s, cfg.bridge, cfg.towpath) };
   });
   const decks = bridges.map(
     (b) =>

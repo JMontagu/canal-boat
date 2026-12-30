@@ -104,7 +104,7 @@ describe('trees in the way of the path works (nature AC-10)', () => {
       const cut = edgeOf(cfg.canal);
       const offCut = (p: Pt): boolean => plan.points.every((q) => dist(p, q) > cut + 1.5);
       // On the abutment, beyond the canal's cut.
-      const side = b.halfSpan - 0.4;
+      const side = -(b.halfSpan - 0.4);
       const abutment = { x: b.at.x - b.dir.z * side, z: b.at.z + b.dir.x * side };
       const stretch = newStretches(game.site.footpath.points, works.points)
         .flat()

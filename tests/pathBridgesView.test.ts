@@ -15,10 +15,10 @@ const bridge = (t0: number): PathBridge => ({
 });
 
 describe('PathBridges view (village-path AC-8)', () => {
-  it('draws one arch per bridge, rising from the ground over the wall rise time', () => {
+  it('draws one arch per bridge, built over the wall rise time', () => {
     const fp = new FootPath([]);
     fp.addBridges([bridge(10)]);
-    const view = new PathBridges(fp);
+    const view = new PathBridges(fp, 1);
     const cfg = DEFAULT_CONFIG;
     view.update(frame({ gameTime: 9, cfg: cfg }));
     expect(view.group.children).toHaveLength(1);
@@ -26,15 +26,16 @@ describe('PathBridges view (village-path AC-8)', () => {
     view.update(frame({ gameTime: 10 + cfg.canal.wallRise / 2, cfg: cfg }));
     const mesh = view.group.children[0]!;
     expect(view.visible).toBe(1);
-    expect(mesh.position.y).toBeLessThan(1.5);
     view.update(frame({ gameTime: 10 + cfg.canal.wallRise, cfg: cfg }));
+    // Over the canal's line, which runs a little offside of the deck's centre.
     expect(mesh.position.y).toBeCloseTo(1.5);
-    expect(mesh.position.x).toBe(3);
+    expect(mesh.position.x).toBeCloseTo(3);
+    expect(mesh.position.z).toBeCloseTo(2 + cfg.bridge.towpath / 2);
   });
 
   it('redraws when the bridges change, and a redone bridge stands at once', () => {
     const fp = new FootPath([]);
-    const view = new PathBridges(fp);
+    const view = new PathBridges(fp, 1);
     view.update(frame({ gameTime: 0, cfg: DEFAULT_CONFIG }));
     expect(view.group.children).toHaveLength(0);
     fp.addBridges([bridge(-Infinity)]);

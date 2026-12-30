@@ -93,7 +93,7 @@ export class World {
   private pathRise = -1;
   /** True while a re-route of the path is still being laid, so it is painted every frame. */
   private pathMoving = false;
-  /** The stone bridges that carry the village path over the dug canal. */
+  /** The bridges that carry the village path over the dug canal. */
   readonly pathBridges: PathBridges;
   private lastTime = 0;
   /** Everything drawn that changes, updated in this order each frame. */
@@ -136,7 +136,7 @@ export class World {
     this.water = new CanalWater(game, cfg);
     this.walls = new RetainingWalls(game);
     this.hachures = new Hachures(map.hm, INK.valid);
-    this.pathBridges = new PathBridges(game.site.footpath);
+    this.pathBridges = new PathBridges(game.site.footpath, map.seed);
     this.group.add(
       this.terrain.mesh,
       this.sheet.group,

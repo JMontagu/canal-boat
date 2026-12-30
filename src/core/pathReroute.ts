@@ -1,3 +1,4 @@
+import type { Config } from './config';
 import type { CanalWorks } from './canalWorks';
 import { deckEnds, onDeck, onDeckLine, type PathBridge } from './footpath';
 import { distToRect, resamplePath, segmentsCross, tightestBend } from './geometry';
@@ -5,7 +6,7 @@ import type { Reach } from './earthworks';
 import type { Heightmap, Pt } from './heightmap';
 import { LatticeSearch, type Arrival, type LatticeGround, type Pose } from './latticeSearch';
 import { nearestSample, tangentAt, type PathCrossing } from './pathCrossings';
-import { rampedLand, rampsTo } from './pathRamps';
+import { onRamp } from './pathRamps';
 import {
   HOUSE_CLEAR,
   inVillage,
@@ -23,6 +24,8 @@ export interface PathSurroundings extends Omit<PathContext, 'route'> {
   /** Bridges already standing, and any planned for this line so far. */
   bridges: readonly PathBridge[];
   cfg: PathCfg;
+  /** The settings that give the bridges, and so their ramps, their size. */
+  span: Pick<Config, 'bridge' | 'towpath'>;
 }
 
 /** How far along the old line, either side of a crossing, the new line may rejoin it. */
@@ -171,11 +174,14 @@ export function rerouteProblems(
   const hi = Math.min(pts.length, e + RELAX + 3 + 4);
   const part = pts.slice(lo, hi);
   const decked = (p: Pt): boolean => sur.bridges.some((b) => onDeckLine(p, b));
-  // Gradients off the bridges, a run at a time.
+  // A bridge's ramps have their own slope, which is not the path's to keep.
+  const over = (p: Pt): number => sur.hm.groundAt(p.x, p.z);
+  const ramped = (p: Pt): boolean => sur.bridges.some((b) => onRamp(p, b, sur.span, over));
+  // Gradients off the bridges and their ramps, a run at a time.
   let run: Pt[] = [];
   let steepest = 0;
   for (const p of [...part, null]) {
-    if (p && !decked(p)) {
+    if (p && !decked(p) && !ramped(p)) {
       run.push(p);
       continue;
     }
@@ -257,7 +263,6 @@ export function rerouteOverBridge(
   };
   const search = new LatticeSearch(ground);
   const withDeck = [...sur.bridges, bridge];
-  const { shape } = sur.works;
   // The deck, and a short straight lead on to each end, stay as the search laid them.
   const leads = { ...bridge, halfSpan: bridge.halfSpan + LEAD };
   const fixed = (p: Pt): boolean => onDeck(p, leads, 0.3);
@@ -291,12 +296,7 @@ export function rerouteOverBridge(
           fixed,
         );
         const check = { ...sur, bridges: withDeck };
-        const land = rampedLand(
-          sur.hm,
-          rampsTo(sur.hm, bridge, pts, withDeck, shape, sur.cfg),
-          shape.canal,
-        );
-        if (rerouteProblems(pts, head.length, end, check, grade, land).length === 0) {
+        if (rerouteProblems(pts, head.length, end, check, grade).length === 0) {
           return { points: pts, from: head.length, to: end };
         }
       }

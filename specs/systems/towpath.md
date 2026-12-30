@@ -172,12 +172,9 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 
 ### Where the village path meets it
 
-- **At a bridge,** nothing about how the bridge is built changes: its size, look, ramps and paper
-  drawing follow today's rules. So over a cutting it still reaches from one top edge to the other, and
-  is longer where the towpath makes the cutting wider. The towpath simply runs on through it, clipping through the stone abutment on its side and
-  coming out beyond, at its full width. Any flaw this causes in how the towpath and a bridge, or its
-  ramps, meet is accepted for now, and the build doesn't work round it: a later spec redesigns the
-  bridges to carry the towpath under them. The boat must still pass.
+- **At a bridge,** the towpath swings in with the narrowed channel and passes under the arch
+  ([bridges](bridges.md)). Over a cutting a bridge still reaches from one top edge to the other, and
+  is longer where the towpath makes the cutting wider.
 - **Along the bank:** a village path re-routed beside the canal keeps `path.towpathOffset` from the
   outer edge of the works, which now includes the towpath, so the two never merge.
 - The two paths never join.
@@ -200,8 +197,8 @@ engineering, with a working side and a wild side, and not just a ditch with wate
 - [x] AC-7: Undo restores the land exactly, and redo brings back the same towpath. (check: `tests/towpath.test.ts` › "towpath AC-7: …")
 - [x] AC-8: While aiming, the survey draws no towpath, and no hachures on level land, but where the
       canal is embanked or cut its hachures match the works then built, towpath included. (check: `tests/towpath.test.ts` › "towpath AC-8: …")
-- [x] AC-9: Village-path bridges are built by today's rules, the towpath runs unbroken through them
-      at its full width, and the boat still passes. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
+- [x] AC-9: The towpath runs unbroken past village-path bridges, and the boat still passes. (How it
+      passes under them is bridges AC-4.) (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
 - [x] AC-10: A village path re-routed along the bank stays clear of the towpath. (check: `tests/towpath.test.ts` › "towpath AC-9, AC-10 and AC-12: …")
 - [x] AC-11: When the canal joins the dock with its towpath on the quay's side, the towpath meets the
       quay with no gap or step. Arriving the other way round is allowed too: the towpath stops at

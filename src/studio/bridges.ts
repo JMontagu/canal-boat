@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BRIDGE_DEFAULTS, bridgeShape, laneAt, type BridgeShape } from '../core/bridgeShape';
+import { bridgeShape, laneAt, type BridgeShape } from '../core/bridgeShape';
 import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import {
   cuttingReach,
@@ -40,8 +40,8 @@ interface Site3 {
 /** The shape of a bridge at `x`: its ends on the land, farther out over a cutting. */
 function shapeAt(hm: Heightmap, x: number, s: PoundShape): BridgeShape {
   const i = LINE.findIndex((p) => p.x >= x);
-  const crown = bridgeShape(BRIDGE_DEFAULTS, DEFAULT_CONFIG.towpath).crown;
-  const half = BRIDGE_DEFAULTS.length / 2;
+  const crown = bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath).crown;
+  const half = DEFAULT_CONFIG.bridge.length / 2;
   const cut = cuttingReach(hm, LINE, i, s);
   // The canal's left is the offside, its right the towpath's side.
   const reach: [number, number] = [
@@ -50,7 +50,7 @@ function shapeAt(hm: Heightmap, x: number, s: PoundShape): BridgeShape {
   ];
   const heightAt = (u: number): number => hm.groundAt(x, -u) - s.level;
   const ground: [number, number] = [heightAt(crown - reach[0]), heightAt(crown + reach[1])];
-  return bridgeShape(BRIDGE_DEFAULTS, DEFAULT_CONFIG.towpath, { reach, land: ground });
+  return bridgeShape(DEFAULT_CONFIG.bridge, DEFAULT_CONFIG.towpath, { reach, land: ground });
 }
 
 /** The earth ramps of a bridge: from each end of the masonry down until they meet the land. */

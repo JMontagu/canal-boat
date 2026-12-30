@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { DEFAULT_CONFIG } from '../core/config';
 import type { WallPost } from '../core/retaining';
 import type { Pt } from '../core/heightmap';
 import { getMaterials } from './materials';
@@ -90,74 +89,6 @@ export function createStoneBanks(samples: Pt[], style: BankStyle): THREE.Mesh {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
-  return mesh;
-}
-
-/** A bridge's size: from the canal's centre line to each abutment's end, and along the canal. */
-export interface BridgeSize {
-  halfSpan: number;
-  length: number;
-  /** Heights of the land over the water where the deck ends, left and right of the canal's way. */
-  ends?: { left: number; right: number };
-}
-
-/** The default path bridge: its span and width come from the `path` settings. */
-export const BRIDGE = {
-  halfSpan: DEFAULT_CONFIG.path.bridgeHalfSpan,
-  length: DEFAULT_CONFIG.path.bridgeWidth,
-  deck: 2.0,
-};
-
-/**
- * The arch's opening, in the bridge's own space (origin on the canal's centre line at water
- * level): straight sides from below the water up to `spring`, then a half-ellipse `rise` high.
- */
-export const ARCH = { halfWidth: 1.9, spring: 0.3, rise: 1.2 };
-
-/** Height of the arch's soffit above the water at `x` across the canal; -Infinity outside it. */
-export function archHeightAt(x: number): number {
-  const u = Math.abs(x) / ARCH.halfWidth;
-  if (u >= 1) return -Infinity;
-  return ARCH.spring + ARCH.rise * Math.sqrt(1 - u * u);
-}
-
-/**
- * A humpbacked stone arch bridge, carrying the village path over the player's canal. The arch
- * opens along the canal, so boats pass under it. Origin is on the canal centreline at ground level, +z along the canal.
- */
-export function createArchBridge(
-  pos: Pt,
-  dir: Pt,
-  level: number,
-  size: BridgeSize = BRIDGE,
-): THREE.Mesh {
-  const shape = new THREE.Shape();
-  const { halfSpan, ends = { left: 0, right: 0 } } = size;
-  // The crown is as high over the water as on level ground, and never below the land.
-  const deck = Math.max(BRIDGE.deck, ends.left, ends.right);
-  shape.moveTo(-halfSpan, -1);
-  const { halfWidth: aw, spring, rise } = ARCH;
-  shape.lineTo(-aw, -1);
-  shape.lineTo(-aw, spring);
-  const steps = 18;
-  for (let i = 1; i <= steps; i++) {
-    const a = Math.PI - (Math.PI * i) / steps;
-    shape.lineTo(aw * Math.cos(a), spring + rise * Math.sin(a));
-  }
-  shape.lineTo(aw, -1);
-  shape.lineTo(halfSpan, -1);
-  shape.lineTo(halfSpan, ends.right);
-  shape.lineTo(2.6, deck);
-  shape.lineTo(-2.6, deck);
-  shape.lineTo(-halfSpan, ends.left);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: size.length, bevelEnabled: false });
-  geo.translate(0, 0, -size.length / 2);
-  const mesh = new THREE.Mesh(geo, getMaterials().stone);
-  mesh.position.set(pos.x, level, pos.z);
-  mesh.rotation.y = Math.atan2(dir.x, dir.z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
   return mesh;
 }
 

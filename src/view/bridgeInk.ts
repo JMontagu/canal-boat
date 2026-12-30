@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { KEYSTONE, laneAt, RING, type BridgeShape } from '../core/bridgeShape';
 import { mulberry32 } from '../core/noise';
-import type { BridgeMaterial } from './bridgeModel';
+import type { BridgeMaterial } from '../core/bridgeShape';
 
 /** Pixels across the drawing, and the margin of paper round the masonry, in units. */
 const WIDE = 1024;

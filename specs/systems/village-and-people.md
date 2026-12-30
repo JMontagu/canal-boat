@@ -85,15 +85,13 @@ being built for people, who welcome the boat.
 
 ## Tuning
 
-None (the village follows `map.seed`). `path.bridgeHalfSpan` and `path.bridgeWidth` now size only
-the masons' bridges over the path (village-path); they no longer touch the supply and outflow
-canals, and their descriptions in the tuning panel say so.
+None (the village follows `map.seed`). The masons' bridges over the path are sized by the `bridge`
+group ([bridges](bridges.md)).
 
 ## Out of scope
 
 - Villagers walking about, or reacting to anything but the boat docking.
-- Changing the masons' path bridges: they keep the same humpbacked arch the supply and outflow
-  bridges had.
+- Changing the masons' path bridges: that is [bridges](bridges.md).
 
 ## Decisions
 

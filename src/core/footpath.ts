@@ -8,15 +8,15 @@ export interface DeckEnds {
   right: number;
 }
 
-/** A stone arch bridge that carries the village path over the dug canal. */
+/** A humpback bridge that carries the village path over the dug canal. */
 export interface PathBridge {
   /** The canal sample it stands over. */
   i: number;
-  /** Where it stands, on the canal's centre line. */
+  /** Where it stands: the crown of its arch, a little to the towpath's side of the canal. */
   at: Pt;
   /** The way the canal runs under it, a unit vector. The deck is at right angles to it. */
   dir: Pt;
-  /** From the centre line to the end of each abutment. */
+  /** From there to each end of its masonry. */
   halfSpan: number;
   /** Along the canal. */
   width: number;
@@ -25,8 +25,8 @@ export interface PathBridge {
    * way: above 0 over a cutting. None on level ground.
    */
   ends?: DeckEnds;
-  /** How steep the earth ramp up to each end is, where the land there is below the water. */
-  grades?: DeckEnds;
+  /** How steep each ramp is, as a multiple of `bridge.grade`, never past `bridge.maxGrade`. */
+  steep?: DeckEnds;
   /** Water level under it, where its arch springs from. */
   level: number;
   /** Game time it starts to rise. */

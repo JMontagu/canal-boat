@@ -69,9 +69,7 @@ it.skipIf(!out)(
             site.walls.runs.flat().length,
             site.footpath.bridges.length,
             site.footpath.held.length,
-            site.footpath.bridges
-              .map((b) => [b.halfSpan, b.grades?.left, b.grades?.right])
-              .join(';'),
+            site.footpath.bridges.map((b) => [b.halfSpan, b.steep?.left, b.steep?.right]).join(';'),
             hash(new Float64Array(site.footpath.points.flatMap((p) => [p.x, p.z]))),
             Array.from(site.nature.treeState).join(''),
             Array.from(site.nature.flowerState).join(''),

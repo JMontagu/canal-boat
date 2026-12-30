@@ -123,15 +123,15 @@ What the crew does depends on how far the land is from the water's level:
 The path is never cleared: it is bridged or re-routed, as in [village-path](village-path.md).
 
 - **Over an embankment:** the bridge stands on the embankment, clear of the water, and an earth ramp
-  carries the path up to it on each side, no steeper than the path's own gradient. This is how
-  canal builders did it. A ramp's sides slope like an embankment's, and what stands under it is
-  marked and cleared with the rest. Where the land falls away or there is little room (a house,
-  the canal or another crossing), the ramp may be up to twice as steep, as a re-routed path may be
-  now, and the bridge goes where in the crossing its ramps fit best.
+  carries the path up to it on each side, in one slope with the hump ([bridges](bridges.md)). This is
+  how canal builders did it. A ramp's sides slope like an embankment's, and what stands under it is
+  marked and cleared with the rest. Where there is little room (a house, the canal or another
+  crossing), the ramp may be steeper, to `bridge.maxGrade`, and the bridge goes where in the
+  crossing its ramps fit best.
 - **Over a cutting:** the bridge reaches from one top edge to the other, however wide the cutting,
-  and its ends meet the land. Its crown is never lower over the water than on level ground, nor
-  below the land, so the deeper the cutting, the flatter the hump. The same holds where the land is
-  too high to cut.
+  and its ends meet the land. The arch stays the same size; the walls and their filling carry the
+  lane out. Its crown is never lower over the water than on level ground, nor below the land. Where
+  the land is too high to cut, the whole bridge is lifted with the bed.
 - **Beside a slope:** where a slope reaches the path but the canal doesn't cross it, the path is
   re-routed clear of the slope. Its old line stays as a scar where no earth covers it. If there is
   no way round within the path's re-route rules, up to twice its usual gradient, as when it is
@@ -204,8 +204,8 @@ The earthworks are part of the ground, so they need no simpler version at a dist
       holding water. (check: manual, studio sheets: `docs/studio/embankment.jpg`, `cutting.jpg`,
       `hachures.jpg`, `cutting-survey.jpg`; QA screenshots: the hachures in `cancel-path-survey`,
       and low banks holding the water in `watch-leave`)
-- [x] AC-15: A path bridge over an embankment is reached by a ramp on each side, no steeper than the
-      path's gradient where there is room and never more than twice it; one over a cutting reaches
+- [x] AC-15: A path bridge over an embankment is reached by a ramp on each side, no steeper than
+      `bridge.grade` where there is room and never more than `bridge.maxGrade`; one over a cutting reaches
       from edge to edge. The boat passes under both, and the path meets both ends with no step.
       (check: unit test: `tests/pathOverWorks.test.ts` › "pounds AC-15" tests, also on full runs of
       12 seeds; `tests/pathBridgesRun.test.ts` › "fits under the arch")
