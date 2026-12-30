@@ -47,13 +47,13 @@ the pointer line in `specs/systems/water-and-lock.md`. The rest of the spec was 
 
 ## Stages
 
-1. **Studio look-dev** (toward AC-24 to AC-28): built, waiting for the owner's approval of the sheet
-   and video. `src/view/waterRipple.ts` holds the pattern (tests: `tests/waterRipple.test.ts`), the
+1. **Studio look-dev** (toward AC-24 to AC-28): finished. The owner approved the sheet and video on
+   2026-12-30, at the starting values. `src/view/waterRipple.ts` holds the pattern (tests: `tests/waterRipple.test.ts`), the
    water shader reads it, and `WATER_RIPPLE` in `waterMesh.ts` holds its strengths. The three
    `look.waterRipple*` settings and panel rows exist (0.6, 1.6, 0.3) but the game never calls
    `waterRipple.update`, so it shows no ripples yet and the sliders do nothing in game. The pale
-   sun touches are already placed by map position, at their old broad size. On approval, commit the
-   sheet as `docs/studio/water.jpg`. The sheet at `waterRipple=0` matched the one of 2026-12-27.
+   sun touches are already placed by map position, at their old broad size. The approved sheet is
+   `docs/studio/water.jpg`. The sheet at `waterRipple=0` matched the one of 2026-12-27.
 2. **Into the game** (AC-24 to AC-29): not started. `CanalWater.update` calls
    `waterRipple.update(dt, cfg.look)`; drop `uTime` and the drift it feeds (keep the `slow` layer
    frozen at its offset, so strength 0 keeps today's colours), with `applyWater`'s `time`, and the
