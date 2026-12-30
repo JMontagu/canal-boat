@@ -5,6 +5,7 @@ import {
   KEYSTONE,
   laneAt,
   PINCH_EASE,
+  groundShare,
   pinchAt,
   RING,
   type BridgeShape,
@@ -82,9 +83,6 @@ function unseen(): THREE.MeshBasicMaterial {
 }
 
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
-
-/** How far the earth ramps and the pinched banks have come, when the bridge is `t` built. */
-export const groundShare = (t: number): number => clamp((t * 3 - 2.45) / 0.55);
 
 export function createBridgeModel(
   shape: BridgeShape,
@@ -352,7 +350,9 @@ export function createBridgeModel(
     frame.visible = one > 0 && three < 0.4;
     frame.position.y = -sunk * (1 - one);
     strike(three);
-    const set = two >= 1 ? closing.length : Math.floor(two * closing.length);
+    // A pair at a time, one from each side, and then the keystone alone.
+    const pairs = (closing.length - 1) / 2;
+    const set = two >= 1 ? closing.length : 2 * Math.floor(two * (pairs + 1));
     closing.forEach((m, i) => (m.visible = i < set));
     bed.visible = two >= 1;
     const rise = clamp((three - 0.15) / 0.7);

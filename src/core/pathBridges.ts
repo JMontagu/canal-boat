@@ -207,12 +207,17 @@ export function bridgeWorks(map: MapData): Planner {
     const items = [...plan.bridges, ...banks];
     return {
       items,
+      // A bridge takes its own time; a re-route along the bank, the walls'.
+      takes: (it) =>
+        (plan.bridges as readonly unknown[]).includes(it)
+          ? line.cfg.bridge.buildTime
+          : line.cfg.canal.wallRise,
       place: (start): Change => {
         const before = t.footpath.points;
         // The old stretches fade to scars, and the fresh ones grow to meet their bridges, from
         // when the masons begin the line until the bridge (or bank item) has risen.
         const sites = [
-          ...plan.bridges.map((b) => ({ at: b.at, t0: b.t0 })),
+          ...plan.bridges.map((b) => ({ at: b.at, t0: b.t0, bridge: true })),
           ...banks.map((b) => ({ at: line.samples[b.i] as Pt, t0: b.t0 })),
         ];
         const stretches = stretchesOf(before, plan.points, sites, start);

@@ -1,10 +1,11 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createBridgeModel, groundShare } from '../src/view/bridgeModel';
+import { createBridgeModel } from '../src/view/bridgeModel';
 import { courseStones } from '../src/view/bridgeParts';
 import {
   bridgeMaterial,
   bridgeShape,
+  groundShare,
   laneAt,
   pinchAt,
   RING,
@@ -136,6 +137,42 @@ describe('the humpback bridge’s shape', () => {
     expect(groundShare(2 / 3)).toBe(0);
     expect(groundShare(1)).toBeCloseTo(1);
   });
+
+  for (const material of ['brick', 'stone'] as const) {
+    it(`bridges AC-6: the three beats come in order, the ring from both sides, ${material}`, () => {
+      const shape = bridgeShape(settings, tow);
+      const model = createBridgeModel(shape, DEFAULT_CONFIG, material);
+      const [base, , frame, ring, upper] = model.group.children;
+      // The ring's stones, without the mortar bed behind them, by the side of the crown they are on.
+      const stones = ring!.children.slice(0, -1);
+      const side = stones.map((o) => {
+        const x = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).x;
+        return Math.abs(x - shape.crown) < 1e-3 ? 0 : Math.sign(x - shape.crown);
+      });
+      const key = side.indexOf(0);
+      expect(side.filter((k) => k === 0)).toHaveLength(1);
+      const laid = (k: number) => stones.filter((o, i) => o.visible && side[i] === k).length;
+      const walls = () => upper!.children.filter((c) => c.visible).length;
+      let before = 0;
+      for (let t = 0.005; t < 1; t += 0.005) {
+        model.pose(t);
+        const all = stones.filter((o) => o.visible).length;
+        // Evenly from both sides, never losing a stone, and none before the frame stands.
+        expect(laid(-1)).toBe(laid(1));
+        expect(all).toBeGreaterThanOrEqual(before);
+        before = all;
+        if (t <= 1 / 3) expect([base!.visible, all, walls()]).toEqual([true, 0, 0]);
+        if (stones[key]!.visible) expect(all).toBe(stones.length);
+        else {
+          expect([frame!.visible, walls()]).toEqual([true, 0]);
+          expect(t).toBeLessThan(2 / 3 + 0.005);
+        }
+      }
+      model.pose(1);
+      expect(frame!.visible).toBe(false);
+      model.dispose();
+    });
+  }
 
   it('bridges AC-15: a seed keeps one material, and seeds 1 to 12 include both', () => {
     const of = (share: number) =>

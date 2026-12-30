@@ -1,5 +1,6 @@
 import { bridgeSpan } from './bridgeSpan';
-import { risen } from './buildQueue';
+import { built } from './buildQueue';
+import { groundShare } from './bridgeShape';
 import type { CanalPath } from './canal';
 import type { Config } from './config';
 import {
@@ -27,6 +28,10 @@ type Held = ReadonlyArray<readonly Pt[]>;
 const SHAPE_KEYS = ['width', 'depth', 'bankRun', 'maxCutting', 'embankTop', 'embankRun'] as const;
 /** The towpath settings that shape the ground; the rest only paint it. */
 const TOWPATH_KEYS = ['height', 'width', 'verge', 'minWidth'] as const;
+
+/** How far the ramps of a bridge begun at `t0` have risen: they come in its third beat. */
+const rampShare = (t0: number, at: { time: number; takes: number }): number =>
+  groundShare(built(t0, at.time, at.takes));
 
 /**
  * One pound: the canal on one water level, and the ground shaped to hold it. The ground is worked
@@ -67,7 +72,7 @@ export class Pound implements Revised {
   /** The ground that the canal's slopes leave as it is. */
   readonly keep: Keep = (p, i, from) => this.keepOut.holds(p, i, from);
   /** Game time the ramps were last raised to, over how long a rise. */
-  private raised = { time: 0, rise: 0 };
+  private raised = { time: 0, takes: 0 };
   /** The path's width when the ground was shaped, which its ramps are as wide as. */
   private pathWidth = 0;
   /** The bridge settings the standing bridges were last sized by. */
@@ -114,12 +119,12 @@ export class Pound implements Revised {
   }
 
   /** The masons raise the ramps of their bridges, to where they stand at `time`. */
-  raiseRamps(time: number, rise: number): void {
+  raiseRamps(time: number, takes: number): void {
     const before = this.raised;
-    this.raised = { time, rise };
+    this.raised = { time, takes };
     let moved = false;
     for (const b of this.footpath.bridges) {
-      if (risen(b.t0, time, rise) === risen(b.t0, before.time, before.rise)) continue;
+      if (rampShare(b.t0, this.raised) === rampShare(b.t0, before)) continue;
       this.addRamps(b, (idx) => this.field.settle(idx));
       moved = true;
     }
@@ -218,7 +223,7 @@ export class Pound implements Revised {
 
   /** Heap up the ramps to a bridge, as high as they have been raised. */
   private addRamps(b: PathBridge, touched?: (idx: number) => void): void {
-    const share = risen(b.t0, this.raised.time, this.raised.rise);
+    const share = rampShare(b.t0, this.raised);
     if (share <= 0) return;
     const { points, bridges } = this.footpath;
     for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg))

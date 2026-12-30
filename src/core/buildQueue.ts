@@ -17,6 +17,10 @@ export function risen(t0: number, time: number, rise: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** The share of its time something the masons began at `t0`, and that `takes` so long, has had. */
+export const built = (t0: number, time: number, takes: number): number =>
+  Math.min(1, Math.max(0, (time - t0) / Math.max(0.05, takes)));
+
 /** A line the crew has just dug: canal samples [from, to) of `samples`. */
 export interface DugLine {
   hm: Heightmap;
@@ -34,6 +38,8 @@ export interface DugLine {
 export interface Works {
   /** The items to build, in order along the line. Their `t0` is set by the queue. */
   items: BuildItem[];
+  /** How long an item takes to go up, in seconds, if not the wall rise time. */
+  takes?(item: BuildItem): number;
   /**
    * Put the items in the game, each rising from its `t0`, and return the change that undo and redo
    * use to take them away and bring them back. `start` is when the masons begin the line.
@@ -46,7 +52,8 @@ export type Planner = (line: DugLine) => Works | null;
 
 /**
  * The masons' work after the crew has dug a line. Every planner's items are built in one pass
- * along the line, at the wall speed, each taking the wall rise time to go up.
+ * along the line, at the wall speed, each taking the wall rise time to go up unless its works
+ * give it a time of its own.
  */
 export class BuildQueue {
   private items: BuildItem[] = [];
@@ -71,7 +78,11 @@ export class BuildQueue {
     const first = Math.min(...items.map((it) => it.i));
     for (const it of items) it.t0 = time + (it.i - first) * step;
     this.items = items;
-    this.endTime = Math.max(...items.map((it) => it.t0)) + Math.max(0.05, wallRise);
+    this.endTime = Math.max(
+      ...works.flatMap((w) =>
+        w.items.map((it) => it.t0 + Math.max(0.05, w.takes?.(it) ?? wallRise)),
+      ),
+    );
     return works.map((w) => w.place(time));
   }
 

@@ -1,3 +1,4 @@
+import { progress, takesOf } from '../src/core/pathStretches';
 import { laneEnds, rampGrade, rampsTo } from '../src/core/pathRamps';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
@@ -143,7 +144,7 @@ describe('the village path over an embankment', () => {
     const land = top();
     const seen = new Set<number>();
     while (game.working) {
-      game.update(0.05);
+      game.update(0.02);
       seen.add(Math.round(top() * 100));
       if (game.site.footpath.bridges.length === 0 && game.phase !== 'building')
         expect(top()).toBeLessThan(game.site.map.H - 0.3);
@@ -230,6 +231,43 @@ describe('humpback bridges on made land', () => {
     expect(game.site.hm.surface).toEqual(land);
     game.redo();
     expect(game.site.hm.surface).toEqual(reshaped);
+  });
+
+  it('bridges AC-7: a bridge takes its build time, with the lock and undo blocked till done', () => {
+    for (const takes of [DEFAULT_CONFIG.bridge.buildTime, 2.5]) {
+      const { game, at, cfg } = withPath(across, () => 0);
+      cfg.bridge.buildTime = takes;
+      survey(game, at, 26);
+      game.approveSurvey();
+      while (game.site.footpath.bridges.length === 0) game.update(0.01);
+      const { t0 } = game.site.footpath.bridges[0]!;
+      while (game.working) {
+        expect(game.blocked).toBe(true);
+        expect(game.toggleLock()).toBe('ignored');
+        expect(game.undo()).toBe(false);
+        game.update(0.01);
+      }
+      expect(game.time - t0).toBeGreaterThanOrEqual(takes);
+      expect(game.time - t0).toBeLessThan(takes + 0.05);
+    }
+    expect(DEFAULT_CONFIG.bridge.buildTime).toBeLessThan(1);
+  });
+
+  it('bridges AC-8: the new stretch of path meets the bridge as its last beat ends', () => {
+    const { game, at, cfg } = withPath(across, () => 0);
+    survey(game, at, 26);
+    game.approveSurvey();
+    finishDig(game);
+    const { footpath } = game.site;
+    const { t0 } = footpath.bridges[0]!;
+    const takes = takesOf(cfg);
+    const end = t0 + takes.bridge;
+    const fresh = footpath.stretches.filter((s) => s.bridge);
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const s of fresh) {
+      expect(progress(s, end - 0.01, takes)).toBeLessThan(1);
+      expect(progress(s, end, takes)).toBe(1);
+    }
   });
 
   it('bridges AC-16: on level land with room, keeps within its most length and height', () => {

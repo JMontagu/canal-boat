@@ -153,12 +153,12 @@ The build updates these specs in the same change:
       the bed climbs. (check: unit test: `tests/bridgeShape.test.ts` and `tests/pathOverWorks.test.ts` › "bridges AC-4: …")
 - [x] AC-5: The boat, with its passengers, passes under every bridge without touching the masonry or
       the towpath; today the passengers clip the arch. (check: unit test: `tests/pathBridgesRun.test.ts` › "bridges AC-5: …")
-- [ ] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
+- [x] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
       the keystone last; the frame stands until the keystone is in, and none of it is left at the
-      end. (check: unit test)
-- [ ] AC-7: A bridge takes `bridge.buildTime`, under a second by default, and digging, the lock and
-      undo are blocked until it is finished. (check: unit test)
-- [ ] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test)
+      end. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-6: …")
+- [x] AC-7: A bridge takes `bridge.buildTime`, under a second by default, and digging, the lock and
+      undo are blocked until it is finished. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-7: …")
+- [x] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-8: …")
 - [x] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
       the finished bridge at once. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-9: …")
 - [ ] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then

@@ -2,7 +2,7 @@ import type { Config } from './config';
 import { RIM_AT } from './earthworks';
 import { onDeck } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
-import { wornLines } from './pathStretches';
+import { takesOf, wornLines } from './pathStretches';
 import { pathWear } from './pathWear';
 import type { HoldingPost } from './retaining';
 import type { Site } from './site';
@@ -19,7 +19,7 @@ const WALL_HALF = 0.45;
 /** Around a building, grass keeps this much further off than its covering circle. */
 const BUILDING_MARGIN = 0.2;
 
-type BareCfg = Pick<Config, 'canal' | 'path'>;
+type BareCfg = Pick<Config, 'canal' | 'path' | 'bridge'>;
 
 /**
  * Where grass cannot grow on the site at game time `time`, as one flag per grid point of the
@@ -48,7 +48,7 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
       footpath.points,
       footpath.stretches,
       time,
-      cfg.canal.wallRise,
+      takesOf(cfg),
       cfg.path.scarStrength,
     );
     const wear = pathWear(hm, lines, cfg.path.width);

@@ -17,6 +17,7 @@ const after: Pt[] = before.map((p) => (Math.abs(p.x) < 5 ? { x: p.x, z: 3 } : p)
 const bridge = { at: { x: 0, z: 3 }, t0: 10 };
 const START = 4;
 const RISE = 1;
+const TAKES = { wall: RISE, bridge: RISE };
 const SCAR = 0.25;
 const stretches = stretchesOf(before, after, [bridge], START);
 
@@ -45,7 +46,7 @@ describe('re-routed stretches (village-path AC-14, AC-15)', () => {
   });
 
   it('AC-15: the fresh stretch is not drawn before the masons begin the line', () => {
-    const lines = wornLines(after, stretches, START - 1, RISE, SCAR);
+    const lines = wornLines(after, stretches, START - 1, TAKES, SCAR);
     expect(hasPoint(lines, onBow)).toBe(false);
     // The old stretch is still the path itself.
     expect(oldOf(lines)).toBeUndefined();
@@ -57,7 +58,7 @@ describe('re-routed stretches (village-path AC-14, AC-15)', () => {
 
   it('AC-15: it grows from both ends toward the bridge as the old stretch fades', () => {
     const mid = START + (bridge.t0 + RISE - START) / 2;
-    const lines = wornLines(after, stretches, mid, RISE, SCAR);
+    const lines = wornLines(after, stretches, mid, TAKES, SCAR);
     const grown = lines.filter((l) => l.strength === 1 && l.points.some(onBow));
     expect(grown).toHaveLength(2);
     const fresh = stretches.find((s) => s.kind === 'fresh')!;
@@ -71,40 +72,40 @@ describe('re-routed stretches (village-path AC-14, AC-15)', () => {
       false,
     );
     expect(oldOf(lines)?.strength).toBeCloseTo(1 + (SCAR - 1) / 2, 6);
-    expect(stretchesMoving(stretches, mid, RISE)).toBe(true);
+    expect(stretchesMoving(stretches, mid, TAKES)).toBe(true);
   });
 
   it('AC-15, AC-14: complete when the bridge has risen, with the old stretch a scar', () => {
-    const lines = wornLines(after, stretches, bridge.t0 + RISE, RISE, SCAR);
+    const lines = wornLines(after, stretches, bridge.t0 + RISE, TAKES, SCAR);
     // The whole path is one line again, through the bridge.
     const path = lines.filter((l) => l.strength === 1);
     expect(path).toHaveLength(1);
     expect(path[0]!.points).toEqual(after);
     expect(oldOf(lines)?.strength).toBeCloseTo(SCAR, 6);
-    expect(stretchesMoving(stretches, bridge.t0 + RISE, RISE)).toBe(false);
+    expect(stretchesMoving(stretches, bridge.t0 + RISE, TAKES)).toBe(false);
     // With no scar, the old line leaves no trace.
-    expect(wornLines(after, stretches, 99, RISE, 0)).toHaveLength(1);
+    expect(wornLines(after, stretches, 99, TAKES, 0)).toHaveLength(1);
   });
 
   it('the growth is timed by the rise time it is drawn with', () => {
     const s = stretches[0]!;
-    expect(progress(s, bridge.t0 + 1, 1)).toBe(1);
-    expect(progress(s, bridge.t0 + 1, 3)).toBeLessThan(1);
+    expect(progress(s, bridge.t0 + 1, { wall: 1, bridge: 1 })).toBe(1);
+    expect(progress(s, bridge.t0 + 1, { wall: 3, bridge: 3 })).toBeLessThan(1);
   });
 
   it('AC-15: redone, the fresh stretch and the scar show whole at once', () => {
     const fp = makeGame(1).game.site.footpath;
     reroutedPath(before, after, stretches).apply({ footpath: fp } as never);
     expect(fp.points).toEqual(after);
-    for (const s of fp.stretches) expect(progress(s, 0, RISE)).toBe(1);
-    const lines = wornLines(fp.points, fp.stretches, 0, RISE, SCAR);
+    for (const s of fp.stretches) expect(progress(s, 0, TAKES)).toBe(1);
+    const lines = wornLines(fp.points, fp.stretches, 0, TAKES, SCAR);
     expect(lines.filter((l) => l.strength === 1)).toHaveLength(1);
     expect(oldOf(lines)?.strength).toBeCloseTo(SCAR, 6);
   });
 
   it('AC-14: the scar is painted into the ground at its strength', () => {
     const { map } = makeGame(1);
-    const wear = pathWear(map.hm, wornLines(after, stretches, 99, RISE, SCAR), 1.6);
+    const wear = pathWear(map.hm, wornLines(after, stretches, 99, TAKES, SCAR), 1.6);
     const at = (x: number, z: number): [number, number] => {
       const k = (Math.round(map.hm.gridX(z)) * map.hm.n + Math.round(map.hm.gridX(x))) * 2;
       return [wear[k]!, wear[k + 1]!];
