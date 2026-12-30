@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { benchRequest } from './bench/request';
+import { runBench } from './bench/page';
+import { digRoute, surveyAndDig } from './core/autoDig';
 import { ConfigStore, type Config } from './core/config';
 import { ContourFade } from './core/contourFade';
 import { Game } from './core/game';
@@ -21,7 +24,10 @@ import { TouchCamera } from './view/touchCamera';
 import { World } from './view/world';
 import { frameSteps, MAX_FRAME, MAX_STEP } from './core/clock';
 
-const store = new ConfigStore(typeof localStorage === 'undefined' ? null : localStorage);
+/** Set when the page is opened to measure frame times (`?bench`) instead of to play. */
+const bench = benchRequest(window.location.search);
+// The bench measures the device's own defaults, whatever settings this browser has saved.
+const store = new ConfigStore(bench || typeof localStorage === 'undefined' ? null : localStorage);
 const cfg: Config = store.value;
 const audio = new AudioEngine();
 const fade = new ContourFade();
@@ -392,26 +398,6 @@ declare global {
     };
   }
 }
-/** Run a full survey, approve and dig cycle toward `target`, with the digging done at once. */
-function surveyAndDig(target: Pt): boolean {
-  const end = game.site.path.end as Pt;
-  if (!game.beginSurvey(end)) return false;
-  const plan = game.updateSurvey(target);
-  if (!plan || !game.approveSurvey()) {
-    game.cancelSurvey();
-    return false;
-  }
-  for (
-    let i = 0;
-    i < 4000 &&
-    (game.phase === 'clearing' || game.phase === 'digging' || game.phase === 'building');
-    i++
-  ) {
-    game.update(0.1);
-  }
-  return true;
-}
-
 /** How many times faster than real time the game runs. Only the QA playthrough changes it. */
 let timeScale = 1;
 
@@ -438,16 +424,9 @@ window.__canalBoat = {
     touchAimed: touch.aimed,
     camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
   }),
-  digRoute: (fraction = 1) => {
-    const route = game.site.map.route;
-    const upTo = route.slice(0, Math.ceil(route.length * fraction));
-    for (let i = 5; i < upTo.length; i += 6) surveyAndDig(upTo[i] as Pt);
-    const last = upTo[upTo.length - 1] as Pt;
-    if (fraction >= 1) surveyAndDig(game.site.dockPoint);
-    else surveyAndDig(last);
-  },
+  digRoute: (fraction = 1) => digRoute(game, fraction),
   digStraight: () => {
-    surveyAndDig(game.site.dockPoint);
+    surveyAndDig(game, game.site.dockPoint);
   },
   survey: (x, z) => {
     if (game.phase === 'idle') game.beginSurvey(game.site.path.end as Pt);
@@ -505,9 +484,8 @@ hint.addEventListener('transitionend', () => {
   if (hint.classList.contains('gone')) undoButton.lift(0);
 });
 
-function frame(now: number): void {
-  const elapsed = (now - last) / 1000;
-  last = now;
+/** Move everything on by `elapsed` real seconds, and draw it unless `draw` is false. */
+function advance(elapsed: number, draw = true): void {
   // The game keeps real time at any frame rate: a slow frame runs several shorter game steps.
   const steps = frameSteps(elapsed * timeScale, MAX_STEP, MAX_FRAME * timeScale);
   // Camera and animations move by the same real time, in one go.
@@ -542,7 +520,13 @@ function frame(now: number): void {
     game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
   );
   sky.position.copy(rig.camera.position);
-  renderer.render(scene, rig.camera);
+  if (draw) renderer.render(scene, rig.camera);
+}
+
+function frame(now: number): void {
+  const elapsed = (now - last) / 1000;
+  last = now;
+  advance(elapsed);
 
   // Counts real frames over real time, even when frames are slower than the game step.
   frames++;
@@ -557,6 +541,11 @@ function frame(now: number): void {
 
 /** Start playing, under the loading screen until the world has been drawn. */
 export function run(loading: LoadingScreen): void {
+  if (bench) {
+    loading.fade(0);
+    void runBench(bench, { game, rig, cfg, fade, frame: advance }, renderer);
+    return;
+  }
   requestAnimationFrame((now) => {
     last = now;
     frame(now);

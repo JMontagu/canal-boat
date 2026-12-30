@@ -7,7 +7,7 @@ How to work on this repo. `README.md` says what the game does and how it is play
 - The game is **Navigation**: a zen canal-building puzzle set in Britain's Canal Mania (England,
   1793). The player is a lord racing rivals to open a canal, but the race is backdrop, not pace:
   no timer, no score. The repo, package and URLs keep the name `canal-boat`.
-- A desktop-only 3D canal-building sandbox: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
+- A 3D canal-building sandbox for laptops, which must also run smoothly on an iPhone: Vite + strict TypeScript + Three.js (pinned `0.187.0`).
 - `npm run build` produces one self-contained file, `dist/index.html` (via `vite-plugin-singlefile`).
 - Node 26 (`.nvmrc`). `scripts/setup.sh` (`npm run setup`) installs the tools, locally and in the
   cloud, where `.claude/hooks/session-start.sh` runs it at every session start. Add new tools there.
@@ -24,6 +24,8 @@ npm run test:tooling   # the tests of .claude/hooks only (--project tooling)
 npm run e2e          # Playwright full run
 npm run studio:sheet # look-dev contact sheets of each studio subject (studio-out/); STUDIO=id,id
 npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
+npm run bench        # frame times of six views on this computer; `-- phone` serves the same page
+npm run bench -- stills  # the six views held still, to compare a look before and after
 FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compare refactors
 ```
 
@@ -33,6 +35,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
   stays unit-testable in Node.
 - `src/view`: Three.js rendering. Reads state from `core`; holds no game rules.
 - `src/ui`: tuning panel, input helpers, synthesized audio.
+- `src/bench`: the measuring page, which `?bench` opens in place of the game: six fixed views, timed
+  or held still. Driven by `qa/bench.ts`.
 - `src/boot.ts`: starts the game once the loading screen (in `index.html`) has been drawn.
 - `src/main.ts`: wires core, view and ui together.
 - `src/studio` and `studio.html`: the look-dev studio, served by the dev server only (not built).

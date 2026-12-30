@@ -11,6 +11,23 @@ Safari and Apple GPUs that was not checked here. The only measured figures are i
 (M4 Pro, 1440 x 900 at double resolution, no frame limit, 79 to 104 fps; under SwiftShader trees
 about half the cost, which says nothing about a GPU).
 
+## Stages
+
+1. **The bench** (AC-24, and the tools for AC-26): finished, but AC-24 stays unticked until the owner
+   has run it twice on each device. Its branch is the "before" for AC-25: measure it there.
+   - `?bench` runs the six views in place of the game; `?bench&hold=<view>` holds one still.
+     `npm run bench` measures on the Mac and saves `bench-out/<commit>.json`, `-- phone` serves the
+     page on the local network, `-- stills` and `-- compare <a> <b>` do AC-26's pictures.
+   - Every frame moves the game on by 1/60 s, whatever the clock says, so runs draw the same frames
+     and two runs of `stills` are identical to the pixel under SwiftShader.
+   - The game draws the untouched map before anything is dug, and the bench must too: dust puffs
+     only show if they are spawned before the first frame (see Conflicts).
+   - Draw calls, upright at 393 x 660: 285 (woods) to 571 (zoomed out), 607k to 654k triangles.
+2. **Unseen savings, steady cost** (AC-25, 26, 27, 30): draw calls, matrices, small per-frame work.
+3. **Unseen savings, hitches** (AC-25, 26, 27, 30): work repeated while the crew digs and builds.
+4. **Visible savings** (AC-28, 29, 31): each proposed from the owner's own figures. Needs the
+   phone's defaults, a setting each, and switches on the measuring page.
+
 ## Verdicts
 
 The phone target:
@@ -113,7 +130,7 @@ The savings:
 - `window.__canalBoat` (`main.ts:418-505`): `digRoute`, `digStraight`, `survey`, `approve`,
   `toggleLock`, `setTimeScale` (0.1 to 16, so it cannot stop time), `toScreen`, `points`. In
   production builds too. It cannot set the camera.
-- Measuring: nothing. `TODO.md:20` asks for a benchmark; the earlier script is not in the repo.
+- Measuring: `src/bench` and `qa/bench.ts` (stage 1).
 
 ## Seams
 
@@ -239,8 +256,6 @@ meshes. Merged meshes help it.
 
 - **The owner's iPhone and Mac are the only real GPUs.** `/build` cannot settle AC-24, AC-25, AC-31
   or any 25% claim in the cloud. It must hand the owner a command and a page to open, and wait.
-- **Order:** land the bench and its hooks first, take the "before" figures and screenshots, then
-  make savings. The hooks do not exist on the base commit.
 - **One bench page for both devices** is simplest: a flag such as `?bench` in the built game, which
   runs the six views and prints a table. Ways onto the phone:
   - GitHub Pages (HTTPS): nothing to set up, but the bench must be merged to `main` first, and each
@@ -284,7 +299,13 @@ meshes. Merged meshes help it.
 
 ## Code map
 
-- `src/main.ts` `b5dac62a8190` renderer, frame loop, input, test hook
+- `src/main.ts` `30eba34c3145` renderer, frame loop, input, test hook
+- `src/bench/views.ts` `6be679f79b6a` the six views and how each is reached
+- `src/bench/measure.ts` `c241cadb2b79` timing, paced and unpaced
+- `src/bench/stats.ts` `bbf005d80cbe` what the figures mean
+- `src/bench/page.ts` `d24ff41eb0db` the page, the warm run, holding a view
+- `qa/bench.ts` `050f2e5c1978` the Mac command, serving the phone, stills
+- `src/core/autoDig.ts` `424cbc31b272` digging the route at once
 - `src/boot.ts` `17271b6edde8` start-up
 - `index.html` `9ca2b4ed177e` viewport, overlays, hint
 - `vite.config.ts` `7a001bbe99be` one-file build
@@ -352,8 +373,8 @@ meshes. Merged meshes help it.
 - `tests/fingerprint.test.ts` `1d2c5c23497a` what the fingerprint covers
 - `.github/workflows/pages.yml` `4a69f1f3ca3c` Pages deploy
 - `.github/workflows/ci.yml` `ebd206614e3e` when it deploys
-- `package.json` `5d8bbc9bb558` scripts
-- `AGENTS.md` `3387ebc1c08c` says desktop only
+- `package.json` `327b22660fa9` scripts
+- `AGENTS.md` `2bf9953dc51b` says desktop only
 - `specs/game-spec-v0.1.md` `2d9550490ffa` the older platform plan
 - `specs/systems/survey.md` `9589cd510469` touch decisions
-- `TODO.md` `d71c9c1cc9a4` earlier speed figures
+- `TODO.md` `06c37f585a1e` earlier speed figures

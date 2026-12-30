@@ -17,5 +17,3 @@ Look-and-feel build (PR #64), as of 2026-12-23:
 - [ ] Seen once, not reproduced (2026-12-27): `tests/treeKinds.test.ts` ran for 15 minutes on seed 1 at
       full CPU, then passed in 2 s, as did 25 more runs. `npm run check` had hung just before, likely
       the same way. If it happens again, take the process's stack before stopping it.
-- [ ] Recommended: a frame-time benchmark in the repo, so a slowdown shows before the playthrough
-      breaks. The one used here was a throwaway script.
