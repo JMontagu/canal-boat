@@ -145,7 +145,7 @@ The build updates these specs in the same change:
       approved by the owner 2026-12-30)
 - [x] AC-15: Where the canal meets the outflow at an angle, the boat's heading turns with no jump.
       After a straight approach with no bridge within 12 of the dock, no part of the hull crosses the
-      quay, its fenders or the stone lining at up to 45 degrees from the quay's side, or 70 from the
+      quay, its fenders or the stone lining at up to 20 degrees from the quay's side, or 50 from the
       other. (check: `tests/boatTrack.test.ts` ›
       "boat-and-completion AC-15: …" tests)
 
@@ -206,6 +206,9 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
   6 long on the middle of the water would cut across the quay or lining. It steers wide instead.
 - 2026-12-30: The owner tried 9 long and 1.6 wide in the game and found it more proportional. This
   replaces 6 by 1, and accepts that it may touch a bridge on the tightest bend.
+- 2026-12-30: At 9 by 1.6 the hull clips the quay or lining at the sharper corners AC-15 first
+  covered (35 degrees and more from the quay's side, 70 from the other). The owner kept the size and
+  narrowed AC-15 to 20 and 50 degrees.
 - 2026-12-30: Requested. The boat no longer moors. It passes the quay without stopping, and the crowd
   still cheers. This replaces the moorings confirmed on 2026-12-20.
 - 2026-12-20: The "The canal is open." banner stays for now. It is to be replaced by something
