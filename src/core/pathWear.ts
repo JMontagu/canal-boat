@@ -26,6 +26,8 @@ function wearLine(
   reach: number,
 ): void {
   const n = hm.n;
+  /** The square of a distance at which nothing is worn, with a little to spare. */
+  const clear = (half + 0.61) ** 2;
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1] as Pt;
     const b = path[i] as Pt;
@@ -41,7 +43,11 @@ function wearLine(
         const px = hm.worldOf(ix);
         const pz = hm.worldOf(iz);
         const t = Math.max(0, Math.min(1, ((px - a.x) * abx + (pz - a.z) * abz) / len2));
-        const d = Math.hypot(px - (a.x + abx * t), pz - (a.z + abz * t));
+        const dx = px - (a.x + abx * t);
+        const dz = pz - (a.z + abz * t);
+        // Most points in the box are off the track: they are left out before the slower sums.
+        if (dx * dx + dz * dz > clear) continue;
+        const d = Math.hypot(dx, dz);
         const w = 1 - Math.min(1, Math.max(0, (d - half + 0.3) / 0.9));
         const idx = iz * n + ix;
         if (left && (hm.surface[idx] as number) - (hm.original[idx] as number) > COVERED) continue;

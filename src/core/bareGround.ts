@@ -80,20 +80,23 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
   disc(map.dock.pos, DOCK_CLEAR);
   for (const h of map.village.houses) disc(h, h.radius + BUILDING_MARGIN);
 
-  for (let iz = 0; iz < n; iz++) {
-    for (let ix = 0; ix < n; ix++) {
-      if (ix === 0 || iz === 0 || ix === n - 1 || iz === n - 1) bare[iz * n + ix] = 1;
-    }
-  }
+  for (let k = 0; k < n; k++)
+    bare[k] = bare[(n - 1) * n + k] = bare[k * n] = bare[k * n + n - 1] = 1;
   return bare;
 }
 
 /** True if grass can grow at (x, z): the nearest grid point is not bare. */
 export function grows(hm: Heightmap, bare: Uint8Array, x: number, z: number): boolean {
+  const i = groundPoint(hm, x, z);
+  return i >= 0 && bare[i] === 0;
+}
+
+/** The grid point whose ground (x, z) stands on, the nearest one, or -1 off the map. */
+export function groundPoint(hm: Heightmap, x: number, z: number): number {
   const ix = Math.round(hm.gridX(x));
   const iz = Math.round(hm.gridX(z));
-  if (ix < 0 || iz < 0 || ix >= hm.n || iz >= hm.n) return false;
-  return bare[iz * hm.n + ix] === 0;
+  if (ix < 0 || iz < 0 || ix >= hm.n || iz >= hm.n) return -1;
+  return iz * hm.n + ix;
 }
 
 /** Mark bare the grid points within `reach` of `c` for which `inside` holds. */

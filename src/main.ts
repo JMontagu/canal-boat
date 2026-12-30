@@ -22,6 +22,7 @@ import { createSky } from './view/sky';
 import { guideStateFor, reachHoldFor } from './view/guideState';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
+import { warmUp } from './view/warmUp';
 import { World } from './view/world';
 import { frameSteps, MAX_FRAME, MAX_STEP } from './core/clock';
 
@@ -142,6 +143,7 @@ function build(): void {
   rig.polar = 1.0;
   rig.setDistance(46);
   touchCamera = new TouchCamera(rig, () => canvas.getBoundingClientRect());
+  warmUp(renderer, scene, rig.camera, game, cfg);
 }
 build();
 

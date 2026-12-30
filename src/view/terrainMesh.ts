@@ -263,7 +263,16 @@ export class TerrainMesh implements View {
 
   /** Paint the village path, and the scars of its old lines, into the ground. */
   setPath(lines: readonly WornLine[], width: number): void {
-    (this.wear.array as Float32Array).set(pathWear(this.hm, lines, width));
+    const next = pathWear(this.hm, lines, width);
+    const now = this.wear.array as Float32Array;
+    // Only the rows that change are sent again: while masons lay a lane that is every frame.
+    let from = 0;
+    while (from < next.length && next[from] === now[from]) from++;
+    if (from === next.length) return;
+    let to = next.length;
+    while (next[to - 1] === now[to - 1]) to--;
+    now.set(next);
+    this.wear.addUpdateRange(from, to - from);
     this.wear.needsUpdate = true;
   }
 
