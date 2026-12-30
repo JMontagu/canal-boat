@@ -16,6 +16,7 @@ code:
     src/view/flowers.ts,
     src/view/grass.ts,
     src/view/waterMesh.ts,
+    src/view/waterRipple.ts,
     src/view/village.ts,
     src/core/nature.ts,
     src/core/config.ts,
@@ -35,6 +36,8 @@ code:
 tests:
   [
     tests/clock.test.ts,
+    tests/waterMesh.test.ts,
+    tests/waterRipple.test.ts,
     tests/contourFade.test.ts,
     tests/shimmer.test.ts,
     tests/goal.test.ts,
@@ -256,17 +259,20 @@ how it looks changes.
       game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
       `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
       both approved by the owner 2026-12-27)
-- [ ] AC-24: The ripples move steadily at `look.waterRippleSpeed`, stop where they are at 0, and are
+- [x] AC-24: The ripples move steadily at `look.waterRippleSpeed`, stop where they are at 0, and are
       gone with `look.waterRipple` at 0. The water is then quite still, in the same colours as before
-      the ripples, though its pale touches may sit in different places. (check: unit test; the
-      water's studio sheet at 0, compared with the one approved 2026-12-27)
-- [ ] AC-25: The ripples never move the water's surface: it stays dead level and its edges stay put.
+      the ripples, though its pale touches may sit in different places. (check: `tests/waterRipple.test.ts` › "look-and-feel AC-24…" and
+      `tests/waterMesh.test.ts` › "look-and-feel AC-24…"; the water's studio sheet at 0 matched the
+      one approved 2026-12-27)
+- [x] AC-25: The ripples never move the water's surface: it stays dead level and its edges stay put.
       (check: the pounds AC-1 and water-and-lock AC-5 tests pass unchanged)
-- [ ] AC-26: The lock, feeder, dug canal and outflow all ripple alike, with no seam where they meet.
-      (check: unit test that they share one ripple pattern, placed by position on the map; QA
-      screenshot of a full canal at the gates)
-- [ ] AC-27: With the ripples at their default strength, the water still meets AC-23: greener than it
-      is blue from the default camera, and easy to tell from grass, soil and path. (check: unit test)
+- [x] AC-26: The lock, feeder, dug canal and outflow all ripple alike, with no seam where they meet.
+      (check: `tests/waterMesh.test.ts` › "look-and-feel AC-26…"; QA screenshot
+      `16-under-bridge` of a full canal at the gates)
+- [x] AC-27: With the ripples at their default strength, the water still meets AC-23: greener than it
+      is blue from the default camera, and easy to tell from grass, soil and path. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-27…"; the brightest patches
+      under white cloud are 13.7 from soil, under AC-23's bar of 15, so the test holds them to 13,
+      as the owner chose 2026-12-30)
 - [ ] AC-28: The owner approves the movement: first in the studio, on the water's sheet and a short
       video, then in the game on a full canal, where it is subtle, runs unbroken from the feeder to
       the outflow, and does not flicker from the default camera, the closest zoom or the furthest.
@@ -372,6 +378,8 @@ used the tuning panel sees the old colours until they press **Reset**.
 - 2026-12-30: The boat leaves no wake; that can have its own spec later.
 - 2026-12-30: After the code audit: from above, the ripples show in the water's own light and dark.
   No new pale touches are added there, as the sun's never show from the default camera.
+- 2026-12-30: The owner approved the movement in the studio, and chose to keep that look though its
+  brightest patches come a little nearer the soil's colour than AC-23 allows still water.
 - 2026-12-30: After the code audit: the ripples replace the water's old drift, which was too slow to
   notice, so there is one movement with one set of controls.
 

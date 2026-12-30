@@ -218,3 +218,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - The canal water is never quite still: soft ripples of light and dark wander slowly over it. The
   tuning panel sets how strong, broad and fast they are.
+
+  ![Seed 7 with the lock open: ripples of light and dark on the water through the gates](docs/changelog/moving-water.jpg)

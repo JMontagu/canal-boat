@@ -357,7 +357,9 @@ describe('water colour', () => {
   });
 
   it('look-and-feel AC-27: stays greener than blue and apart from the ground, rippling', () => {
-    // The lightest and darkest the ripples make the water at their default strength.
+    // The lightest and darkest the ripples make the water at their default strength. Their brightest
+    // patches, under white cloud, may come a little nearer the soil than still water does: the owner
+    // chose the look over AC-23's bar of 15 (2026-12-30).
     for (const ripple of [-look.waterRipple, look.waterRipple]) {
       for (const sky of [look.skyBlue, look.skyCloud]) {
         const c = waterUnder(sky, DEFAULT_POLAR, look.waterSky, ripple);
@@ -365,7 +367,7 @@ describe('water colour', () => {
         for (const ground of ['grassLow', 'grassHigh', 'soil', 'pathColor'] as const)
           expect
             .soft(coloursApart(`#${c.getHexString()}`, look[ground]), `${ground} ${ripple} ${sky}`)
-            .toBeGreaterThan(15);
+            .toBeGreaterThan(13);
       }
     }
   });
