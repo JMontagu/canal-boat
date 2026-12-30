@@ -121,6 +121,8 @@ export class SurveyGuide {
     opacity: 0.92,
     depthWrite: false,
     side: THREE.DoubleSide,
+    // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+    forceSinglePass: true,
   });
   private readonly ink: THREE.Mesh;
   /** The two turning circles, drawn as dashed compass arcs. */
@@ -197,6 +199,8 @@ export class SurveyGuide {
       opacity: 0.62,
       depthWrite: false,
       side: THREE.DoubleSide,
+      // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+      forceSinglePass: true,
     });
     this.wash = new THREE.Mesh(this.washGeo, this.washMat);
     this.wash.frustumCulled = false;
@@ -244,6 +248,8 @@ export class SurveyGuide {
           opacity: 0.95,
           depthWrite: false,
           side: THREE.DoubleSide,
+          // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+          forceSinglePass: true,
         }),
       );
       m.renderOrder = 7;
@@ -306,6 +312,8 @@ export class SurveyGuide {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
+        // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+        forceSinglePass: true,
       }),
       MAX_FLAGS,
     );

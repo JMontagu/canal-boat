@@ -52,6 +52,8 @@ export class PathCutouts {
         opacity,
         depthWrite: false,
         side: THREE.DoubleSide,
+        // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+        forceSinglePass: true,
       });
     this.stripMat = mat(colours.paper, 0.85);
     this.stripInkMat = mat(colours.ink, 0.92);

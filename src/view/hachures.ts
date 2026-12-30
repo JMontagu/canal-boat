@@ -32,6 +32,8 @@ export class Hachures {
       opacity: 0.92,
       depthWrite: false,
       side: THREE.DoubleSide,
+      // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+      forceSinglePass: true,
     });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
     this.mesh.frustumCulled = false;

@@ -182,3 +182,86 @@ describe('TreeField: trees the survey has marked (nature AC-9)', () => {
     expect(scaleOf(f, 9)).toBe(0);
   });
 });
+
+describe('look-and-feel AC-26: trees off screen', () => {
+  const sightOf = (camera: THREE.Camera): THREE.Frustum => {
+    camera.updateMatrixWorld();
+    return new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(
+        (camera as THREE.PerspectiveCamera).projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+    );
+  };
+  /** The places and shades of the trees a mesh draws, in no order. */
+  const drawn = (f: TreeField): Set<string> => {
+    const m = new THREE.Matrix4();
+    const c = new THREE.Color();
+    return new Set(
+      f.meshes.flatMap((mesh) =>
+        Array.from({ length: mesh.count }, (_, k) => {
+          mesh.getMatrixAt(k, m);
+          mesh.getColorAt(k, c);
+          return [...m.elements, c.r].map((v) => v.toFixed(3)).join();
+        }),
+      ),
+    );
+  };
+
+  it('are left out, while every tree with any part in view is drawn as it was', () => {
+    const { game } = woody();
+    const f = new TreeField(game.site);
+    const all = drawn(f);
+    const camera = new THREE.PerspectiveCamera(45, 0.5, 0.5, 900);
+    for (const [x, z] of [
+      [0, 0],
+      [40, -30],
+      [-50, 20],
+    ] as const) {
+      camera.position.set(x, 30, z + 30);
+      camera.lookAt(x, 5, z);
+      const sight = sightOf(camera);
+      f.update(frame({ sight, nature: game.site.nature.settings }));
+      const seen = drawn(f);
+      expect(seen.size).toBeLessThan(all.size / 2);
+      for (const s of seen) expect(all.has(s)).toBe(true);
+      // Any tree with its foot or top on screen is there.
+      for (let i = 0; i < game.site.map.trees.length; i++) {
+        const at = f.matrixOf(i);
+        const foot = posOf(f, i);
+        const top = topOf(f, i);
+        if (!sight.containsPoint(foot) && !sight.containsPoint(top)) continue;
+        const key = [...at.elements.slice(12, 15)].map((v) => v.toFixed(3)).join();
+        expect([...seen].some((s) => s.includes(key))).toBe(true);
+      }
+    }
+    f.update(frame({ nature: game.site.nature.settings }));
+    expect(drawn(f)).toEqual(all);
+  });
+
+  it('still cast their shadows', () => {
+    const { game } = woody();
+    const f = new TreeField(game.site);
+    const camera = new THREE.PerspectiveCamera(45, 0.5, 0.5, 900);
+    camera.position.set(0, 1000, 0);
+    f.update(frame({ sight: sightOf(camera), nature: game.site.nature.settings }));
+    const total = (): number => f.meshes.reduce((n, m) => n + m.count, 0);
+    expect(total()).toBeLessThan(game.site.map.trees.length);
+    const call = (m: THREE.InstancedMesh, when: 'onBeforeShadow' | 'onAfterShadow'): void =>
+      (m[when] as unknown as () => void)();
+    for (const m of f.meshes) call(m, 'onBeforeShadow');
+    expect(total()).toBe(game.site.map.trees.length);
+    for (const m of f.meshes) call(m, 'onAfterShadow');
+    expect(total()).toBeLessThan(game.site.map.trees.length);
+  });
+
+  it('do not have the shadows drawn again as they come and go', () => {
+    const { game } = woody();
+    const f = new TreeField(game.site);
+    const casts = (): number[] => f.meshes.map((m) => m.userData.castRevision as number);
+    const before = casts();
+    const camera = new THREE.PerspectiveCamera(45, 0.5, 0.5, 900);
+    f.update(frame({ sight: sightOf(camera), nature: game.site.nature.settings }));
+    expect(casts()).toEqual(before);
+  });
+});

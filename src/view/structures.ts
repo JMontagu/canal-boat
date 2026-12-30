@@ -63,6 +63,11 @@ export class LockStructure implements View {
     g.add(this.leftGate, this.rightGate);
   }
 
+  /** The parts that move on their own. */
+  get moving(): readonly THREE.Object3D[] {
+    return [this.leftGate, this.rightGate];
+  }
+
   setOpen(open: boolean): void {
     this.openTarget = open ? 1 : 0;
   }

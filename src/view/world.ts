@@ -10,6 +10,7 @@ import { PathBridges } from './pathBridges';
 import { Hachures } from './hachures';
 import { INK, inkOf } from './surveyGuide';
 import { RetainingWalls } from './retainingWalls';
+import { joinInPlace } from './joinMeshes';
 import { HoverShimmer } from './shimmer';
 import { BoatView } from './boatView';
 import { LockStructure } from './structures';
@@ -24,7 +25,7 @@ import { TreeField } from './trees';
 import { SurveySheet } from './surveySheet';
 import { createVillage, GreenPath } from './village';
 import { paintedLight } from './sunlit';
-import type { View } from './view';
+import type { Frame, View } from './view';
 import { CanalWater } from './waterMesh';
 
 /** The things the player can point at: the weir (and the boat), the dock and the village. */
@@ -125,6 +126,12 @@ export class World {
       this.pathBridges.group,
       this.boat.group,
     );
+    // What was built of many small parts is drawn as a few meshes, one for each material.
+    joinInPlace(this.lock.group, this.lock.moving);
+    joinInPlace(this.quay);
+    joinInPlace(this.villageGroup, [], [this.greenPath.mesh]);
+    this.dockCrowd.join();
+    this.villagers.join();
     this.shimmers = {
       lock: new HoverShimmer([this.lock.group, this.boat.group]),
       dock: new HoverShimmer([this.quay]),
@@ -219,10 +226,11 @@ export class World {
     dt: number,
     time: number,
     contourAlpha: number,
-    eye?: { x: number; y: number; z: number },
+    eye?: Frame['eye'],
+    sight?: Frame['sight'],
   ): void {
     this.lastTime = time;
-    const frame = { dt, time, gameTime: this.game.time, cfg: this.cfg, contourAlpha, eye };
+    const frame = { dt, time, gameTime: this.game.time, cfg: this.cfg, contourAlpha, eye, sight };
     for (const v of this.views) v.update(frame);
   }
 
@@ -289,11 +297,17 @@ export class World {
     this.pathBridges.dispose();
     this.greenPath.dispose();
     this.boat.dispose();
+    this.dockCrowd.dispose();
+    this.villagers.dispose();
     this.trees.dispose();
     for (const p of this.paper) p.dispose();
     this.flowers.dispose();
     this.grass.dispose();
     for (const s of Object.values(this.shimmers)) s.dispose();
+    for (const o of [this.lock.group, this.quay, this.villageGroup])
+      o.traverse((m) => {
+        if (m instanceof THREE.Mesh) m.geometry.dispose();
+      });
     this.group.removeFromParent();
   }
 

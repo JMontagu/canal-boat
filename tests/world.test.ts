@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { getMaterials } from '../src/view/materials';
 import { World } from '../src/view/world';
 import { LOCK_BOW } from '../src/core/boat';
 import { Game } from '../src/core/game';
@@ -71,11 +72,8 @@ describe('World: village and dock crowd', () => {
     world.group.updateMatrixWorld(true);
     const village = world.villageGroup;
     expect(village).toBeDefined();
-    map.village.houses.forEach((h, i) => {
-      const g = village.children[i] as THREE.Group;
-      expect(g.position.x).toBeCloseTo(h.x);
-      expect(g.position.z).toBeCloseTo(h.z);
-    });
+    for (const h of map.village.houses)
+      expect(rayDown(h.x, h.z).intersectObject(village, true).length).toBeGreaterThan(0);
   });
 
   it('puts the crowd on the quay beside the dock, off the water', () => {
@@ -154,11 +152,12 @@ describe('World: shadows and hover shimmer', () => {
     expect(world.terrain.mesh.castShadow).toBe(false);
     expect(world.terrain.mesh.receiveShadow).toBe(true);
     // Buildings and trees still throw shadows onto it.
-    let casters = 0;
+    const casters = new Set<THREE.Material>();
     world.villageGroup.traverse((o) => {
-      if (o instanceof THREE.Mesh && o.castShadow) casters++;
+      if (o instanceof THREE.Mesh && o.castShadow) casters.add(o.material as THREE.Material);
     });
-    expect(casters).toBeGreaterThan(20);
+    const m = getMaterials();
+    for (const mat of [m.plaster, m.tile, m.brick, m.stone]) expect(casters.has(mat)).toBe(true);
   });
 
   it('knows whether the cursor is over the weir, the dock, the village or nothing', () => {
@@ -278,7 +277,9 @@ describe('World: trees and wildflowers', () => {
     expect(world.group.children).toContain(world.flowers.group);
     expect(world.trees.standing).toBe(game.site.map.trees.length);
     expect(world.flowers.standing).toBe(game.site.map.flowers.length);
-    expect(world.villageGroup.children).toHaveLength(game.site.map.village.houses.length + 2);
+    let instanced = 0;
+    world.villageGroup.traverse((o) => o instanceof THREE.InstancedMesh && instanced++);
+    expect(instanced).toBe(0);
   });
 
   it('chops the trees and wilts the flowers in the way of an approved line, at the same time', () => {

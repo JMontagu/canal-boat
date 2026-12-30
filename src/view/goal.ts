@@ -88,6 +88,8 @@ function additive(extra: THREE.ShaderMaterialParameters): THREE.ShaderMaterial {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+    forceSinglePass: true,
     fog: false,
     toneMapped: false,
     ...extra,

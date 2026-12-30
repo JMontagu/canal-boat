@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Pt } from '../core/heightmap';
 import type { Village } from '../core/mapgen';
 import { mulberry32 } from '../core/noise';
@@ -141,9 +142,92 @@ export class Person {
   }
 }
 
+/** How far each moving part of a person reaches from its joint: body, head and arms. */
+const PART_REACH = [1.4, 0.35, 0.5, 0.5];
+
+let folkMaterial: THREE.MeshStandardMaterial | null = null;
+/** One cloth for a whole crowd, coloured by its vertices. */
+function folk(): THREE.MeshStandardMaterial {
+  folkMaterial ??= sunlit(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
+  );
+  return folkMaterial;
+}
+
 export class Crowd {
   readonly group = new THREE.Group();
   readonly people: Person[] = [];
+
+  /**
+   * Draw everyone added so far as one mesh, in place of a mesh for every hat and arm. Each
+   * person's body, head and arms are its bones, so people move as they did.
+   */
+  join(): this {
+    this.group.updateMatrixWorld(true);
+    const bones: THREE.Object3D[] = [];
+    const geos: THREE.BufferGeometry[] = [];
+    const bounds = new THREE.Box3();
+    const at = new THREE.Matrix4();
+    const color = new THREE.Color();
+    for (const p of this.people) {
+      const parts = [p.body, p.head, ...p.arms];
+      const meshes: THREE.Mesh[] = [];
+      p.group.traverse((o) => {
+        if (o instanceof THREE.Mesh) meshes.push(o);
+      });
+      for (const m of meshes) {
+        let part: THREE.Object3D = m;
+        while (!parts.includes(part as THREE.Group)) part = part.parent as THREE.Object3D;
+        const own = m.geometry as THREE.BufferGeometry;
+        const geo = own.index ? own.toNonIndexed() : own.clone();
+        geo.applyMatrix4(at.copy(part.matrixWorld).invert().multiply(m.matrixWorld));
+        const n = (geo.getAttribute('position') as THREE.BufferAttribute).count;
+        color.copy((m.material as THREE.MeshStandardMaterial).color);
+        const bone = bones.length + parts.indexOf(part as THREE.Group);
+        const colors = new Float32Array(n * 3);
+        const index = new Uint16Array(n * 4);
+        const weight = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) {
+          color.toArray(colors, i * 3);
+          index[i * 4] = bone;
+          weight[i * 4] = 1;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+        geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+        geos.push(geo);
+        m.removeFromParent();
+        own.dispose();
+      }
+      bones.push(...parts);
+      // Room for a hop and raised arms.
+      const { x, y, z } = p.group.position;
+      bounds.expandByPoint(new THREE.Vector3(x - 1, y, z - 1));
+      bounds.expandByPoint(new THREE.Vector3(x + 1, y + 2, z + 1));
+    }
+    const mesh = new THREE.SkinnedMesh(mergeGeometries(geos) as THREE.BufferGeometry, folk());
+    for (const g of geos) g.dispose();
+    // Any object can be a bone: the skeleton only reads where each one stands.
+    const skeleton = new THREE.Skeleton(
+      bones as THREE.Bone[],
+      bones.map(() => new THREE.Matrix4()),
+    );
+    this.group.add(mesh);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(skeleton, new THREE.Matrix4());
+    mesh.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+    mesh.castShadow = true;
+    mesh.userData.boneReach = this.people.flatMap(() => PART_REACH);
+    this.mesh = mesh;
+    return this;
+  }
+
+  dispose(): void {
+    this.mesh?.geometry.dispose();
+    this.mesh?.skeleton.dispose();
+  }
+
+  private mesh: THREE.SkinnedMesh | null = null;
 
   add(p: Person, x: number, y: number, z: number): Person {
     p.group.position.set(x, y, z);
