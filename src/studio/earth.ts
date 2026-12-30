@@ -54,7 +54,7 @@ const shapeOf = (cfg: Config): PoundShape => ({
 });
 
 /** Country whose height over the water is `rise` at each point, with a little roll to it. */
-function land(rise: (x: number, z: number) => number): Heightmap {
+export function land(rise: (x: number, z: number) => number): Heightmap {
   const hm = new Heightmap(N, SPACING);
   const h = new Float32Array(N * N);
   for (let iz = 0; iz < N; iz++) {
@@ -68,7 +68,7 @@ function land(rise: (x: number, z: number) => number): Heightmap {
 }
 
 /** A swell of 1 between x `a` and `b`, easing in and out over `soft`. */
-const swell = (x: number, a: number, b: number, soft: number): number =>
+export const swell = (x: number, a: number, b: number, soft: number): number =>
   ease(a - soft, a, x) * (1 - ease(b, b + soft, x));
 
 /** Low ground under the whole canal but its ends, lower to the front, as on a valley's side. */
@@ -124,7 +124,7 @@ function rampsTo(b: PathBridge, sides: [Pt[], Pt[]], hm: Heightmap, s: PoundShap
 }
 
 /** Look from `from` at `at`, both given from the water's level. */
-const view = (
+export const view = (
   id: string,
   title: string,
   at: [number, number, number],

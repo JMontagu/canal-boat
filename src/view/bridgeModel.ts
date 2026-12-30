@@ -1,0 +1,547 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  ABUTMENT,
+  KEYSTONE,
+  laneAt,
+  PINCH_EASE,
+  pinchAt,
+  RING,
+  type BridgeShape,
+} from '../core/bridgeShape';
+import type { Config } from '../core/config';
+import { edgeOf } from '../core/earthworks';
+import {
+  beam,
+  block,
+  courseStones,
+  mesh,
+  ribbonGeometry,
+  sectorGeometry,
+  wallGeometry,
+} from './bridgeParts';
+import type { WallSlice } from './bridgeParts';
+import { stoneMaterials } from './bridgeTextures';
+import { getMaterials } from './materials';
+import { brushedMaterial, sunlit } from './sunlit';
+
+export type BridgeMaterial = 'brick' | 'stone';
+
+/** How thick the walls are, and how far from the crown they begin to splay, and by how much. */
+const WALL = 0.28;
+const WING = 2.4;
+export const SPLAY = 0.6;
+/** How deep the masonry goes below the water. */
+const FOOT = -1.3;
+const VOUSSOIRS = 15;
+/** The courses of a brick ring, and the longest brick laid in one. */
+const BRICK_COURSES = 37;
+const BRICK_LONG = 0.36;
+/** The brick of brick bridges, until it joins the config's colours with the world. */
+/** The height of each course the walls are laid in during the third beat. */
+const COURSE = 0.2;
+/** Samples of the walls' line under one length of coping, or one stretch of the lane. */
+const LENGTH = 6;
+
+export interface BridgeModel {
+  /** The canal runs along its z, the towpath is toward +x, and y = 0 is the water. */
+  group: THREE.Group;
+  /** Show it `t` of the way built: three equal beats, finished at 1. */
+  pose(t: number): void;
+  dispose(): void;
+}
+
+const materials = new Map<string, THREE.MeshStandardMaterial>();
+
+/**
+ * One material per colour and use, shared by every bridge and kept for the life of the page.
+ * `brushed` breaks its colour into the ground's own dabs.
+ */
+function shared(
+  color: string,
+  side: THREE.Side = THREE.DoubleSide,
+  brushed = false,
+): THREE.MeshStandardMaterial {
+  const key = `${color} ${side} ${brushed}`;
+  let found = materials.get(key);
+  if (!found) {
+    const params = { color, roughness: 1, side };
+    found = brushed ? brushedMaterial(params, 1) : sunlit(new THREE.MeshStandardMaterial(params));
+    materials.set(key, found);
+  }
+  return found;
+}
+
+let hidden: THREE.MeshBasicMaterial | null = null;
+
+/** A material that draws nothing, for a shape that is only there to cast its shadow. */
+function unseen(): THREE.MeshBasicMaterial {
+  hidden ??= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  return hidden;
+}
+
+const clamp = (t: number): number => Math.min(1, Math.max(0, t));
+
+/** How far the earth ramps and the pinched banks have come, when the bridge is `t` built. */
+export const groundShare = (t: number): number => clamp((t * 3 - 2.45) / 0.55);
+
+export function createBridgeModel(
+  shape: BridgeShape,
+  cfg: Config,
+  material: BridgeMaterial,
+): BridgeModel {
+  const mats = getMaterials();
+  const stone = stoneMaterials();
+  const walls = material === 'brick' ? stone.brick : stone.rubble;
+  const { dressed } = stone;
+  // One face only: lit from both, a lane shades itself in stripes.
+  // Lane, towpath and fill are ground, so they are painted in dabs as the ground is.
+  const lane = shared(cfg.look.pathColor, THREE.FrontSide, true);
+  const ledge = shared(cfg.look.towpathColor, THREE.DoubleSide, true);
+  const soil = shared(cfg.look.soil, THREE.DoubleSide, true);
+  const { crown, half, width: w, radius, centre, springing } = shape;
+  const group = new THREE.Group();
+  const base = new THREE.Group(); // abutments
+  const pinch = new THREE.Group(); // the banks drawn in, which come with the ground
+  const frame = new THREE.Group(); // the timber centering
+  const ring = new THREE.Group(); // the arch
+  const upper = new THREE.Group(); // walls, lane and parapet
+  group.add(base, pinch, frame, ring, upper);
+
+  // --- The abutments, a solid block on each bank, up to where the arch springs.
+  for (const k of [-1, 1]) {
+    // A hair behind the walls' own faces under the arch, so the two never fight.
+    const face = crown + k * (half + 0.01);
+    const back = face + k * ABUTMENT;
+    base.add(
+      block(
+        Math.min(face, back),
+        Math.max(face, back),
+        FOOT,
+        // Up to under the stone course, not through it: two tops in one plane flicker.
+        springing - 0.12,
+        -w / 2 + 0.02,
+        w / 2 - 0.02,
+        walls,
+      ),
+    );
+    courseStones(w, k > 0).forEach(([z, long], i) => {
+      base.add(
+        block(
+          Math.min(face - k * 0.05, back),
+          Math.max(face - k * 0.05, back),
+          springing - 0.12,
+          springing,
+          z - long / 2,
+          z + long / 2,
+          stone.ring[i % 2] as THREE.Material,
+        ),
+      );
+    });
+  }
+  addPinch(pinch, shape, cfg, walls, dressed, ledge, soil);
+
+  const sweep = Math.asin(half / radius);
+  addCentering(frame, shape, mats.timber, mats.darkTimber, cfg.canal.depth);
+  const strike = striking(frame);
+
+  // --- The arch ring, in the order it closes: from both springings, the keystone last.
+  // Stone rings are a few large blocks a course; brick ones are many thin courses in two rings,
+  // one over the other. Either way the keystone is stone.
+  const brick = material === 'brick';
+  const count = brick ? BRICK_COURSES : VOUSSOIRS;
+  const rings = brick ? 2 : 1;
+  const stones: THREE.Group[] = [];
+  const step = (sweep * 2) / count;
+  const gap = brick ? 0.0012 : 0.0018;
+  for (let i = 0; i < count; i++) {
+    const key = i === (count - 1) / 2;
+    const a0 = -sweep + i * step + gap;
+    const a1 = a0 + step - 2 * gap;
+    const depth = w + (key ? 0.12 : 0.06);
+    const tones = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const lay = (r0: number, r1: number, odd: boolean, pick: (j: number) => THREE.Material) => {
+      courseStones(depth, odd, brick && !key ? BRICK_LONG : undefined).forEach(([z, long], j) => {
+        const geo = sectorGeometry(crown, centre, r0, r1, a0, a1, long);
+        geo.translate(0, 0, z);
+        const mat = pick(j);
+        tones.set(mat, [...(tones.get(mat) ?? []), geo]);
+      });
+    };
+    if (key) lay(radius, radius + KEYSTONE, true, () => stone.dressed);
+    else
+      for (let r = 0; r < rings; r++) {
+        const r0 = radius + (RING * r) / rings;
+        const r1 = radius + (RING * (r + 1)) / rings - (r + 1 < rings ? 0.012 : 0);
+        // Brick takes its darker one here and there; stone only its two tones.
+        const tone = (j: number): number =>
+          brick && (i * 7 + j * 5 + r * 3) % 13 === 0 ? 2 : (i + j + r) % 2;
+        const set = brick ? stone.brickRing : stone.ring;
+        lay(r0, r1, (i + r) % 2 === 1, (j) => set[tone(j)] as THREE.Material);
+      }
+    const course = new THREE.Group();
+    for (const [mat, parts] of tones) {
+      course.add(mesh(mergeGeometries(parts) as THREE.BufferGeometry, mat));
+      for (const g of parts) g.dispose();
+    }
+    // Under the lane by so little that its own shadow would stripe the lane above.
+    for (const m of course.children) m.castShadow = false;
+    stones.push(course);
+  }
+  const closing: THREE.Group[] = [];
+  for (let i = 0; i < (count - 1) / 2; i++)
+    closing.push(stones[i] as THREE.Group, stones[count - 1 - i] as THREE.Group);
+  closing.push(stones[(count - 1) / 2] as THREE.Group);
+  ring.add(...closing);
+  // Mortar behind the joints, so no light shows through the ring.
+  const bed = mesh(
+    sectorGeometry(crown, centre, radius + 0.02, radius + RING - 0.02, -sweep, sweep, w - 0.02),
+    brick ? stone.brickMortar : stone.mortar,
+  );
+
+  // --- Walls: a spandrel over each face of the arch, running on as splayed wings.
+  const reach = [shape.ends[0].reach, shape.ends[1].reach] as const;
+  const xs: number[] = [];
+  const from = crown - reach[0];
+  const to = crown + reach[1];
+  const n = 72;
+  for (let i = 0; i <= n; i++) xs.push(from + ((to - from) * i) / n);
+  for (const k of [-1, 1]) xs.push(crown + k * half, crown + k * (half - 1e-4), crown + k * WING);
+  xs.sort((a, b) => a - b);
+  const splay = (x: number): number => {
+    const d = Math.abs(x - crown);
+    const r = x < crown ? reach[0] : reach[1];
+    return d <= WING ? 0 : (SPLAY * (d - WING)) / (r - WING);
+  };
+  const top = (x: number): number => laneAt(shape, x);
+  const foot = (x: number): number => {
+    const d = Math.abs(x - crown);
+    return d < half ? centre + Math.sqrt((radius + RING - 0.01) ** 2 - d * d) : FOOT;
+  };
+  const highest = Math.max(shape.top, ...shape.ends.map((e) => e.land)) + 0.01;
+  const P = shape.parapet;
+  /** The top of the brickwork at `x`: the parapet, under its coping. */
+  const lip = (x: number): number => top(x) + P - 0.14;
+  const pierTop = (x: number): number => top(x) + P + 0.12;
+  const crest = highest + P + 0.3;
+
+  // --- Walls, parapets, piers and ends, all laid together in level courses from the foot up.
+  /** The brickwork from `y0` up to `y1`: null where none of it reaches. */
+  const brickwork = (y0: number, y1: number): THREE.Mesh | null => {
+    const parts: THREE.BufferGeometry[] = [];
+    const add = (x0: number, x1: number, z0: number, z1: number, head: number): void => {
+      if (Math.min(head, y1) - y0 < 1e-3) return;
+      const b = block(x0, x1, y0, Math.min(head, y1), z0, z1, walls);
+      parts.push(b.geometry);
+    };
+    for (const side of [-1, 1]) {
+      const slices: WallSlice[] = xs.map((x) => {
+        const lo = Math.max(foot(x), y0);
+        return {
+          x,
+          out: side * (w / 2 + splay(x)),
+          in: side * (w / 2 + splay(x) - WALL),
+          y0: lo,
+          y1: Math.max(lo, Math.min(lip(x), y1)),
+        };
+      });
+      parts.push(wallGeometry(slices));
+      for (const x of [from, to]) {
+        const z = side * (w / 2 + splay(x) - WALL / 2);
+        add(x - 0.27, x + 0.27, z - 0.27, z + 0.27, pierTop(x));
+      }
+    }
+    // The masonry's two ends, which the ramps' earth lies against.
+    for (const x of [from, to]) {
+      const s = w / 2 + SPLAY - WALL;
+      const inward = x < crown ? 0.2 : -0.2;
+      add(Math.min(x, x + inward), Math.max(x, x + inward), -s, s, top(x) - 0.15);
+    }
+    const some = parts.filter((g) => g.getAttribute('position').count > 0);
+    const merged = some.length ? mergeGeometries(some) : null;
+    for (const g of parts) g.dispose();
+    return merged && mesh(merged, walls);
+  };
+  // One solid wall for each height it reaches, only the tallest so far shown: stacked slabs
+  // would shade one another where they meet.
+  const courses: THREE.Mesh[] = [];
+  for (let k = 0; k * COURSE < crest; k++) {
+    const wall = brickwork(FOOT, (k + 1) * COURSE);
+    if (!wall) continue;
+    wall.userData.from = k * COURSE;
+    courses.push(wall);
+  }
+  upper.add(...courses);
+
+  // --- The lane and the coping, laid length by length as the walls come up to them.
+  const laid = (m: THREE.Mesh, at: number): void => {
+    m.userData.at = at;
+    upper.add(m);
+  };
+  const lengths: THREE.Mesh[] = [];
+  const edge = (x: number, side: number): [number, number, number] => [
+    x,
+    top(x) + 0.01,
+    side * (w / 2 + splay(x) - WALL),
+  ];
+  for (let i = 0; i < xs.length - 1; i += LENGTH) {
+    const part = xs.slice(i, i + LENGTH + 1);
+    const road = mesh(
+      ribbonGeometry(
+        part.map((x) => edge(x, -1)),
+        part.map((x) => edge(x, 1)),
+      ),
+      lane,
+    );
+    road.castShadow = false;
+    lengths.push(road);
+    laid(road, Math.max(...part.map(top)));
+    for (const side of [-1, 1]) {
+      const stones = mesh(
+        wallGeometry(
+          part.map((x) => ({
+            x,
+            out: side * (w / 2 + splay(x) + 0.07),
+            in: side * (w / 2 + splay(x) - WALL - 0.07),
+            y0: lip(x),
+            y1: top(x) + P,
+          })),
+        ),
+        stone.coping,
+      );
+      lengths.push(stones);
+      laid(stones, Math.max(...part.map(lip)));
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const x of [from, to]) {
+      const z = side * (w / 2 + splay(x) - WALL / 2);
+      const y = pierTop(x);
+      const cap = block(x - 0.33, x + 0.33, y, y + 0.14, z - 0.33, z + 0.33, dressed);
+      lengths.push(cap);
+      laid(cap, y);
+    }
+  }
+  bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
+  ring.add(bed);
+  // The stones cast none, so an unseen sheet deep in the arch shades what is under the deck.
+  const shade = mesh(
+    sectorGeometry(crown, centre, radius + 0.03, radius + 0.04, -sweep, sweep, w - 0.04),
+    unseen(),
+  );
+  shade.receiveShadow = false;
+  bed.add(shade);
+
+  // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
+  let finished: THREE.Group | null = null;
+  const finish = (): THREE.Group => {
+    const made = joined(group, [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Mesh]);
+    group.add(made);
+    return made;
+  };
+
+  const sunk = springing + 1.6;
+  const pose = (t: number): void => {
+    const one = clamp(t * 3);
+    const two = clamp(t * 3 - 1);
+    const three = clamp(t * 3 - 2);
+    base.visible = one > 0;
+    base.position.y = -sunk * (1 - one);
+    frame.visible = one > 0 && three < 0.4;
+    frame.position.y = -sunk * (1 - one);
+    strike(three);
+    const set = two >= 1 ? closing.length : Math.floor(two * closing.length);
+    closing.forEach((m, i) => (m.visible = i < set));
+    bed.visible = two >= 1;
+    const rise = clamp((three - 0.15) / 0.7);
+    const level = rise * crest;
+    const tallest = courses.filter((c) => level > (c.userData.from as number)).length - 1;
+    courses.forEach((c, i) => (c.visible = rise > 0 && i === tallest));
+    for (const m of lengths) m.visible = level >= (m.userData.at as number);
+    const ground = groundShare(t);
+    pinch.visible = ground > 0;
+    pinch.position.y = -(cfg.towpath.height + 0.25) * (1 - ground);
+    const done = t >= 1;
+    for (const part of [base, pinch, ring, upper]) if (done) part.visible = false;
+    if (!done) ring.visible = upper.visible = true;
+    if (done) finished ??= finish();
+    if (finished) finished.visible = done;
+  };
+  pose(1);
+
+  return {
+    group,
+    pose,
+    dispose: () => {
+      group.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+      });
+    },
+  };
+}
+
+/** Everything in `parts`, as it stands, joined into one mesh for each material and shadow. */
+function joined(group: THREE.Group, parts: readonly THREE.Object3D[]): THREE.Group {
+  group.updateMatrixWorld(true);
+  const back = group.matrixWorld.clone().invert();
+  const kinds = new Map<string, { like: THREE.Mesh; geos: THREE.BufferGeometry[] }>();
+  const take = (o: THREE.Object3D): void => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.updateWorldMatrix(true, false);
+    const own = o.geometry as THREE.BufferGeometry;
+    const geo = own.index ? own.toNonIndexed() : own.clone();
+    geo.applyMatrix4(back.clone().multiply(o.matrixWorld));
+    const key = `${(o.material as THREE.Material).uuid} ${o.castShadow}`;
+    const kind = kinds.get(key) ?? { like: o, geos: [] as THREE.BufferGeometry[] };
+    kind.geos.push(geo);
+    kinds.set(key, kind);
+  };
+  for (const part of parts) part.traverse(take);
+  const out = new THREE.Group();
+  for (const { like, geos } of kinds.values()) {
+    const m = mesh(mergeGeometries(geos) as THREE.BufferGeometry, like.material as THREE.Material);
+    m.castShadow = like.castShadow;
+    out.add(m);
+    for (const g of geos) g.dispose();
+  }
+  return out;
+}
+
+/**
+ * Striking the centering: its wedges are knocked out, so it drops clear of the arch, and then it
+ * comes down into the canal timber by timber, from the boards on top to the posts. Call the
+ * returned function with how far through the third beat the building is.
+ */
+function striking(frame: THREE.Group): (three: number) => void {
+  const pieces = (frame.children as THREE.Mesh[])
+    .map((m, i) => {
+      m.geometry.computeBoundingBox();
+      const middle = (m.geometry.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
+      const height = middle.y + m.position.y;
+      // Those made about their own middles can tumble as they fall.
+      const tumble = m.position.x || m.position.y ? (i % 2 ? 0.9 : -0.9) : 0;
+      return { m, height, tumble, y: m.position.y, angle: m.rotation.z };
+    })
+    .sort((a, b) => b.height - a.height);
+  return (three) => {
+    const wedges = 0.12 * clamp(three / 0.05);
+    pieces.forEach(({ m, height, tumble, y, angle }, i) => {
+      const k = clamp((three - 0.08 - (0.2 * i) / pieces.length) / 0.12);
+      m.position.y = y - wedges - k * k * (height + 1);
+      m.rotation.z = angle + k * tumble;
+      m.visible = k < 1;
+    });
+  };
+}
+
+/**
+ * The centering, as the engineers drew it: two trussed ribs on posts, each a tie beam with a king
+ * post, queen posts and struts, on wedges to ease it down, and close lagging boards over both.
+ */
+function addCentering(
+  into: THREE.Group,
+  shape: BridgeShape,
+  timber: THREE.Material,
+  dark: THREE.Material,
+  depth: number,
+): void {
+  const { crown, half, width: w, radius, centre, springing } = shape;
+  const sweep = Math.asin(half / radius);
+  const rib = radius - 0.06;
+  const tie = springing - 0.14;
+  /** A point under the rib at `u`. */
+  const under = (u: number): [number, number] => [
+    u,
+    centre + Math.sqrt((rib - 0.1) ** 2 - (u - crown) ** 2),
+  ];
+  for (const z of [-w / 2 + 0.4, w / 2 - 0.4]) {
+    const arc = mesh(sectorGeometry(crown, centre, rib - 0.12, rib, -sweep, sweep, 0.12), timber);
+    arc.position.z = z;
+    into.add(arc, beam([crown - half, tie], [crown + half, tie], z, 0.12, timber));
+    const queen = half * 0.52;
+    for (const k of [-1, 0, 1]) {
+      const u = crown + k * queen;
+      into.add(beam([u, tie], under(u), z, 0.09, timber));
+    }
+    for (const k of [-1, 1]) {
+      into.add(
+        beam([crown, tie], under(crown + k * queen), z, 0.07, timber),
+        beam([crown + k * queen, tie], under(crown + k * half * 0.78), z, 0.07, timber),
+        beam([crown + k * queen, tie], under(crown + k * half * 0.26), z, 0.06, timber),
+      );
+    }
+    for (const u of [crown - half + 0.14, crown, crown + half - 0.14]) {
+      // All stand on the canal's bed, dry until the works are done.
+      const foot = -depth;
+      into.add(
+        beam([u, foot], [u, tie - 0.18], z, 0.14, dark),
+        beam([u - 0.16, tie - 0.14], [u + 0.16, tie - 0.14], z, 0.09, dark),
+      );
+    }
+  }
+  const boards = 19;
+  for (let i = 0; i < boards; i++) {
+    const a = sweep * ((i / (boards - 1)) * 2 - 1) * 0.97;
+    const board = block(-0.075, 0.075, -0.03, 0.03, -w / 2 + 0.15, w / 2 - 0.15, timber);
+    const r = radius - 0.035;
+    board.position.set(crown + r * Math.sin(a), centre + r * Math.cos(a), 0);
+    board.rotation.z = -a;
+    into.add(board);
+  }
+}
+
+/** The pinched banks: a faced ledge for the towpath, and the offside's bank built out to meet it. */
+function addPinch(
+  into: THREE.Group,
+  shape: BridgeShape,
+  cfg: Config,
+  walls: THREE.Material,
+  dressed: THREE.Material,
+  ledge: THREE.Material,
+  soil: THREE.Material,
+): void {
+  const water = edgeOf(cfg.canal);
+  // Just over the track the ground is shaped to, where the two overlap.
+  const height = cfg.towpath.height + 0.02;
+  const end = shape.width / 2 + PINCH_EASE;
+  const n = 48;
+  const zs = Array.from({ length: n + 1 }, (_, i) => -end + (2 * end * i) / n);
+  const at = zs.map((z) => ({ z, ...pinchAt(shape, z, water, cfg.towpath) }));
+  const flat = (x: (q: (typeof at)[number]) => number, y: number) =>
+    at.map((q) => [x(q), y, q.z] as const);
+  into.add(
+    mesh(
+      ribbonGeometry(
+        flat((p) => p.inner, height),
+        flat((p) => p.outer, height),
+      ),
+      ledge,
+    ),
+    mesh(
+      ribbonGeometry(
+        flat(() => -(water + 0.3), 0.08),
+        flat((p) => p.offside, 0.08),
+      ),
+      soil,
+    ),
+  );
+  // Each face, with a row of dressed stone along its top.
+  const face = (x: (q: (typeof at)[number]) => number, y: number, back: number): void => {
+    for (const [lo, hi, mat, proud] of [
+      [FOOT, y - 0.1, walls, 0],
+      [y - 0.1, y + 0.02, dressed, 0.03],
+    ] as const) {
+      into.add(
+        mesh(
+          ribbonGeometry(
+            at.map((p) => [x(p) - back * proud, lo, p.z]),
+            at.map((p) => [x(p) - back * proud, hi, p.z]),
+          ),
+          mat,
+        ),
+      );
+    }
+  };
+  face((p) => p.inner, height, 1);
+  face((p) => p.offside, 0.08, -1);
+}

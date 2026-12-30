@@ -26,6 +26,7 @@ import {
   hachuresScene,
   towpathScene,
 } from './earth';
+import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
@@ -276,6 +277,36 @@ export const SUBJECTS: readonly StudioSubject[] = [
       views: [],
       focus: { center: new THREE.Vector3(0, 1, 0), radius: 7 },
     }),
+  },
+  {
+    id: 'bridge-brick',
+    title: 'Humpback bridge, brick',
+    notes:
+      'The new bridge in brick, its arch ring too, with a stone keystone and coping: on level land, on an ' +
+      'embankment and in a cutting, the towpath running under each arch beside a pinched channel.',
+    build: () => bridgeScene('brick'),
+  },
+  {
+    id: 'bridge-stone',
+    title: 'Humpback bridge, stone',
+    notes: 'The same bridge in coursed stone throughout, for maps whose builders had no brick.',
+    build: () => bridgeScene('stone'),
+  },
+  {
+    id: 'bridge-beats',
+    title: 'Humpback bridge, building',
+    notes:
+      'The three beats: abutments and timber frame, the arch closing from both sides to its ' +
+      'keystone, then the hump and ramps.',
+    build: bridgeBeatsScene,
+  },
+  {
+    id: 'bridge-paper',
+    title: 'Humpback bridge, in the survey',
+    notes:
+      'The paper bridge in brick and stone ink, its wings folded toward the inked face, with ' +
+      'hachures down the ramps.',
+    build: bridgePaperScene,
   },
   {
     id: 'towpath',

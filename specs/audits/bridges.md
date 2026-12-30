@@ -7,6 +7,44 @@
 From reading the code. Nothing was run: heights and lengths are worked from the source and the
 spec's settings, and placement on the seeds is not measured.
 
+## Stages
+
+1. **Studio** (AC-14, studio part): finished; the owner approved the design on 2026-12-29. Sheets and
+   animation are `docs/studio/bridge-*`.
+2. **In the world** (AC-1 to 5, 9, 11 to 13, 15, 16): planned.
+3. **Three beats** (AC-6 to 8): planned. `BridgeModel.pose(t)` already shows any point of them.
+4. **Survey paper and QA screenshots** (AC-10, AC-14): planned. `standingElevation` draws it.
+
+For stage 2:
+
+- `src/core/bridgeShape.ts` is the shape (crown toward the towpath, lane, soffit, pinch). Its
+  `BRIDGE_DEFAULTS` move to a `bridge` config group, with panel rows; `maxGrade`, `buildTime`,
+  `brickShare` and `look.brickColor` (`BRICK` in `bridgeTextures.ts`) are still to add.
+- The studio heaps ramps on to the shaped ground itself (`heap` in `src/studio/bridges.ts`), past
+  the masonry's ends only, over the canal's cut. The game needs this in `earthworks.ts`.
+- Crown lane 2.65 over the water, arch rise 0.5, springing 1.9, lane straight from 1.2 off the crown.
+- Surfaces in one plane flicker: the lane clears the ring's stones by over 0.025 (tested), and the
+  ramps' earth sits 0.05 under the lane at the masonry's ends. Keep both in the game.
+- At the studio review the owner moved the pinch to the end, with the ramps (`groundShare`), had the
+  walls grow course by course and the frame struck timber by timber. The spec says so now. In the
+  world the ramps and pinch follow `groundShare`, and `LineJob` need not narrow water early.
+- Open: seen from well above, faint dotted stripes cross the lane. They go when the ring's stones
+  are hidden, but not from depth range, shadows off the lane, lowering the ring 0.15 or a second
+  lane layer. Cause unknown; look again in the game.
+- A finished model draws itself joined, one mesh a material (19 draw calls with shadows, was 221
+  for brick); `pose(t<1)` shows the pieces again. Stage 2 need not merge anything.
+- The owner chose one warm orange-red brick for walls and ring (`BRICK` in `bridgeTextures.ts`);
+  stage 2's `look.brickColor` should drive both.
+- While building, show one solid wall per height, never stacked slabs (they speckle). To compare
+  renders pixel by pixel, stop `cloudShade.update` first: drifting cloud shade swamps the result.
+- The walls' joints have relief from a normal map worked out from each wall's heights (`RELIEF`). A
+  bump map turned to black scales on steeply seen faces. Check in
+  the game that it doesn't shimmer as the camera moves.
+- The lane, towpath ledge and fill use `brushedMaterial`, as ground does.
+- Also asked at the review: a brick ring on brick bridges, parapet 1.0, and a dry canal while
+  building (the game already builds before the water).
+- The owner gave reference images: `docs/studio/reference/`.
+
 ## Verdicts
 
 1. **Size at 1 in 3: holds.** Masonry 9, about 16 in all, crown lane 2.5. 1.6 of headroom would fit
@@ -308,11 +346,18 @@ only go up, so the per-frame `settle` of touched points still works. Undo and re
 - `src/view/structures.ts` `d5557eb4238e` boat model
 - `src/view/people.ts` `5b5d4e696e57` figure sizes
 - `src/view/materials.ts` `e65409e3abb2` stone and brick materials
-- `src/studio/subjects.ts` `f983b42a9a71` studio subjects
-- `src/studio/earth.ts` `82900bf2b0e1` earthwork studio scenes
+- `src/studio/subjects.ts` `828e9b3a44cc` studio subjects
+- `src/studio/earth.ts` `6273be9d19ac` earthwork studio scenes
 - `tests/pathOverWorks.test.ts` `755300343e31` ramps to bridges
 - `tests/pathBridgesRun.test.ts` `6620d4a5a2fb` boat under the arch
 - `tests/towpath.test.ts` `6f6281f03b75` towpath AC-9
 - `tests/earthworksView.test.ts` `8d38d9a7740d` bridge ends and crown
 - `tests/masonry.test.ts` `270d345c0e47` bridge mesh
 - `tests/pathBridgesView.test.ts` `a01e38a103fc` bridge view
+- `src/core/bridgeShape.ts` `cb5615fb5f3a` the new bridge's shape and pinch
+- `src/view/bridgeModel.ts` `c13a89c92bff` the new bridge, posed by beat
+- `src/view/bridgeParts.ts` `e226a15e7657` its geometry helpers
+- `src/view/bridgeInk.ts` `d09bfc1b381c` the new paper bridge
+- `src/studio/bridges.ts` `a8fc6942f22e` the bridge studio scenes
+- `tests/bridgeShape.test.ts` `263166084f29` the shape
+- `src/view/bridgeTextures.ts` `c3b245228dbf` the bridge's own stone textures
