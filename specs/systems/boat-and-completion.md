@@ -110,19 +110,17 @@ The build updates these specs in the same change:
 
 ## Acceptance criteria
 
-- [ ] AC-1: The boat waits until the front is a delay ahead of its bow, and its bow never passes the
-      front. (check: `tests/boat.test.ts` › "Boat" tests)
-- [ ] AC-2: When the water is stopped by a crest, or the canal ends unjoined, the whole boat stays in
-      deep water. (check: `tests/game.test.ts` › "keeps the whole boat in deep water when the water
-      is stopped by a crest"; `tests/water.test.ts` › "boatStopDistance" tests)
+- [x] AC-1: The boat waits until the front is a delay ahead of its bow, and its bow never passes the
+      front. (check: `tests/boat.test.ts` › "boat-and-completion AC-1: …")
+- [x] AC-2: When the water is stopped by a crest, or the canal ends unjoined, the whole boat stays in
+      deep water. (check: `tests/game.test.ts` › "boat-and-completion AC-2: …"; `tests/water.test.ts` › "boat-and-completion AC-2: …")
 - [ ] AC-3: The boat passes the dock only when the canal is joined and the water reaches it. It keeps
       its steady speed past the quay without stopping, and has faded out before its bow reaches the
       map edge. (check: `tests/boat.test.ts` › "Boat at the dock" tests, rewritten)
 - [ ] AC-4: Completion fires once when the boat reaches the dock. (check: `tests/game.test.ts` ›
       "completes the canal when the boat reaches the dock, once…")
-- [ ] AC-5: Nobody is aboard the boat or walks ashore from it at any stage. The crowd cheers from
-      when the boat reaches the dock until it has gone. (check: unit test in `tests/world.test.ts`,
-      replacing the passenger and mooring tests)
+- [x] AC-5: Nobody is aboard the boat or walks ashore from it at any stage. The crowd cheers from
+      when the boat reaches the dock until it has gone. (check: `tests/world.test.ts` › "boat-and-completion AC-5: …")
 - [ ] AC-6: Closing the weir returns the boat to the lock from any stage, and clears completion.
       (check: `tests/boat.test.ts` › "returns to the lock when the lock closes, from any stage";
       `tests/game.test.ts` › "starts again when the lock is closed…")
@@ -133,18 +131,18 @@ The build updates these specs in the same change:
       the world. (check: manual,
       `npm run studio:sheet`, approved by the owner 2026-12-30: `docs/studio/boat.jpg`;
       `tests/cargoBoat.test.ts`)
-- [ ] AC-9: At the default settings the waiting boat touches neither the lock's walls, its shut gates
+- [x] AC-9: At the default settings the waiting boat touches neither the lock's walls, its shut gates
       nor the supply canal's lining, and no gate touches it at any moment as the gates open and it
-      leaves. (check: unit test)
-- [ ] AC-10: The whole boat, mast and stovepipe included, passes under every bridge touching neither
-      masonry nor towpath, on seeds 1 to 12. (check: unit test, with bridges AC-5)
-- [ ] AC-11: On the tightest bend the crew can dig, no part of the boat passes over the towpath or
-      the offside bank. (check: unit test)
-- [ ] AC-12: Hovering or clicking any part of the boat, cloth and mast included, works as the boat
-      does today. (check: unit test in `tests/world.test.ts`)
-- [ ] AC-13: Changing `boat.length`, `boat.beam` or a boat colour live changes the boat at once,
+      leaves. (check: `tests/cargoBoat.test.ts` › "boat-and-completion AC-9: …")
+- [x] AC-10: The whole boat, mast and stovepipe included, passes under every bridge touching neither
+      masonry nor towpath, on seeds 1 to 12. (check: `tests/pathBridgesRun.test.ts` › "boat-and-completion AC-10, bridges AC-5: …")
+- [x] AC-11: On the tightest bend the crew can dig, no part of the boat passes over the towpath or
+      the offside bank. (check: `tests/cargoBoat.test.ts` › "boat-and-completion AC-11: …")
+- [x] AC-12: Hovering or clicking any part of the boat, cloth and mast included, works as the boat
+      does today. (check: `tests/world.test.ts` › "boat-and-completion AC-12: …")
+- [x] AC-13: Changing `boat.length`, `boat.beam` or a boat colour live changes the boat at once,
       wherever it is, and hovering still shimmers it. Where it waits follows its new length at once,
-      and where it stops from the next opening of the weir. (check: unit test)
+      and where it stops from the next opening of the weir. (check: `tests/world.test.ts` › "boat-and-completion AC-13: …" tests; `tests/liveColours.test.ts`)
 - [ ] AC-14: In the game the boat reads as a period horse-drawn boat from the default camera, waiting
       in the lock, under way and passing the quay. (check: manual, QA playthrough screenshots
       approved by the owner)

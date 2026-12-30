@@ -81,8 +81,8 @@ how it looks changes.
   the gilt and wax marks keep their own art style, colours and shapes exactly as they are. (Keeping
   contour ink off level ground, below, changes where it is drawn, not its colour, strength or
   width.) Man-made
-  things (buildings, lock, stonework, bridges, boat, people) keep their models and their own
-  colours too; they only stand in the new light, haze and cloud shade.
+  things (buildings, lock, stonework, bridges, people) keep their models and their own colours too,
+  and the boat is its own ([boat-and-completion](boat-and-completion.md)); they only stand in the new light, haze and cloud shade.
   - Paper flowers keep today's washes, even where the blooms themselves become more muted; a bloom
     keeps its hue, so its drawing still matches it.
   - Far-off paper softens into the haze, as it does today. Close to, where the player works, its

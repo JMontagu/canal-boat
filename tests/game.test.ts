@@ -1,3 +1,4 @@
+import { LOCK_BOW } from '../src/core/boat';
 import { describe, expect, it, vi } from 'vitest';
 import { DOCK_SNAP_RADIUS, END_SNAP_RADIUS, FLAG_EVERY } from '../src/core/routePlanner';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
@@ -327,10 +328,10 @@ describe('Game: the lock', () => {
     dig(game, map.route.slice(0, 20));
     game.toggleLock();
     for (let i = 0; i < 200; i++) game.update(1 / 30);
-    expect(game.lockRun.boat.s).toBeGreaterThan(0);
+    expect(game.lockRun.boat.s).toBeGreaterThan(LOCK_BOW);
     game.toggleLock();
     for (let i = 0; i < 300; i++) game.update(1 / 30);
-    expect(game.lockRun.boat.s).toBe(0);
+    expect(game.lockRun.boat.s).toBe(LOCK_BOW);
     expect(game.lockRun.water.state).toBe('closed');
     expect(game.lockRun.profile()).toBeNull();
   });
@@ -367,7 +368,7 @@ describe('Game: end to end', () => {
     expect(game.lockRun.boat.s).toBeGreaterThan(10);
   });
 
-  it('keeps the whole boat in deep water when the water is stopped by a crest', () => {
+  it('boat-and-completion AC-2: keeps the whole boat in deep water when the water is stopped by a crest', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const { game, cfg } = makeGame(seed);
       dig(game, straightLine(game));
@@ -379,19 +380,22 @@ describe('Game: end to end', () => {
       const i = prof.dist.findIndex((d) => d >= bow - 1e-6);
       expect(i).toBeGreaterThan(-1);
       expect(i).toBeLessThan(game.lockRun.water.wetCount);
-      expect(prof.depth[i] as number).toBeGreaterThanOrEqual(
-        cfg.boat.minDepth * cfg.canal.depth - 1e-6,
-      );
+      // Every sample under the hull, from the stern to the bow, is deep enough.
+      const stern = game.lockRun.boat.s - cfg.boat.length;
+      const under = prof.depth.slice(0, i + 1).filter((_, k) => (prof.dist[k] as number) >= stern);
+      expect(under.length).toBeGreaterThan(5);
+      expect(Math.min(...under)).toBeGreaterThanOrEqual(cfg.boat.minDepth * cfg.canal.depth - 1e-6);
     }
   });
 
-  it('a fully wet canal lets the boat go all the way to the end', () => {
-    const { game, map } = makeGame(7);
+  it('a fully wet canal lets the boat go all the way to the dock', () => {
+    const { game, map, cfg } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
     settle(game);
     const prof = game.lockRun.profile();
-    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[game.site.path.length - 1] as number, 5);
+    const dock = prof?.dist[game.site.path.length - 1] as number;
+    expect(game.lockRun.boat.s).toBeCloseTo(dock + cfg.boat.length / 2, 5);
   });
 
   it('after a stalled run the player can undo the bad dig and succeed', () => {
@@ -610,14 +614,14 @@ describe('Game: the outflow canal', () => {
   });
 
   it('moors the boat at the end of the dug canal, not out along the outflow', () => {
-    const { game, map } = makeGame(7);
+    const { game, map, cfg } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
     settle(game);
     const prof = game.lockRun.profile();
     const endDist = prof?.dist[game.site.path.length - 1] as number;
     const lastDist = prof?.dist[prof.dist.length - 1] as number;
-    expect(game.lockRun.boat.s).toBeCloseTo(endDist, 5);
+    expect(game.lockRun.boat.s).toBeCloseTo(endDist + cfg.boat.length / 2, 5);
     expect(game.lockRun.boat.s).toBeLessThan(lastDist - 10);
   });
 
@@ -1051,13 +1055,14 @@ describe('Game: arriving at the dock', () => {
     expect(game.lockRun.docked).toBe(true);
   });
 
-  it('moors at the end of the dug canal while the passengers get off', () => {
-    const { game, map } = makeGame(7);
+  it('moors at the end of the dug canal for a while', () => {
+    const { game, map, cfg } = makeGame(7);
     dig(game, map.route);
     game.toggleLock();
     while (game.lockRun.boat.phase !== 'moored') game.update(1 / 30);
     const prof = game.lockRun.profile();
-    expect(game.lockRun.boat.s).toBeCloseTo(prof?.dist[game.site.path.length - 1] as number, 3);
+    const dock = prof?.dist[game.site.path.length - 1] as number;
+    expect(game.lockRun.boat.s).toBeCloseTo(dock + cfg.boat.length / 2, 3);
     const s = game.lockRun.boat.s;
     for (let i = 0; i < 60; i++) game.update(1 / 30);
     expect(game.lockRun.boat.s).toBe(s);
@@ -1086,7 +1091,7 @@ describe('Game: arriving at the dock', () => {
     game.toggleLock();
     expect(game.completed).toBe(false);
     for (let i = 0; i < 400; i++) game.update(1 / 30);
-    expect(game.lockRun.boat.s).toBe(0);
+    expect(game.lockRun.boat.s).toBe(LOCK_BOW);
     expect(game.lockRun.boat.alpha).toBe(1);
     expect(game.lockRun.boat.arrived).toBe(false);
     game.toggleLock();

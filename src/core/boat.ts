@@ -1,8 +1,11 @@
 export type BoatPhase = 'waiting' | 'sailing' | 'moored' | 'departing' | 'gone';
 
+/** Where the bow waits, along the track from the lock's middle: just behind the shut gates. */
+export const LOCK_BOW = 2;
+
 export interface BoatContext {
   waterOpen: boolean;
-  /** Distance along the track the fill front has reached. */
+  /** Distance along the track the fill front has reached. All distances are the bow's. */
   frontDist: number;
   /** Farthest the boat may sail while the way ahead is not clear: the last deep water. */
   reachDist: number;
@@ -23,8 +26,10 @@ export interface BoatContext {
  * the lock.
  */
 export class Boat {
-  /** Distance travelled along the track, 0 = in the lock. */
-  s = 0;
+  /** Where the bow is along the track, from the lock's middle. It waits at `LOCK_BOW`. */
+  s = LOCK_BOW;
+  /** True on the frames the boat is under way. */
+  moving = false;
   alpha = 1;
   fading = false;
   phase: BoatPhase = 'waiting';
@@ -34,12 +39,18 @@ export class Boat {
   unloadT = 0;
 
   update(dt: number, ctx: BoatContext): void {
+    const was = this.s;
+    this.advance(dt, ctx);
+    this.moving = this.s > was;
+  }
+
+  private advance(dt: number, ctx: BoatContext): void {
     if (!ctx.waterOpen) {
-      if (this.s > 0 || this.fading || this.phase === 'gone') {
+      if (this.s > LOCK_BOW || this.fading || this.phase === 'gone') {
         this.fading = true;
         this.alpha = Math.max(0, this.alpha - dt / 0.6);
         if (this.alpha <= 0) {
-          this.s = 0;
+          this.s = LOCK_BOW;
           this.fading = false;
           this.phase = 'waiting';
           this.arrived = false;
@@ -58,7 +69,7 @@ export class Boat {
         this.alpha = Math.min(1, this.alpha + dt / 0.6);
         const limit = Math.min(ctx.frontDist - ctx.delay, ctx.reachDist);
         if (limit > this.s) this.s = Math.min(limit, this.s + ctx.speed * dt);
-        this.phase = this.s > 0 ? 'sailing' : 'waiting';
+        this.phase = this.s > LOCK_BOW ? 'sailing' : 'waiting';
         if (Number.isFinite(moor) && this.s >= moor - 1e-6) {
           this.s = moor;
           this.phase = 'moored';

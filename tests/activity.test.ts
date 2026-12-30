@@ -1,3 +1,4 @@
+import { LOCK_BOW } from '../src/core/boat';
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '../src/core/activity';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
@@ -66,8 +67,9 @@ describe('the lock run, as an activity', () => {
     for (let i = 0; i < 6000 && !run.docked; i++) {
       expect(a.update(1 / 30, i / 30)).toBe(false);
       const at = a.focus(i / 30) as Pt;
-      // The boat once it is under way, before that the water front.
-      const s = run.boat.s > 0.5 ? run.boat.s : run.frontDist;
+      // The boat's middle once it is under way, before that the water front.
+      const middle = run.boat.s - cfg.boat.length / 2;
+      const s = run.boat.s > LOCK_BOW + 0.5 ? middle : run.frontDist;
       expect(dist(at, run.pointAt(s).pt)).toBe(0);
       moved += dist(at, last);
       last = at;

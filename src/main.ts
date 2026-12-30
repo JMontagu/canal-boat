@@ -538,7 +538,7 @@ function frame(now: number): void {
   audio.setCanal(
     game.lockRun.water.state === 'filling',
     game.lockRun.water.state === 'full',
-    game.lockRun.water.isOpen && game.lockRun.boat.s > 0 && game.lockRun.boat.alpha > 0.5,
+    game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
   );
   sky.position.copy(rig.camera.position);
   renderer.render(scene, rig.camera);

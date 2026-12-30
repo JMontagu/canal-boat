@@ -31,7 +31,8 @@ affects.
   the "no explanations" pillar. Each is to be replaced by something that is not on-screen text.
 - 2026-12-20: Additions since the original spec are confirmed as replacing its design: woods,
   wildflowers and clearing; retaining walls; the always-full lock, feeder and outflow canals; the
-  village, stonework, people and passengers.
+  village, stonework, people and passengers. (2026-12-30: the passengers are removed, see
+  [boat-and-completion](systems/boat-and-completion.md).)
 - 2026-12-22: The status `agreed` is renamed `adopted`. A spec is adopted when the owner says so
   in `/spec`; the adoption is opened as a PR, and `/build` starts from it.
 - 2026-12-22: An adoption goes through a pull request, not straight to `main`: `main` requires a

@@ -32,12 +32,15 @@ export interface Config {
   boat: {
     speed: number;
     delay: number;
-    /** How far the bow extends ahead of the boat's centre. The boat stops this far short. */
+    /** Water kept free ahead of the bow where the boat stops. */
     bowClearance: number;
     /** Water this deep, as a fraction of the canal depth, is deep enough for the bow. */
     minDepth: number;
     /** How long the boat stays moored at the dock while the passengers get off, in seconds. */
     unloadTime: number;
+    /** The hull's length, rudder included, and its width. */
+    length: number;
+    beam: number;
   };
   survey: {
     /** Size of the survey stakes, tags and rings, as a multiple. */
@@ -106,6 +109,10 @@ export interface Config {
     skyHorizon: string;
     /** The colour of the light in the shade. */
     shadowTint: string;
+    /** The boat's colours: its tarred hull, bare oak and canvas. */
+    boatHull: string;
+    boatTimber: string;
+    boatCloth: string;
     /** How strongly the brushwork breaks up the natural colours. 0 is plain colour. */
     brushStrength: number;
     /** The size of the brushwork's dabs, as a multiple. */
@@ -231,7 +238,15 @@ export const DEFAULT_CONFIG: Config = {
   },
   towpath: { height: 0.3, width: 1.6, minWidth: 0.8, verge: 0.3, stones: 0.5 },
   water: { frontSpeed: 9.5, drainTime: 4, dryThreshold: 0.05 },
-  boat: { speed: 3.5, delay: 3, bowClearance: 1.8, minDepth: 0.6, unloadTime: 3.5 },
+  boat: {
+    speed: 3.5,
+    delay: 3,
+    bowClearance: 0.2,
+    minDepth: 0.6,
+    unloadTime: 3.5,
+    length: 6,
+    beam: 1,
+  },
   survey: {
     markerSize: 1,
     endSnap: 3,
@@ -271,6 +286,9 @@ export const DEFAULT_CONFIG: Config = {
     skyCloud: '#f4ead6',
     skyHorizon: '#e8dfcd',
     shadowTint: '#a9b7d2',
+    boatHull: '#2b2520',
+    boatTimber: '#8f7a5c',
+    boatCloth: '#cabd9c',
     brushStrength: 1,
     brushSize: 1,
     cloudShade: 0.6,
