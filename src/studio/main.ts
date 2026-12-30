@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
-import type { Frame } from '../view/view';
+import type { Frame, View } from '../view/view';
+import { waterRipple } from '../view/waterRipple';
 import { CAMERAS, Stage } from './stage';
 import { paintedLight } from '../view/sunlit';
 import { subject, SUBJECTS, type StudioScene, type StudioSubject } from './subjects';
@@ -77,7 +78,9 @@ function run(s: StudioSubject, sheet: boolean): void {
   const cfg = cloneConfig(DEFAULT_CONFIG);
   if (!scene.outdoors) cfg.look.cloudShade = 0;
   for (const key of TUNABLE) if (params.has(key)) cfg.look[key] = Number(params.get(key));
-  scene.views.unshift(paintedLight);
+  // Moved on once a frame, however many stretches of water the scene has.
+  const ripples: View = { update: ({ dt, cfg }) => waterRipple.update(dt, cfg.look) };
+  scene.views.unshift(paintedLight, ripples);
   const frame = (dt: number, time: number): Frame => ({
     dt,
     time,

@@ -57,7 +57,6 @@ const FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform float uOpacity;
 uniform float uSky;
-uniform float uTime;
 varying vec2 vUv;
 varying float vDepth;
 varying vec3 vWorld;
@@ -69,7 +68,7 @@ ${RIPPLE_GLSL}
 void main() {
   vec3 view = normalize(cameraPosition - vWorld);
   float broad = softNoise(vWorld.xz * 0.021) - 0.5;
-  float slow = softNoise(vWorld.xz * 0.06 + 0.4 + uTime * 0.0015) - 0.5;
+  float slow = softNoise(vWorld.xz * 0.06 + 0.4) - 0.5;
   vec3 n = normalize(vec3(slow * 0.05, 1.0, broad * 0.05));
   float facing = max(dot(n, view), 0.0);
   float bank = smoothstep(0.0, 0.30, vUv.x) * smoothstep(1.0, 0.70, vUv.x);
@@ -111,7 +110,6 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
       uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.7 },
       uSky: { value: 0 },
-      uTime: { value: 0 },
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -119,12 +117,11 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
 }
 
 /** Colour the water as the look settings say, at this moment. */
-export function applyWater(m: THREE.ShaderMaterial, look: Config['look'], time: number): void {
+export function applyWater(m: THREE.ShaderMaterial, look: Config['look']): void {
   const u = m.uniforms;
   (u.uColor?.value as THREE.Color).set(look.waterColor);
   (u.uOpacity as { value: number }).value = look.waterOpacity;
   (u.uSky as { value: number }).value = look.waterSky;
-  (u.uTime as { value: number }).value = time;
 }
 
 const MAX_SAMPLES = 1000;
@@ -250,8 +247,9 @@ export class CanalWater implements View {
     this.group.add(this.lockQuad);
   }
 
-  update({ cfg, time }: Frame): void {
-    applyWater(this.material, cfg.look, time);
+  update({ cfg, dt }: Frame): void {
+    applyWater(this.material, cfg.look);
+    waterRipple.update(dt, cfg.look);
 
     this.updateLockWater(cfg);
     const prof = this.game.lockRun.profile();
@@ -374,7 +372,7 @@ export class CanalWater implements View {
     this.exitQuad.visible = true;
   }
 
-  /** The supply canal from the map edge to the lock. It is always full and its ripples flow toward the lock. */
+  /** The supply canal from the map edge to the lock. It is always full. */
   private buildFeeder(cfg: Config): THREE.Mesh {
     const pts = this.game.site.map.feeder;
     const n = pts.length;

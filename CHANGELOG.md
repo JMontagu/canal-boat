@@ -215,3 +215,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   stone, with both wings folded towards you.
 
   ![A survey line aimed across the village path, with the paper bridge standing where it will be built](docs/changelog/bridge-survey.jpg)
+
+- The canal water is never quite still: soft ripples of light and dark wander slowly over it. The
+  tuning panel sets how strong, broad and fast they are.

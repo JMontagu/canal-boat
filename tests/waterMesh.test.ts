@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { STUB_START } from '../src/core/mapgen';
 import { wallOffset } from '../src/core/retaining';
-import { applyWater, CanalWater, createWaterMaterial, WATER_SKY } from '../src/view/waterMesh';
+import {
+  applyWater,
+  CanalWater,
+  createWaterMaterial,
+  WATER_RIPPLE,
+  WATER_SKY,
+} from '../src/view/waterMesh';
+import { waterRipple } from '../src/view/waterRipple';
 import { dig, frame, makeGame, settle, surveyDig } from './helpers';
 import { coloursApart } from './colours';
 
@@ -305,7 +312,7 @@ describe('No dry gap at the gates, and no water outside the stone', () => {
 describe('water colour', () => {
   const { look } = DEFAULT_CONFIG;
   /** The water mid-canal as its shader mixes it, `polar` from straight down, under this sky. */
-  function waterUnder(sky: string, polar: number, waterSky: number): THREE.Color {
+  function waterUnder(sky: string, polar: number, waterSky: number, ripple = 0): THREE.Color {
     const low = (1 - Math.cos(polar)) ** WATER_SKY.power;
     const share = Math.min(WATER_SKY.most, waterSky * (WATER_SKY.least + WATER_SKY.low * low));
     const own = new THREE.Color(look.waterColor);
@@ -313,7 +320,7 @@ describe('water colour', () => {
     const tint = (i: 0 | 1 | 2): number =>
       WATER_SKY.cool[i] * (WATER_SKY.deep[i] + (1 - WATER_SKY.deep[i]) * Math.min(1, 2 * low));
     shown.setRGB(shown.r * tint(0), shown.g * tint(1), shown.b * tint(2));
-    return own.lerp(shown, share);
+    return own.lerp(shown, share).multiplyScalar(1 + WATER_RIPPLE.light * ripple);
   }
   /** The default camera's angle from straight down. */
   const DEFAULT_POLAR = 1;
@@ -344,8 +351,48 @@ describe('water colour', () => {
     const changed = cloneConfig(DEFAULT_CONFIG).look;
     for (const v of [0, 0.35, 1]) {
       changed.waterSky = v;
-      applyWater(m, changed, 0);
+      applyWater(m, changed);
       expect(m.uniforms.uSky?.value).toBe(v);
     }
+  });
+
+  it('look-and-feel AC-27: stays greener than blue and apart from the ground, rippling', () => {
+    // The lightest and darkest the ripples make the water at their default strength.
+    for (const ripple of [-look.waterRipple, look.waterRipple]) {
+      for (const sky of [look.skyBlue, look.skyCloud]) {
+        const c = waterUnder(sky, DEFAULT_POLAR, look.waterSky, ripple);
+        expect(c.g).toBeGreaterThan(c.b * 1.2);
+        for (const ground of ['grassLow', 'grassHigh', 'soil', 'pathColor'] as const)
+          expect
+            .soft(coloursApart(`#${c.getHexString()}`, look[ground]), `${ground} ${ripple} ${sky}`)
+            .toBeGreaterThan(15);
+      }
+    }
+  });
+});
+
+describe('moving water', () => {
+  it('look-and-feel AC-24: moves with the frames, with the weir closed, at the live settings', () => {
+    const { game, cfg } = makeGame(7);
+    const w = new CanalWater(game, cfg);
+    const travel = (): number => waterRipple.uniforms.uRippleTravel.value;
+    w.update(frame({ cfg }));
+    const start = travel();
+    cfg.look.waterRippleSpeed = 0.5;
+    w.update(frame({ cfg, dt: 2 }));
+    expect(travel() - start).toBeCloseTo(1);
+    cfg.look.waterRipple = 0;
+    w.update(frame({ cfg, dt: 1 }));
+    expect(waterRipple.uniforms.uRipple.value).toBe(0);
+  });
+
+  it('look-and-feel AC-26: every stretch of water shares one pattern, placed on the map', () => {
+    const { game, cfg } = makeGame(7);
+    const w = new CanalWater(game, cfg);
+    // The dug ribbon, its end cap, the exit strip, the feeder and the lock.
+    expect(w.group.children).toHaveLength(5);
+    for (const c of w.group.children) expect((c as THREE.Mesh).material).toBe(w.material);
+    expect(w.material.uniforms.uRipple).toBe(waterRipple.uniforms.uRipple);
+    expect(w.material.fragmentShader).toContain('rippleAt(vWorld.xz)');
   });
 });
