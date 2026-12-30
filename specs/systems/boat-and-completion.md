@@ -1,16 +1,19 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: draft
+status: adopted
 owner:
-updated: 2026-12-20
+updated: 2026-12-30
 baseline: 0.0.13-alpha
 code:
   [
     src/core/boat.ts,
     src/core/water.ts,
     src/core/game.ts,
+    src/core/lockRun.ts,
+    src/core/config.ts,
     src/view/world.ts,
+    src/view/structures.ts,
     src/view/goal.ts,
     src/view/people.ts,
   ]
@@ -21,6 +24,9 @@ tests:
     tests/game.test.ts,
     tests/world.test.ts,
     tests/goal.test.ts,
+    tests/pathBridgesRun.test.ts,
+    e2e/sandbox.spec.ts,
+    qa/playthrough.spec.ts,
   ]
 ---
 
@@ -29,57 +35,176 @@ tests:
 ## Goal
 
 The boat's journey is the payoff: it follows the water, and reaching the dock is the calm moment
-of success.
+of success. The boat itself is a horse-drawn canal boat of the 1780s and 1790s, so the thing the
+player has been building for looks as if it belongs on the canal they built.
 
 ## Behaviour
 
-- The boat waits in the always-full lock from the start, floating on the lock water, with three
-  passengers on deck. Clicking the boat counts as clicking the weir.
-- When the weir opens, the boat sets off a delay after the fill front, at its own steady speed,
-  and never passes the front.
-- If the water stops short, the boat stops with its whole hull in deep-enough water: its bow at the
-  last sample deep enough for it. If the canal is never deep enough, it stays in the lock.
-- If the dug canal is joined to the dock and fully wet, the boat reaches the end of the dug canal
-  and the canal is **complete** (once). The boat edges across and moors against the quay, the
-  passengers walk ashore one after another and join the crowd, everyone cheers, and after the
-  unloading time it carries on along the outflow, fading out over the last stretch as it leaves the
-  map.
+### The boat
+
+- **A working cargo boat** of the early Canal Mania, built to be hauled by a horse from the towpath.
+  From far off it reads as one long, low, dark shape with a pale cloth over its middle; close to, it
+  rewards a look.
+- **The hull:** long, narrow and wooden, with full, rounded ends rather than a sharp point. Its sides
+  are broad planks, curving in to an upright stem post at the bow and a stern post aft, black with
+  tar below and bare weathered oak at the top strake, with a heavy rubbing strake along each side.
+- **The hold:** most of the boat's length, open, with timber cross-beams. A canvas cloth on hoops
+  covers part of it, sagging a little between them; barrels and sacks show in the open part.
+- **The cabin:** one small, low, plain plank cabin near the stern, with a slightly curved roof and a
+  short stovepipe. It gives no smoke.
+- **The steering:** a big wooden rudder hung on the stern post, with a long curved tiller.
+- **The towing mast:** a short, stout post standing in the front half of the boat, where the
+  towrope is made fast. It is what says "horse-drawn", with no engine, funnel, sail or oars.
+- **Nobody is on it:** no crew, steerer or passengers, at any time.
+- **What it must not have,** as it came later: painted roses and castles or other bright
+  decoration, lettering, an iron or steel hull, brass, an engine, or a long family cabin.
+- **Its colours** are those of its materials: tar, oak, canvas, rope and iron. They stand in the
+  world's light, haze and cloud shade as the other man-made things do.
+- **Its size:** 6 long and 1 wide, nearly twice as long as the boat it replaces and a little
+  narrower. Real boats were about ten times as long as they were wide; this is as long as can pass
+  under a bridge on the tightest bend the crew can dig. Its ends never pass over the banks, and it
+  goes under every bridge without touching it, mast included.
+- There is one boat on a map. It keeps its full detail at every distance, and fades out whole.
+- It bobs slowly, as today.
+- It is a new look, so the build pauses for it: the owner approves its studio sheet before it goes
+  into the world (`docs/process/look-dev.md`). The sheet shows it on water, from both sides, beside
+  a figure for scale, in the lock with its gates open and shut, and under a bridge.
+
+### Its journey
+
+- The boat waits in the always-full lock from the start, floating on the lock water: its bow just
+  behind the shut gates, and its stern reaching out of the lock's open back into the supply canal.
+  Clicking any part of the boat counts as clicking the weir.
+- When the weir opens, the gates swing open as they do today, and are clear by the time the bow
+  reaches them. The boat sets off once the fill front is a delay ahead of its bow, at its own steady speed, and its
+  bow never passes the front.
+- If the water stops short, the boat stops with its whole hull in deep-enough water, its bow just
+  short of where the water gets too shallow or the dug canal ends. If there is no room for that, it
+  stays in the lock.
+- If the dug canal is joined to the dock and fully wet, the canal is **complete** (once) when the
+  boat's bow reaches the dock. **The boat does not moor or slow down:** it glides past the quay at its
+  steady speed and on along the outflow. Where the canal meets the outflow at an angle, it steers
+  wide, taking the corner in one smooth curve that keeps off the quay and the stone lining where
+  there is room.
+- The crowd on the quay cheers from the moment the bow reaches the dock until it has gone. Nobody
+  comes ashore.
+- The boat fades out over the last stretch of the outflow, and has gone before its bow reaches the
+  edge of the map.
 - On completion a four-note chime plays and a banner, "The canal is open.", shows for a few
-  seconds. The dock's column of light goes out and the dock is sealed in red wax.
-- Closing the weir at any stage fades the boat out and returns it to the lock with its passengers
-  aboard, and completion resets.
+  seconds. (The dock's column of light goes out, and the dock is sealed in red wax, earlier: when the
+  canal is joined.)
+- Closing the weir at any stage fades the boat out and returns it to the lock, and completion resets.
 - Wooden creaks and a low hush play while the boat moves.
+
+### What this replaces
+
+The build updates these specs in the same change:
+
+- [village-and-people](village-and-people.md), AC-5 included: no passengers arrive; the crowd on the
+  quay cheers alone, as the boat passes.
+- [towpath](towpath.md) AC-19 is retired, as the boat no longer moors. So is "the boat moors as
+  usual" there: it passes as usual.
+- `specs/README.md`: its 2026-12-20 decision that confirms passengers.
+- [bridges](bridges.md) AC-5: the boat passes under with no passengers aboard.
+- [look-and-feel](look-and-feel.md): man-made things keep their models, except the boat.
 
 ## Acceptance criteria
 
-- [ ] AC-1: The boat waits until the front is a delay ahead, never passes it, and stops at the last
-      wet cell. (check: `tests/boat.test.ts` › "Boat" tests)
-- [ ] AC-2: When the water is stopped, the whole boat stays in deep water. (check:
-      `tests/game.test.ts` › "keeps the whole boat in deep water when the water is stopped by a
-      crest"; `tests/water.test.ts` › "boatStopDistance" tests)
-- [ ] AC-3: The boat moors at the dock only when the canal is joined and the water reaches it; it
-      unloads for the unloading time, then leaves the map. (check: `tests/boat.test.ts` › "Boat at
-      the dock" tests)
+- [ ] AC-1: The boat waits until the front is a delay ahead of its bow, and its bow never passes the
+      front. (check: `tests/boat.test.ts` › "Boat" tests)
+- [ ] AC-2: When the water is stopped by a crest, or the canal ends unjoined, the whole boat stays in
+      deep water. (check: `tests/game.test.ts` › "keeps the whole boat in deep water when the water
+      is stopped by a crest"; `tests/water.test.ts` › "boatStopDistance" tests)
+- [ ] AC-3: The boat passes the dock only when the canal is joined and the water reaches it. It keeps
+      its steady speed past the quay without stopping, and has faded out before its bow reaches the
+      map edge. (check: `tests/boat.test.ts` › "Boat at the dock" tests, rewritten)
 - [ ] AC-4: Completion fires once when the boat reaches the dock. (check: `tests/game.test.ts` ›
       "completes the canal when the boat reaches the dock, once…")
-- [ ] AC-5: Passengers walk ashore in turn, and the crowd cheers while the boat is moored. (check:
-      `tests/world.test.ts` › "World: passengers, mooring and retaining walls" tests)
-- [ ] AC-6: Closing the weir returns the boat, with its passengers, to the lock from any stage, and
-      clears completion. (check: `tests/boat.test.ts` › "returns to the lock when the lock closes,
-      from any stage"; `tests/game.test.ts` › "starts again when the lock is closed…")
-- [ ] AC-7: A full run on a seeded map ends with the boat docked. (check: `tests/game.test.ts` ›
-      "plays a full run: dig the route, open the lock, the boat docks"; `e2e/sandbox.spec.ts`)
+- [ ] AC-5: Nobody is aboard the boat or walks ashore from it at any stage. The crowd cheers from
+      when the boat reaches the dock until it has gone. (check: unit test in `tests/world.test.ts`,
+      replacing the passenger and mooring tests)
+- [ ] AC-6: Closing the weir returns the boat to the lock from any stage, and clears completion.
+      (check: `tests/boat.test.ts` › "returns to the lock when the lock closes, from any stage";
+      `tests/game.test.ts` › "starts again when the lock is closed…")
+- [ ] AC-7: A full run on a seeded map completes the canal, and the boat leaves the map. (check:
+      `tests/game.test.ts` › "plays a full run…"; `e2e/sandbox.spec.ts`)
+- [ ] AC-8: The boat has a planked hull, hold with cargo and cloth, stern cabin with a stovepipe,
+      rudder with a tiller, and towing mast. The owner approves its studio sheet before it goes into
+      the world. (check: manual, `npm run studio:sheet`, sheet saved in `docs/studio`)
+- [ ] AC-9: At the default settings the waiting boat touches neither the lock's walls, its shut gates
+      nor the supply canal's lining, and no gate touches it at any moment as the gates open and it
+      leaves. (check: unit test)
+- [ ] AC-10: The whole boat, mast and stovepipe included, passes under every bridge touching neither
+      masonry nor towpath, on seeds 1 to 12. (check: unit test, with bridges AC-5)
+- [ ] AC-11: On the tightest bend the crew can dig, no part of the boat passes over the towpath or
+      the offside bank. (check: unit test)
+- [ ] AC-12: Hovering or clicking any part of the boat, cloth and mast included, works as the boat
+      does today. (check: unit test in `tests/world.test.ts`)
+- [ ] AC-13: Changing `boat.length`, `boat.beam` or a boat colour live changes the boat at once,
+      wherever it is, and hovering still shimmers it. Where it waits follows its new length at once,
+      and where it stops from the next opening of the weir. (check: unit test)
+- [ ] AC-14: In the game the boat reads as a period horse-drawn boat from the default camera, waiting
+      in the lock, under way and passing the quay. (check: manual, QA playthrough screenshots
+      approved by the owner)
+- [ ] AC-15: Where the canal meets the outflow at an angle, the boat's heading turns with no jump.
+      After a straight approach with no bridge within 12 of the dock, no part of the hull crosses the
+      quay, its fenders or the stone lining at up to 45 degrees from the quay's side, or 70 from the
+      other. (check: unit test)
 
 ## Tuning
 
-`boat.speed`, `delay`, `bowClearance`, `minDepth`, `unloadTime`.
+`boat.speed`, `delay` (now measured from the bow), `minDepth`. `boat.unloadTime` goes, with the
+mooring.
+
+- `boat.bowClearance` becomes the water kept free ahead of the bow, 0.2 by default. It no longer
+  includes half the hull, which comes from `boat.length`.
+
+New. All are read when used, so a live change reshapes or recolours the boat at once, even under way:
+
+- `boat.length` (6) and `boat.beam` (1): the hull's length and width. Where the boat waits follows them at
+  once, and where it stops from the next opening of the weir.
+- `look.boatHull` (tar), `look.boatTimber` (bare oak) and `look.boatCloth` (canvas). Starting values
+  are settled in the studio.
+
+## Known limits
+
+- The boat needs a canal of about 8.4 to come clear of the gates. On a shorter one it stays in the
+  lock.
+- Where a canal meets the outflow more sharply than AC-15 covers, or bends or passes under a bridge
+  just before the dock, the hull may pass through the quay's edge or the stone lining as it turns.
+  The boat still gets through and the canal completes. The angles were worked out by hand in the
+  code audit, to within about 5 degrees.
+- A `boat.length` or `boat.beam` set beyond the default in the panel may overhang the banks, lock or
+  bridges. Nothing stops the boat for it.
 
 ## Out of scope
 
 - Multiple boats or boat types (original spec §13).
+- The horse, the towrope and the boat being towed: it still moves under its own power. A later spec.
+- Mooring, and unloading cargo.
+- Smoke from the stovepipe, and a tiller or rudder that moves.
+- A crew or steerer.
 
 ## Decisions
 
+- 2026-12-30: Requested. An English horse-drawn canal boat of the 1780s and 1790s replaces the
+  low-poly boat, with no people on it. The owner's references are views of the Barton and Marple
+  aqueducts, an engraving of Worsley Hall, an engraving of a covered barge with a stern cabin, and a
+  photograph of a restored horse boat.
+- 2026-12-30: It is a cargo boat, not a passenger packet boat with a long windowed cabin.
+- 2026-12-30: The three passengers are removed from the game, and with them the walk ashore. The
+  crowd on the quay still cheers. This replaces the passengers confirmed on 2026-12-20.
+- 2026-12-30: The horse and the towrope wait for a later spec. The boat has its towing mast now.
+- 2026-12-30: The boat is as long and narrow as today's lock, bends and bridges allow. The canal does
+  not change to fit true proportions of about ten to one.
+- 2026-12-30 (code audit): It is 6 long and 1 wide. A bridge on the tightest bend is what limits it.
+  The lock is open at the back, so the stern may wait in the supply canal.
+- 2026-12-30 (code audit): The gates keep today's speed. With the boat's start timed from its bow, they
+  are clear before the bow gets to them.
+- 2026-12-30 (code audit): Players' routes often meet the outflow at 30 to 70 degrees, where a boat
+  6 long on the middle of the water would cut across the quay or lining. It steers wide instead.
+- 2026-12-30: Requested. The boat no longer moors. It passes the quay without stopping, and the crowd
+  still cheers. This replaces the moorings confirmed on 2026-12-20.
 - 2026-12-20: The "The canal is open." banner stays for now. It is to be replaced by something
   that is not on-screen text, still to be designed.
 - 2026-12-20: Levels are still to come; the sandbox is for the alpha only. Moorings, passengers,
