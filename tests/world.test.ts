@@ -400,7 +400,7 @@ describe('World: the cargo boat', () => {
     world.update(1 / 60, 0, 0);
     const bow = game.lockRun.boat.s;
     const middle = world.boat.group.position.clone();
-    cfg.boat.length = 8;
+    cfg.boat.length += 2;
     world.update(1 / 60, 0, 0);
     expect(world.boat.group.position.distanceTo(middle)).toBeCloseTo(1, 1);
     game.toggleLock();

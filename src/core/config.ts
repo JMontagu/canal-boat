@@ -242,8 +242,8 @@ export const DEFAULT_CONFIG: Config = {
     bowClearance: 0.2,
     minDepth: 0.6,
 
-    length: 6,
-    beam: 1,
+    length: 9,
+    beam: 1.6,
   },
   survey: {
     markerSize: 1,

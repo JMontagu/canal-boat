@@ -530,7 +530,9 @@ const steps: Step[] = [
       const first = bridges[0];
       if (!first) throw new Error('no path bridge on the route');
       await bringIntoView(page, [first.at], 1);
-      await fastWait(page, `window.__canalBoat.state().boatS > ${first.s + 6}`, 90_000);
+      await fastWait(page, `window.__canalBoat.state().boatS > ${first.s + 9}`, 90_000);
+      // All but still until the next step, so the boat is not past the dock before it starts.
+      await setTimeScale(page, 0.1);
     },
     check: async (after, { page }) => {
       const first = (await points(page)).bridges[0];
@@ -552,27 +554,31 @@ const steps: Step[] = [
       'The whole canal is wet, the boat glides past the quay without stopping and the people on the quay cheer.',
     settleMs: 300,
     run: async ({ page }) => {
-      await fastWait(page, `window.__canalBoat.state().wetCount > 0`, 120_000);
       // The camera stayed at the bridge, so pan to the dock, with the game all but still so the
       // boat is not past it before the view gets there.
       await setTimeScale(page, 0.1);
       await bringIntoView(page, [(await points(page)).dock], 1);
       // Up out of the village's roofs, to see the quay.
       await wheel(page, 300, 2);
-      // The page itself slows the game, on the frame the bow reaches the dock, so the next
-      // screenshot catches the boat alongside the quay.
-      await setTimeScale(page, 1);
-      await page.waitForFunction(
-        () => {
-          const game = window.__canalBoat!;
-          const { boatS, dockS } = game.state() as { boatS: number; dockS: number };
-          if (boatS < dockS) return false;
-          game.setTimeScale!(0.1);
-          return true;
-        },
-        undefined,
-        { timeout: 120_000, polling: 'raf' },
-      );
+      // The page itself changes the game's speed, on the frame the bow gets there: fast up to
+      // the approach, real time to the dock, then all but still, so the next screenshot catches
+      // the boat alongside the quay.
+      const speedUntil = async (speed: number, short: number, then: number) => {
+        await setTimeScale(page, speed);
+        await page.waitForFunction(
+          ([short, then]) => {
+            const game = window.__canalBoat!;
+            const { boatS, dockS } = game.state() as { boatS: number; dockS: number };
+            if (boatS < dockS - short!) return false;
+            game.setTimeScale!(then!);
+            return true;
+          },
+          [short, then],
+          { timeout: 120_000, polling: 'raf' },
+        );
+      };
+      await speedUntil(4, 10, 1);
+      await speedUntil(1, 0, 0.1);
     },
     check: (after) => [
       check(
