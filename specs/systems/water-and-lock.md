@@ -3,7 +3,7 @@ id: water-and-lock
 title: Water and lock
 status: draft
 owner:
-updated: 2026-12-27
+updated: 2026-12-30
 baseline: 0.0.13-alpha
 code:
   [
@@ -41,7 +41,8 @@ first crest, so the player can read why a route works or fails.
   canal to the map edge.
 - The water is a ribbon mesh along the canal with a round cap at its leading edge, which never
   folds on the tightest turn. There is no dry strip between the gates and the dug canal, and water
-  stays inside the stone lining of the supply and outflow canals.
+  stays inside the stone lining of the supply and outflow canals. Faint ripples of light move over
+  it, but never the surface itself (see "Moving water" in [look-and-feel](look-and-feel.md)).
 - **Controls:** click the lock or the boat, or press Space, to open and close the weir. It has its
   own sound: a windlass ratchet, a timber groan, a chain rattle and a heavy knock, quicker opening
   than closing. Filling plays a rising rush, and a full canal laps softly.

@@ -1,9 +1,9 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: built
+status: adopted
 owner:
-updated: 2026-12-28
+updated: 2026-12-30
 baseline: 0.0.13-alpha
 code:
   [
@@ -122,6 +122,19 @@ how it looks changes.
   where it catches the sun. From the player's usual camera its own brown-green is what shows; the
   sky's light grows on it only as the player looks along it from low down. Still translucent and
   still easily told from the banks.
+- **Moving water:** the water is never quite still. Soft, broad ripples of light and dark wander
+  slowly over it, like a canal on a calm day. From above, they show as the water's own brown-green
+  growing slightly lighter and darker. The pale touches of sun, which show only from low down
+  looking toward the sun, come and go with them.
+  - It is a movement of light on the surface, not of the water itself: the water stays dead level,
+    its edges stay where they are on the banks, and the boat keeps the gentle bob it already has.
+  - It is just noticeable from the default camera when the player rests their eyes on the water, and
+    clearer closer in. It never draws the eye from the work. It has no clear direction, and no waves, foam or sparkle, and no beat or repeat that the
+    player can pick out. It drifts without flickering, near or far.
+  - All the water moves alike: the lock and the feeder canal from the start, and the dug canal and
+    the outflow whenever there is water in them, while filling, full and draining. The ripples run
+    on from one to the next with no seam.
+  - It is only a look: nothing in the game depends on it.
 - **Readable first:** the new look never costs the player information. Slopes still read by eye, and
   the contour ink, survey line, stakes, wash and paper cut-outs stand out from the land at least as
   clearly as before. Dug earth, path, scar, grass and water stay easy to tell apart. Where the
@@ -243,6 +256,25 @@ how it looks changes.
       game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
       `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
       both approved by the owner 2026-12-27)
+- [ ] AC-24: The ripples move steadily at `look.waterRippleSpeed`, stop where they are at 0, and are
+      gone with `look.waterRipple` at 0. The water is then quite still, in the same colours as before
+      the ripples, though its pale touches may sit in different places. (check: unit test; the
+      water's studio sheet at 0, compared with the one approved 2026-12-27)
+- [ ] AC-25: The ripples never move the water's surface: it stays dead level and its edges stay put.
+      (check: the pounds AC-1 and water-and-lock AC-5 tests pass unchanged)
+- [ ] AC-26: The lock, feeder, dug canal and outflow all ripple alike, with no seam where they meet.
+      (check: unit test that they share one ripple pattern, placed by position on the map; QA
+      screenshot of a full canal at the gates)
+- [ ] AC-27: With the ripples at their default strength, the water still meets AC-23: greener than it
+      is blue from the default camera, and easy to tell from grass, soil and path. (check: unit test)
+- [ ] AC-28: The owner approves the movement: first in the studio, on the water's sheet and a short
+      video, then in the game on a full canal, where it is subtle, runs unbroken from the feeder to
+      the outflow, and does not flicker from the default camera, the closest zoom or the furthest.
+      The studio has no lock, feeder or furthest zoom, so those are judged in the game. (check:
+      manual, `STUDIO=water npm run studio:sheet` and the video; then the game)
+- [ ] AC-29: The moving water keeps the 60 fps of AC-6, changes no gameplay, and the QA playthrough
+      still passes on its software renderer with no time limit raised. (check: manual, FPS readout;
+      `npm run fingerprint` compared with `cmp`; `QA_STRICT=1 npm run qa:play`)
 
 ## Tuning
 
@@ -262,6 +294,10 @@ paintings:
   are) and `cloudSpeed` (how fast they drift; 0 holds them still).
 - New, for the water: `waterSky`, how strongly the sky shows on it, 0 to 1 (0.8). 0 leaves
   only the water's own colour.
+- New, for the moving water: `waterRipple` (how strongly the ripples show, 0 to 1; 0 is still
+  water), `waterRippleSize` (how broad they are) and `waterRippleSpeed` (how fast they wander; 0
+  holds them still). Starting values are found in the studio. A change shows at once on all the
+  water, even while it is filling or draining.
 
 All are read when used, never copied into the map, so changing one live recolours the whole world at
 once and nothing about the map is regenerated. The path round the village green follows `pathColor`
@@ -286,6 +322,8 @@ used the tuning panel sees the old colours until they press **Reset**.
   system ([nature-and-clearing](nature-and-clearing.md)). The cloud shade is a simple steady drift,
   not a part of it.
 - True reflections of trees and buildings in the water.
+- Waves, foam, a wake behind the boat, rings round things in the water, and a current that pushes
+  the ripples along the canal. The lapping sound stays as it is ([audio](audio.md)).
 - A filter over the whole screen, such as canvas grain or an oil-paint effect: it would paint over
   the parchment too.
 - Loading progress, a start button or menu, and making the game load faster.
@@ -327,6 +365,15 @@ used the tuning panel sees the old colours until they press **Reset**.
   turned it blue-grey.
 - 2026-12-27: The owner chose the stronger of two sky reflections (`look.waterSky` 0.8 over 0.5):
   brown-green from above, with clear sky on it from low down.
+- 2026-12-30: Requested. The canal water shows subtle movement.
+- 2026-12-30: The movement is a calm drift with no clear direction, not a current, even while the
+  canal fills or drains.
+- 2026-12-30: It is just noticeable from the default camera, and clearer closer in.
+- 2026-12-30: The boat leaves no wake; that can have its own spec later.
+- 2026-12-30: After the code audit: from above, the ripples show in the water's own light and dark.
+  No new pale touches are added there, as the sun's never show from the default camera.
+- 2026-12-30: After the code audit: the ripples replace the water's old drift, which was too slow to
+  notice, so there is one movement with one set of controls.
 
 ## Open questions
 
