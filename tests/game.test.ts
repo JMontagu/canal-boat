@@ -393,9 +393,7 @@ describe('Game: end to end', () => {
     dig(game, map.route);
     game.toggleLock();
     settle(game);
-    const prof = game.lockRun.profile();
-    const last = prof?.dist[prof.dist.length - 1] as number;
-    expect(game.lockRun.boat.s).toBeCloseTo(last - GONE_SHORT, 5);
+    expect(game.lockRun.boat.s).toBeCloseTo(game.lockRun.trackEnd - GONE_SHORT, 5);
     expect(game.lockRun.boat.phase).toBe('gone');
   });
 
@@ -1035,8 +1033,7 @@ describe('Game: arriving at the dock', () => {
     const dock = game.lockRun.dockDist as number;
     expect(atArrival).toBeGreaterThanOrEqual(dock - 1e-6);
     expect(atArrival).toBeLessThan(dock + 0.2);
-    const prof = game.lockRun.profile();
-    expect(game.lockRun.boat.s).toBeLessThan(prof?.dist[prof.dist.length - 1] as number);
+    expect(game.lockRun.boat.s).toBeLessThan(game.lockRun.trackEnd);
     expect(game.lockRun.boat.alpha).toBe(0);
     expect(game.lockRun.docked).toBe(true);
   });

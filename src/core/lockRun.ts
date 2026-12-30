@@ -1,6 +1,7 @@
 import type { Activity } from './activity';
 import { Boat, LOCK_BOW } from './boat';
 import { poseOn, type BoatPose } from './boatPose';
+import { boatTrack } from './boatTrack';
 import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
@@ -29,7 +30,12 @@ interface Snapshot {
   canal: Config['canal'];
   /** Farthest the boat's bow may travel. */
   boatReach: number;
-  /** Where the dock is along the track. */
+  /**
+   * The boat's own track: the samples, rounded off where they meet the outflow once the water
+   * runs through, and the distance along it of each point and of the dock.
+   */
+  track: Pt[];
+  trackDist: number[];
   dockDist: number;
 }
 
@@ -73,7 +79,7 @@ export class LockRun implements Activity {
   private snap: Snapshot | null = null;
 
   constructor(
-    private readonly map: Pick<MapData, 'hm' | 'H' | 'lock' | 'outflow'>,
+    private readonly map: Pick<MapData, 'hm' | 'H' | 'lock' | 'outflow' | 'dock'>,
     private readonly cfg: Config,
     private readonly events: LockRunEvents = {},
   ) {}
@@ -101,14 +107,12 @@ export class LockRun implements Activity {
     const samples = connected ? [...dug, ...outflow] : [...dug];
     const bed = samples.map((s) => hm.surfaceAt(s.x, s.z));
     const wetCount = computeReach(bed, H, water.dryThreshold);
-    const cum: number[] = [];
-    let acc = 0;
-    let prev: Pt = lock.pos;
-    for (const s of samples) {
-      acc += dist(prev, s);
-      cum.push(acc);
-      prev = s;
-    }
+    /** The distance from the lock's middle to each point. */
+    const along = (points: readonly Pt[]): number[] => {
+      let acc = 0;
+      return points.map((p, i) => (acc += dist(i === 0 ? lock.pos : (points[i - 1] as Pt), p)));
+    };
+    const cum = along(samples);
     const stop = boatStopDistance(
       bed,
       cum,
@@ -119,8 +123,13 @@ export class LockRun implements Activity {
       boat.minDepth,
       boat.bowClearance,
     );
-    // A boat that can sail to the map's edge goes all the way.
-    const boatReach = connected && wetCount === bed.length ? (cum[cum.length - 1] as number) : stop;
+    // A boat that can sail to the map's edge goes all the way, steering wide at the dock.
+    const through = connected && wetCount === bed.length;
+    const wide = through ? boatTrack(dug, outflow, this.map.dock) : null;
+    const track = wide?.points ?? samples;
+    const trackDist = wide ? along(track) : cum;
+    const dockDist = trackDist[wide?.dock ?? dug.length - 1] ?? 0;
+    const boatReach = through ? (trackDist[trackDist.length - 1] as number) : stop;
     this.snap = {
       samples,
       connected,
@@ -129,7 +138,9 @@ export class LockRun implements Activity {
       dist: cum,
       wetCount,
       boatReach,
-      dockDist: cum[dug.length - 1] ?? 0,
+      track,
+      trackDist,
+      dockDist,
       canal: { ...canal },
     };
     this.water.open(wetCount);
@@ -162,7 +173,7 @@ export class LockRun implements Activity {
     }
     const reachDist = snap.boatReach;
     const filled = this.water.fill >= snap.wetCount;
-    const exitDist = snap.dist[snap.dist.length - 1] ?? 0;
+    const exitDist = snap.trackDist[snap.trackDist.length - 1] ?? 0;
     const wasArrived = this.boat.arrived;
     this.boat.update(dt, {
       waterOpen: this.water.isOpen,
@@ -204,20 +215,20 @@ export class LockRun implements Activity {
   }
 
   /**
-   * The point `s` along the canal from the lock's middle, and the canal's way there. Before the
+   * The point `s` along the boat's track from the lock's middle, and the way there. Before the
    * middle it runs straight back, to where the supply canal comes in.
    */
   pointAt(s: number): TrackPoint {
     const { lock } = this.map;
     const snap = this.snap;
-    if (!snap || s <= 0 || snap.samples.length === 0) {
+    if (!snap || s <= 0 || snap.track.length === 0) {
       const pt = { x: lock.pos.x + lock.dir.x * s, z: lock.pos.z + lock.dir.z * s };
       return { pt, dir: lock.dir, sample: -1, t: 0 };
     }
-    const at = (j: number): Pt => (j === 0 ? lock.pos : (snap.samples[j - 1] as Pt));
-    const cum = (j: number): number => (j === 0 ? 0 : (snap.dist[j - 1] as number));
+    const at = (j: number): Pt => (j === 0 ? lock.pos : (snap.track[j - 1] as Pt));
+    const cum = (j: number): number => (j === 0 ? 0 : (snap.trackDist[j - 1] as number));
     let j = 0;
-    while (j < snap.samples.length - 1 && cum(j + 1) < s) j++;
+    while (j < snap.track.length - 1 && cum(j + 1) < s) j++;
     const a = at(j);
     const b = at(j + 1);
     const span = cum(j + 1) - cum(j) || 1;
@@ -244,6 +255,11 @@ export class LockRun implements Activity {
     const snap = this.snap;
     if (!snap) return 0;
     return this.distAtFill(snap, this.water.fill);
+  }
+
+  /** How long the boat's track is, from the lock's middle to its end. */
+  get trackEnd(): number {
+    return this.snap?.trackDist[this.snap.trackDist.length - 1] ?? 0;
   }
 
   /** Where the dock is along the track, while the run's canal is joined to it. */

@@ -24,7 +24,7 @@ describe('lock run, on its own', () => {
     const prof = run.profile();
     expect(prof?.connected).toBe(true);
     expect(prof?.wetCount).toBe(prof?.bed.length);
-    expect(run.boat.s).toBeCloseTo((prof?.dist.at(-1) as number) - GONE_SHORT, 3);
+    expect(run.boat.s).toBeCloseTo(run.trackEnd - GONE_SHORT, 3);
     expect(run.docked).toBe(true);
   });
 

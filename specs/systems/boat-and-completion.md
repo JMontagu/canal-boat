@@ -1,7 +1,7 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: adopted
+status: built
 owner:
 updated: 2026-12-30
 baseline: 0.0.13-alpha
@@ -140,13 +140,14 @@ The build updates these specs in the same change:
 - [x] AC-13: Changing `boat.length`, `boat.beam` or a boat colour live changes the boat at once,
       wherever it is, and hovering still shimmers it. Where it waits follows its new length at once,
       and where it stops from the next opening of the weir. (check: `tests/world.test.ts` › "boat-and-completion AC-13: …" tests; `tests/liveColours.test.ts`)
-- [ ] AC-14: In the game the boat reads as a period horse-drawn boat from the default camera, waiting
+- [x] AC-14: In the game the boat reads as a period horse-drawn boat from the default camera, waiting
       in the lock, under way and passing the quay. (check: manual, QA playthrough screenshots
-      approved by the owner)
-- [ ] AC-15: Where the canal meets the outflow at an angle, the boat's heading turns with no jump.
+      approved by the owner 2026-12-30)
+- [x] AC-15: Where the canal meets the outflow at an angle, the boat's heading turns with no jump.
       After a straight approach with no bridge within 12 of the dock, no part of the hull crosses the
       quay, its fenders or the stone lining at up to 45 degrees from the quay's side, or 70 from the
-      other. (check: unit test)
+      other. (check: `tests/boatTrack.test.ts` ›
+      "boat-and-completion AC-15: …" tests)
 
 ## Tuning
 
