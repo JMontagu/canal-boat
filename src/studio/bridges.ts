@@ -14,7 +14,7 @@ import { standingElevation } from '../view/bridgeInk';
 import { createBridgeModel, type BridgeMaterial } from '../view/bridgeModel';
 import { GrassField } from '../view/grass';
 import { Hachures } from '../view/hachures';
-import { BoatModel, BOAT_SINK } from '../view/structures';
+import { CargoBoat } from '../view/cargoBoat';
 import { INK } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
 import { flatSite } from './flatSite';
@@ -145,8 +145,8 @@ export function addBridges(group: THREE.Group, cfg: Config, bridges: readonly Si
 }
 
 const boat = (x: number): THREE.Group => {
-  const model = new BoatModel();
-  model.place({ x, z: 0 }, MEADOW + 0.02 - BOAT_SINK, DIR, 0);
+  const model = new CargoBoat();
+  model.place({ x, z: 0 }, MEADOW + 0.02, DIR, 0);
   return model.group;
 };
 

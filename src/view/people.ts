@@ -160,26 +160,6 @@ export class Crowd {
 /** How far from the canal's centre line the quay's edge is. */
 export const quayEdge = (halfWidth: number): number => halfWidth + 1.05;
 
-/** Where the passengers stand on the quay once they are ashore: across the quay, along the canal. */
-export const PASSENGER_SPOTS: Array<[number, number]> = [
-  [1.0, 2.9],
-  [1.9, 3.0],
-  [1.0, -3.0],
-];
-
-const PASSENGER_FOLK: PersonStyle[] = [
-  { kind: 'gentleman', coat: '#6a4a32', accent: '#cfc4a8' },
-  { kind: 'lady', coat: '#365d70', accent: '#e2d9bf' },
-  { kind: 'labourer', coat: '#5c6a4a', accent: '#3d342b' },
-];
-
-/** The people who travel on the boat. They stand on its deck, then walk ashore at the dock. */
-export function createPassengers(): Crowd {
-  const crowd = new Crowd();
-  PASSENGER_FOLK.forEach((style, i) => crowd.add(new Person(style, 500 + i * 11), 0, 0, 0));
-  return crowd;
-}
-
 const DOCK_FOLK: PersonStyle[] = [
   { kind: 'gentleman', coat: '#4a5d7a', accent: '#d8cdb4' },
   { kind: 'lady', coat: '#8a3f46', accent: '#d9c9a0' },

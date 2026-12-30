@@ -1,5 +1,6 @@
 import type { Activity } from './activity';
-import { Boat } from './boat';
+import { Boat, LOCK_BOW } from './boat';
+import { poseOn, type BoatPose } from './boatPose';
 import type { Config } from './config';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
@@ -26,8 +27,10 @@ interface Snapshot {
   wetCount: number;
   /** The canal's shape then: a change waits until the water has drained (pounds, Tuning). */
   canal: Config['canal'];
-  /** Farthest the boat's centre may travel. */
+  /** Farthest the boat's bow may travel. */
   boatReach: number;
+  /** Where the bow is when the boat lies moored, its middle at the dock. */
+  moorDist: number;
 }
 
 /** A point along the canal the water runs in, from the lock outward. */
@@ -80,10 +83,11 @@ export class LockRun implements Activity {
     return this.water.blocksEditing;
   }
 
-  /** The boat once it is under way, else the water front; nothing while the lock is closed. */
+  /** The boat's middle once it is under way, else the water front; nothing while closed. */
   focus(_time: number): Pt | null {
     if (this.water.state === 'closed') return null;
-    return this.pointAt(this.boat.s > 0.5 ? this.boat.s : this.frontDist).pt;
+    const middle = this.boat.s - this.cfg.boat.length / 2;
+    return this.pointAt(this.boat.s > LOCK_BOW + 0.5 ? middle : this.frontDist).pt;
   }
 
   /**
@@ -116,7 +120,8 @@ export class LockRun implements Activity {
       boat.bowClearance,
     );
     // The boat moors at the end of the dug canal, at the dock, even though the water runs on.
-    if (connected) boatReach = Math.min(boatReach, cum[dug.length - 1] as number);
+    const moorDist = (cum[dug.length - 1] as number) + boat.length / 2;
+    if (connected) boatReach = Math.min(boatReach, moorDist);
     this.snap = {
       samples,
       connected,
@@ -125,6 +130,7 @@ export class LockRun implements Activity {
       dist: cum,
       wetCount,
       boatReach,
+      moorDist,
       canal: { ...canal },
     };
     this.water.open(wetCount);
@@ -158,7 +164,7 @@ export class LockRun implements Activity {
     const reachDist = snap.boatReach;
     const filled = this.water.fill >= snap.wetCount;
     const exitDist = snap.dist[snap.dist.length - 1] ?? 0;
-    const moorDist = snap.connected ? (snap.dist[snap.dugCount - 1] as number) : undefined;
+    const moorDist = snap.connected ? snap.moorDist : undefined;
     const wasArrived = this.boat.arrived;
     this.boat.update(dt, {
       waterOpen: this.water.isOpen,
@@ -200,23 +206,25 @@ export class LockRun implements Activity {
     };
   }
 
-  /** The point `s` along the canal from the lock, and the canal's way there. */
+  /**
+   * The point `s` along the canal from the lock's middle, and the canal's way there. Before the
+   * middle it runs straight back, to where the supply canal comes in.
+   */
   pointAt(s: number): TrackPoint {
     const { lock } = this.map;
-    const prof = this.profile();
-    const samples = prof?.samples ?? [];
-    const lockPt = lock.pos;
-    if (!prof || s <= 0 || samples.length === 0) {
-      return { pt: lockPt, dir: lock.dir, sample: -1, t: 0 };
+    const snap = this.snap;
+    if (!snap || s <= 0 || snap.samples.length === 0) {
+      const pt = { x: lock.pos.x + lock.dir.x * s, z: lock.pos.z + lock.dir.z * s };
+      return { pt, dir: lock.dir, sample: -1, t: 0 };
     }
-    const cum = [0, ...prof.dist];
-    const pts: Pt[] = [lockPt, ...samples];
+    const at = (j: number): Pt => (j === 0 ? lock.pos : (snap.samples[j - 1] as Pt));
+    const cum = (j: number): number => (j === 0 ? 0 : (snap.dist[j - 1] as number));
     let j = 0;
-    while (j < cum.length - 2 && (cum[j + 1] as number) < s) j++;
-    const a = pts[j] as Pt;
-    const b = pts[j + 1] as Pt;
-    const span = (cum[j + 1] as number) - (cum[j] as number) || 1;
-    const t = Math.min(1, Math.max(0, (s - (cum[j] as number)) / span));
+    while (j < snap.samples.length - 1 && cum(j + 1) < s) j++;
+    const a = at(j);
+    const b = at(j + 1);
+    const span = cum(j + 1) - cum(j) || 1;
+    const t = Math.min(1, Math.max(0, (s - cum(j)) / span));
     const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     return {
       pt: { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t },
@@ -224,6 +232,14 @@ export class LockRun implements Activity {
       sample: j - 1,
       t,
     };
+  }
+
+  /** How the boat lies now, and the sample of the canal under its middle. */
+  boatPose(): BoatPose & { sample: number; t: number } {
+    const { length } = this.cfg.boat;
+    const middle = this.boat.s - length / 2;
+    const { sample, t } = this.pointAt(middle);
+    return { ...poseOn((s) => this.pointAt(s).pt, middle, length), sample, t };
   }
 
   /** Distance along the track (lock centre outward) that the fill front has reached. */

@@ -530,7 +530,7 @@ const steps: Step[] = [
       const first = bridges[0];
       if (!first) throw new Error('no path bridge on the route');
       await bringIntoView(page, [first.at], 1);
-      await fastWait(page, `window.__canalBoat.state().boatS > ${first.s + 3}`, 90_000);
+      await fastWait(page, `window.__canalBoat.state().boatS > ${first.s + 6}`, 90_000);
     },
     check: async (after, { page }) => {
       const first = (await points(page)).bridges[0];
@@ -548,8 +548,7 @@ const steps: Step[] = [
     title: 'Boat past the first bridge',
     action:
       'Wait for the water to fill the canal and the boat to reach the dock, then pan to the dock.',
-    expect:
-      'The whole canal is wet, the boat moors at the dock and the people on the quay cheer as passengers walk ashore.',
+    expect: 'The whole canal is wet, the boat moors at the dock and the people on the quay cheer.',
     settleMs: 300,
     run: async ({ page }) => {
       await fastWait(page, `window.__canalBoat.state().docked === true`, 120_000);

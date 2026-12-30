@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { quaySide } from '../src/core/quayLink';
 import { createQuay } from '../src/view/masonry';
 import { describe, expect, it } from 'vitest';
-import { quayEdge, PASSENGER_SPOTS } from '../src/view/people';
-import { DECK_SPOTS, MOOR_SHIFT, World } from '../src/view/world';
+import { MOOR_SHIFT } from '../src/view/boatView';
+import { World } from '../src/view/world';
+import { LOCK_BOW } from '../src/core/boat';
 import { Game } from '../src/core/game';
 import { treeParams } from '../src/core/nature';
 import { dig, finishDig, makeGame, settle, walledGame } from './helpers';
@@ -20,7 +21,10 @@ describe('World', () => {
     const world = new World(new THREE.Scene(), game, cfg);
     world.update(1 / 60, 0, 0);
     expect(world.boat.group.position.y).toBeCloseTo(map.H - 0.13, 1);
-    expect(world.boat.group.position.x).toBeCloseTo(map.lock.pos.x);
+    // Its bow just behind the gates, so its middle is behind the lock's.
+    const middle = LOCK_BOW - cfg.boat.length / 2;
+    expect(world.boat.group.position.x).toBeCloseTo(map.lock.pos.x + map.lock.dir.x * middle);
+    expect(world.boat.group.position.z).toBeCloseTo(map.lock.pos.z + map.lock.dir.z * middle);
   });
 
   it('treats a click on the lock as a toggle hit, and a click on empty ground as a miss', () => {
@@ -40,7 +44,7 @@ describe('World', () => {
     settle(game);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.lockRun.boat.s).pt;
+    const at = world.boat.group.position.clone();
     expect(Math.hypot(at.x - map.lock.pos.x, at.z - map.lock.pos.z)).toBeGreaterThan(20);
     expect(world.hitsLockOrBoat(rayDown(at.x, at.z))).toBe(true);
   });
@@ -48,12 +52,12 @@ describe('World', () => {
   it('ignores a boat that has faded out', () => {
     const { game, cfg, map } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
-    dig(game, map.route.slice(0, 30));
+    dig(game, map.route.slice(0, 60));
     game.toggleLock();
     for (let i = 0; i < 300; i++) game.update(1 / 30);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.lockRun.boat.s).pt;
+    const at = world.boat.group.position.clone();
     game.toggleLock();
     for (let i = 0; i < 20; i++) game.update(1 / 30);
     expect(game.lockRun.boat.alpha).toBeLessThan(0.3);
@@ -199,7 +203,7 @@ describe('World: shadows and hover shimmer', () => {
     for (let i = 0; i < 200; i++) game.update(1 / 30);
     world.update(1 / 60, 1, 0);
     world.group.updateMatrixWorld(true);
-    const at = world.pointAt(game.lockRun.boat.s).pt;
+    const at = world.boat.group.position.clone();
     expect(world.pick(rayAt(at.x, 40, at.z))).toBe('lock');
     world.setHover('lock');
     let shells = 0;
@@ -210,11 +214,9 @@ describe('World: shadows and hover shimmer', () => {
   });
 });
 
-describe('World: passengers, mooring and retaining walls', () => {
-  function sailToDock(unloadTime?: number): ReturnType<typeof makeGame> & { world: World } {
-    const g = makeGame(7, (c) => {
-      if (unloadTime !== undefined) c.boat.unloadTime = unloadTime;
-    });
+describe('World: the boat at the dock, and retaining walls', () => {
+  function sailToDock(): ReturnType<typeof makeGame> & { world: World } {
+    const g = makeGame(7);
     const world = new World(new THREE.Scene(), g.game, g.cfg);
     dig(g.game, g.map.route);
     g.game.toggleLock();
@@ -227,66 +229,31 @@ describe('World: passengers, mooring and retaining walls', () => {
     g.world.update(1 / 30, t.v, 0);
   };
 
-  it('starts with three passengers standing on the boat’s deck', () => {
-    const { game, cfg } = makeGame(7);
-    const world = new World(new THREE.Scene(), game, cfg);
-    world.update(1 / 60, 0, 0);
-    expect(world.passengers.people).toHaveLength(3);
-    world.boat.group.updateMatrixWorld(true);
-    world.passengers.people.forEach((p, k) => {
-      const [x, y, z] = DECK_SPOTS[k] as [number, number, number];
-      const expected = world.boat.group.localToWorld(new THREE.Vector3(x, y, z));
-      expect(p.group.position.distanceTo(expected)).toBeLessThan(0.05);
-      expect(p.group.visible).toBe(true);
-    });
-  });
-
-  it('moors the boat against the quay and the passengers walk ashore one after another', () => {
+  it('boat-and-completion AC-5: nobody is aboard or walks ashore, and the crowd cheers from when the boat docks until it has gone', () => {
     const g = sailToDock();
     const t = { v: 0 };
-    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
-    const at = g.world.passengers.people.map((p) => p.group.position.clone());
-    const spotWorld = (k: number): THREE.Vector3 => {
-      const [lat, along] = PASSENGER_SPOTS[k] as [number, number];
-      g.world.dockCrowd.group.updateMatrixWorld(true);
-      return g.world.dockCrowd.group.localToWorld(
-        new THREE.Vector3(quayEdge(g.cfg.canal.width / 2) + lat, 0.46, along),
-      );
-    };
-    // Just moored: nobody has set off yet.
-    g.world.boat.group.updateMatrixWorld(true);
-    expect(
-      at[0]?.distanceTo(g.world.boat.group.localToWorld(new THREE.Vector3(0, 0.5, 1.0))),
-    ).toBeLessThan(0.6);
-    const seenWalking = [false, false, false];
-    while (g.game.lockRun.boat.phase === 'moored') {
+    const stood = g.world.dockCrowd.people.map((p) => p.group.position.clone());
+    let cheered = 0;
+    let quiet = 0;
+    for (let i = 0; i < 6000 && phaseOf(g) !== 'gone'; i++) {
       step(g, t);
-      g.world.passengers.people.forEach((p, k) => {
-        const d = p.group.position.distanceTo(spotWorld(k));
-        if (d > 0.3 && d < 3) seenWalking[k] = true;
-      });
+      const up = Math.abs((g.world.dockCrowd.people[0]?.arms[0] as THREE.Group).rotation.z) > 2;
+      const there = phaseOf(g) === 'moored' || phaseOf(g) === 'departing';
+      expect(up).toBe(there);
+      if (up) cheered++;
+      else quiet++;
     }
-    expect(seenWalking.every(Boolean)).toBe(true);
-    g.world.passengers.people.forEach((p, k) => {
-      expect(p.group.position.distanceTo(spotWorld(k))).toBeLessThan(0.3);
+    expect(cheered).toBeGreaterThan(60);
+    expect(quiet).toBeGreaterThan(60);
+    // The crowd is where it was, and the boat carries only its own timber, tar, cloth and iron.
+    g.world.dockCrowd.people.forEach((p, k) => {
+      expect(p.group.position.distanceTo(stood[k] as THREE.Vector3)).toBeLessThan(0.01);
     });
-  });
-
-  it('sets the passengers off in turn, not all at once', () => {
-    const g = sailToDock();
-    const t = { v: 0 };
-    while (g.game.lockRun.boat.phase !== 'moored') step(g, t);
-    while (g.game.lockRun.boat.unloadT < g.cfg.boat.unloadTime * 0.22) step(g, t);
-    g.world.boat.group.updateMatrixWorld(true);
-    const fromDeck = g.world.passengers.people.map((p, k) => {
-      const [x, y, z] = DECK_SPOTS[k] as [number, number, number];
-      return p.group.position.distanceTo(
-        g.world.boat.group.localToWorld(new THREE.Vector3(x, y, z)),
-      );
+    const parts: string[] = [];
+    g.world.boat.group.traverse((o) => {
+      if (o instanceof THREE.Mesh && !o.userData.noShimmer) parts.push(o.name);
     });
-    // The first has set off, the last is still on the deck.
-    expect(fromDeck[0] as number).toBeGreaterThan(0.3);
-    expect(fromDeck[2] as number).toBeLessThan(0.1);
+    expect(parts.sort()).toEqual(['cloth', 'hull', 'iron', 'rope', 'timber']);
   });
 
   it('edges the boat across to the quay while moored, and back to the middle when it leaves', () => {
@@ -328,21 +295,6 @@ describe('World: passengers, mooring and retaining walls', () => {
     while (phaseOf(g) !== 'gone') step(g, t);
     step(g, t);
     expect(arm()).toBeLessThan(0.3);
-  });
-
-  it('puts the passengers back on the boat when the weir is closed and the boat is back', () => {
-    const g = sailToDock();
-    const t = { v: 0 };
-    while (phaseOf(g) !== 'gone') step(g, t);
-    g.game.toggleLock();
-    for (let i = 0; i < 500; i++) step(g, t);
-    g.world.boat.group.updateMatrixWorld(true);
-    g.world.passengers.people.forEach((p, k) => {
-      const [x, y, z] = DECK_SPOTS[k] as [number, number, number];
-      expect(
-        p.group.position.distanceTo(g.world.boat.group.localToWorld(new THREE.Vector3(x, y, z))),
-      ).toBeLessThan(0.1);
-    });
   });
 
   it('draws the retaining walls into the world and keeps them in step with the game', () => {
@@ -432,5 +384,70 @@ describe('World: trees and wildflowers', () => {
     world2.update(0.02, g.time, 0);
     expect(trunkScale()).toBeCloseTo(t0);
     expect(bloomScale()).toBeCloseTo(b0);
+  });
+});
+
+describe('World: the cargo boat', () => {
+  it('boat-and-completion AC-12: the cloth and the mast are part of the weir, like the hull', () => {
+    const { game, cfg, map } = makeGame(7);
+    const world = new World(new THREE.Scene(), game, cfg);
+    dig(game, map.route);
+    game.toggleLock();
+    settle(game);
+    world.update(1 / 60, 0, 0);
+    world.group.updateMatrixWorld(true);
+    for (const [x, y, z] of [
+      [0, 0.95, 0.35],
+      [0, 1.36, 1.82],
+    ] as const) {
+      const at = world.boat.group.localToWorld(new THREE.Vector3(x, y, z));
+      const ray = rayAt(at.x, 40, at.z);
+      expect(world.pick(ray)).toBe('lock');
+      expect(world.hitsLockOrBoat(ray)).toBe(true);
+    }
+    world.setHover('lock');
+    let shells = 0;
+    world.boat.group.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.userData.noShimmer) shells++;
+    });
+    expect(shells).toBe(5);
+  });
+
+  const extent = (world: World): THREE.Vector3 => {
+    world.boat.group.rotation.set(0, 0, 0);
+    world.boat.group.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(world.boat.group, true).getSize(new THREE.Vector3());
+  };
+
+  it('boat-and-completion AC-13: takes a new length and beam at once, and waits by its bow', () => {
+    const { game, cfg, map } = makeGame(7);
+    const world = new World(new THREE.Scene(), game, cfg);
+    cfg.boat.length = 8;
+    cfg.boat.beam = 1.4;
+    cfg.look.boatCloth = '#ff0000';
+    world.update(1 / 60, 0, 0);
+    const middle = LOCK_BOW - 4;
+    expect(world.boat.group.position.x).toBeCloseTo(map.lock.pos.x + map.lock.dir.x * middle);
+    expect(world.boat.group.position.z).toBeCloseTo(map.lock.pos.z + map.lock.dir.z * middle);
+    expect(extent(world).z).toBeCloseTo(8, 1);
+    expect(extent(world).x).toBeCloseTo(1.4, 1);
+    const cloth = world.boat.group.getObjectByName('cloth') as THREE.Mesh;
+    expect((cloth.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ff0000');
+  });
+
+  it('boat-and-completion AC-13: stops where a new length says from the next opening', () => {
+    const { game, cfg, map } = makeGame(7);
+    dig(game, map.route);
+    game.toggleLock();
+    settle(game);
+    const stop = game.lockRun.boat.s;
+    cfg.boat.length = 8;
+    game.update(1 / 30);
+    expect(game.lockRun.boat.s).toBe(stop);
+    game.toggleLock();
+    for (let i = 0; i < 400; i++) game.update(1 / 30);
+    game.toggleLock();
+    settle(game);
+    expect(game.lockRun.boat.s).toBeCloseTo(stop + 1, 5);
   });
 });

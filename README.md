@@ -39,8 +39,8 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    hold the water, and a small rise is cut through; a line over too deep a drop is blocked.
 4. **Reach the dock.** Aim at the compass rose under the column of light. When the canal joins
    the dock, the rose is sealed in red wax.
-5. **Open the lock.** The water runs in, the boat sails under your bridges, its passengers go
-   ashore, and the boat carries on out of the map.
+5. **Open the lock.** The water runs in, your canal boat sails under your bridges, the dock cheers
+   it in, and it carries on out of the map.
 
 Every valley is generated from a seed: rolling hills, woodland thick on the slopes, a timber-framed
 village round its green, and a footpath that winds along the contours from one map edge to

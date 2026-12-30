@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
-import { sunlit } from './sunlit';
 import type { Frame, View } from './view';
 
 function box(
@@ -88,66 +87,5 @@ export class LockStructure implements View {
 
   raycastTargets(): THREE.Object3D[] {
     return [this.group];
-  }
-}
-
-/** A simple low-poly narrowboat. Origin is the bottom of the hull, the bow points to local +z. */
-/** How far the boat's origin sits below the water's surface. */
-export const BOAT_SINK = 0.13;
-/** Largest bob up and down, and roll and pitch in radians, as `place` rocks the boat. */
-export const BOAT_SWAY = { bob: 0.03, roll: 0.025, pitch: 0.015 };
-
-export class BoatModel {
-  readonly group = new THREE.Group();
-  private readonly mats: THREE.MeshStandardMaterial[] = [];
-  private readonly inner = new THREE.Group();
-
-  constructor() {
-    const mk = (color: string): THREE.MeshStandardMaterial => {
-      const m = sunlit(
-        new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.9,
-          flatShading: true,
-          transparent: true,
-        }),
-      );
-      this.mats.push(m);
-      return m;
-    };
-    const hullGeo = new THREE.BoxGeometry(1.2, 0.5, 3.2, 1, 1, 4);
-    const p = hullGeo.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const z = p.getZ(i);
-      if (z > 0) p.setX(i, p.getX(i) * (1 - (z / 1.6) * 0.75));
-      if (p.getY(i) < 0) p.setX(i, p.getX(i) * 0.82);
-    }
-    hullGeo.computeVertexNormals();
-    const hull = new THREE.Mesh(hullGeo, mk('#35604f'));
-    hull.position.y = 0.25;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 1.5), mk('#d9c9a3'));
-    cabin.position.set(0, 0.76, -0.35);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.09, 1.65), mk('#a5392f'));
-    roof.position.set(0, 1.07, -0.35);
-    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.4, 6), mk('#2f2b28'));
-    chimney.position.set(0, 1.3, 0.2);
-    for (const m of [hull, cabin, roof, chimney]) {
-      m.castShadow = true;
-      this.inner.add(m);
-    }
-    this.group.add(this.inner);
-  }
-
-  setAlpha(a: number): void {
-    for (const m of this.mats) m.opacity = a;
-    this.group.visible = a > 0.01;
-  }
-
-  /** Place on the water at `at`, facing along `dir`, with a slow bob. */
-  place(at: Pt, y: number, dir: Pt, time: number): void {
-    this.group.position.set(at.x, y + Math.sin(time * 1.3) * BOAT_SWAY.bob, at.z);
-    this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    this.inner.rotation.z = Math.sin(time * 0.9) * BOAT_SWAY.roll;
-    this.inner.rotation.x = Math.sin(time * 1.1 + 1) * BOAT_SWAY.pitch;
   }
 }

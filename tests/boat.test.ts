@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Boat, type BoatContext } from '../src/core/boat';
+import { Boat, LOCK_BOW, type BoatContext } from '../src/core/boat';
 
 const ctx = (over: Partial<BoatContext> = {}): BoatContext => ({
   waterOpen: true,
@@ -11,15 +11,19 @@ const ctx = (over: Partial<BoatContext> = {}): BoatContext => ({
 });
 
 describe('Boat', () => {
-  it('waits in the lock until the front is a delay ahead', () => {
+  it('boat-and-completion AC-1: waits until the front is a delay ahead of its bow', () => {
     const b = new Boat();
-    b.update(1, ctx({ frontDist: 2 }));
-    expect(b.s).toBe(0);
-    b.update(1, ctx({ frontDist: 5 }));
-    expect(b.s).toBeCloseTo(2);
+    b.update(1, ctx({ frontDist: LOCK_BOW + 3 }));
+    expect(b.s).toBe(LOCK_BOW);
+    expect(b.moving).toBe(false);
+    b.update(1, ctx({ frontDist: LOCK_BOW + 5 }));
+    expect(b.s).toBeCloseTo(LOCK_BOW + 2);
+    expect(b.moving).toBe(true);
+    b.update(1, ctx({ frontDist: LOCK_BOW + 5 }));
+    expect(b.moving).toBe(false);
   });
 
-  it('never passes the fill front', () => {
+  it('boat-and-completion AC-1: its bow never passes the fill front', () => {
     const b = new Boat();
     b.update(10, ctx({ frontDist: 8 }));
     expect(b.s).toBeCloseTo(5);
@@ -34,12 +38,12 @@ describe('Boat', () => {
   it('fades out and returns to the lock when the water closes', () => {
     const b = new Boat();
     b.update(1, ctx({ frontDist: 20 }));
-    expect(b.s).toBeGreaterThan(0);
+    expect(b.s).toBeGreaterThan(LOCK_BOW);
     b.update(0.3, ctx({ waterOpen: false }));
     expect(b.alpha).toBeLessThan(1);
-    expect(b.s).toBeGreaterThan(0);
+    expect(b.s).toBeGreaterThan(LOCK_BOW);
     b.update(0.5, ctx({ waterOpen: false }));
-    expect(b.s).toBe(0);
+    expect(b.s).toBe(LOCK_BOW);
     b.update(1, ctx({ waterOpen: false }));
     expect(b.alpha).toBe(1);
   });
@@ -147,9 +151,9 @@ describe('Boat at the dock', () => {
     for (const stage of [4, 8, 12, 25]) {
       const b = new Boat();
       tick(b, stage, run());
-      expect(b.s).toBeGreaterThan(0);
+      expect(b.s).toBeGreaterThan(LOCK_BOW);
       tick(b, 1.5, run({ waterOpen: false }));
-      expect(b.s).toBe(0);
+      expect(b.s).toBe(LOCK_BOW);
       expect(b.phase).toBe('waiting');
       expect(b.arrived).toBe(false);
       tick(b, 1.5, run({ waterOpen: false }));

@@ -118,9 +118,8 @@ export class WaterPlayback {
 }
 
 /**
- * How far along the track the boat's centre may go. If the water reaches the end of the canal the
- * boat goes all the way. If something stops the water, the boat stops short so its bow is still
- * in deep water: it halts `bowClearance` before the last sample whose water is at least
+ * How far along the track the boat's bow may go. It halts `bowClearance` short of the canal's end,
+ * or, if something stops the water, short of the last sample whose water is at least
  * `minDepthFraction` of the canal depth.
  */
 export function boatStopDistance(
@@ -134,7 +133,7 @@ export function boatStopDistance(
   bowClearance: number,
 ): number {
   if (wetCount <= 0) return 0;
-  if (wetCount >= bed.length) return dist[wetCount - 1] as number;
+  if (wetCount >= bed.length) return Math.max(0, (dist[wetCount - 1] as number) - bowClearance);
   for (let k = wetCount - 1; k >= 0; k--) {
     if (cellDepth(H, bed[k] as number, dryThreshold) >= minDepthFraction * canalDepth) {
       return Math.max(0, (dist[k] as number) - bowClearance);

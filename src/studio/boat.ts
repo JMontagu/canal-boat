@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { LOCK_BOW } from '../core/boat';
 import { DEFAULT_CONFIG } from '../core/config';
-import { BOAT_STYLE, CargoBoat } from '../view/cargoBoat';
+import { CargoBoat } from '../view/cargoBoat';
 import { Person } from '../view/people';
 import { LockStructure } from '../view/structures';
 import { addBridges, country, DIR } from './bridges';
@@ -47,7 +48,7 @@ export function boatScene(): StudioScene {
     lock.update({ dt: 60, time: 0, gameTime: 0, cfg: c.cfg, contourAlpha: 0 });
     c.group.add(lock.group);
     // Waiting with its bow just behind the gates, which shut 2.2 downstream of the lock's middle.
-    float(x + 2 - BOAT_STYLE.boat.length / 2);
+    float(x + LOCK_BOW - DEFAULT_CONFIG.boat.length / 2);
   }
 
   return {

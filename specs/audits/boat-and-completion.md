@@ -16,27 +16,30 @@ dock; `boat.delay` measured from the bow; `boat.bowClearance` 0.2 ahead of the b
 
 ## Stages
 
-| #   | Stage                                                                                    | ACs                     | State                               |
-| --- | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- |
-| 1   | The new model in the studio                                                              | 8                       | finished: sheet approved 2026-12-30 |
-| 2   | Into the world: settings, placement by two track points, waiting and stopping by the bow | 1, 2, 9, 10, 11, 12, 13 | to do                               |
-| 3   | No mooring, no passengers, cheering                                                      | 3, 4, 5, 6, 7           | to do                               |
-| 4   | Steering wide at the dock corner, final QA                                               | 15, 14                  | to do                               |
+| #   | Stage                                                                                                        | ACs                        | State                               |
+| --- | ------------------------------------------------------------------------------------------------------------ | -------------------------- | ----------------------------------- |
+| 1   | The new model in the studio                                                                                  | 8                          | finished: sheet approved 2026-12-30 |
+| 2   | Into the world: settings, placement by two track points, waiting and stopping by the bow, passengers removed | 1, 2, 5, 9, 10, 11, 12, 13 | finished                            |
+| 3   | No mooring: passing the quay, fading before the edge, completion, full run                                   | 3, 4, 6, 7                 | to do                               |
+| 4   | Steering wide at the dock corner, final QA                                                                   | 15, 14                     | to do                               |
 
-What stage 2 needs to know:
+What stage 3 needs to know (sections 1 to 12 below describe the code before stage 2):
 
-- The model is `CargoBoat` (`src/view/cargoBoat.ts`). It is built once at 6 x 1 and **scaled** to its
-  `BoatStyle`, so a live change never rebuilds geometry and the shimmer's shells (children of the
-  meshes) follow. This replaces the rebuild risk in section 8 and "Performance risks".
-- `BoatStyle` is shaped like `Config`, so `configure(cfg)` will work once stage 2 adds `boat.length`,
-  `boat.beam`, `look.boatHull`, `boatTimber`, `boatCloth` to the config (starting values:
-  `BOAT_STYLE`) with their panel rows (`tests/panel.test.ts` requires a row for each value).
-  `tests/liveColours.test.ts` lists every `look` colour, so it needs the three boat colours or an
-  exclusion. Stage 2 then makes `CargoBoat` a `View` and deletes `BoatModel` from `structures.ts`,
-  which `src/studio/bridges.ts` also uses (its sheets in `docs/studio` will change).
-- `place` takes the water's surface height and applies `BOAT_SINK` itself, unlike `BoatModel.place`.
-- The owner approved the sheet as it is (`docs/studio/boat.jpg`), and one branch per later stage:
-  `boat-world`, `boat-passing`, `boat-steering`, stacked on `claude/optimistic-keller-ibgs40`.
+- `Boat.s` is now the **bow's** distance along the track. It waits at `LOCK_BOW` (2), and `moving`
+  says whether it is under way (creaks use it). The middle is `s - boat.length / 2`.
+- `LockRun.pointAt` runs straight back behind the lock for `s <= 0`; `LockRun.boatPose` places the
+  boat by `poseOn` (`src/core/boatPose.ts`): points a third of its length before and behind the
+  middle.
+- `boatStopDistance` returns the bow's limit, the clearance short of a canal's end too. Mooring still
+  exists: `moorDist` (bow distance, the middle at the dock) is in the run's snapshot. Stage 3 removes
+  it, the `moored` and `departing` phases, `unloadTime`, the shift toward the quay
+  (`MOOR_SHIFT` in `src/view/boatView.ts`) and the camera and cheering's use of the phases.
+- The boat is drawn by `BoatView` over `CargoBoat` (`src/view/cargoBoat.ts`), which scales to
+  `boat.length` and `beam` and never rebuilds. `BoatModel` and the passengers are gone. Sheets in
+  `docs/studio` of the bridge subjects still show the old boat.
+- `tests/world.test.ts` "boat-and-completion AC-5" asserts cheering in `moored` and `departing`.
+- village-and-people, bridges, look-and-feel, specs/README and README.md are updated for this stage;
+  towpath AC-19 and the mooring text in `qa/playthrough.spec.ts` are stage 3's.
 
 ## Verdicts
 
@@ -403,11 +406,11 @@ A new look, so it goes to the studio first. The studio's `boat` subject (`src/st
 
 ## Code map
 
-- `src/core/boat.ts` `425e0b866232` the boat's phases, distance and fade
-- `src/core/water.ts` `8d9e2080f5d1` water reach and `boatStopDistance`
-- `src/core/lockRun.ts` `f00d769186d9` one run of water and boat; track points
+- `src/core/boat.ts` `0370c8328d20` the boat's phases, distance and fade
+- `src/core/water.ts` `2d85bc34dc0b` water reach and `boatStopDistance`
+- `src/core/lockRun.ts` `3256cb123cc5` one run of water and boat; track points
 - `src/core/game.ts` `5424ceb5301f` opening and closing the lock
-- `src/core/config.ts` `a2418b258097` settings and their merge
+- `src/core/config.ts` `18ca26cf45a6` settings and their merge
 - `src/core/mapgen.ts` `7e765e52e526` lock, feeder, outflow, dock
 - `src/core/site.ts` `ac094b847a12` canals carved into the ground
 - `src/core/heightmap.ts` `5a75f41f3991` map grid size
@@ -417,9 +420,9 @@ A new look, so it goes to the studio first. The studio's `boat` subject (`src/st
 - `src/core/bridgeShape.ts` `313a915f3c2e` arch and pinch
 - `src/core/earthworks.ts` `c619bd9ddc27` water's edge
 - `src/core/quayLink.ts` `07f6f7420078` quay side and arrival angle
-- `src/view/structures.ts` `d5557eb4238e` lock, gates and boat models
-- `src/view/world.ts` `abc2acf4759f` boat placement, passengers, picking, shimmer
-- `src/view/people.ts` `5b5d4e696e57` passengers and dock crowd
+- `src/view/structures.ts` `e16ed71de8c4` lock and gate models
+- `src/view/world.ts` `e5bfbea344cc` picking, shimmer, crowds
+- `src/view/people.ts` `a4bd1f2aaabf` villagers and dock crowd
 - `src/view/masonry.ts` `c9d11007a718` outflow lining and quay
 - `src/view/shimmer.ts` `2f22bbff1be8` hover shells
 - `src/view/sunlit.ts` `57d4e96e2402` painted light
@@ -429,27 +432,29 @@ A new look, so it goes to the studio first. The studio's `boat` subject (`src/st
 - `src/view/surveyGuide.ts` `9aceb4c01bfe` column of light and seal
 - `src/view/cameraRig.ts` `c858241c4c7a` camera following
 - `src/main.ts` `0309a2f029e7` lock events, completion, audio
-- `src/ui/panel.ts` `b1c73a9fdc04` tuning rows, saved config
+- `src/ui/panel.ts` `1672bbdd71d6` tuning rows, saved config
 - `src/ui/audio.ts` `846663151051` boat and gate sounds
-- `src/studio/bridges.ts` `a170b909e61c` bridge scenes with the boat
+- `src/studio/bridges.ts` `b8e4c03d3ac1` bridge scenes with the boat
 - `src/studio/stage.ts` `6a74cd59d60e` studio cameras
 - `src/studio/subjects.ts` `b7471aa520ed` studio subjects
 - `src/studio/land.ts` `586272e40c13` the studio water scene
-- `tests/boat.test.ts` `f50423a9e000` boat phases
-- `tests/water.test.ts` `4cef24301ab9` stop distance
-- `tests/game.test.ts` `4df76b2a4bce` full runs, deep-water stop
+- `tests/boat.test.ts` `4689f984f99e` boat phases
+- `tests/water.test.ts` `9cbe27d0ba8d` stop distance
+- `tests/game.test.ts` `10da3a2af290` full runs, deep-water stop
 - `tests/lockRun.test.ts` `f156b815c457` lock run alone
-- `tests/activity.test.ts` `55d383420652` docking event
+- `tests/activity.test.ts` `5f00bb25d6d9` docking event
 - `tests/clock.test.ts` `ce57c00b6a1d` docking at low frame rates
 - `tests/audio.test.ts` `eac347691660` gate sound
 - `src/core/villagePath.ts` `1a2b7f7a948e` how near the dock a bridge can stand
-- `tests/world.test.ts` `56786b76f74f` boat, passenger and shimmer tests
-- `tests/pathBridgesRun.test.ts` `0d500161996744` boat under bridges
+- `tests/world.test.ts` `af8c6392c80f` boat and shimmer tests
+- `tests/pathBridgesRun.test.ts` `c8de6905b02c` boat under bridges
 - `tests/fingerprint.test.ts` `1d2c5c23497a` state dump
-- `tests/liveColours.test.ts` `fad0bcb098b2` live colour tests
+- `tests/liveColours.test.ts` `d7e438ad7907` live colour tests
 - `e2e/sandbox.spec.ts` `dddf1c884032` full run
-- `qa/playthrough.spec.ts` `f9aac3d43ac4` QA expectations
-- `README.md` `0f9ee6c1a6a8` player-facing text
-- `src/view/cargoBoat.ts` `fb641e425a65` the new boat model
-- `src/studio/boat.ts` `5326d1a37776` the boat studio scene
-- `tests/cargoBoat.test.ts` `33910f0584e5` model size, colours, dry hold
+- `qa/playthrough.spec.ts` `9e94d77fde68` QA expectations
+- `README.md` `4a735d2d3603` player-facing text
+- `src/view/cargoBoat.ts` `960954244424` the new boat model
+- `src/studio/boat.ts` `7271dfe33d8a` the boat studio scene
+- `tests/cargoBoat.test.ts` `a224ef8707a5` model size, colours, dry hold
+- `src/core/boatPose.ts` `34ab9b034d88` how the boat lies on a track
+- `src/view/boatView.ts` `a65971cd7e9c` the boat in the world

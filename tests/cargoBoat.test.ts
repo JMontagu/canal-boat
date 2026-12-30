@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BOAT_STYLE, CargoBoat, HOLD_FLOOR } from '../src/view/cargoBoat';
-import { BOAT_SINK, BOAT_SWAY } from '../src/view/structures';
+import { poseOn } from '../src/core/boatPose';
+import { LOCK_BOW } from '../src/core/boat';
+import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
+import { edgeOf } from '../src/core/earthworks';
+import type { Pt } from '../src/core/heightmap';
+import { BOAT_SINK, BOAT_SWAY, CargoBoat, HOLD_FLOOR } from '../src/view/cargoBoat';
+import { World } from '../src/view/world';
+import { dig, makeGame } from './helpers';
 
 const size = (boat: CargoBoat): THREE.Vector3 => {
   boat.group.updateMatrixWorld(true);
@@ -14,14 +20,14 @@ const colour = (boat: CargoBoat, name: string): string => {
 };
 
 describe('the cargo boat model', () => {
-  it('boat-and-completion AC-8: is as long, rudder included, and as wide as its style', () => {
+  it('boat-and-completion AC-8: is as long, rudder included, and as wide as the settings', () => {
     const s = size(new CargoBoat());
-    expect(s.z).toBeCloseTo(BOAT_STYLE.boat.length, 2);
-    expect(s.x).toBeCloseTo(BOAT_STYLE.boat.beam, 2);
+    expect(s.z).toBeCloseTo(DEFAULT_CONFIG.boat.length, 2);
+    expect(s.x).toBeCloseTo(DEFAULT_CONFIG.boat.beam, 2);
   });
 
   it('takes a new size and colours, without being rebuilt', () => {
-    const style = structuredClone(BOAT_STYLE);
+    const style = cloneConfig(DEFAULT_CONFIG);
     const boat = new CargoBoat(style);
     const geometry = (boat.group.getObjectByName('hull') as THREE.Mesh).geometry;
     style.boat.length = 8;
@@ -39,8 +45,92 @@ describe('the cargo boat model', () => {
   });
 
   it('keeps the water, at its highest on the rocking boat, out of the hold', () => {
-    const half = BOAT_STYLE.boat.length / 2;
+    const half = DEFAULT_CONFIG.boat.length / 2;
     const water = BOAT_SINK + 0.02 + BOAT_SWAY.bob + half * Math.sin(BOAT_SWAY.pitch);
     expect(HOLD_FLOOR).toBeGreaterThan(water);
+  });
+});
+
+/** Every point of the boat as it is drawn, in the world. */
+function pointsOf(group: THREE.Object3D): THREE.Vector3[] {
+  group.updateMatrixWorld(true);
+  const out: THREE.Vector3[] = [];
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.userData.noShimmer) return;
+    const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+    for (let k = 0; k < pos.count; k++)
+      out.push(new THREE.Vector3().fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld));
+  });
+  return out;
+}
+
+describe('the cargo boat in the lock', () => {
+  it('boat-and-completion AC-9: touches no wall, gate or lining, waiting and leaving', () => {
+    const { game, cfg, map } = makeGame(7);
+    const world = new World(new THREE.Scene(), game, cfg);
+    dig(game, map.route);
+    const meshes: THREE.Mesh[] = [];
+    world.lock.group.traverse((o) => {
+      if (o instanceof THREE.Mesh && !o.userData.noShimmer) meshes.push(o);
+    });
+    const { pos, dir } = map.lock;
+    const p = new THREE.Vector3();
+    let time = 0;
+    const check = (): number => {
+      world.group.updateMatrixWorld(true);
+      const points = pointsOf(world.boat.group);
+      let farthest = -Infinity;
+      for (const v of points) {
+        const along = (v.x - pos.x) * dir.x + (v.z - pos.z) * dir.z;
+        const across = (v.x - pos.x) * -dir.z + (v.z - pos.z) * dir.x;
+        farthest = Math.max(farthest, along);
+        // Within the supply canal's lining, which stands 1.39 either side.
+        if (along < -2.2 && Math.abs(across) >= 1.39)
+          expect.fail(`over the lining at ${along.toFixed(2)} along`);
+      }
+      for (const m of meshes) {
+        m.geometry.computeBoundingBox();
+        const box = m.geometry.boundingBox!;
+        const reach = box.clone().applyMatrix4(m.matrixWorld);
+        const inverse = m.matrixWorld.clone().invert();
+        for (const v of points) {
+          if (reach.containsPoint(v) && box.containsPoint(p.copy(v).applyMatrix4(inverse)))
+            expect.fail(`the boat meets the lock at ${time.toFixed(2)}s`);
+        }
+      }
+      return farthest;
+    };
+    // A whole bob and roll, waiting.
+    for (let i = 0; i < 40; i++, time += 0.2) {
+      world.update(0.2, time, 0);
+      // Shut gates: their faces are a little over 2 downstream of the lock's middle.
+      expect(check()).toBeLessThan(2.05);
+    }
+    game.toggleLock();
+    world.lock.setOpen(true);
+    for (let i = 0; i < 150 && game.lockRun.boat.s < LOCK_BOW + 8; i++) {
+      game.update(1 / 60);
+      time += 1 / 60;
+      world.update(1 / 60, time, 0);
+      check();
+    }
+    expect(game.lockRun.boat.s).toBeGreaterThan(LOCK_BOW + 6);
+  }, 120_000);
+});
+
+describe('the cargo boat on the tightest bend', () => {
+  it('boat-and-completion AC-11: no part of it passes over either bank', () => {
+    const R = DEFAULT_CONFIG.canal.minRadius;
+    const arc = (s: number): Pt => ({ x: R * Math.sin(s / R), z: R * (1 - Math.cos(s / R)) });
+    const boat = new CargoBoat();
+    let worst = 0;
+    for (let mid = 4; mid < 12; mid += 0.5) {
+      const pose = poseOn(arc, mid, DEFAULT_CONFIG.boat.length);
+      boat.place(pose.pt, 0, pose.dir, mid);
+      for (const v of pointsOf(boat.group))
+        worst = Math.max(worst, Math.abs(Math.hypot(v.x, v.z - R) - R));
+    }
+    expect(worst).toBeGreaterThan(0.5);
+    expect(worst).toBeLessThan(edgeOf(DEFAULT_CONFIG.canal));
   });
 });

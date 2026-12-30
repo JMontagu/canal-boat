@@ -154,8 +154,8 @@ The build updates these specs in the same change:
 - [x] AC-4: The towpath runs unbroken under the arch at its usual height, never narrower than
       `towpath.minWidth`, touching no masonry, with at least `bridge.headroom` above it, also where
       the bed climbs. (check: unit test: `tests/bridgeShape.test.ts` and `tests/pathOverWorks.test.ts` › "bridges AC-4: …")
-- [x] AC-5: The boat, with its passengers, passes under every bridge without touching the masonry or
-      the towpath; today the passengers clip the arch. (check: unit test: `tests/pathBridgesRun.test.ts` › "bridges AC-5: …")
+- [x] AC-5: The boat, mast and stovepipe included, passes under every bridge without touching the
+      masonry or the towpath. (check: unit test: `tests/pathBridgesRun.test.ts` › "bridges AC-5: …")
 - [x] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
       the keystone last; the frame stands until the keystone is in, and none of it is left at the
       end. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-6: …")

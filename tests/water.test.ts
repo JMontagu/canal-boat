@@ -134,8 +134,8 @@ describe('boatStopDistance', () => {
   const bed = [5, 5, 5, 5, 5.2, 5.4, 5.6, 5.8, 6, 6.2];
   const dist = bed.map((_, i) => 3 + i * 0.5);
 
-  it('goes to the very end when the water reaches the end of the canal', () => {
-    expect(boatStopDistance([5, 5, 5], [3, 3.5, 4], H, 1, T, 3, 0.6, 1.8)).toBe(4);
+  it('boat-and-completion AC-2: stops the clearance short of the end of a fully wet canal', () => {
+    expect(boatStopDistance([5, 5, 5], [3, 3.5, 4], H, 1, T, 3, 0.6, 0.2)).toBeCloseTo(3.8);
   });
 
   it('stops short, with the bow at the last deep-enough sample, when the water is stopped', () => {

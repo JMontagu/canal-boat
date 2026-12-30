@@ -52,8 +52,8 @@ being built for people, who welcome the boat.
 - **People:** small low-poly figures in period dress (tricorn hats, bonnets and skirts), adults and
   children. Six wait on the quay facing the water as a mixed group, and villagers stand about on the
   green. They sway a little, out of step with each other.
-- When the boat docks, the crowd and the arriving passengers throw up their arms, wave and hop,
-  then calm down once the boat has gone.
+- When the boat docks, the crowd throw up their arms, wave and hop, then calm down once the
+  boat has gone. Nobody comes ashore from it.
 
 ## Acceptance criteria
 

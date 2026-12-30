@@ -51,6 +51,7 @@ function scene() {
     bridges: world.pathBridges.group,
     'green path': world.villageGroup,
     sky,
+    boat: world.boat.group,
   };
   /** The parts of the world that draw with `colour` now. */
   const using = (colour: string): string[] => {
@@ -93,6 +94,9 @@ const USES: Record<Colour, string[]> = {
   skyCloud: ['water', 'sky'],
   skyHorizon: ['water', 'sky'],
   shadowTint: ['water', 'sky', 'shade'],
+  boatHull: ['boat'],
+  boatTimber: ['boat'],
+  boatCloth: ['boat'],
 };
 
 describe('look-and-feel AC-15: changing a natural colour live', () => {

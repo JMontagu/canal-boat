@@ -1,12 +1,10 @@
-import { createPassengers } from '../src/view/people';
-import { DECK_SPOTS } from '../src/view/world';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { dist } from '../src/core/geometry';
 import type { Pt } from '../src/core/heightmap';
 import { bridgeShape, soffitAt } from '../src/core/bridgeShape';
-import { BOAT_SINK, BOAT_SWAY, BoatModel } from '../src/view/structures';
+import { BOAT_SWAY, CargoBoat } from '../src/view/cargoBoat';
 import { dig, makeGame, settle, surveyDig } from './helpers';
 
 /** Seed 7's route crosses the village path near both ends, so it gets two bridges. */
@@ -70,13 +68,13 @@ describe('water and the boat under path bridges (village-path AC-12)', () => {
   });
 
   it('the boat, at the top of its bob and rocking either way, fits under the arch', () => {
-    const boat = new BoatModel();
+    const boat = new CargoBoat();
     const level = 0;
     // Headed along the canal (+z), with the arch across it (x).
     for (const roll of [-1, 1]) {
       for (const pitch of [-1, 1]) {
-        boat.place({ x: 0, z: 0 }, level - BOAT_SINK, { x: 0, z: 1 }, 0);
-        boat.group.position.y = level - BOAT_SINK + BOAT_SWAY.bob;
+        boat.place({ x: 0, z: 0 }, level, { x: 0, z: 1 }, 0);
+        boat.group.position.y += BOAT_SWAY.bob;
         const inner = boat.group.children[0] as THREE.Group;
         inner.rotation.set(pitch * BOAT_SWAY.pitch, 0, roll * BOAT_SWAY.roll);
         boat.group.updateMatrixWorld(true);
@@ -98,50 +96,49 @@ describe('water and the boat under path bridges (village-path AC-12)', () => {
   });
 });
 
-describe('the boat and its passengers under the bridges of 12 seeds', () => {
-  /** The boat as it sails, with its passengers standing on the deck. */
-  const laden = (): THREE.Group => {
-    const boat = new BoatModel();
-    const crowd = createPassengers();
-    crowd.people.forEach((person, k) => {
-      person.group.position.set(...(DECK_SPOTS[k] as [number, number, number]));
-      boat.group.add(person.group);
-    });
-    return boat.group;
-  };
-
-  it('bridges AC-5: they pass under every bridge, clear of the masonry and the towpath', () => {
-    const boat = laden();
+describe('the boat under the bridges of 12 seeds', () => {
+  it('boat-and-completion AC-10, bridges AC-5: passes under every bridge, mast and stovepipe included', () => {
+    const boat = new CargoBoat();
+    const inner = boat.group.children[0] as THREE.Group;
     const v = new THREE.Vector3();
     let passed = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const { game, map } = makeGame(seed, (c) => (c.path.enabled = true));
+      const { game, map, cfg } = makeGame(seed, (c) => (c.path.enabled = true));
       dig(game, map.route);
       if (!game.site.connectedToDock) surveyDig(game, game.site.dockPoint);
-      const { samples } = game.site.path;
+      game.toggleLock();
+      const run = game.lockRun;
+      const prof = run.profile()!;
       for (const b of game.site.footpath.bridges) {
         passed++;
-        for (let i = Math.max(1, b.i - 6); i <= Math.min(samples.length - 1, b.i + 6); i++) {
-          const [a, p] = [samples[i - 1] as Pt, samples[i] as Pt];
-          const len = dist(a, p) || 1;
-          const way = { x: (p.x - a.x) / len, z: (p.z - a.z) / len };
-          boat.position.set(p.x, b.level - BOAT_SINK + BOAT_SWAY.bob, p.z);
-          boat.rotation.y = Math.atan2(way.x, way.z);
-          boat.updateMatrixWorld(true);
-          boat.traverse((o) => {
-            if (!(o instanceof THREE.Mesh)) return;
-            const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
-            for (let k = 0; k < pos.count; k++) {
-              v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
-              // In the bridge's own space: `u` towards the towpath, `z` along the canal.
-              const off = (v.x - b.at.x) * b.dir.x + (v.z - b.at.z) * b.dir.z;
-              const y = v.y - b.level;
-              if (y <= 0 || Math.abs(off) > b.width / 2) continue;
-              const across = (v.x - b.at.x) * b.dir.z - (v.z - b.at.z) * b.dir.x + shape.crown;
-              expect(soffitAt(shape, across) - y, `seed ${seed}`).toBeGreaterThan(0.05);
-              expect(Math.abs(across), `seed ${seed}`).toBeLessThan(shape.channel / 2);
-            }
-          });
+        // The boat on its own track, its middle from well before the bridge to well past it.
+        const near = prof.dist[b.i] as number;
+        for (let mid = near - 8; mid <= near + 8; mid += 0.25) {
+          run.boat.s = mid + cfg.boat.length / 2;
+          const pose = run.boatPose();
+          for (const [roll, pitch] of [
+            [-1, -1],
+            [1, 1],
+          ] as const) {
+            boat.place(pose.pt, b.level, pose.dir, 0);
+            boat.group.position.y += BOAT_SWAY.bob;
+            inner.rotation.set(pitch * BOAT_SWAY.pitch, 0, roll * BOAT_SWAY.roll);
+            boat.group.updateMatrixWorld(true);
+            boat.group.traverse((o) => {
+              if (!(o instanceof THREE.Mesh)) return;
+              const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+              for (let k = 0; k < pos.count; k++) {
+                v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+                // In the bridge's own space: `u` towards the towpath, `z` along the canal.
+                const off = (v.x - b.at.x) * b.dir.x + (v.z - b.at.z) * b.dir.z;
+                const y = v.y - b.level;
+                if (y <= 0 || Math.abs(off) > b.width / 2) continue;
+                const across = (v.x - b.at.x) * b.dir.z - (v.z - b.at.z) * b.dir.x + shape.crown;
+                if (soffitAt(shape, across) - y <= 0.05 || Math.abs(across) >= shape.channel / 2)
+                  expect.fail(`seed ${seed}: at ${across.toFixed(2)} across, ${y.toFixed(2)} up`);
+              }
+            });
+          }
         }
       }
     }

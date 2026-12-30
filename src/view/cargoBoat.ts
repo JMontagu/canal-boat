@@ -1,6 +1,6 @@
 import * as THREE from 'three';
+import { DEFAULT_CONFIG, type Config } from '../core/config';
 import type { Pt } from '../core/heightmap';
-import { BOAT_SINK, BOAT_SWAY } from './structures';
 import { sunlit } from './sunlit';
 
 /**
@@ -8,24 +8,17 @@ import { sunlit } from './sunlit';
  * with a canvas cloth on hoops, barrels and sacks, a small plank cabin with a stovepipe, a big
  * wooden rudder with a curved tiller, and the short towing mast. Nobody is aboard.
  *
- * It is built once at `LENGTH` by `BEAM` and scaled to its style, so a change reshapes it
+ * It is built once at `LENGTH` by `BEAM` and scaled to the settings, so a live change reshapes it
  * without rebuilding (and the hover shimmer's shells follow). The origin is the bottom of the
  * hull at its middle, and the bow points to local +z.
  */
 
-/** The size and colours of a boat, shaped as the settings will hold them. */
-export interface BoatStyle {
-  boat: { length: number; beam: number };
-  /** Its tarred hull, bare oak and canvas. */
-  look: { boatHull: string; boatTimber: string; boatCloth: string };
-}
+/** How far the boat's origin sits below the water's surface. */
+export const BOAT_SINK = 0.13;
+/** Largest bob up and down, and roll and pitch in radians, as `place` rocks the boat. */
+export const BOAT_SWAY = { bob: 0.03, roll: 0.025, pitch: 0.015 };
 
-export const BOAT_STYLE: BoatStyle = {
-  boat: { length: 6, beam: 1 },
-  look: { boatHull: '#2b2520', boatTimber: '#8f7a5c', boatCloth: '#cabd9c' },
-};
-
-/** The size the model is built at. The style's length and beam scale it from here. */
+/** The size the model is built at. `boat.length` and `boat.beam` scale it from here. */
 const LENGTH = 6;
 const BEAM = 1;
 /** Half-width of the planking; the rubbing strake takes it out to half the beam. */
@@ -426,7 +419,7 @@ export class CargoBoat {
   private readonly inner = new THREE.Group();
   private readonly mats = new Map<Bucket, THREE.MeshStandardMaterial>();
 
-  constructor(style: BoatStyle = BOAT_STYLE) {
+  constructor(cfg: Config = DEFAULT_CONFIG) {
     for (const [bucket, geo] of geometries()) {
       const mat = sunlit(
         new THREE.MeshStandardMaterial({
@@ -446,11 +439,11 @@ export class CargoBoat {
       this.inner.add(mesh);
     }
     this.group.add(this.inner);
-    this.configure(style);
+    this.configure(cfg);
   }
 
-  /** Take the size and colours of a style. */
-  configure({ boat, look }: BoatStyle): void {
+  /** Take the size and colours from the settings. */
+  configure({ boat, look }: Config): void {
     this.inner.scale.set(boat.beam / BEAM, 1, boat.length / LENGTH);
     this.mats.get('hull')?.color.set(look.boatHull);
     this.mats.get('timber')?.color.set(look.boatTimber);
