@@ -1,3 +1,5 @@
+import { shapeOver, SPLAY, wingAt } from './bridgeShape';
+import type { PathBridge } from './footpath';
 import type { Config } from './config';
 import { edgeOf, type Reach } from './earthworks';
 import type { Heightmap, Pt } from './heightmap';
@@ -126,6 +128,26 @@ export function rect(at: Pt, dir: Pt, halfAcross: number, halfAlong: number): Sh
   };
 }
 
+/** The ground a bridge stands on: its deck across the canal, widening as the wing walls splay. */
+function bridgeGround(b: PathBridge, cfg: Pick<Config, 'bridge' | 'towpath'>): Shape {
+  const wing = wingAt(shapeOver(b, cfg.bridge, cfg.towpath));
+  const deck = rect(b.at, b.dir, b.halfSpan, b.width / 2);
+  const splayed = Math.max(1e-6, b.halfSpan - wing);
+  return {
+    gap: (p) => {
+      const dx = p.x - b.at.x;
+      const dz = p.z - b.at.z;
+      const across = Math.abs(-dx * b.dir.z + dz * b.dir.x);
+      const out = Math.max(0, Math.min(across, b.halfSpan) - wing) / splayed;
+      return Math.hypot(
+        Math.max(0, Math.abs(dx * b.dir.x + dz * b.dir.z) - b.width / 2 - SPLAY * out),
+        Math.max(0, across - b.halfSpan),
+      );
+    },
+    nearest: deck.nearest,
+  };
+}
+
 /** Something the works cut down, and the nearest point of the works, which it falls away from. */
 export interface CutDown {
   index: number;
@@ -176,7 +198,7 @@ export function lineFootprint(
   const shapes: Shape[] = [];
   if (points.length > 0) shapes.push(band(points, reach ?? edgeOf(cfg.canal)));
   if (works) {
-    for (const b of works.bridges) shapes.push(rect(b.at, b.dir, b.halfSpan, b.width / 2));
+    for (const b of works.bridges) shapes.push(bridgeGround(b, cfg));
     for (const s of newStretches(before, works.points)) shapes.push(band(s, cfg.path.width / 2));
     for (const r of hm ? works.ramps : []) {
       const { line, reach: sides } = rampGround(hm as Heightmap, r, cfg.canal);

@@ -165,12 +165,15 @@ export class SurveyGuide {
   private readonly sealTex = waxSealTexture();
   private readonly disposables: Array<{ dispose(): void }> = [];
 
-  constructor(private readonly hm: Heightmap) {
+  constructor(
+    private readonly hm: Heightmap,
+    seed = 0,
+  ) {
     const own = <T extends { dispose(): void } | null>(x: T): T => {
       if (x) this.disposables.push(x);
       return x;
     };
-    this.cutouts = new PathCutouts(hm, { ink: INK.valid, paper: INK.parchment });
+    this.cutouts = new PathCutouts(hm, { ink: INK.valid, paper: INK.parchment }, seed);
 
     // Parchment wash under the line.
     const index: number[] = [];
@@ -448,7 +451,7 @@ export class SurveyGuide {
     this.updateStakes(state.flags, time, cfg.survey.markerSize);
 
     // The bridges and re-routed path the line would need, as paper cut-outs on the ground.
-    this.cutouts.update(showTool && surveying ? state.pathSketch : null, cfg.path.width);
+    this.cutouts.update(showTool && surveying ? state.pathSketch : null, cfg);
   }
 
   /** Total stakes currently standing. */

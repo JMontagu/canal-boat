@@ -119,7 +119,7 @@ function build(): void {
     },
   });
   world = new World(scene, game, cfg);
-  guide = new SurveyGuide(game.site.hm);
+  guide = new SurveyGuide(game.site.hm, game.site.map.seed);
   scene.add(guide.group);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;

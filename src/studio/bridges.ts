@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bridgeShape, laneAt, type BridgeShape } from '../core/bridgeShape';
+import { bridgeShape, laneAt, SPLAY, type BridgeShape } from '../core/bridgeShape';
 import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import {
   cuttingReach,
@@ -11,7 +11,7 @@ import {
 } from '../core/earthworks';
 import type { Heightmap, Pt } from '../core/heightmap';
 import { standingElevation } from '../view/bridgeInk';
-import { createBridgeModel, SPLAY, type BridgeMaterial } from '../view/bridgeModel';
+import { createBridgeModel, type BridgeMaterial } from '../view/bridgeModel';
 import { GrassField } from '../view/grass';
 import { Hachures } from '../view/hachures';
 import { BoatModel, BOAT_SINK } from '../view/structures';

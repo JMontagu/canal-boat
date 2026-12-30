@@ -250,7 +250,7 @@ describe('humpback bridges on made land', () => {
       expect(game.time - t0).toBeGreaterThanOrEqual(takes);
       expect(game.time - t0).toBeLessThan(takes + 0.05);
     }
-    expect(DEFAULT_CONFIG.bridge.buildTime).toBeLessThan(1);
+    expect(DEFAULT_CONFIG.bridge.buildTime).toBe(3);
   });
 
   it('bridges AC-8: the new stretch of path meets the bridge as its last beat ends', () => {

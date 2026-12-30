@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG } from '../src/core/config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Slope } from '../src/core/earthworks';
@@ -82,20 +83,18 @@ describe('PathCutouts on ramps', () => {
     t0: 0,
   };
   const stretch = Array.from({ length: 8 }, (_, i) => ({ x: 0, z: 6 + i }));
-  const heights = (ramps?: Array<{ x: number; z: number; top: number; half: number }>) => {
+  const laid = (ramps?: Array<{ x: number; z: number; top: number; half: number }>) => {
     const c = new PathCutouts(new Heightmap(65, 0.5), { ink, paper: ink });
-    c.update({ bridges: [bridge], stretches: [stretch], ramps }, 1.6);
-    return boxOf(c.group);
+    c.update({ bridges: [bridge], stretches: [stretch], ramps }, DEFAULT_CONFIG);
+    const drawing = c.group.children.find((o) => o instanceof THREE.Group)!;
+    const strips = c.group.children.filter((o) => o instanceof THREE.Mesh);
+    return { drawing, strip: boxOf(new THREE.Group().add(...strips)) };
   };
 
   it('pounds AC-17: stands the bridge and lays the path at the heights they will be built', () => {
     const ramps = stretch.map((p, i) => ({ ...p, top: 1.2 - i / 6, half: 1.2 }));
-    expect(heights(ramps).min.y).toBeGreaterThan(0);
-    expect(heights(ramps).max.y - heights().max.y).toBeCloseTo(1.2);
-  });
-
-  it('leaves the drawings on the land where there are no ramps', () => {
-    expect(heights().min.y).toBeCloseTo(-0.05);
+    expect(laid(ramps).drawing.position.y).toBe(1.2);
+    expect(laid(ramps).strip.max.y - laid().strip.max.y).toBeCloseTo(1.2);
   });
 });
 

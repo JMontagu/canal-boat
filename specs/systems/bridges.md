@@ -1,7 +1,7 @@
 ---
 id: bridges
 title: Humpback bridges
-status: adopted
+status: built
 owner:
 updated: 2026-12-29
 code: [src/core/pathBridges.ts, src/core/bridgeSpan.ts, src/view/pathBridges.ts]
@@ -29,17 +29,19 @@ towpath pass under it, and how it is built.
 - **The hump:** the lane follows the top of the arch, climbing to a rounded crown and down again with
   no level stretch on top. It is steeper than the path is on open land, so it reads as a humpback.
 - **The approaches:** the ground rises to meet the bridge. An earth ramp on each side carries the path
-  up to the masonry in one even slope with the hump, usually 1 in 3. Where there is no room for that
+  up to the masonry in one even slope with the hump, usually about 1 in 2.7, so that the lane
+  ends at the height of the masonry's end walls and runs off them with no ledge. Where there is no room for that
   (a house, the canal, another crossing) the ramp may steepen, to 1 in 2 at most, but only beyond the
   masonry: over the arch the slope never changes. The ramps' sides slope
   like an embankment's and are bare earth, like the canal's banks.
 - **The arch** is a ring of wedge-shaped voussoirs with a keystone, springing from a thick abutment
-  on each bank.
+  on each bank. On each face the ring stands proud of the wall, deep enough to read
+  as cut wedges, and the keystone stands out furthest.
 - **The walls:** spandrel walls rise from the ring on each face. Beyond the abutments they carry on
   as straight wing walls that splay outward, coming down with the lane and holding back the earth of
   its ramps. Each wing ends in a plain, squat pier.
 - **The parapet:** a low wall along each side of the lane, following the hump in one smooth curve and
-  topped with heavy coping stones.
+  topped with heavy coping stones. Its courses and coping run with the slope of the deck, not level.
 - **The lane** over it is the village path's own worn earth, unbroken from one side to the other.
 - **Its size:** on level land the masonry is about 9 long, and about 17 with its ramps. The lane
   stands about 2.7 above the water at the crown.
@@ -82,7 +84,7 @@ towpath pass under it, and how it is built.
 ### How it is built
 
 After the crew has dug the line, the masons work along it as now (see
-[retaining-walls](retaining-walls.md)). A bridge goes up in under a second, in three beats that give
+[retaining-walls](retaining-walls.md)). A bridge goes up in about three seconds, in three beats that give
 the feel of how it was really done rather than each step of it:
 
 1. **Abutments and frame.** The abutments rise from the banks, and a timber frame (the centering)
@@ -110,7 +112,8 @@ the feel of how it was really done rather than each step of it:
 - It is cut to the masonry's outline, as long as the masonry, and stands on its edge across the canal
   with the arch whole on the middle panel, so its creases move to suit the arch. Its two wings both
   fold forward, toward the inked face, like an opened triptych, not one forward and one back in a
-  zig-zag as before.
+  zig-zag as before. The inked face looks back toward the canal's end, where the line is surveyed
+  from.
 - Its ink lines tell brick from stone: fine courses for brick, larger blocks for stone, in the same
   ink on the same paper.
 - The pinch is not drawn: it always comes with a bridge, so the bridge's drawing stands for it.
@@ -156,23 +159,26 @@ The build updates these specs in the same change:
 - [x] AC-6: The three beats follow one another in order. The ring closes evenly from both sides with
       the keystone last; the frame stands until the keystone is in, and none of it is left at the
       end. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-6: …")
-- [x] AC-7: A bridge takes `bridge.buildTime`, under a second by default, and digging, the lock and
+- [x] AC-7: A bridge takes `bridge.buildTime`, 3 seconds by default, and digging, the lock and
       undo are blocked until it is finished. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-7: …")
 - [x] AC-8: The new stretch of path meets the bridge as its last beat ends. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-8: …")
 - [x] AC-9: Undo removes the bridge and restores the land and the channel exactly; redo brings back
       the finished bridge at once. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-9: …")
-- [ ] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then
+- [x] AC-10: The survey's paper bridge has the size, place, outline and material of the bridge then
       built, with the arch whole on its middle panel and both wings folded toward the inked face.
-      Exactly the trees and flowers in its way are marked and then cleared. (check: unit test)
+      Exactly the trees and flowers in its way are marked and then cleared. (check: unit test:
+      `tests/surveyGuide.test.ts`, `tests/footprint.test.ts` and `tests/clearingPreview.test.ts` ›
+      "bridges AC-10: …")
 - [x] AC-11: Changing any `bridge` setting live reshapes the bridges already standing, and undo and
       redo still restore the land exactly. (check: unit test: `tests/pathOverWorks.test.ts` › "bridges AC-11: …")
 - [x] AC-12: On every tested seed the guaranteed route still fills to the dock with its bridges
       built, and a straight dig over the hill still stalls. (check: unit test: `tests/towpath.test.ts` › "bridges AC-12: …", `tests/mapgen.test.ts` › "bridges AC-12")
 - [x] AC-13: No plan of bridges, ramps, walls and re-routes takes longer than 0.5 s, as in pounds
       AC-18. (check: manual, 2026-12-29: 720 aims on seeds 1 to 12, slowest 36 ms, 57 ms before)
-- [ ] AC-14: The owner approves the studio sheets before the bridge goes into the world, and QA
+- [x] AC-14: The owner approves the studio sheets before the bridge goes into the world, and QA
       playthrough screenshots show a finished bridge with the towpath under it, and one with its
-      frame up. (check: manual)
+      frame up. (check: manual, 2026-12-29: studio sheets approved; `qa/playthrough.spec.ts` ›
+      "QA close-up of a bridge going up")
 - [x] AC-15: All of a map's bridges are of one material, the same each time for a seed, and seeds 1 to
       12 include both. (check: unit test: `tests/bridgeShape.test.ts` › "bridges AC-15: …")
 - [x] AC-16: At the default settings, on level land with room, a bridge's masonry is no more than 9.5
@@ -200,11 +206,11 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 - `bridge.towpath` (1.2): the towpath's width under the arch, held at `towpath.minWidth` or more.
 - `bridge.headroom` (1.6): the least height of the arch above the towpath.
 - `bridge.length` (9): the length of the masonry on level land, end to end.
-- `bridge.grade` (0.33, 1 in 3): the slope of the hump and its ramps where there is room.
+- `bridge.grade` (0.37, about 1 in 2.7): the slope of the hump and its ramps where there is room.
 - `bridge.maxGrade` (0.5, 1 in 2): the steepest a ramp may be in a tight place. Where a re-routed path runs is
   settled when its line is dug, so a live change moves the bridge's ends but not the re-route.
 - `bridge.parapet` (1.0): the parapet's height above the lane.
-- `bridge.buildTime` (0.9 s): how long one bridge takes, shared equally by the three beats. Applies
+- `bridge.buildTime` (3 s): how long one bridge takes, shared equally by the three beats. Applies
   at once.
 - `bridge.brickShare` (0.5): the share of maps whose bridges are brick; 0 is always stone, 1 always
   brick. Applies at once.
@@ -230,6 +236,8 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
   under the arch.
 - 2026-12-29: A bridge takes under a second to build, about as now. The building needn't be fully
   accurate, only what is needed to see it, so the six historical steps first described are cut down.
+- 2026-12-29: After playing it, under a second was too fast and easily missed: a bridge now takes
+  3 seconds.
 - 2026-12-29: The canal is pinched at every bridge.
 - 2026-12-29: Brick or stone varies by map.
 - 2026-12-29: The masonry is plain: straight splayed wing walls and squat piers, with no pilasters
@@ -259,3 +267,6 @@ drained, as for the earthworks. Starting values, to be settled in the studio:
 ## Open questions
 
 -
+- 2026-12-29: Requested in play-testing. The slope went from 1 in 3 to about 1 in 2.7, so the lane
+  ends at the end walls' height; the arch ring stands proud on each face; and the parapet is coursed
+  with the deck.

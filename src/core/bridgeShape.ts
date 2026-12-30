@@ -22,8 +22,10 @@ type Towpath = Config['towpath'];
 /** The arch: a segment of a circle rising this much over its springing. */
 const RISE = 0.5;
 /** The voussoirs' depth. The keystone is a little deeper. */
-export const RING = 0.16;
-export const KEYSTONE = 0.2;
+export const RING = 0.125;
+/** The depth of the ring of stones that stands proud on each face of the arch, and its keystone. */
+export const FACE_RING = 0.34;
+export const KEYSTONE = 0.46;
 /** The lane over the crown of the intrados. */
 const COVER = 0.25;
 /** How far from the crown the lane rounds off before it runs straight. */
@@ -135,6 +137,26 @@ export function soffitAt(shape: BridgeShape, u: number): number {
  * at the end of the third beat.
  */
 export const groundShare = (t: number): number => Math.min(1, Math.max(0, (t * 3 - 2.45) / 0.55));
+
+/** How far from the crown the wing walls begin, and how far each splays out by its end. */
+export const WING = 2.4;
+export const SPLAY = 0.6;
+
+/** Where the wings of a bridge of this shape begin: beyond the arch, however wide it is. */
+export const wingAt = (shape: Pick<BridgeShape, 'half'>): number =>
+  Math.max(WING, shape.half + 0.3);
+
+/** The shape of the bridge standing as `b` says: its masonry's ends, their land and its width. */
+export function shapeOver(
+  b: { halfSpan: number; width: number; ends?: { left: number; right: number } },
+  bridge: BridgeSettings,
+  towpath: Parameters<typeof bridgeShape>[1],
+): BridgeShape {
+  const { left = 0, right = 0 } = b.ends ?? {};
+  const reach: [number, number] = [b.halfSpan, b.halfSpan];
+  const shape = bridgeShape(bridge, towpath, { reach, land: [left, right] });
+  return { ...shape, width: b.width };
+}
 
 export interface Pinch {
   /** The water's edge on the offside (negative) and on the towpath's side. */

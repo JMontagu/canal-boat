@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -871,4 +871,81 @@ test.describe('on a phone', () => {
   test('QA touch playthrough of seed 7 on a phone', async ({ page }) => {
     await play(page, phoneSteps, path.join(outDir, 'phone'), PHONE);
   });
+});
+
+/**
+ * A bridge close up: with its frame up, then finished, the towpath under it (bridges AC-14). Its
+ * build time is drawn out so that the frame can be photographed; the playthrough above runs at the
+ * game's own.
+ */
+test('QA close-up of a bridge going up, seed 7', async ({ page }) => {
+  test.skip(!!process.env.QA_APP_DIR, 'only for this checkout’s bridges');
+  const buildTime = 24;
+  await page.setViewportSize(VIEW);
+  await page.addInitScript(
+    ([seed, takes]) =>
+      localStorage.setItem(
+        'canal-boat-alpha-config',
+        JSON.stringify({
+          map: { seed },
+          camera: { inputMode: 'mouse' },
+          bridge: { buildTime: takes },
+        }),
+      ),
+    [SEED, buildTime],
+  );
+  await page.goto('/');
+  await page.waitForFunction(
+    () => window.__canalBoat !== undefined && !document.getElementById('loading'),
+    undefined,
+    { timeout: 60_000 },
+  );
+  const shots = path.join(outDir, 'bridge');
+  fs.mkdirSync(shots, { recursive: true });
+  const { route } = await points(page);
+  // Survey along the route a stretch at a time, until a line needs a bridge.
+  let bridges = 0;
+  for (let i = 5; i < route.length && bridges === 0; i += 6) {
+    await page.evaluate((to) => window.__canalBoat!.survey!(to.x, to.z), route[i]!);
+    // The line's path works are planned a moment after the aim: then the paper bridge is up.
+    await page.waitForTimeout(1500);
+    await page.evaluate((to) => window.__canalBoat!.survey!(to.x, to.z), route[i]!);
+    await page.waitForTimeout(500);
+    if (Number((await readState(page))!.previewBridges) > 0) {
+      await bringIntoView(page, [route[i]!], 1);
+      await page.mouse.wheel(0, -500);
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: path.join(shots, 'survey.jpg') });
+      await page.mouse.wheel(0, 500);
+    }
+    await page.evaluate(() => {
+      window.__canalBoat!.setTimeScale!(16);
+      window.__canalBoat!.approve!();
+    });
+    await page.waitForFunction(
+      () => {
+        const s = window.__canalBoat!.state();
+        if (Number(s.bridges) > 0) window.__canalBoat!.setTimeScale!(1);
+        return Number(s.bridges) > 0 || s.phase === 'idle';
+      },
+      undefined,
+      { timeout: 120_000 },
+    );
+    bridges = Number((await readState(page))!.bridges);
+  }
+  expect(bridges).toBeGreaterThan(0);
+  await bringIntoView(page, [(await points(page)).bridges[0]!.at], 1);
+  await page.mouse.wheel(0, -500);
+  // A shot every few seconds of the masons' work, the frame up in the middle ones.
+  for (let k = 0; (await readState(page))!.phase === 'building'; k++) {
+    await page.screenshot({ path: path.join(shots, `building-${k}.jpg`) });
+    const from = Number((await readState(page))!.time);
+    await fastWait(
+      page,
+      `window.__canalBoat.state().time >= ${from + buildTime / 6} || window.__canalBoat.state().phase === 'idle'`,
+      60_000,
+    );
+  }
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(shots, 'finished.jpg') });
 });

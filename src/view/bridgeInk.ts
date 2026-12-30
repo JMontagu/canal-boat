@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KEYSTONE, laneAt, RING, type BridgeShape } from '../core/bridgeShape';
+import { FACE_RING, KEYSTONE, laneAt, wingAt, type BridgeShape } from '../core/bridgeShape';
 import { mulberry32 } from '../core/noise';
 import type { BridgeMaterial } from '../core/bridgeShape';
 
@@ -9,8 +9,6 @@ const MARGIN = 0.4;
 /** The paper's foot below the water, and over the parapet at the crown. */
 const BELOW = 0.15;
 const OVER = 0.45;
-/** Where the wing walls begin, from the crown: the creases fall here, the arch whole between. */
-const WING = 2.4;
 /** How far each wing of the paper is folded toward the inked face. */
 export const WING_FOLD = Math.PI / 6;
 
@@ -32,9 +30,9 @@ export function elevationOf(shape: BridgeShape): Elevation {
   return {
     from,
     to,
-    height: shape.top + shape.parapet + OVER + BELOW,
+    height: Math.max(shape.top, ...shape.ends.map((x) => x.land)) + shape.parapet + OVER + BELOW,
     below: BELOW,
-    creases: [at(shape.crown - WING), at(shape.crown + WING)],
+    creases: [at(shape.crown - wingAt(shape)), at(shape.crown + wingAt(shape))],
   };
 }
 
@@ -145,7 +143,8 @@ export function elevationInk(
       line(3.5, [at(u + k * 0.3, -BELOW), at(u + k * 0.3, lip(u) + 0.3)]);
       line(3.5, [at(u - 0.3, lip(u) + 0.12), at(u + 0.3, lip(u) + 0.12)]);
     }
-    for (const u of [crown - WING, crown + WING]) line(2.5, [at(u, 0), at(u, lip(u) - 0.14)]);
+    const wing = wingAt(shape);
+    for (const u of [crown - wing, crown + wing]) line(2.5, [at(u, 0), at(u, lip(u) - 0.14)]);
 
     // The arch: abutment faces, then the ring and its voussoirs, the keystone deeper.
     const sweep = Math.asin(half / radius);
@@ -155,13 +154,13 @@ export function elevationInk(
       Array.from({ length: 33 }, (_, i) => ring(r, a0 + ((a1 - a0) * i) / 32));
     for (const k of [-1, 1]) line(4, [at(crown + k * half, -BELOW), ring(radius, k * sweep)]);
     line(4.5, arc(radius, -sweep, sweep));
-    line(2.5, arc(radius + RING, -sweep, sweep));
+    line(2.5, arc(radius + FACE_RING, -sweep, sweep));
     const n = material === 'brick' ? 37 : 15;
-    if (material === 'brick') line(1.6, arc(radius + RING / 2, -sweep, sweep));
+    if (material === 'brick') line(1.6, arc(radius + FACE_RING / 2, -sweep, sweep));
     const step = (sweep * 2) / n;
     for (let i = 0; i <= n; i++) {
       const angle = -sweep + i * step;
-      line(2.5, [ring(radius, angle), ring(radius + RING, angle)]);
+      line(2.5, [ring(radius, angle), ring(radius + FACE_RING, angle)]);
     }
     const k0 = -step / 2;
     line(3.5, [ring(radius, k0), ring(radius + KEYSTONE, k0)]);
@@ -220,13 +219,14 @@ export function standingElevation(
   const width = e.to - e.from;
   const c = Math.cos(WING_FOLD);
   const s = Math.sin(WING_FOLD);
+  const wing = wingAt(shape);
   /** Where the point `u` of the flat paper stands once the wings are folded. */
   const stood = (u: number): { x: number; z: number } => {
     const off = u - shape.crown;
-    if (Math.abs(off) <= WING) return { x: u, z: 0 };
+    if (Math.abs(off) <= wing) return { x: u, z: 0 };
     const k = Math.sign(off);
-    const past = Math.abs(off) - WING;
-    return { x: shape.crown + k * (WING + past * c), z: past * s };
+    const past = Math.abs(off) - wing;
+    return { x: shape.crown + k * (wing + past * c), z: past * s };
   };
   const edges = [0, ...e.creases, 1];
   const light = [0.82, 1, 0.9];

@@ -30,7 +30,18 @@ export interface Heap extends Pt {
    * the ground over the canal's own cut, so the way up has no notch in it, but only out from there.
    */
   from?: Pt & { out: Pt };
+  /**
+   * Set on a sloping ramp: how much its earth falls with each unit gone in x and in z, so that it
+   * goes on down ahead of the heap and is not level for the heap's whole half-width.
+   */
+  fall?: Pt;
+  /** How much of that fall is held off, for a heap lying behind where the slope starts. */
+  hold?: number;
 }
+
+/** A heap's height at (dx, dz) from it, before its sides slope away. */
+export const topAt = (h: Heap, dx: number, dz: number): number =>
+  h.top - Math.max(0, h.fall ? dx * h.fall.x + dz * h.fall.z - (h.hold ?? 0) : 0);
 
 /** How far back into the masonry a ramp's earth reaches, so the grid leaves no dip at its end. */
 export const UNDER = 0.5;
@@ -451,9 +462,12 @@ export class EarthField {
           const track = this.track[idx] as number;
           const past = beyond < -hm.spacing / 2 && s.towpath ? hm.spacing / s.towpath.width : 0;
           if ((this.channel[idx] as number) < RIM_AT && !(track >= -past && track <= 1 + past))
-            this.lift[idx] = Math.max(this.lift[idx] as number, heapAt(d, h.top, h.half, s.canal));
+            this.lift[idx] = Math.max(
+              this.lift[idx] as number,
+              heapAt(d, topAt(h, dx, dz), h.half, s.canal),
+            );
         }
-        this.raise(idx, heapAt(d, h.top, h.half, s.canal));
+        this.raise(idx, heapAt(d, topAt(h, dx, dz), h.half, s.canal));
         touched?.(idx);
       });
     });
