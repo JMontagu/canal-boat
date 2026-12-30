@@ -16,12 +16,12 @@ dock; `boat.delay` measured from the bow; `boat.bowClearance` 0.2 ahead of the b
 
 ## Stages
 
-| #   | Stage                                                                                    | ACs                     | State                                             |
-| --- | ---------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------- |
-| 1   | The new model in the studio                                                              | 8                       | built; waiting for the owner to approve the sheet |
-| 2   | Into the world: settings, placement by two track points, waiting and stopping by the bow | 1, 2, 9, 10, 11, 12, 13 | to do                                             |
-| 3   | No mooring, no passengers, cheering                                                      | 3, 4, 5, 6, 7           | to do                                             |
-| 4   | Steering wide at the dock corner, final QA                                               | 15, 14                  | to do                                             |
+| #   | Stage                                                                                    | ACs                     | State                               |
+| --- | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- |
+| 1   | The new model in the studio                                                              | 8                       | finished: sheet approved 2026-12-30 |
+| 2   | Into the world: settings, placement by two track points, waiting and stopping by the bow | 1, 2, 9, 10, 11, 12, 13 | to do                               |
+| 3   | No mooring, no passengers, cheering                                                      | 3, 4, 5, 6, 7           | to do                               |
+| 4   | Steering wide at the dock corner, final QA                                               | 15, 14                  | to do                               |
 
 What stage 2 needs to know:
 
@@ -35,7 +35,8 @@ What stage 2 needs to know:
   exclusion. Stage 2 then makes `CargoBoat` a `View` and deletes `BoatModel` from `structures.ts`,
   which `src/studio/bridges.ts` also uses (its sheets in `docs/studio` will change).
 - `place` takes the water's surface height and applies `BOAT_SINK` itself, unlike `BoatModel.place`.
-- The owner approves `docs/studio/boat.jpg` before stage 2 starts.
+- The owner approved the sheet as it is (`docs/studio/boat.jpg`), and one branch per later stage:
+  `boat-world`, `boat-passing`, `boat-steering`, stacked on `claude/optimistic-keller-ibgs40`.
 
 ## Verdicts
 
