@@ -138,6 +138,23 @@ describe('where the bridge meets the ground', () => {
     }
   });
 
+  it('bridges AC-3: where the offside bank is built out over the water, none of the water shows through', () => {
+    // The water lies just over the level, as far as the canal's own edge.
+    const surface = 0.02;
+    for (let z = -end + 0.05; z < end; z += 0.1) {
+      const { offside } = pinchAt(shape, z, water, cfg.towpath);
+      if (offside + water < 0.15) continue;
+      for (let x = -water; x < offside - 0.05; x += 0.1) {
+        ray.set(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
+        const hit = ray.intersectObjects(shown(), false)[0]!;
+        const at = `x ${x.toFixed(2)} z ${z.toFixed(2)}`;
+        expect(hit.point.y, at).toBeGreaterThan(surface + 0.02);
+        const fade = (hit.object as THREE.Mesh).geometry.getAttribute('aFade');
+        if (fade) expect(fade.getX(hit.face!.a), at).toBe(1);
+      }
+    }
+  });
+
   it('bridges AC-4: the towpath side is covered from the ledge back over the old track', () => {
     // Within about 1.2 of the pinch's ends the ledge dips under the land, which is the surface there.
     for (const z of [-end + 1.4, ...along.slice(1, -1), end - 1.4]) {

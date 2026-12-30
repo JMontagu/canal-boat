@@ -525,6 +525,8 @@ const BANK_FALL = 0.25;
 /** How deep the bank's ends go down into the land, and over what length. */
 const DIVE = 0.5;
 const DIVE_LONG = 1.2;
+/** How far past the water's edge the offside bank stays level. */
+const SHORE = 0.12;
 /** Over what width the banks give way to the land at their backs. */
 const BLEND = 0.35;
 
@@ -583,10 +585,14 @@ function addPinch(
   /** 0 at the pinch's two ends, 1 from `long` in from them. */
   const inward = (z: number, long: number): number =>
     Math.min(1, Math.max(0, (end - Math.abs(z)) / long));
+  /** How far the offside bank is built out over the water at `z`. */
+  const builtOut = (z: number): number => pinchAt(shape, z, water, cfg.towpath).offside + water;
   const at = zs.map((z) => ({
     z,
     ...pinchAt(shape, z, water, cfg.towpath),
-    bank: BANK - DIVE * (1 - inward(z, DIVE_LONG)),
+    // Over the water the bank stays clear of it; its ends go down only as it comes back to the
+    // canal's own edge.
+    bank: BANK - DIVE * (1 - Math.max(inward(z, DIVE_LONG), Math.min(1, builtOut(z) / 0.15))),
     // The towpath and its stonework dip at their ends, under the land's own towpath, together:
     // one closed shape that rises out of the ground with no step.
     top: height - DIVE * (1 - inward(z, DIVE_LONG)),
@@ -643,18 +649,21 @@ function addPinch(
   sheet((p) => p.outer, covered, top, top, [1, 1], across);
   // Behind the old track it breaks up into the land.
   sheet(covered, (p) => covered(p) + BLEND, top, top, [1, 0], across);
+  // The bank is level out to just past the water's edge, and only beyond that, over land, slopes
+  // away and breaks up into it: anywhere nearer, the water would show through.
   const landward = -(water + BANK_BACK);
+  const shore = -(water + SHORE);
   sheet(
     () => landward,
-    () => landward + BLEND,
+    () => shore,
     (p) => p.bank - BANK_FALL,
-    (p) => p.bank - BANK_FALL * (1 - BLEND / (p.offside - landward)),
+    (p) => p.bank,
     [0, 1],
   );
   sheet(
-    () => landward + BLEND,
+    () => shore,
     (p) => p.offside,
-    (p) => p.bank - BANK_FALL * (1 - BLEND / (p.offside - landward)),
+    (p) => p.bank,
     (p) => p.bank,
   );
   // Each face, with a row of dressed stone along its top.
