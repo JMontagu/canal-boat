@@ -221,8 +221,11 @@ export class Game {
     return true;
   }
 
-  /** Approve the survey line. The line is then cleared, dug and built on. */
-  approveSurvey(): boolean {
+  /**
+   * Approve the survey line. The line is then cleared, dug and built on, the digging starting no
+   * sooner than `wait` seconds from now.
+   */
+  approveSurvey(wait = 0): boolean {
     if (!this.surveying) return false;
     const points = this.surveyor.approve();
     if (!points) {
@@ -230,7 +233,7 @@ export class Game {
       return false;
     }
     this.surveying = false;
-    this.running.push(new LineJob(points, this.site, this.cfg, this.events, this.time));
+    this.running.push(new LineJob(points, this.site, this.cfg, this.events, this.time, wait));
     this.events.onDigStart?.();
     return true;
   }

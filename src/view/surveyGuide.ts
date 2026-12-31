@@ -44,6 +44,8 @@ const MAX_FLAGS = 320;
 const CIRCLE_POINTS = 72;
 const INK_QUADS = 5200;
 const LIFT = 0.14;
+const WASH_OPACITY = 0.62;
+const INK_OPACITY = 0.92;
 /** Length of the highlighted buildable line shown when hovering the canal end. */
 export const HOVER_LINE = 8;
 
@@ -63,6 +65,8 @@ export interface GuideState {
   plan: DigPlan | null;
   /** Stakes to stand along the line. */
   flags: Pt[];
+  /** The line has just been approved: how much of it still shows as it fades, from 1 to 0. */
+  linger?: number;
   /** The wax seal lies at the end of the line, in place of its target ring. */
   sealed?: boolean;
   /** The survey is snapped onto the dock. */
@@ -120,7 +124,7 @@ export class SurveyGuide {
   private readonly inkGeo = new THREE.BufferGeometry();
   private readonly inkMat = new THREE.MeshBasicMaterial({
     transparent: true,
-    opacity: 0.92,
+    opacity: INK_OPACITY,
     depthWrite: false,
     side: THREE.DoubleSide,
     // It shows one side at a time or adds up in any order, so it need not be drawn twice.
@@ -147,6 +151,8 @@ export class SurveyGuide {
         gapSize: 0.32,
       }),
   );
+  /** The turning circles' opacities as last drawn, to fade them from. */
+  private circleShown = [0, 0];
   private readonly link: THREE.Line;
   private readonly linkPos = new Float32Array(6);
   readonly targetRing: THREE.Mesh;
@@ -197,7 +203,7 @@ export class SurveyGuide {
     this.washMat = new THREE.MeshBasicMaterial({
       map: own(washTexture()),
       transparent: true,
-      opacity: 0.62,
+      opacity: WASH_OPACITY,
       depthWrite: false,
       side: THREE.DoubleSide,
       // It shows one side at a time or adds up in any order, so it need not be drawn twice.
@@ -368,11 +374,17 @@ export class SurveyGuide {
       if (plan.status === 'tooTight') wash = INK.washTight;
       else if (plan.status === 'blocked') wash = INK.washBlocked;
     }
-    this.washMat.color.copy(wash);
-    this.inkMat.color.copy(ink);
-    this.arcMat.color.copy(ink);
-    this.fillWash(line, cfg.canal.width / 2);
-    this.drawInk(line, cfg.canal.width / 2);
+    // An approved line stays as it was drawn while it fades with its seal (survey AC-37).
+    const linger = surveying ? 0 : (state.linger ?? 0);
+    this.washMat.opacity = WASH_OPACITY * (linger || 1);
+    this.inkMat.opacity = INK_OPACITY * (linger || 1);
+    if (!linger) {
+      this.washMat.color.copy(wash);
+      this.inkMat.color.copy(ink);
+      this.arcMat.color.copy(ink);
+      this.fillWash(line, cfg.canal.width / 2);
+      this.drawInk(line, cfg.canal.width / 2);
+    }
 
     // The turning circles. Out of reach they are struck firmly in red with a line to the cursor.
     // Otherwise, while surveying, they show faintly as a guide to survey gravity, and the one the
@@ -386,7 +398,10 @@ export class SurveyGuide {
       plan.circles !== null &&
       plan.status !== 'none';
     const showCircles = tight || guides;
-    for (const c of this.circles) c.visible = showCircles;
+    for (const [k, c] of this.circles.entries()) {
+      if (!linger) c.visible = showCircles;
+      else this.circleMats[k]!.opacity = this.circleShown[k]! * linger;
+    }
     this.link.visible = tight;
     if (showCircles && plan?.circles) {
       this.arc(this.circles[0] as THREE.Line, plan.circles.left, cfg.canal.minRadius);
@@ -397,6 +412,7 @@ export class SurveyGuide {
       this.circleMats.forEach((m, k) => {
         m.color.copy(ink);
         m.opacity = tight ? 0.9 : k === near ? 0.2 + 0.7 * plan.pull : 0.14;
+        this.circleShown[k] = m.opacity;
       });
     }
     if (tight && plan?.circles) {

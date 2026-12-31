@@ -18,6 +18,8 @@ export interface CanalEndLook {
   surveying: boolean;
   /** The cursor is over it. */
   hot: boolean;
+  /** Its line has just been approved: how much of it still shows, fading with the seal. */
+  fading?: number;
   /** Counts the changes to the ground (`Site.revision`). */
   revision: number;
 }
@@ -136,7 +138,8 @@ export class CanalEndRing implements View {
       const step = dt / turn;
       return Math.abs(to - v) <= step ? to : v + Math.sign(to - v) * step;
     };
-    if (dt > 0) {
+    if (look?.fading) this.amount = look.fading;
+    else if (dt > 0) {
       this.amount = toward(this.amount, Number(shown));
       // A ring fading out stays as it was; one that shows goes toward what is being done.
       if (look && shown) this.down = toward(this.down, look.held ? 0.5 : Number(look.surveying));

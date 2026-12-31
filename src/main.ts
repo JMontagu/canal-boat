@@ -23,6 +23,7 @@ import { endHeading, guideStateFor, reachHoldFor } from './view/guideState';
 import { CanalEndRing, ringRest, type CanalEndLook } from './view/canalEnd';
 import { endUsable, Press, ringPress, sealPress, type Pressable } from './ui/press';
 import { WaxSeal, type SealLook } from './view/waxSeal';
+import { SealImprint } from './view/sealImprint';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
 import { warmUp } from './view/warmUp';
@@ -80,6 +81,7 @@ let world!: World;
 let guide!: SurveyGuide;
 let ring!: CanalEndRing;
 let seal!: WaxSeal;
+let imprint!: SealImprint;
 /** Where the seal last lay, so that it can take its stamp there once approved. */
 let sealed: SealLook | null = null;
 let cursor: Pt | null = null;
@@ -92,6 +94,7 @@ function build(): void {
   guide?.dispose();
   ring?.dispose();
   seal?.dispose();
+  imprint?.dispose();
   sealed = null;
   const map = generateMap(cfg.map.seed, GRID_N, {
     treeDensity: cfg.nature.treeDensity,
@@ -150,6 +153,8 @@ function build(): void {
   scene.add(ring.group);
   seal = new WaxSeal(sealLook);
   scene.add(seal.group);
+  imprint = new SealImprint(game.site.hm, () => (sealed?.state === 'approved' ? sealed.at : null));
+  scene.add(imprint.mesh);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;
   rig.target.set(pos.x + dir.x * 12, map.H, pos.z + dir.z * 12);
@@ -327,6 +332,7 @@ function ringLook(): CanalEndLook | null {
     held: press.held === 'ring' || touch.pressing === 'ring',
     surveying: game.phase === 'surveying',
     hot: overRing,
+    fading: seal.lingering,
     revision: game.site.revision,
   };
 }
@@ -704,6 +710,10 @@ function advance(elapsed: number, draw = true): void {
   // While the end is held on touch, the land the line can reach is washed in parchment.
   world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
+  // The seal first: the survey's overlay fades as its wax goes.
+  seal.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
+  guideState.linger = seal.lingering;
+  world.reach.linger = seal.lingering;
   const { camera } = rig;
   camera.updateMatrixWorld();
   sight.setFromProjectionMatrix(
@@ -711,9 +721,15 @@ function advance(elapsed: number, draw = true): void {
   );
   world.update(dt, time, alpha, camera.position, sight);
   dust.update(dt);
+  // No stake stands on the seal's print.
+  if (sealed?.state === 'approved') {
+    const { at } = sealed;
+    const r = cfg.survey.sealSize / 2;
+    guideState.flags = guideState.flags.filter((f) => Math.hypot(f.x - at.x, f.z - at.z) >= r);
+  }
   guide.update(guideState, cfg, time);
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
-  seal.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
+  imprint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',

@@ -107,14 +107,14 @@ shortcuts, and nothing needs them.
   - Only a line that can be dug gets a seal. A blocked or out-of-reach line shows its ochre or
     cinnabar ink and has nothing to press.
   - Placing the plan again moves the seal to the new end. Cancelling the survey takes it away.
-  - It is pressed by the same rules as the canal end. **Held down**, the wax squashes gently and
-    nothing is dug. **Released on it**, after any length of hold, it approves the line at once.
-    **Abandoned**, it swells back to a blank dollop, with no sound, and the plan stays placed; a
+  - It is pressed by the same rules as the canal end. **Held down**, the wax gives gently and shows the stamp, an embossed crossed spade and pick,
+    the navvies' tools, with no words. Nothing is dug. **Released on it**, after any length of hold, it approves the line at once.
+    **Abandoned**, it goes back to a blank dollop, with no sound, and the plan stays placed; a
     finger that slid off goes on to aim the line.
-  - Once approved, the wax takes an embossed stamp: a crossed spade and pick, the navvies' tools,
-    with no words. It shows for long enough to be read, then the seal fades away as the
-    crew sets to work, whether they start by clearing trees or by digging. This is only a look: it
-    never delays the crew, and undo does not wait for it.
+  - Once approved, the wax keeps the stamp. Within a tenth of a second it starts to sink into the dirt, and is gone in under a second, leaving the spade and pick printed in the ground. The print stays while
+    the crew clears and digs toward it, and goes as soon as the digging cuts into it, or if the line is undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
+    gone. The survey's ink and washes (the line, the turning circles, the reach wash and the ring at
+    the canal end) fade away in step with the wax.
   - A seal is used once. Undoing the line does not bring it back: the ring returns to the earlier
     canal end, and the next plan gets a fresh seal.
   - A plan placed on the dock gets its seal there. This is apart from the seal the dock is given
@@ -270,8 +270,8 @@ both inputs teach the same game.
       canal alone, with mouse and touch alike. (check: `tests/endPress.test.ts`, `tests/touchInput.test.ts`; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
 - [x] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
       before the first aim, and never on a blocked or out-of-reach line. (check: `tests/press.test.ts` and `tests/touchInput.test.ts` › "survey AC-23…")
-- [x] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
-      nothing in the game, and it is gone within `survey.sealFade` seconds. (check: `tests/press.test.ts` › "survey AC-24…"; fingerprint unchanged; the fade is `survey.sealFade`)
+- [x] AC-24: Releasing a press on the seal approves the line at once; the wax is gone within
+      `survey.sealFade` seconds, and the digging does not start before then. (check: `tests/press.test.ts` › the "survey AC-24" tests)
 - [x] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
       they go into the game.
       (check: manual, `docs/studio/canal-end.jpg` and `seal.jpg`, approved by the owner)
@@ -298,6 +298,15 @@ both inputs teach the same game.
 - [x] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
       every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts` › "survey AC-34…" tests; QA playthrough screenshots)
 
+- [x] AC-35: A held press on the seal shows the stamp; abandoning it leaves plain wax; releasing
+      keeps the stamp. (check: `tests/sealImprint.test.ts` › "survey AC-35…")
+- [x] AC-36: An approved seal leaves its print in the ground, which stays until the digging cuts into it, never lying over the canal, and goes if the line is
+      undone. (check: `tests/sealImprint.test.ts` ›
+      "survey AC-36…")
+
+- [x] AC-37: After approval the survey's overlay fades out in step with the wax, gone when it is.
+      (check: `tests/press.test.ts` › "survey AC-37…")
+
 ## Tuning
 
 `survey.markerSize`, `endSnap`, `dockSnap`, `flagSpacing`, `gravity`, `gravityRange`, `deadAngle`,
@@ -316,7 +325,9 @@ banks it floats, in units), `survey.ringGlow` (the glow's strength) and `survey.
 to sink and turn to ink, or back, and to fade in or out). All are read each frame.
 
 The seal: `survey.sealSize` (its width, in units) and `survey.sealFade` (seconds from release to
-gone). Both are read each frame, so a live change shows at once.
+gone, which is also how long the crew waits before digging). Both are read live.
+`survey.sealSinkAt`, `sealStampTime`, `sealSquashTime` and `printFade` time the sinking, the stamp,
+the squash and the print's going.
 
 ## Out of scope
 
@@ -392,6 +403,12 @@ gone). Both are read each frame, so a live change shows at once.
 - 2026-12-31: Requested at the studio review. The canal end's ring is brass with a golden shimmer
   while it waits, to tie it to the dock's beam, and floats level with the banks, where it is plain to
   see. Pressed, it sinks and turns to ink on parchment, the look of the survey it starts.
+
+- 2026-12-31: After a playtest: the stamp shows while the seal is held, and the wax sinks into the
+  dirt leaving its print until the diggers reach it.
+
+- 2026-12-31: After a playtest: the wax starts to go the moment it is released, and digging follows
+  within a second.
 
 ## Open questions
 
