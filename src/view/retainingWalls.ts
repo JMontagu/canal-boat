@@ -12,9 +12,20 @@ const ease = (t: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, t))
  * something that must stay. Each part rises from its foot to the coping when its turn comes, so
  * the walls build up along the canal behind the crew.
  */
+const numbers = ({ earth, outer, foot, top }: WallPost): number[] => [
+  earth.x,
+  earth.z,
+  outer.x,
+  outer.z,
+  foot,
+  top,
+];
+
 export class RetainingWalls implements View {
   readonly mesh: THREE.Mesh;
   private signature = '';
+  /** What the wall was last made of: the numbers of each run's posts, a NaN before each run. */
+  private shape: number[] | null = null;
 
   constructor(private readonly game: Game) {
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), getMaterials().bank);
@@ -41,6 +52,11 @@ export class RetainingWalls implements View {
       }
     }
     const standing = runs.filter((r) => r.length > 1);
+    // Every spadeful changes the site, but few change what stands.
+    const shape = standing.flatMap((r) => [NaN, ...r.flatMap(numbers)]);
+    if (shape.length === this.shape?.length && shape.every((v, i) => Object.is(v, this.shape?.[i])))
+      return;
+    this.shape = shape;
     this.mesh.geometry.dispose();
     this.mesh.geometry = holdingWallGeometry(standing);
     this.mesh.userData.segments = standing.reduce((n, r) => n + r.length - 1, 0);

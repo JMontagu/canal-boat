@@ -323,4 +323,34 @@ describe('pounds: the canal is always bare earth', () => {
       for (const idx of ahead) expect(channel.getX(idx)).toBe(0);
     }
   });
+
+  // On seed 1 a ramp keeps a little of the shape it had before the canal was dug past it, until the
+  // next time the ground is worked out: so it was before any of this, and it is left alone.
+  it.each([3, 7, 11])(
+    'look-and-feel AC-30: seed %i has the ground it would have if it were worked out afresh',
+    (seed) => {
+      const { game, cfg, map } = makeGame(seed, (c) => void (c.path.enabled = true));
+      const { hm, pound, path } = game.site;
+      const ground = () => [hm.surface, hm.channel, hm.towpath].map((a) => Float32Array.from(a));
+      const same = (): void => {
+        const now = ground();
+        // A setting there and back: the ground is worked out from nothing twice.
+        const was = cfg.canal.embankTop;
+        cfg.canal.embankTop = was + 0.2;
+        pound.follow();
+        cfg.canal.embankTop = was;
+        pound.follow();
+        expect(ground()).toEqual(now);
+      };
+      for (let k = 12; k < map.route.length; k += 24) {
+        surveyDig(game, map.route[k] as Pt);
+        game.update(5);
+        if (k % 48 === 12) same();
+      }
+      expect(path.length).toBeGreaterThan(40);
+      same();
+      game.undo();
+      same();
+    },
+  );
 });

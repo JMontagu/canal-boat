@@ -11,20 +11,50 @@ export interface WallSlice {
 
 /** Map a texture over `geo` by the way each face looks, so courses run level on every side. */
 export function projectUv(geo: THREE.BufferGeometry): THREE.BufferGeometry {
-  geo.computeVertexNormals();
-  const p = geo.getAttribute('position');
-  const n = geo.getAttribute('normal');
-  const uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) {
-    const nx = Math.abs(n.getX(i));
-    const ny = Math.abs(n.getY(i));
-    const nz = Math.abs(n.getZ(i));
+  if (geo.index) geo.computeVertexNormals();
+  else flatNormals(geo);
+  const p = geo.getAttribute('position').array;
+  const n = geo.getAttribute('normal').array;
+  const uv = new Float32Array((p.length / 3) * 2);
+  for (let i = 0, k = 0; k < p.length; i += 2, k += 3) {
+    const nx = Math.abs(n[k] as number);
+    const ny = Math.abs(n[k + 1] as number);
+    const nz = Math.abs(n[k + 2] as number);
     const flat = ny > nx && ny > nz;
-    uv[i * 2] = flat || nz >= nx ? p.getX(i) : p.getZ(i);
-    uv[i * 2 + 1] = flat ? p.getZ(i) : p.getY(i);
+    uv[i] = (flat || nz >= nx ? p[k] : p[k + 2]) as number;
+    uv[i + 1] = (flat ? p[k + 2] : p[k + 1]) as number;
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geo;
+}
+
+/**
+ * Three.js's `computeVertexNormals` for triangles that share no corners, to the same numbers, but
+ * read straight from the arrays: a bridge has thousands of faces.
+ */
+export function flatNormals(geo: THREE.BufferGeometry): void {
+  const p = geo.getAttribute('position').array as Float32Array;
+  const out = new Float32Array(p.length);
+  const at = (i: number): number => p[i] as number;
+  for (let i = 0; i + 8 < p.length; i += 9) {
+    const cx = at(i + 6) - at(i + 3);
+    const cy = at(i + 7) - at(i + 4);
+    const cz = at(i + 8) - at(i + 5);
+    const ax = at(i) - at(i + 3);
+    const ay = at(i + 1) - at(i + 4);
+    const az = at(i + 2) - at(i + 5);
+    // Held as 32-bit floats in between, as Three.js does, so that the rounding is the same.
+    const x = Math.fround(cy * az - cz * ay);
+    const y = Math.fround(cz * ax - cx * az);
+    const z = Math.fround(cx * ay - cy * ax);
+    const k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    for (let c = 0; c < 9; c += 3) {
+      out[i + c] = x * k;
+      out[i + c + 1] = y * k;
+      out[i + c + 2] = z * k;
+    }
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 }
 
 function geometry(pos: number[]): THREE.BufferGeometry {

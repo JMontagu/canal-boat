@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { bareGround, grows } from '../core/bareGround';
+import { BareGround, groundPoint } from '../core/bareGround';
 import type { Config } from '../core/config';
 import { nearness, scatterGrass, tuftParams, tuftShows, type Tuft } from '../core/grass';
 import { stretchesMoving, takesOf } from '../core/pathStretches';
+import type { Heightmap } from '../core/heightmap';
 import type { Site } from '../core/site';
 import { BRUSH_GLSL, dabAt, softAt } from './brushwork';
 import { sunlit } from './sunlit';
@@ -86,7 +87,10 @@ interface Baked {
 
 /** The tufts of one tile, in order of rank, so the first `count` are the ones that show. */
 interface Tile {
+  key: string;
   tufts: Tuft[];
+  /** The grid point each tuft stands on, or -1. */
+  ground: Int32Array;
   /** Whether each tuft grows now. */
   alive: Uint8Array;
   /** The tufts drawn whole, and as two blades beyond `grassNear`. */
@@ -120,11 +124,15 @@ export class GrassField implements View {
   private dabSize = -1;
   /** What the bare ground was last worked out from. */
   private seen = { revision: -1, time: -Infinity, key: '' };
+  private readonly ground: BareGround;
+  /** True when every tuft is to be marked, not only those where the ground has changed. */
+  private unmarked = true;
 
   constructor(
     private readonly site: Site,
     cfg: Config,
   ) {
+    this.ground = new BareGround(site);
     this.material = sunlit(new THREE.MeshLambertMaterial(), {
       name: 'grass',
       uniforms: this.uniforms,
@@ -227,7 +235,7 @@ export class GrassField implements View {
     this.disposeTiles();
     const byTile = new Map<string, Tuft[]>();
     for (const t of scatterGrass(site.hm, site.map.seed, cfg.nature)) {
-      const k = `${Math.floor(t.x / TILE)},${Math.floor(t.z / TILE)}`;
+      const k = tileKey(t.x, t.z);
       const list = byTile.get(k);
       if (list) list.push(t);
       else byTile.set(k, [t]);
@@ -245,7 +253,9 @@ export class GrassField implements View {
       const far = this.bake(tufts, heights, shapes.far, center, radius);
       far.mesh.visible = false;
       this.tiles.push({
+        key: k,
         tufts,
+        ground: Int32Array.from(tufts, (t) => groundPoint(site.hm, t.x, t.z)),
         alive: new Uint8Array(tufts.length).fill(1),
         near,
         far,
@@ -255,6 +265,7 @@ export class GrassField implements View {
     }
     this.scattered = { density: cfg.nature.grassDensity, slope: cfg.nature.grassSlope };
     this.seen.revision = -1;
+    this.unmarked = true;
     this.dabSize = -1;
   }
 
@@ -361,11 +372,17 @@ export class GrassField implements View {
 
   private markBare(cfg: Config, time: number): void {
     const { site } = this;
-    const bare = bareGround(site, cfg, time);
+    const { bare } = this.ground;
+    const moved = this.ground.update(cfg, time);
+    this.seen = { revision: site.revision, time, key: bareKey(cfg) };
+    // Only the tiles where the ground has changed since need looking at.
+    const touched = this.unmarked ? null : touchedTiles(moved, site.hm);
+    this.unmarked = false;
     for (const tile of this.tiles) {
+      if (touched && !touched.has(tile.key)) continue;
       let changed = false;
-      tile.tufts.forEach((t, i) => {
-        const v = grows(site.hm, bare, t.x, t.z) ? 1 : 0;
+      tile.ground.forEach((g, i) => {
+        const v = g >= 0 && bare[g] === 0 ? 1 : 0;
         if (tile.alive[i] === v) return;
         tile.alive[i] = v;
         changed = true;
@@ -379,7 +396,6 @@ export class GrassField implements View {
         tile.far.tuft.needsUpdate = true;
       }
     }
-    this.seen = { revision: site.revision, time, key: bareKey(cfg) };
   }
 
   private disposeTiles(): void {
@@ -397,6 +413,25 @@ export class GrassField implements View {
     this.material.dispose();
     this.group.removeFromParent();
   }
+}
+
+/** The key of the tile that holds a point. */
+const tileKey = (x: number, z: number): string => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
+
+/**
+ * The keys of the tiles with a tuft that may stand on one of these grid points: a tuft stands on
+ * its nearest point, so it may be in the tile beside the point's own.
+ */
+function touchedTiles(points: readonly number[], hm: Heightmap): Set<string> {
+  const out = new Set<string>();
+  const half = hm.spacing / 2 + 1e-6;
+  for (const i of points) {
+    const x = hm.worldOf(i % hm.n);
+    const z = hm.worldOf(Math.floor(i / hm.n));
+    for (const dx of [-half, half])
+      for (const dz of [-half, half]) out.add(tileKey(x + dx, z + dz));
+  }
+  return out;
 }
 
 /** The settings the bare ground depends on, besides the site. */

@@ -2,7 +2,6 @@ import type { Config } from './config';
 import {
   crossingAngle,
   dist,
-  distToPolyline,
   distToRect,
   NearPolyline,
   polyLength,
@@ -92,13 +91,18 @@ export function steepestGrade(
   return best;
 }
 
+/** How far the path keeps from the lines of the supply and outflow canals. */
+const WATER_CLEAR = 5;
+
 /** The ground the path may never cross: near the lock, the dock, the supply and outflow canals and the buildings. */
 export function offLimits(ctx: Omit<PathContext, 'route'>): (p: Pt) => boolean {
+  const feeder = new NearPolyline(ctx.feederLine, WATER_CLEAR);
+  const outflow = new NearPolyline(ctx.outflowLine, WATER_CLEAR);
   return (p) =>
     dist(p, ctx.A) < 7 ||
     dist(p, ctx.B) < 9 ||
-    distToPolyline(p, ctx.feederLine) < 5 ||
-    distToPolyline(p, ctx.outflowLine) < 5 ||
+    feeder.dist(p) < WATER_CLEAR ||
+    outflow.dist(p) < WATER_CLEAR ||
     ctx.village.houses.some((house) => distToRect(p, house) < HOUSE_CLEAR + 0.6);
 }
 

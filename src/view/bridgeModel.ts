@@ -50,7 +50,10 @@ const LENGTH = 6;
 export interface BridgeModel {
   /** The canal runs along its z, the towpath is toward +x, and y = 0 is the water. */
   group: THREE.Group;
-  /** Show it `t` of the way built: three equal beats, finished at 1. */
+  /**
+   * Show it `t` of the way built: three equal beats, finished at 1. Whatever that shows is made
+   * first, and one thing more, so a bridge going up is ready a little ahead and never all at once.
+   */
   pose(t: number): void;
   dispose(): void;
 }
@@ -65,11 +68,21 @@ function unseen(): THREE.MeshBasicMaterial {
 
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
 
+/** Something to be made, and how far built the bridge first shows it. */
+interface Task {
+  by: number;
+  make(): void;
+}
+
+/** A bridge's model, posed `t` of the way built: finished, unless told otherwise. */
 export function createBridgeModel(
   shape: BridgeShape,
   cfg: Config,
   material: BridgeMaterial,
+  t = 1,
 ): BridgeModel {
+  /** What is still to be made, in the order it shows. */
+  const tasks: Task[] = [];
   const mats = getMaterials();
   const stone = stoneMaterials();
   const fired = material === 'brick' ? brickMaterials(cfg.look.brickColor) : null;
@@ -90,43 +103,52 @@ export function createBridgeModel(
   group.add(base, pinch, frame, ring, upper);
 
   // --- The abutments, a solid block on each bank, up to where the arch springs.
-  for (const k of [-1, 1]) {
-    // A hair behind the walls' own faces under the arch, so the two never fight.
-    const face = crown + k * (half + 0.01);
-    const back = face + k * ABUTMENT;
-    // Its top stays under the road, which comes down past it on the way to the end.
-    const springs = Math.min(springing, laneAt(shape, back) - 0.02);
-    base.add(
-      block(
-        Math.min(face, back),
-        Math.max(face, back),
-        FOOT,
-        // Up to under the stone course, not through it: two tops in one plane flicker.
-        springs - 0.12,
-        -w / 2 + 0.02,
-        w / 2 - 0.02,
-        walls,
-      ),
-    );
-    courseStones(w, k > 0).forEach(([z, long], i) => {
+  const makeBase = (): void => {
+    for (const k of [-1, 1]) {
+      // A hair behind the walls' own faces under the arch, so the two never fight.
+      const face = crown + k * (half + 0.01);
+      const back = face + k * ABUTMENT;
+      // Its top stays under the road, which comes down past it on the way to the end.
+      const springs = Math.min(springing, laneAt(shape, back) - 0.02);
       base.add(
         block(
-          Math.min(face - k * 0.05, back),
-          Math.max(face - k * 0.05, back),
+          Math.min(face, back),
+          Math.max(face, back),
+          FOOT,
+          // Up to under the stone course, not through it: two tops in one plane flicker.
           springs - 0.12,
-          springs,
-          z - long / 2,
-          z + long / 2,
-          stone.ring[i % 2] as THREE.Material,
+          -w / 2 + 0.02,
+          w / 2 - 0.02,
+          walls,
         ),
       );
-    });
-  }
-  addPinch(pinch, shape, cfg, walls, dressed, soil);
+      courseStones(w, k > 0).forEach(([z, long], i) => {
+        base.add(
+          block(
+            Math.min(face - k * 0.05, back),
+            Math.max(face - k * 0.05, back),
+            springs - 0.12,
+            springs,
+            z - long / 2,
+            z + long / 2,
+            stone.ring[i % 2] as THREE.Material,
+          ),
+        );
+      });
+    }
+  };
+  // Not needed until it starts to rise.
+  tasks.push({ by: 1e-6, make: makeBase });
 
   const sweep = Math.asin(half / radius);
-  addCentering(frame, shape, mats.timber, mats.darkTimber, cfg.canal.depth);
-  const strike = striking(frame);
+  let strike: (three: number) => void = () => {};
+  tasks.push({
+    by: 1e-6,
+    make: () => {
+      addCentering(frame, shape, mats.timber, mats.darkTimber, cfg.canal.depth);
+      strike = striking(frame);
+    },
+  });
 
   // --- The arch ring, in the order it closes: from both springings, the keystone last.
   // Stone rings are a few large blocks a course; brick ones are many thin courses in two rings,
@@ -136,7 +158,8 @@ export function createBridgeModel(
   const stones: THREE.Group[] = [];
   const step = (sweep * 2) / count;
   const gap = brick ? 0.0012 : 0.0018;
-  for (let i = 0; i < count; i++) {
+  /** Lay the ring's course `i` in `course`. */
+  const makeCourse = (i: number, course: THREE.Group): void => {
     const key = i === (count - 1) / 2;
     const a0 = -sweep + i * step + gap;
     const a1 = a0 + step - 2 * gap;
@@ -184,20 +207,25 @@ export function createBridgeModel(
       const set = fired?.ring ?? stone.ring;
       lay(radius, radius + RING, i % 2 === 1, (j) => set[tone(j)] as THREE.Material);
     }
-    const course = new THREE.Group();
     for (const [mat, parts] of tones) {
       course.add(mesh(mergeGeometries(parts) as THREE.BufferGeometry, mat));
       for (const g of parts) g.dispose();
     }
     // Under the lane by so little that its own shadow would stripe the lane above.
     for (const m of course.children) m.castShadow = false;
-    stones.push(course);
-  }
+  };
+  for (let i = 0; i < count; i++) stones.push(new THREE.Group());
   const closing: THREE.Group[] = [];
   for (let i = 0; i < (count - 1) / 2; i++)
     closing.push(stones[i] as THREE.Group, stones[count - 1 - i] as THREE.Group);
   closing.push(stones[(count - 1) / 2] as THREE.Group);
   ring.add(...closing);
+  const pairs = (closing.length - 1) / 2;
+  closing.forEach((course, i) => {
+    // As `pose` shows them: a pair at a time through the second beat, the keystone at its end.
+    const by = i === closing.length - 1 ? 2 / 3 : (1 + (Math.floor(i / 2) + 1) / (pairs + 1)) / 3;
+    tasks.push({ by, make: () => makeCourse(stones.indexOf(course), course) });
+  });
   // Mortar behind the joints, so no light shows through the ring.
   const bed = mesh(
     sectorGeometry(crown, centre, radius + 0.02, radius + RING - 0.02, -sweep, sweep, w - 0.02),
@@ -289,12 +317,19 @@ export function createBridgeModel(
   };
   // One solid wall for each height it reaches, only the tallest so far shown: stacked slabs
   // would shade one another where they meet.
-  const courses: THREE.Mesh[] = [];
+  const courses: THREE.Group[] = [];
   for (let k = 0; k * COURSE < crest; k++) {
-    const wall = brickwork(FOOT, (k + 1) * COURSE);
-    if (!wall) continue;
-    wall.userData.from = k * COURSE;
-    courses.push(wall);
+    const course = new THREE.Group();
+    course.userData.from = k * COURSE;
+    courses.push(course);
+    // The level climbs through the middle of the third beat: `pose` has the same sum.
+    tasks.push({
+      by: (2 + 0.15 + 0.7 * ((k * COURSE) / crest)) / 3,
+      make: () => {
+        const wall = brickwork(FOOT, (k + 1) * COURSE);
+        if (wall) course.add(wall);
+      },
+    });
   }
   upper.add(...courses);
 
@@ -309,45 +344,49 @@ export function createBridgeModel(
     top(x) + 0.01,
     side * (w / 2 + splay(x) - WALL),
   ];
-  for (let i = 0; i < xs.length - 1; i += LENGTH) {
-    const part = xs.slice(i, i + LENGTH + 1);
-    const road = mesh(
-      onEarth(
-        ribbonGeometry(
-          part.map((x) => edge(x, -1)),
-          part.map((x) => edge(x, 1)),
+  const makeLengths = (): void => {
+    for (let i = 0; i < xs.length - 1; i += LENGTH) {
+      const part = xs.slice(i, i + LENGTH + 1);
+      const road = mesh(
+        onEarth(
+          ribbonGeometry(
+            part.map((x) => edge(x, -1)),
+            part.map((x) => edge(x, 1)),
+          ),
+          () => 1,
         ),
-        () => 1,
-      ),
-      lane,
-    );
-    road.castShadow = false;
-    lengths.push(road);
-    laid(road, Math.max(...part.map(top)));
-    for (const side of [-1, 1]) {
-      const coping = wallGeometry(
-        part.map((x) => ({
-          x,
-          out: side * (w / 2 + splay(x) + 0.07),
-          in: side * (w / 2 + splay(x) - WALL - 0.07),
-          y0: lip(x),
-          y1: top(x) + P,
-        })),
+        lane,
       );
-      const stones = mesh(alongDeck(coping, top), stone.coping);
-      lengths.push(stones);
-      laid(stones, Math.max(...part.map(lip)));
+      road.castShadow = false;
+      lengths.push(road);
+      laid(road, Math.max(...part.map(top)));
+      for (const side of [-1, 1]) {
+        const coping = wallGeometry(
+          part.map((x) => ({
+            x,
+            out: side * (w / 2 + splay(x) + 0.07),
+            in: side * (w / 2 + splay(x) - WALL - 0.07),
+            y0: lip(x),
+            y1: top(x) + P,
+          })),
+        );
+        const stones = mesh(alongDeck(coping, top), stone.coping);
+        lengths.push(stones);
+        laid(stones, Math.max(...part.map(lip)));
+      }
     }
-  }
-  for (const side of [-1, 1]) {
-    for (const x of [from, to]) {
-      const z = side * (w / 2 + splay(x) - WALL / 2);
-      const y = pierTop(x);
-      const cap = block(x - 0.33, x + 0.33, y, y + 0.14, z - 0.33, z + 0.33, dressed);
-      lengths.push(cap);
-      laid(cap, y);
+    for (const side of [-1, 1]) {
+      for (const x of [from, to]) {
+        const z = side * (w / 2 + splay(x) - WALL / 2);
+        const y = pierTop(x);
+        const cap = block(x - 0.33, x + 0.33, y, y + 0.14, z - 0.33, z + 0.33, dressed);
+        lengths.push(cap);
+        laid(cap, y);
+      }
     }
-  }
+  };
+  tasks.push({ by: (2 + 0.15) / 3, make: makeLengths });
+  tasks.push({ by: 2 / 3, make: () => addPinch(pinch, shape, cfg, walls, dressed, soil) });
   bed.castShadow = false; // hidden, and its shadow would stripe the lane just over it
   ring.add(bed);
   // The stones cast none, so an unseen sheet deep in the arch shades what is under the deck.
@@ -359,16 +398,25 @@ export function createBridgeModel(
   bed.add(shade);
 
   // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
-  let finished: THREE.Group | null = null;
-  const finish = (): THREE.Group => {
-    const made = new THREE.Group();
-    made.add(...joined(group, [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Mesh]));
-    group.add(made);
-    return made;
+  const finished = new THREE.Group();
+  group.add(finished);
+  const finish = (): void => {
+    // Joined as they stand once built, though the banks may still be on their way up.
+    const [baseY, pinchY] = [base.position.y, pinch.position.y];
+    base.position.y = pinch.position.y = 0;
+    const parts = [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Group];
+    finished.add(...joined(group, parts));
+    base.position.y = baseY;
+    pinch.position.y = pinchY;
   };
+  // In the order they show, and the whole of it last: a stable sort keeps the rest as listed.
+  tasks.sort((a, b) => a.by - b.by);
+  tasks.push({ by: 1, make: finish });
 
   const sunk = springing + 1.6;
   const pose = (t: number): void => {
+    while (tasks.length > 0 && (tasks[0] as Task).by <= t) (tasks.shift() as Task).make();
+    if (t < 1) tasks.shift()?.make();
     const one = clamp(t * 3);
     const two = clamp(t * 3 - 1);
     const three = clamp(t * 3 - 2);
@@ -378,7 +426,6 @@ export function createBridgeModel(
     frame.position.y = -sunk * (1 - one);
     strike(three);
     // A pair at a time, one from each side, and then the keystone alone.
-    const pairs = (closing.length - 1) / 2;
     const set = two >= 1 ? closing.length : 2 * Math.floor(two * (pairs + 1));
     closing.forEach((m, i) => (m.visible = i < set));
     bed.visible = two >= 1;
@@ -393,10 +440,9 @@ export function createBridgeModel(
     const done = t >= 1;
     for (const part of [base, pinch, ring, upper]) if (done) part.visible = false;
     if (!done) ring.visible = upper.visible = true;
-    if (done) finished ??= finish();
-    if (finished) finished.visible = done;
+    finished.visible = done;
   };
-  pose(1);
+  pose(t);
 
   return {
     group,

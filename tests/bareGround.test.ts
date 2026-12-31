@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bareGround, grows } from '../src/core/bareGround';
+import { BareGround, bareGround, grows } from '../src/core/bareGround';
 import { CLEARABLE_KINDS } from '../src/core/clearables';
 import type { Config } from '../src/core/config';
 import { onDeck } from '../src/core/footpath';
@@ -218,4 +218,41 @@ describe('nature-and-clearing AC-15: the works take the grass as the ground chan
     game.update(5);
     expect(bareGround(game.site, cfg, game.time)).toEqual(after);
   }, 60_000);
+
+  it.each([3, 7])(
+    'look-and-feel AC-25, AC-30: seed %i, followed as it changes, is the same as worked out afresh',
+    (seed) => {
+      const { game, cfg, map } = makeGame(seed, withNature);
+      const { site } = game;
+      const ground = new BareGround(site);
+      const held = Uint8Array.from(ground.bare);
+      let checks = 0;
+      const follow = (): void => {
+        const changed = ground.update(cfg, game.time);
+        for (const i of changed) held[i] = ground.bare[i] as number;
+        // What it says has changed is all that has.
+        expect(held).toEqual(ground.bare);
+        expect(ground.bare).toEqual(bareGround(site, cfg, game.time));
+        checks++;
+      };
+      for (let k = 12; k < map.route.length; k += 24) {
+        if (!game.beginSurvey(site.path.end as Pt)) break;
+        game.updateSurvey(map.route[k] as Pt);
+        if (!game.approveSurvey()) game.cancelSurvey();
+        for (let t = 0; t < 400 && game.working; t++) {
+          game.update(0.1);
+          if (t % 4 === 0) follow();
+        }
+        follow();
+      }
+      expect(site.footpath.bridges.length).toBeGreaterThan(0);
+      cfg.path.scarStrength = 0;
+      follow();
+      cfg.path.width += 0.5;
+      follow();
+      while (game.undo()) follow();
+      while (game.redo()) follow();
+      expect(checks).toBeGreaterThan(40);
+    },
+  );
 });

@@ -21,9 +21,10 @@ describe('PathBridges view (village-path AC-8)', () => {
     const view = new PathBridges(fp, 1);
     const cfg = DEFAULT_CONFIG;
     view.update(frame({ gameTime: 9, cfg: cfg }));
-    expect(view.group.children).toHaveLength(1);
+    // Not made until it starts to rise (look-and-feel AC-25).
     expect(view.visible).toBe(0);
     view.update(frame({ gameTime: 10 + cfg.canal.wallRise / 2, cfg: cfg }));
+    expect(view.group.children).toHaveLength(1);
     const mesh = view.group.children[0]!;
     expect(view.visible).toBe(1);
     view.update(frame({ gameTime: 10 + cfg.canal.wallRise, cfg: cfg }));

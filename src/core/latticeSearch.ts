@@ -181,8 +181,10 @@ export class LatticeSearch {
   private readonly z0: number;
   private readonly nx: number;
   private readonly nz: number;
-  private readonly blocked: Uint8Array;
-  private readonly weight: Float64Array;
+  /** Whether each cell is blocked: 0 until it is first asked, then 1 for open and 2 for blocked. */
+  private readonly known: Uint8Array;
+  /** Each cell's weight, or NaN until it is first asked. */
+  private readonly weights: Float64Array;
   private readonly moves: Move[];
 
   constructor(private readonly ground: LatticeGround) {
@@ -202,16 +204,8 @@ export class LatticeSearch {
     this.nx = ix1 - ix0 + 1;
     this.nz = iz1 - iz0 + 1;
     const N = this.nx * this.nz;
-    this.blocked = new Uint8Array(N);
-    this.weight = new Float64Array(N);
-    for (let iz = 0; iz < this.nz; iz++) {
-      for (let ix = 0; ix < this.nx; ix++) {
-        const i = iz * this.nx + ix;
-        const p = { x: this.x0 + ix * GRID_STEP, z: this.z0 + iz * GRID_STEP };
-        this.blocked[i] = ground.blocked(p) ? 1 : 0;
-        this.weight[i] = ground.weight(p);
-      }
-    }
+    this.known = new Uint8Array(N);
+    this.weights = new Float64Array(N).fill(NaN);
     const R = Math.max(1, ground.minRadius);
     const len = Math.max(1.2, R * TURN);
     const S = ground.street?.turnRadius ?? R;
@@ -222,6 +216,25 @@ export class LatticeSearch {
       { turn: 1, radius: S, length: S * TURN * 2, street: true },
       { turn: -1, radius: S, length: S * TURN * 2, street: true },
     ];
+  }
+
+  private centre(c: number): Pt {
+    return {
+      x: this.x0 + (c % this.nx) * GRID_STEP,
+      z: this.z0 + Math.floor(c / this.nx) * GRID_STEP,
+    };
+  }
+
+  /** The ground is only asked about where a search goes: it is dear to ask, and most is never met. */
+  private blocked(c: number): boolean {
+    if (this.known[c] === 0) this.known[c] = this.ground.blocked(this.centre(c)) ? 2 : 1;
+    return this.known[c] === 2;
+  }
+
+  private weight(c: number): number {
+    if (c < 0) return 1;
+    const w = this.weights[c] as number;
+    return Number.isNaN(w) ? (this.weights[c] = this.ground.weight(this.centre(c))) : w;
   }
 
   private cellOf(p: Pt): number {
@@ -339,7 +352,7 @@ export class LatticeSearch {
             break;
           }
           const c = this.cellAt(x, z);
-          if (c < 0 || this.blocked[c]) {
+          if (c < 0 || this.blocked(c)) {
             ok = false;
             break;
           }
@@ -386,7 +399,7 @@ export class LatticeSearch {
         // The move ends at its last point, whose height the loop has just taken.
         const grade = Math.abs(h0 - hStart) / m.length;
         if (grade > maxGrade) continue;
-        const w = this.weight[this.cellAt(xs[1] as number, zs[1] as number)] ?? 1;
+        const w = this.weight(this.cellAt(xs[1] as number, zs[1] as number));
         // Turning costs a little, so the line never loops round on itself to save a climb.
         const bendCost = m.turn === 0 ? 1 : 1.3;
         const c = cu + m.length * w * bendCost * (1 + climb * grade * grade);

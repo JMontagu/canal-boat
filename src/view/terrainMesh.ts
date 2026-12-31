@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Heightmap } from '../core/heightmap';
 import type { WornLine } from '../core/pathStretches';
-import { pathWear } from '../core/pathWear';
+import { PathWear } from '../core/pathWear';
 import { CONTOUR_LIFT } from '../core/sheetContours';
 import { SOIL_FLATNESS } from '../core/soil';
 import { stoneSeed, TOWPATH_GLSL } from './groundPaint';
@@ -124,6 +124,7 @@ export class TerrainMesh implements View {
     uStoneSeed: { value: new THREE.Vector2() },
   };
   private readonly wear: THREE.BufferAttribute;
+  private readonly painted: PathWear;
   /**
    * Where heaped earth meets the cut beside it, so a bank is bare right down to its bed: 0 to 1 by
    * how high it is heaped, so a slight bank fades into the grass.
@@ -173,6 +174,7 @@ export class TerrainMesh implements View {
     geo.setAttribute('position', this.pos);
     geo.setAttribute('normal', this.nrm);
     geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1));
+    this.painted = new PathWear(hm);
     this.wear = new THREE.BufferAttribute(new Float32Array(n * n * 2), 2);
     geo.setAttribute('aPath', this.wear);
     this.heaped = new THREE.BufferAttribute(new Float32Array(n * n), 1);
@@ -263,7 +265,23 @@ export class TerrainMesh implements View {
 
   /** Paint the village path, and the scars of its old lines, into the ground. */
   setPath(lines: readonly WornLine[], width: number): void {
-    (this.wear.array as Float32Array).set(pathWear(this.hm, lines, width));
+    const { painted } = this;
+    const now = this.wear.array as Float32Array;
+    // Only the ground that changes is sent again: while masons lay a lane that is every frame.
+    let from = Infinity;
+    let to = -1;
+    for (const idx of painted.set(lines, width)) {
+      const k = idx * 2;
+      const w = painted.pairs[k] as number;
+      const strength = painted.pairs[k + 1] as number;
+      if (now[k] === w && now[k + 1] === strength) continue;
+      now[k] = w;
+      now[k + 1] = strength;
+      if (idx < from) from = idx;
+      if (idx > to) to = idx;
+    }
+    if (to < 0) return;
+    this.wear.addUpdateRange(from * 2, (to - from + 1) * 2);
     this.wear.needsUpdate = true;
   }
 

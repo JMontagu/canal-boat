@@ -44,4 +44,29 @@ describe('GrassField', () => {
     expect(field.count).toBe(0);
     field.dispose();
   });
+
+  it('look-and-feel AC-26: marks the same tufts frame by frame as when it looks at them all', () => {
+    const { game, cfg, map } = makeGame(7, (c) => void (c.path.enabled = true));
+    const field = new GrassField(game.site, cfg);
+    const same = (): void => {
+      const all = new GrassField(game.site, cfg);
+      for (const f of [field, all]) f.update(frame({ cfg, gameTime: game.time }));
+      expect(field.state.map((s) => s.growing)).toEqual(all.state.map((s) => s.growing));
+      all.dispose();
+    };
+    same();
+    const start = field.growing;
+    game.beginSurvey(game.site.path.end as Pt);
+    game.updateSurvey(map.route[40] as Pt);
+    game.approveSurvey();
+    for (let i = 0; i < 400 && game.phase !== 'idle'; i++) {
+      game.update(0.1);
+      field.update(frame({ cfg, gameTime: game.time }));
+      if (i % 25 === 0) same();
+    }
+    same();
+    expect(field.growing).toBeLessThan(start);
+    game.undo();
+    same();
+  });
 });

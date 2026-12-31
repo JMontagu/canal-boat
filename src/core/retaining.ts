@@ -4,6 +4,7 @@ import type { Config } from './config';
 import { heldAt, type Keep, type PoundShape } from './earthworks';
 import type { Heightmap, Pt } from './heightmap';
 import type { Rim } from './keepOut';
+import { NearestOn } from './nearestOn';
 import type { Revised } from './revised';
 
 /** One post of a holding wall: where its two faces stand, its top, and its foot in the ground. */
@@ -40,6 +41,7 @@ export function planHoldingWalls(
   holds: Keep,
 ): HoldingPost[][] {
   const runs: HoldingPost[][] = [];
+  const nearest = new NearestOn(samples);
   for (const rim of rims) {
     let run: HoldingPost[] = [];
     const end = (): void => {
@@ -47,7 +49,7 @@ export function planHoldingWalls(
       run = [];
     };
     for (const r of rim) {
-      const h = heldAt(hm, samples, r.earth, r.land, s, r.after);
+      const h = heldAt(hm, samples, r.earth, r.land, s, r.after, nearest);
       // Where two such places meet, the wall runs round the outside of both.
       if (!h || holds(r.earth, h.i, samples[h.i] as Pt)) end();
       else if (h.earth > r.land) {

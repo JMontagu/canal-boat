@@ -34,7 +34,29 @@ about half the cost, which says nothing about a GPU).
    - Three.js draws a see-through, double-sided material twice, and looks its shader up again each
      time. Flat and additive ones now ask for one pass. **Not the boat:** one pass lights its cloth
      differently.
-3. **Unseen savings, hitches** (AC-25, 26, 27, 30): work repeated while the crew digs and builds.
+3. **Unseen savings, hitches** (AC-25, 26, 27, 30): built; the ACs wait for the owner's figures and
+   eyes.
+   - The owner's iPhone, before any savings (`408fdad`) and part way through this stage (`2cf4f68`),
+     typical frame in ms: opening 14.2 to 11.7, woods 12.6 to 8.9, out 22.9 to 12.8, survey 19.8 to
+     11.8, digging 44.7 to 36.6, canal 15.3 to 13.6. All but digging then fitted 16.7 ms.
+   - **Digging on the phone is the game's own code, not uploads.** Safari there runs it as an engine
+     without its optimising compiler does: `node --no-turbofan --no-maglev` gives the same balance
+     between parts, about 1.4 times slower. Chrome's figures hide it. Measure with that.
+   - So the savings are in work not done: each piece of path's wear is kept (`PathWear`), bare
+     ground is followed from its last state (`BareGround`), blocks of canal too far off are skipped
+     (`NearestOn`), the lattice search asks only about ground it meets, `Pound.followPath` does nothing
+     when nothing that shapes the ground has changed, and a bridge is made a piece a frame, ahead of
+     when each piece shows (`Task` in `bridgeModel.ts`). Standing bridges are kept.
+   - At `cadef41` the owner's iPhone took 19.1 ms for the typical digging frame and 66 for the worst.
+     Its parts (`&parts=digging`, added above this stage) put most of it in the grass, so the bare
+     ground now looks only at the rows of the map that changed (`Heightmap.rowChanged`), the path is
+     worn again only by its tip, and a bridge's model and road wait until they are first needed.
+   - In that slow mode the typical digging frame went from 27 to 4 ms and the worst from about 610 to 95. What is left of the worst is planning the path over the bridge (`rerouteOverBridge`): two
+     searches, the longer of 3,260 states. Pruning states too dear or too far off to join saved
+     nothing; doing less in one frame would mean spreading it over several.
+   - The digging still may differ by a few single pixels: the dust. The bench seeds `Math.random`, and
+     Three.js draws from it for each object it makes. With the dust hidden the stills are identical.
+   - The bridges' pictures and the shaders are made under the loading screen (`warmUp.ts`).
 4. **Visible savings** (AC-28, 29, 31): each proposed from the owner's own figures. Needs the
    phone's defaults, a setting each, and switches on the measuring page.
 
@@ -111,6 +133,9 @@ The savings:
   `needsUpdate` on `aSize` (`view/dust.ts:25-28,74`), so the GPU keeps the zeros of the first
   frame. Fixing it changes the picture, so it is not an unseen saving. It still draws 500 points
   and uploads two buffers every frame.
+- **Ground uploads are lost between undrawn frames** (`terrainMesh.ts` `sync` clears its update
+  ranges each time). Play draws every frame, so it never shows; `stills` settles undrawn, so its
+  digging view has a few dozen stale pixels, the same before and after. Left as it is: out of scope.
 
 ## Already there
 
@@ -216,19 +241,19 @@ A view that shows much of the map is probably several hundred draw calls (inferr
 
 "Sure" is how sure the auditor is that the waste exists, not how much time it takes.
 
-| Candidate                                                                  | Where                                                                 | Cost        | Sure                           | Note                                                                                                                |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Bare ground and every tuft worked out again on each `site.revision` change | `grass.ts:343-390`, `core/bareGround.ts`                              | CPU         | high it runs; cost unmeasured  | three passes over 65k points, `pathWear`, about 40k tufts, probably every frame while digging: likeliest crew hitch |
-| Village path repainted every frame while a re-route is laid                | `world.ts:141-152,185-197`, `terrainMesh.ts` `setPath`                | CPU, upload | high                           | whole-grid `pathWear` and a 512 KB upload a frame                                                                   |
-| Retaining walls rebuilt 30 times a second while building                   | `retainingWalls.ts:28-52`                                             | CPU, upload | high                           | all runs, with normals                                                                                              |
-| World matrices recomputed for every object each frame (about 1,000)        | `grass.ts` `bake`, static meshes                                      | CPU         | medium                         | `matrixAutoUpdate = false`                                                                                          |
-| Three-byte vertex attributes (`aDab`, grass `normal`)                      | `grass.ts` `bake`                                                     | CPU, upload | low                            | Metal wants 4-byte alignment and may convert them; pad to four                                                      |
-| Water buffers for 1000 samples re-uploaded; `profile()` allocates          | `waterMesh.ts:187-255`, `core/lockRun.ts:194-215`, `core/water.ts:43` | CPU, upload | high, small                    | about 48 KB a frame                                                                                                 |
-| Survey guide rewrites wash and ink buffers each frame, even with no line   | `surveyGuide.ts:335-520,555-665`                                      | CPU, upload | medium, small                  |                                                                                                                     |
-| Bridge checks and `JSON.stringify` keys each frame                         | `pathBridges.ts:46-80`, `pathCutouts.ts:68-72`                        | CPU         | high, small                    |                                                                                                                     |
-| Dust loop with no dust; per-frame garbage (`thin`, `flags()`, key strings) | `dust.ts:78-95`, `grass.ts:208-216`, `core/game.ts:204-209`           | CPU         | high, tiny                     |                                                                                                                     |
-| Flowers never frustum-culled                                               | `flowers.ts:119`                                                      | GPU vertex  | high it exists, low it matters | trees are, since stage 2                                                                                            |
-| Painted sky baked once to a texture                                        | `sky.ts`                                                              | GPU pixel   | low                            | risks a softer picture                                                                                              |
+| Candidate                                                                  | Where                                                                 | Cost        | Sure                           | Note                                                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------- | ------------------------------ | ------------------------------------------------------------------- |
+| Bare ground worked out again on each `site.revision` change                | `grass.ts` `markBare`, `core/bareGround.ts`                           | CPU         | high                           | stage 3: followed from its last state (`BareGround`)                |
+| Village path repainted every frame while a re-route is laid                | `world.ts`, `terrainMesh.ts` `setPath`                                | CPU, upload | high                           | stage 3: each piece's wear is kept, only the changed range uploaded |
+| Retaining walls rebuilt 30 times a second while building                   | `retainingWalls.ts:28-52`                                             | CPU, upload | high                           | all runs, with normals                                              |
+| World matrices recomputed for every object each frame (about 1,000)        | `grass.ts` `bake`, static meshes                                      | CPU         | medium                         | `matrixAutoUpdate = false`                                          |
+| Three-byte vertex attributes (`aDab`, grass `normal`)                      | `grass.ts` `bake`                                                     | CPU, upload | low                            | Metal wants 4-byte alignment and may convert them; pad to four      |
+| Water buffers for 1000 samples re-uploaded; `profile()` allocates          | `waterMesh.ts:187-255`, `core/lockRun.ts:194-215`, `core/water.ts:43` | CPU, upload | high, small                    | about 48 KB a frame                                                 |
+| Survey guide rewrites wash and ink buffers each frame, even with no line   | `surveyGuide.ts:335-520,555-665`                                      | CPU, upload | medium, small                  |                                                                     |
+| Bridge checks and `JSON.stringify` keys each frame                         | `pathBridges.ts:46-80`, `pathCutouts.ts:68-72`                        | CPU         | high, small                    |                                                                     |
+| Dust loop with no dust; per-frame garbage (`thin`, `flags()`, key strings) | `dust.ts:78-95`, `grass.ts:208-216`, `core/game.ts:204-209`           | CPU         | high, tiny                     |                                                                     |
+| Flowers never frustum-culled                                               | `flowers.ts:119`                                                      | GPU vertex  | high it exists, low it matters | trees are, since stage 2                                            |
+| Painted sky baked once to a texture                                        | `sky.ts`                                                              | GPU pixel   | low                            | risks a softer picture                                              |
 
 ### Visible candidates (guesses until measured; on phones only if approved)
 
@@ -304,7 +329,7 @@ meshes. Merged meshes help it.
 
 ## Code map
 
-- `src/main.ts` `e74a59cf06b7` renderer, frame loop, input, test hook
+- `src/main.ts` `36f7f706301a` renderer, frame loop, input, test hook
 - `src/bench/views.ts` `6be679f79b6a` the six views and how each is reached
 - `src/bench/measure.ts` `c241cadb2b79` timing, paced and unpaced
 - `src/bench/stats.ts` `bbf005d80cbe` what the figures mean
@@ -326,16 +351,18 @@ meshes. Merged meshes help it.
 - `src/view/cloudShade.ts` `983ef827ac70` cloud drift
 - `src/view/sky.ts` `ad298889319e` painted sky
 - `src/view/brushwork.ts` `6d0958129166` brush texture and shader
-- `src/view/terrainMesh.ts` `c71612dfda99` ground mesh, shader, uploads
+- `src/view/terrainMesh.ts` `5dc48258f847` ground mesh, shader, uploads
 - `src/view/materials.ts` `e65409e3abb2` building materials
 - `src/view/waterMesh.ts` `0c351573ad48` water
 - `src/view/trees.ts` `c4f5a8433c4b` instanced trees
 - `src/view/treeShapes.ts` `d0f902b1b760` tree geometry
 - `src/view/treeMaterial.ts` `f6e281976f1f` leaf material
 - `src/view/leafTexture.ts` `7857115d14b4` leaf textures
-- `src/view/grass.ts` `d2a206b7116a` grass tiles, thinning, bare marking
+- `src/view/grass.ts` `4a338c499cff` grass tiles, thinning, bare marking
 - `src/core/grass.ts` `36ff9fe548c3` tuft scatter and fade
-- `src/core/bareGround.ts` `f93d1a26251e` where grass cannot grow
+- `src/core/nearestOn.ts` `585d5e4a30ad` the nearest canal sample to a point
+- `src/core/pathWear.ts` `7337e8cd123c` how worn the ground is by the path
+- `src/core/bareGround.ts` `3e9e47756088` where grass cannot grow
 - `src/view/flowers.ts` `98aa7467e42c` instanced flowers
 - `src/view/village.ts` `c8e98cdd963c` buildings, well, green path
 - `src/view/masonry.ts` `c9d11007a718` banks, quay, walls
@@ -346,24 +373,25 @@ meshes. Merged meshes help it.
 - `src/view/dust.ts` `7a7c71b3d18a` dig dust
 - `src/view/goal.ts` `ea7209fedc5a` dock beam and sparkles
 - `src/view/joinMeshes.ts` `f007fd40fe58` many small parts as one mesh a material
+- `src/view/warmUp.ts` `c2c054c5d2d1` first-use work done under the loading screen
 - `src/view/shadowPace.ts` `065dc5b1a81f` when the shadows are drawn again
 - `src/view/shimmer.ts` `2f22bbff1be8` hover shells
 - `src/view/surveyGuide.ts` `e21b61afd3ac` survey drawing
 - `src/view/surveySheet.ts` `11d3b9a26534` sheet round the model
 - `src/view/modelSides.ts` `969a0f6636ec` cut face
-- `src/view/retainingWalls.ts` `0c79961951b5` walls rising
-- `src/view/pathBridges.ts` `40bc9632c221` bridges and roads
+- `src/view/retainingWalls.ts` `c4cd97c1c1c2` walls rising
+- `src/view/pathBridges.ts` `4d35dde7d06c` bridges and roads
 - `src/view/pathCutouts.ts` `da51f27e2a0a` paper bridges
-- `src/view/bridgeModel.ts` `11cff52ec724` merged bridge meshes
+- `src/view/bridgeModel.ts` `a081f9fc3525` merged bridge meshes
 - `src/view/paperCutouts.ts` `035041162b14` paper items
 - `src/view/hachures.ts` `664e2b76cd46` slope strokes
 - `src/view/cameraRig.ts` `c858241c4c7a` camera
 - `src/core/clock.ts` `6810dfda7ea1` frame steps
 - `src/core/game.ts` `5424ceb5301f` core loop and preview getters
-- `src/core/pound.ts` `8928a51c43a6` ground round the canal, `follow`
+- `src/core/pound.ts` `9ba37c0c74df` ground round the canal, `follow`
 - `src/core/changes.ts` `67ae8d93bc53` undo changes
 - `src/core/mapgen.ts` `7e765e52e526` counts of trees, flowers, houses
-- `src/core/heightmap.ts` `5a75f41f3991` grid size
+- `src/core/heightmap.ts` `3921c6056b0c` grid size
 - `src/core/lockRun.ts` `f8754b304033` water profile
 - `src/core/water.ts` `2d85bc34dc0b` water depths
 - `src/core/site.ts` `ac094b847a12` summed revision
