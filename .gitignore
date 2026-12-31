@@ -5,3 +5,4 @@ test-results
 studio-out
 .claude/state/
 e2e/screenshots
+bench-out

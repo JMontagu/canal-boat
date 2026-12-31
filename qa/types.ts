@@ -80,3 +80,13 @@ declare global {
     };
   }
 }
+
+/** How two pictures of one view differ (`npm run bench -- compare`). */
+export interface ImageDiff {
+  pixels: number;
+  changed: number;
+  /** Changed pixels with every neighbour changed too, so not just an edge. */
+  thick: number;
+  /** The most any colour changed, in 255. */
+  most: number;
+}

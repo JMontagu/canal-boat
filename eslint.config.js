@@ -2,7 +2,17 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'e2e', 'playwright.config.ts', 'qa-out', 'test-results'] },
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'e2e',
+      'playwright.config.ts',
+      'qa-out',
+      'bench-out',
+      'test-results',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
