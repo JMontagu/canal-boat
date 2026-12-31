@@ -28,6 +28,7 @@ import { createVillage, GreenPath } from './village';
 import { paintedLight } from './sunlit';
 import type { Frame, View } from './view';
 import { CanalWater } from './waterMesh';
+import { BoatWaterView } from './boatWaterView';
 
 /** The things the player can point at: the weir (and the boat), the dock and the village. */
 export type HoverTarget = 'lock' | 'dock' | 'village';
@@ -45,6 +46,7 @@ export class World {
   /** The slopes the survey line would need, in ink strokes on the land. */
   readonly hachures: Hachures;
   readonly boat: BoatView;
+  readonly boatWater: BoatWaterView;
   /** Every tree on the map, which are chopped down when a canal runs through them. */
   readonly trees: TreeField;
   /** The items the survey line would clear, drawn on paper: one view per kind. */
@@ -111,6 +113,7 @@ export class World {
     this.villagers = createVillagers(map.village);
     this.group.add(this.dockCrowd.group, this.villagers.group);
     this.boat = new BoatView(game, cfg);
+    this.boatWater = new BoatWaterView(game);
     this.water = new CanalWater(game, cfg);
     this.walls = new RetainingWalls(game);
     this.hachures = new Hachures(map.hm, INK.valid);
@@ -126,6 +129,7 @@ export class World {
       this.hachures.mesh,
       this.pathBridges.group,
       this.boat.group,
+      this.boatWater.group,
     );
     // What was built of many small parts is drawn as a few meshes, one for each material.
     joinInPlace(this.lock.group, this.lock.moving);
@@ -176,6 +180,7 @@ export class World {
       this.grass,
       ...this.paper,
       this.boat,
+      this.boatWater,
       ...Object.values(this.shimmers),
     ];
     scene.add(this.group);
@@ -310,6 +315,7 @@ export class World {
     this.pathBridges.dispose();
     this.greenPath.dispose();
     this.boat.dispose();
+    this.boatWater.dispose();
     this.dockCrowd.dispose();
     this.villagers.dispose();
     this.trees.dispose();

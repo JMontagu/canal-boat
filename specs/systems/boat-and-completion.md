@@ -1,7 +1,7 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: adopted
+status: built
 owner:
 updated: 2026-12-31
 baseline: 0.0.13-alpha
@@ -20,6 +20,13 @@ code:
     src/view/people.ts,
     src/view/boatView.ts,
     src/view/cargoBoat.ts,
+    src/core/wake.ts,
+    src/core/wakeTrail.ts,
+    src/core/waterArea.ts,
+    src/view/boatWater.ts,
+    src/view/boatWaterView.ts,
+    src/view/ripples.ts,
+    src/view/waterMesh.ts,
     src/studio/boat.ts,
     src/ui/panel.ts,
   ]
@@ -31,6 +38,8 @@ tests:
     tests/lockRun.test.ts,
     tests/liveColours.test.ts,
     tests/water.test.ts,
+    tests/wake.test.ts,
+    tests/boatWater.test.ts,
     tests/game.test.ts,
     tests/world.test.ts,
     tests/goal.test.ts,
@@ -252,41 +261,43 @@ The build updates these specs in the same change:
       `docs/studio/rudder.jpg`, `docs/changelog/boat-rudder.jpg`)
 - [x] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
       changes how the boat sits and steers at once, even in mid-bend. (check: `tests/helm.test.ts` and `tests/boatSwing.test.ts` › "boat-and-completion AC-21: …")
-- [ ] AC-22: A darker band of water surrounds the hull at the waterline whenever the boat shows, in
+- [x] AC-22: A darker band of water surrounds the hull at the waterline whenever the boat shows, in
       the lock included. It turns with the boat, and stays at the water's surface as the boat bobs.
-      (check: unit test, `tests/world.test.ts`)
-- [ ] AC-23: The wake shows only while the boat moves or just after: none while it waits in the lock,
-      growing as it sets off, and gone soon after it stops. (check: unit test)
-- [ ] AC-24: The wake starts at the stern and follows the path the stern took, on a straight and on
-      the tightest bend, with no jump from one frame to the next. (check: unit test)
-- [ ] AC-25: On seeds 1 to 12, no part of the wake or the band reaches past the edge of the water it
+      (check: `tests/boatWater.test.ts` › "boat-and-completion AC-22: …")
+- [x] AC-23: The wake shows only while the boat moves or just after: none while it waits in the lock,
+      growing as it sets off, and gone soon after it stops. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-23, AC-31: …")
+- [x] AC-24: The wake starts at the stern and follows the path the stern took, on a straight and on
+      the tightest bend, with no jump from one frame to the next. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-24: …")
+- [x] AC-25: On seeds 1 to 12, no part of the wake or the band reaches past the edge of the water it
       lies on, so none shows on a bank, the towpath, the stone lining, or the lock's walls or gates.
-      (check: unit test)
-- [ ] AC-26: The wake and the band fade out with the boat, both at the end of the outflow and when the
-      weir closes, and no old wake shows at the next opening. (check: unit test)
+      (check: `tests/boatWater.test.ts` › "boat-and-completion AC-25: …")
+- [x] AC-26: The wake and the band fade out with the boat, both at the end of the outflow and when the
+      weir closes, and no old wake shows at the next opening. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-26: …")
 - [x] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
       boat is painted. The rudder's oak is darker up to just above the water. (check:
       `tests/cargoBoat.test.ts` › "boat-and-completion AC-27: …" tests)
-- [ ] AC-28: Changing any setting listed under "New with the wake, waterline and paint" live changes
+- [x] AC-28: Changing any setting listed under "New with the wake, waterline and paint" live changes
       the boat or its water at once, even under way. At 0, `boat.wake` and `boat.waterline` leave no
-      trace. (check: unit test; `tests/liveColours.test.ts`)
-- [ ] AC-29: The wake, band and paint change no gameplay: the boat's path, timing and steering are as
-      before, and the wake and band add nothing to hover or click and never shimmer. (check: the
-      existing boat, helm, swing and lock-run tests pass unchanged; `npm run fingerprint` before and
-      after, compared with `cmp`, for the rest of the game; unit test)
-- [ ] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
+      trace. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-28: …"; `tests/liveColours.test.ts`)
+- [x] AC-29: The wake, band and paint change no gameplay: the boat's path, timing and steering are as
+      before, and the wake and band add nothing to hover or click and never shimmer. (check: the existing boat, helm, swing and lock-run tests pass unchanged; `npm run fingerprint` identical
+      before and after; `tests/boatWater.test.ts` › "boat-and-completion AC-29: …")
+- [x] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
       the world, and then the boat in the game: waiting, under way, in a bend and passing the quay.
-      (check: manual, `npm run studio:sheet` and QA playthrough screenshots)
-- [ ] AC-31: A faint ripple curls off each side of the bow, within the front quarter of the boat. It
+      (check: manual: the owner approved the studio sheet, then the boat in the game on the playtest page,
+      2026-12-31)
+- [x] AC-31: A faint ripple curls off each side of the bow, within the front quarter of the boat. It
       grows, fades and hides with the wake (AC-23, AC-26), stays on the water (AC-25), and at
-      `boat.wake` 0 leaves no trace. (check: unit test, `tests/wake.test.ts` and `tests/world.test.ts`)
-- [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
+      `boat.wake` 0 leaves no trace. (check: `tests/wake.test.ts` and `tests/boatWater.test.ts` › "boat-and-completion AC-31 / AC-23, AC-31: …")
+- [x] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
       with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
-      (check: unit test; manual, QA playthrough)
-- [ ] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
+      (check: `tests/boatWater.test.ts` › "boat-and-completion AC-32, AC-33: …"; manual, the owner's playtest,
+      2026-12-31)
+- [x] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
       for about `boat.wakeLinger` seconds, after a stop too, and then lies still. The water's colour and
       shading do not change for it. It settles with the boat when the weir closes (AC-26), and at
-      `boat.wake` 0 the edge never moves. (check: unit test; manual, QA playthrough)
+      `boat.wake` 0 the edge never moves. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-32, AC-33: …" and "AC-33, AC-25: under a
+      bridge …"; manual, the owner's playtest on an iPhone, under the bridges)
 
 ## Tuning
 

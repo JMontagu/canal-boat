@@ -1,5 +1,8 @@
 import type { Activity } from './activity';
 import { Boat, LOCK_BOW } from './boat';
+import { HINGE } from './hull';
+import { sternPath, type SternPoint } from './wake';
+import { WakeTrail } from './wakeTrail';
 import { poseOn, type BoatPose } from './boatPose';
 import { boatTrack } from './boatTrack';
 import type { Config } from './config';
@@ -83,6 +86,7 @@ export interface WaterProfile extends WaterState {
 export class LockRun implements Activity {
   readonly water = new WaterPlayback();
   readonly boat = new Boat();
+  readonly trail = new WakeTrail();
   private snap: Snapshot | null = null;
   /** Worked out along the snapshot's track, so renewed with it. */
   private softening = new Softening();
@@ -174,6 +178,11 @@ export class LockRun implements Activity {
     const docked = this.step(dt);
     const ease = dt / HELM_EASE;
     this.helm = Math.min(1, Math.max(0, this.helm + (this.boat.moving ? ease : -ease)));
+    if (this.boat.s <= LOCK_BOW) this.trail.reset();
+    else {
+      const stern = this.boat.s - HINGE * this.cfg.boat.length;
+      this.trail.update(dt, this.boat.moving, stern, this.snap?.dist ?? []);
+    }
     if (docked) this.events.onDocked?.();
     return false;
   }
@@ -259,6 +268,19 @@ export class LockRun implements Activity {
     };
   }
 
+  /** How the boat lies with its bow `bow` along the track. */
+  poseAt(bow: number): BoatPose {
+    const { length } = this.cfg.boat;
+    const at = (s: number): Pt => this.pointAt(s).pt;
+    return poseOn(at, bow, length, this.pivotAt(bow));
+  }
+
+  /** The path the stern post has taken since the boat set off, `reach` back from it. */
+  sternPath(reach: number): SternPoint[] {
+    const pose = (bow: number): BoatPose => this.poseAt(bow);
+    return sternPath(pose, this.boat.s, LOCK_BOW, this.cfg.boat.length, reach);
+  }
+
   /** How the boat lies now, and the sample of the canal under its middle. */
   boatPose(): BoatPose & { sample: number; t: number } {
     const { length } = this.cfg.boat;
@@ -272,12 +294,17 @@ export class LockRun implements Activity {
    * back near a bridge or the lock gates, where the stern would hit them.
    */
   get pivot(): number {
+    return this.pivotAt(this.boat.s);
+  }
+
+  /** Where the boat turns about with its bow `bow` along the track. */
+  pivotAt(bow: number): number {
     const { boat, bridge, towpath } = this.cfg;
     if (!this.snap) return boat.pivot;
     const bridges = this.bridges();
     const places = [gateNarrows(this.map.lock), ...bridges.map((b) => bridgeNarrows(b, this.cfg))];
     const version = `${bridge.channel} ${bridge.towpath} ${towpath.minWidth} ${bridges.length}`;
-    return this.softening.pivotAt((s) => this.pointAt(s).pt, this.boat.s, boat, places, version);
+    return this.softening.pivotAt((s) => this.pointAt(s).pt, bow, boat, places, version);
   }
 
   /** How far over the rudder is now, in radians, signed like the turn. */
