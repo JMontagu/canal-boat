@@ -36,7 +36,8 @@ puzzle to adjust, not a punishment.
   clears redo. Lock toggles are not part of history.
 - Undo during a survey only cancels the survey: the dug canal is left alone. One press is one
   step back; a second press then takes back the last line.
-- Undo and redo are blocked while water is in the canal, while the crew digs, while trees are
+- While the weir is open, undo closes it and takes back no line ([survey](survey.md) AC-28); redo
+  is blocked. Undo and redo are blocked while the canal drains, while the crew digs, while trees are
   cleared and while the masons build. The lock nudges to show why.
 - The feeder, lock chamber and outflow canal are never undone.
 
@@ -44,19 +45,18 @@ puzzle to adjust, not a punishment.
 
 - A small scrap of parchment sits in the bottom-left corner of the screen, with an ink-drawn arrow
   curling back on itself, in the same ink and paper as the survey marks. It carries no words.
-- It shows quietly only while there is something to undo: an approved line to take back, or a
-  survey in progress to cancel. With nothing to undo it is not there. It fades in slowly when
+- It shows quietly only while there is something to undo: an approved line to take back, a survey in progress to cancel, or an open weir to close. With
+  nothing to undo it is not there, except while the canal drains, when it stays dimmed. It fades in slowly when
   there comes to be something to undo, and fades away when there is not. It never flashes, bobs
   or calls attention to itself.
-- While undo is blocked (water in the canal, the crew digging, trees being cleared, the masons
+- While undo is blocked (the canal draining, the crew digging, trees being cleared, the masons
   building) the button stays but its ink and paper fade to a faint ghost of themselves, and come
   back to full once undo is possible again. Clicking it while dimmed does what Z does then:
   nothing is undone, and the lock nudges to show why.
-- Clicking it is exactly the same as pressing Z: it takes back the last line, or cancels a survey
-  in progress. The click sounds the low wooden tap that cancelling a survey makes (a blocked
+- Clicking it is exactly the same as pressing Z: it cancels a survey in progress, else closes an open
+  weir, else takes back the last line. The click sounds the low wooden tap that cancelling a survey makes (a blocked
   click too, under the lock's nudge).
-- While the opening controls hint shows, the button sits just above it in the same corner, and
-  settles to the corner once the hint has faded.
+
 - Hovering it darkens the ink and warms the paper a little, as if the scrap were lifted toward
   the light, and shows a pointer cursor. Clicking it never reaches the world under it: it does
   not start, approve or cancel a survey, and does not toggle the weir.
@@ -75,8 +75,9 @@ puzzle to adjust, not a punishment.
 - [x] AC-3: Undo during a survey cancels the survey and leaves the dug canal as it was; a second
       undo takes back the last line. (check: `tests/game.test.ts` › "undo-redo AC-3: undo cancels
       a survey in progress and keeps the dug canal")
-- [x] AC-4: Undo and redo are blocked while water is in the canal or work is under way. (check:
-      `tests/game.test.ts` › "opens and closes, and blocks digging and undo…", "blocks the lock,
+- [x] AC-4: Undo and redo are blocked while the canal drains or work is under way, and redo while water
+      is in the canal. (check:
+      `tests/game.test.ts` › "opens and closes, and blocks digging and redo…", "blocks the lock,
       undo, redo…", "blocks digging, the lock and undo while the masons work")
 - [x] AC-5: The feeder and outflow canals survive undoing everything. (check: `tests/game.test.ts` ›
       "keeps the feeder canal when everything is undone", "carves the dry outflow canal into the ground and keeps it
@@ -84,25 +85,24 @@ puzzle to adjust, not a punishment.
 - [x] AC-6: After a stalled run the player can undo the bad line and succeed. (check:
       `tests/game.test.ts` › "after a stalled run the player can undo the bad dig and succeed")
 - [x] AC-7: Z and Shift+Z map to undo and redo. (check: `tests/keys.test.ts`)
-- [x] AC-8: The undo button is shown exactly when there is something to undo (an approved line, or
-      a survey in progress) and hidden when there is not, including after undoing everything.
+- [x] AC-8: The undo button is shown exactly when there is something to undo (an approved line, a
+      survey in progress or an open weir) and while the canal drains, and hidden otherwise, including
+      after undoing everything.
       (check: `tests/undoButton.test.ts` › "undo-redo AC-8: shown with a line to undo or a survey
-      to cancel, hidden otherwise", "undo-redo AC-8: hidden with water in the canal and no line
-      dug")
-- [x] AC-9: While undo is blocked (water in, digging, clearing, building) the button is dimmed,
+      to cancel, hidden otherwise", "survey AC-29: full while the weir is open with no line dug…")
+- [x] AC-9: While undo is blocked (draining, digging, clearing, building) the button is dimmed,
       including while the first line is still being worked, and it returns to full once undo is
       possible. (check: `tests/undoButton.test.ts` › "undo-redo AC-9: dimmed while the first line
-      is worked, full once it is done", "undo-redo AC-9: dimmed while water is in the canal, full
-      once it has drained")
+      is worked, full once it is done", "survey AC-29: full while the weir is open, dimmed while it drains…")
 - [x] AC-10: The button fades between hidden, dimmed and full over `ui.undoFade` seconds rather
       than changing at once. (check: `tests/undoButton.test.ts` › "Undo button: the fade", three
       "undo-redo AC-10" tests)
-- [x] AC-11: Clicking the button does what Z does: undoes the last line, cancels a survey, or,
+- [x] AC-11: Clicking the button does what Z does: undoes the last line, cancels a survey, closes an
+      open weir, or,
       while blocked, undoes nothing and nudges the lock. The click does not reach the world.
       (check: `e2e/sandbox.spec.ts` › "undo-redo AC-11: the undo button does what Z does, and
       never reaches the world"; QA playthrough step `undo` clicks it)
-- [x] AC-12: The button is drawn as ink on parchment with no words, sits in the bottom-left corner
-      (above the opening hint while it shows, never overlapping it), and reads as part of the
+- [x] AC-12: The button is drawn as ink on parchment with no words, sits in the bottom-left corner, and reads as part of the
       survey's paper look, shown full and dimmed. (check: studio contact sheet
       `docs/studio/undo-button.jpg`, approved by the owner; QA playthrough screenshots `05-wait-dig`
       (dimmed) and `06-undo` (full), `docs/changelog/undo-button.jpg`, for the owner's review)
@@ -137,7 +137,9 @@ contact sheet before it is wired into the game.
 - 2026-12-23: The button goes through the look-dev studio before it is put into the game.
 - 2026-12-23: Undo during a survey only cancels the survey (it used to take back the last line
   too). One press is one step back, for Z and the button alike.
-- 2026-12-23: While the opening hint shows, the button sits above it in the bottom-left corner.
+- 2026-12-31: The opening hint is gone and the button also closes an open weir
+  ([survey](survey.md)).
+
 - 2026-12-23: The button's click makes the low cancel tap; Z stays silent.
 - 2026-12-23: On hover the paper warms as well as the ink darkening (chosen from three looks in
   the studio), since darker ink alone hardly shows on the near-black iron-gall ink.

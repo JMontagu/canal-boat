@@ -38,8 +38,6 @@ type Seen = {
   /** When the loading screen started to fade, and how many colours the world showed then. */
   fadeAt?: number;
   colours?: number;
-  /** When the opening hint started to go. */
-  hintGoneAt?: number;
 };
 const seen = (page: Page) =>
   page.evaluate(() => (window as unknown as { seen: Seen }).seen) as Promise<Seen>;
@@ -75,10 +73,6 @@ async function open(page: Page, { fade = 0.6, busy = 0 } = {}) {
           const ctx = small.getContext('2d')!;
           ctx.drawImage(document.querySelector('#app canvas') as HTMLCanvasElement, 0, 0, 32, 32);
           out.colours = new Set(new Uint32Array(ctx.getImageData(0, 0, 32, 32).data.buffer)).size;
-          const hint = document.getElementById('hint')!;
-          new MutationObserver(() => {
-            out.hintGoneAt ??= performance.now();
-          }).observe(hint, { attributes: true, attributeFilter: ['class'] });
         }
         return animate.apply(this, args);
       };
@@ -189,9 +183,7 @@ test('look-and-feel AC-21: input during loading does nothing, then or later', as
   expect(s.phase).toBe('idle');
 });
 
-test('look-and-feel AC-21: the game can be played as the fade starts, and the hint has its full time', async ({
-  page,
-}) => {
+test('look-and-feel AC-21: the game can be played as the fade starts', async ({ page }) => {
   await open(page, { fade: 60 });
   await page.waitForTimeout(3000);
   release();
@@ -208,9 +200,4 @@ test('look-and-feel AC-21: the game can be played as the fade starts, and the hi
   await page.mouse.click(end.x, end.y);
   expect((await state(page)).phase).toBe('surveying');
   await expect(page.locator('#loading')).toHaveCount(1);
-  await page.waitForFunction(
-    () => (window as unknown as { seen: Seen }).seen.hintGoneAt !== undefined,
-  );
-  const { fadeAt, hintGoneAt } = await seen(page);
-  expect(hintGoneAt! - fadeAt!).toBeGreaterThanOrEqual(8990);
 });

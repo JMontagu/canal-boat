@@ -214,11 +214,13 @@ export class Game {
   }
 
   /**
-   * One step back: cancel the survey in progress, if there is one, and otherwise take back the
-   * last line (undo-redo AC-3).
+   * One step back: cancel the survey in progress, if there is one; else close the weir, if it is
+   * open (survey AC-28); else take back the last line (undo-redo AC-3). Opening and closing the
+   * weir are not in the history (survey AC-30).
    */
   undo(): boolean {
     if (this.cancelSurvey()) return true;
+    if (this.lockRun.water.isOpen) return this.toggleLock() === 'closed';
     if (this.blocked) {
       this.events.onBlocked?.();
       return false;

@@ -12,13 +12,18 @@ export interface UndoSource {
   readonly phase: string;
   readonly blocked: boolean;
   readonly history: { readonly canUndo: boolean };
+  readonly lockRun: { readonly water: { readonly isOpen: boolean; readonly state: string } };
 }
 
 /**
- * The look for the game as it is. There is something to undo while a survey is in progress, a
- * line is being worked (from its approval) or an approved line is in history.
+ * The look for the game as it is (survey AC-29). There is something to undo while the weir is
+ * open, which undo closes, or while a survey is in progress, a line is being worked (from its
+ * approval) or an approved line is in history. While the canal drains it waits.
  */
 export function undoLook(game: UndoSource): UndoLook {
+  const { water } = game.lockRun;
+  if (water.isOpen) return 'full';
+  if (water.state === 'draining') return 'dim';
   const something = game.phase !== 'idle' || game.history.canUndo;
   if (!something) return 'hidden';
   return game.blocked ? 'dim' : 'full';
@@ -79,7 +84,6 @@ export class UndoButton {
       'cursor:pointer',
       'opacity:0',
       'visibility:hidden',
-      'transition:bottom 0.9s ease',
     ].join(';');
     const layer = (cls: string, draw: (ctx: CanvasRenderingContext2D, s: number) => void) => {
       const canvas = document.createElement('canvas');
@@ -116,20 +120,6 @@ export class UndoButton {
   hover(on: boolean): void {
     this.ink.style.filter = on ? 'brightness(0.55)' : '';
     this.paper.style.filter = on ? 'sepia(0.35) saturate(1.4) brightness(1.05)' : '';
-  }
-
-  /**
-   * Raise the button `px` above the corner, or settle it back with 0, easing between unless
-   * `instant`.
-   */
-  lift(px: number, instant = false): void {
-    const ease = this.el.style.transition;
-    if (instant) this.el.style.transition = 'none';
-    this.el.style.bottom = `${UNDO_BUTTON.margin + px}px`;
-    if (instant) {
-      void this.el.offsetHeight;
-      this.el.style.transition = ease;
-    }
   }
 
   /** Follow the look for this frame: `dt` in real seconds. */

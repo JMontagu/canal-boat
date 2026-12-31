@@ -64,7 +64,8 @@ another. Changed your mind? Undo takes back a whole surveyed line, trees and all
 | Zoom                                      | Pinch or mouse wheel                                           |
 | Tuning panel                              | Backtick (`` ` ``); **Copy config** copies every value as JSON |
 
-Undo and redo wait while the lock is open or the crew is at work.
+Undo also closes the weir, draining the canal. Undo and redo wait while the canal drains or the
+crew is at work, and redo waits while the weir is open.
 
 ## More about the game
 

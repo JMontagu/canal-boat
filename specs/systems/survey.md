@@ -286,16 +286,15 @@ both inputs teach the same game.
       (check: manual, `npm run studio:sheet`, sheets saved in `docs/studio`)
 - [ ] AC-26: The ring and the seal read at a glance on a phone at the default zoom, and the undo scrap is the only
       control on the screen. (check: manual, screenshots of the QA touch playthrough)
-- [ ] AC-27: No controls hint shows on first load, and the undo scrap sits in the bottom-left corner
-      from the first time it shows. (check: an `e2e/sandbox.spec.ts` step)
-- [ ] AC-28: While the weir is open, filling or full, undo closes it and takes back no line; once the
-      canal has drained, the next undo takes back the last line. (check: a unit test in
-      `tests/game.test.ts`; an `e2e/sandbox.spec.ts` step on the scrap)
-- [ ] AC-29: The scrap is at full strength while the weir is open, with or without a line dug, and
+- [x] AC-27: No controls hint shows on first load, and the undo scrap sits in the bottom-left corner
+      from the first time it shows. (check: `e2e/sandbox.spec.ts` › "survey AC-27, AC-28…")
+- [x] AC-28: While the weir is open, filling or full, undo closes it and takes back no line; once the
+      canal has drained, the next undo takes back the last line. (check: `tests/game.test.ts` › "survey AC-28…"; `e2e/sandbox.spec.ts` › "survey AC-27, AC-28…")
+- [x] AC-29: The scrap is at full strength while the weir is open, with or without a line dug, and
       dimmed while the canal drains or the crew works. A press while dimmed undoes nothing and nudges
-      the lock. (check: `tests/undoButton.test.ts`)
-- [ ] AC-30: Opening and closing the weir, by the lock or by undo, leaves the undo and redo history
-      as it was. (check: a unit test in `tests/game.test.ts`)
+      the lock. (check: `tests/undoButton.test.ts` › three "survey AC-29" tests)
+- [x] AC-30: Opening and closing the weir, by the lock or by undo, leaves the undo and redo history
+      as it was. (check: `tests/game.test.ts` › "survey AC-30…")
 - [ ] AC-31: Pressing the canal end changes nothing but the ring's look; releasing on it, after any length
       of hold, turns the survey on or off once. (check: a unit test with mouse and touch)
 - [ ] AC-32: A press on the canal end that slides off, gains a second finger, is interrupted, or meets

@@ -248,3 +248,5 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   `boat.wake`, `wakeLength`, `wakeLinger`, `waterline`.
 
   ![The boat under way, with its wake on the water](docs/changelog/boat-wake.jpg)
+
+- The undo scrap (and Z) now also closes the weir, draining the canal. The opening controls hint is gone.

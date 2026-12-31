@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DOCK_SNAP_RADIUS, END_SNAP_RADIUS, FLAG_EVERY } from '../src/core/routePlanner';
 import { DEFAULT_CONFIG, cloneConfig } from '../src/core/config';
 import { Game } from '../src/core/game';
-import { GRID_N } from '../src/core/heightmap';
+import { GRID_N, type Pt } from '../src/core/heightmap';
 import { generateMap, STUB_SAMPLES } from '../src/core/mapgen';
 import {
   dig,
@@ -304,7 +304,43 @@ describe('Game: undo and redo', () => {
 });
 
 describe('Game: the lock', () => {
-  it('opens and closes, and blocks digging and undo while water is in the canal', () => {
+  it('survey AC-28: undo closes an open weir, and only then takes back the line', () => {
+    for (const wait of [1 / 30, 10]) {
+      const { game, map } = makeGame();
+      surveyDig(game, map.route[10] as Pt);
+      const dug = game.site.path.length;
+      expect(game.toggleLock()).toBe('opened');
+      for (let t = 0; t < wait; t += 1 / 30) game.update(1 / 30);
+      expect(game.lockRun.water.isOpen).toBe(true);
+      expect(game.undo()).toBe(true);
+      expect(game.lockRun.water.state).toBe('draining');
+      expect(game.site.path.length).toBe(dug);
+      expect(game.undo()).toBe(false);
+      for (let i = 0; i < 300 && game.blocked; i++) game.update(1 / 30);
+      expect(game.undo()).toBe(true);
+      expect(game.site.path.length).toBeLessThan(dug);
+    }
+  });
+
+  it('survey AC-30: opening and closing the weir leaves the undo and redo history as it was', () => {
+    for (const close of ['lock', 'undo'] as const) {
+      const { game, map } = makeGame();
+      surveyDig(game, map.route[10] as Pt);
+      surveyDig(game, map.route[20] as Pt);
+      game.undo();
+      const revision = game.site.revision;
+      game.toggleLock();
+      expect(game.redo()).toBe(false);
+      if (close === 'lock') game.toggleLock();
+      else game.undo();
+      for (let i = 0; i < 300 && game.blocked; i++) game.update(1 / 30);
+      expect(game.site.revision).toBe(revision);
+      expect(game.history.canUndo).toBe(true);
+      expect(game.redo()).toBe(true);
+    }
+  });
+
+  it('opens and closes, and blocks digging and redo while water is in the canal', () => {
     const blocked = vi.fn();
     const { game, map } = makeGame();
     (game.events as { onBlocked?: () => void }).onBlocked = blocked;
@@ -313,9 +349,8 @@ describe('Game: the lock', () => {
     expect(game.blocked).toBe(true);
     const end = game.site.path.end as { x: number; z: number };
     expect(game.beginSurvey(end)).toBe(false);
-    expect(game.undo()).toBe(false);
     expect(game.redo()).toBe(false);
-    expect(blocked).toHaveBeenCalledTimes(3);
+    expect(blocked).toHaveBeenCalledTimes(2);
     expect(game.toggleLock()).toBe('closed');
     expect(game.toggleLock()).toBe('ignored');
     for (let i = 0; i < 300; i++) game.update(1 / 30);
