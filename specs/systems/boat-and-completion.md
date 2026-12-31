@@ -1,7 +1,7 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: adopted
+status: built
 owner:
 updated: 2026-12-31
 baseline: 0.0.13-alpha
@@ -196,10 +196,11 @@ The build updates these specs in the same change:
 - [x] AC-19: With the new steering, AC-1, AC-2, AC-9, AC-10, AC-11 and AC-15 still hold, with the
       rudder counted as part of the boat wherever it swings. AC-9 also holds for a canal that bends as
       tightly as it can straight after the lock. (check: the tests those criteria name, with the rudder swept and that bend in AC-9’s)
-- [ ] AC-20: The owner approves the studio sheet of the rudder in the middle and hard over each way
+- [x] AC-20: The owner approves the studio sheet of the rudder in the middle and hard over each way
       before it goes into the world. In the game the boat's swing shows from the default camera as it
       takes a bend, and the tiller's when zoomed in. (check: manual, `npm run studio:sheet` and QA
-      playthrough screenshots of a bend, near and far)
+      playthrough screenshots of a bend, near and far, approved by the owner 2026-12-31:
+      `docs/studio/rudder.jpg`, `docs/changelog/boat-rudder.jpg`)
 - [x] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
       changes how the boat sits and steers at once, even in mid-bend. (check: `tests/helm.test.ts` and `tests/boatSwing.test.ts` › "boat-and-completion AC-21: …")
 
