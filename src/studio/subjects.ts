@@ -111,17 +111,6 @@ const PAPER_COLOURS = {
   paper: `#${INK.parchment.getHexString()}`,
 };
 
-/** The game's opening controls hint, styled as in index.html, for the studio's screen layers. */
-function openingHint(): HTMLElement {
-  const hint = document.createElement('div');
-  hint.textContent =
-    'Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to ' +
-    'open or reset the water. Z undoes. Press ` for tuning.';
-  hint.style.cssText =
-    'position:absolute;left:14px;right:14px;bottom:12px;font-size:13px;color:#4a4332;opacity:0.8';
-  return hint;
-}
-
 /** Tree seeds that between them show light and dark foliage and the range of sizes. */
 const TREE_SEEDS = [3, 11, 24, 40, 57, 71];
 const TREE_GAP = 5;
@@ -257,28 +246,20 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The parchment undo button in the screen’s bottom-left corner, at its in-game size, over ' +
       'grass in the game’s daylight. Front: full. Three-quarter: dimmed while undo is blocked ' +
-      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker and the paper warmer. In ` +
-      'game, default: full, raised above the opening controls hint. Closest zoom: dimmed, above the ' +
-      'hint.',
+      `(\`ui.undoDim\` ${DEFAULT_CONFIG.ui.undoDim}). From above: hovered, the ink darker and the ` +
+      'paper warmer.',
     build: () => grassScene(),
     overlay: (layer, tile) => {
-      const states: Array<{ look: UndoLook; hover?: boolean; hint?: boolean; caption: string }> = [
+      const states: Array<{ look: UndoLook; hover?: boolean; caption: string }> = [
         { look: 'full', caption: 'full' },
         { look: 'dim', caption: 'dimmed: undo blocked' },
         { look: 'full', hover: true, caption: 'hovered' },
-        { look: 'full', hint: true, caption: 'above the opening hint' },
-        { look: 'dim', hint: true, caption: 'dimmed, above the hint' },
       ];
       const state = states[tile] ?? states[0];
       if (!state) return;
       const button = new UndoButton(layer, PAPER_COLOURS, () => {});
       button.update(60, state.look, DEFAULT_CONFIG);
       if (state.hover) button.hover(true);
-      if (state.hint) {
-        const hint = openingHint();
-        layer.append(hint);
-        button.lift(hint.offsetHeight + 6, true);
-      }
       if (tile < 0) return;
       const caption = document.createElement('div');
       caption.textContent = state.caption;

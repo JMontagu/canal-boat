@@ -45,8 +45,9 @@ first crest, so the player can read why a route works or fails.
 - **Controls:** click the lock or the boat, or press Space, to open and close the weir. It has its
   own sound: a windlass ratchet, a timber groan, a chain rattle and a heavy knock, quicker opening
   than closing. Filling plays a rising rush, and a full canal laps softly.
-- While water is in the canal, surveying, digging, undo and redo are blocked, and the lock nudges
-  to show why.
+- While water is in the canal, surveying, digging and redo are blocked, and the lock nudges to show
+  why. Undo closes the weir while it is open ([survey](survey.md) AC-28), and waits while the canal
+  drains.
 
 ## Acceptance criteria
 

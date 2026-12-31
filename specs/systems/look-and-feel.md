@@ -140,8 +140,7 @@ how it looks changes.
   it only briefly.
 - Clicks, touches and keys made while it shows are ignored, and never reach the game later. The game
   can be played as soon as the screen starts to fade.
-- The opening controls hint (see [camera-and-controls](camera-and-controls.md)) starts its time
-  when the screen starts to fade, so loading uses up none of it.
+
 - It shows once per page load. Regenerating the map from the tuning panel does not bring it back.
 
 ### The rest of the look
@@ -268,8 +267,7 @@ laptops room to spare too. The look comes first, so savings are of two kinds:
 - [x] AC-20: The loading screen starts to fade only once the world has been drawn, and is gone
       afterwards, leaving nothing over the game. (check: `e2e/loading.spec.ts` › "look-and-feel
       AC-20…")
-- [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as
-      soon as the loading screen starts to fade, and the opening hint gets its full time from then.
+- [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as soon as the loading screen starts to fade.
       (check: `e2e/loading.spec.ts` › "look-and-feel AC-21…" and `tests/loadingScreen.test.ts`)
 - [x] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
       and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts` ›
@@ -389,7 +387,7 @@ used the tuning panel sees the old colours until they press **Reset**.
   simply stays.
 - Quality presets, a graphics menu for players, and quality that changes by itself with the frame
   rate.
-- The rest of fitting a phone: layout, the tuning panel and the opening hint on touch.
+- The rest of fitting a phone: layout and the tuning panel on touch.
 - Other phones, tablets, and the iPhone held sideways: they gain from this, but are not measured.
 - A cap on the frame rate: fast screens keep their full smoothness.
 - Failing a pull request over its frame rate: the software renderer can't judge one.

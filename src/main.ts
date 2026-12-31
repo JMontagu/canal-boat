@@ -483,18 +483,10 @@ window.__canalBoat = {
 
 // Frame loop
 const fpsEl = document.getElementById('fps') as HTMLElement;
-const hint = document.getElementById('hint') as HTMLElement;
 let last = 0;
 let time = 0;
 let frames = 0;
 let fpsT = 0;
-// While the opening hint shows, the undo button sits just above it, and settles to the corner once
-// the hint has faded.
-undoButton.lift(hint.offsetHeight + 6, true);
-hint.addEventListener('transitionend', () => {
-  if (hint.classList.contains('gone')) undoButton.lift(0);
-});
-
 /** Move everything on by `elapsed` real seconds, and draw it unless `draw` is false. */
 function advance(elapsed: number, draw = true): void {
   // The game keeps real time at any frame rate: a slow frame runs several shorter game steps.
@@ -576,7 +568,6 @@ export function run(loading: LoadingScreen): void {
     // By the next frame the browser has shown the world just drawn.
     requestAnimationFrame(() => {
       loading.fade(cfg.look.loadingFade);
-      window.setTimeout(() => hint.classList.add('gone'), 9000);
     });
   });
 }

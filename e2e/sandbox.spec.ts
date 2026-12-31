@@ -112,6 +112,23 @@ test('undo-redo AC-11: the undo button does what Z does, and never reaches the w
   await shot(page, '09-undo-button');
 });
 
+test('survey AC-27, AC-28: no hint, and the scrap in the corner closes the weir', async ({
+  page,
+}) => {
+  await expect(page.locator('#hint')).toHaveCount(0);
+  const button = page.locator('.undo-button');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__canalBoat!.state().undoOpacity === 1);
+  const box = (await button.boundingBox())!;
+  expect(box.x).toBeLessThan(20);
+  expect(page.viewportSize()!.height - box.y - box.height).toBeLessThan(20);
+  const open = await state(page);
+  await button.click();
+  const after = await state(page);
+  expect(after.lock).toBe('draining');
+  expect(after.pathLength).toBe(open.pathLength);
+});
+
 test('a straight dig over the hill stalls at the crest', async ({ page }) => {
   await page.evaluate(() => window.__canalBoat!.digStraight());
   await page.evaluate(() => window.__canalBoat!.toggleLock());

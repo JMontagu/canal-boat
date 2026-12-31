@@ -23,7 +23,7 @@ declare global {
 }
 
 const STYLE = `
-.undo-button, #hint, #fps, #banner { display: none !important; }
+.undo-button, #fps, #banner { display: none !important; }
 #bench { position: fixed; inset: 0; z-index: 50; overflow: auto; touch-action: auto;
   font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #2b2015; }
 #bench .card { margin: 12px; padding: 10px 12px; background: #f1e4c2; border-radius: 4px; }

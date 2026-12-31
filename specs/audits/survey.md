@@ -212,14 +212,18 @@ Pointer Events standard.
    (`src/core/bankTop.ts`) is the height the ring floats from (AC-34). Stage 3 wires the ring into
    `World` in place of `SurveyGuide.endRing`, and drops the survey ink's start bar, which crosses
    the ring.
-2. **The scrap drains the canal, no opening hint** (AC-27 to AC-30): not started.
+2. **The scrap drains the canal, no opening hint** (AC-27 to AC-30;
+   `claude/cool-keller-sid9g0-scrap`): finished. `Game.undo` closes an open weir; `undoLook` reads
+   the water; `UndoButton.lift` and the hint are gone. Findings above about them are settled. The
+   e2e test "undo-redo AC-11" fails on the branch below too, in a cloud container: the crew finishes
+   before the click lands (for stage 5).
 3. **Press and release on the canal end** (AC-1, 10, 15, 21, 22, 31, 32): not started.
 4. **Seal in the world, mouse and touch** (AC-3, 11, 14, 18, 23, 24, 33): not started.
 5. **QA and e2e on phone and mouse** (AC-19, 26): not started.
 
 ## Code map
 
-- `src/core/game.ts` `6f23718e27d6` phases, survey start and approve, undo, redo, weir
+- `src/core/game.ts` `f89a3b44a636` phases, survey start and approve, undo, redo, weir
 - `src/core/lockRun.ts` `e26524f8a32c` water and boat run, front distance
 - `src/core/water.ts` `2d85bc34dc0b` weir states, front easing
 - `src/core/boat.ts` `e953b3dd5eb1` boat's place in the lock
@@ -244,10 +248,10 @@ Pointer Events standard.
 - `src/core/pathBridges.ts` `1374a774d5fd` path works planning
 - `src/core/pathCrossings.ts` `eff2a1de38ce` where a bridge may stand
 - `src/core/bridgeSpan.ts` `89b52632d166` bridge place and level
-- `src/main.ts` `456c83e9ee60` mouse, pointer events and keys, undo button, hint, QA hook
-- `index.html` `9ca2b4ed177e` the hint and screen elements
+- `src/main.ts` `d3dee597fff5` mouse, pointer events and keys, undo button, hint, QA hook
+- `index.html` `97a1bcd73934` the hint and screen elements
 - `src/ui/touchInput.ts` `613f8ca66884` touch planning
-- `src/ui/undoButton.ts` `9f82d1d43f7d` the undo scrap and its look
+- `src/ui/undoButton.ts` `88b0d346f546` the undo scrap and its look
 - `src/ui/panel.ts` `9596b779b021` tuning panel rows and help text
 - `src/ui/keys.ts` `2fcd6b0c7401` key actions
 - `src/view/surveyGuide.ts` `e21b61afd3ac` end ring, target ring, stakes, dock mark and seal
@@ -259,18 +263,18 @@ Pointer Events standard.
 - `src/view/cameraRig.ts` `c858241c4c7a` camera limits
 - `src/view/warmUp.ts` `c2c054c5d2d1` shader and texture warm-up
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows redraw
-- `src/studio/subjects.ts` `9cdae30f7967` studio subjects, undo button with hint
+- `src/studio/subjects.ts` `4bc12a3d48b2` studio subjects, undo button with hint
 - `src/bench/views.ts` `6be679f79b6a` the measured views
 - `src/bench/page.ts` `b55fe959fe08` bench page styles
-- `tests/game.test.ts` `681cba5c0942` game rules tests
+- `tests/game.test.ts` `18880604b5b7` game rules tests
 - `tests/touchInput.test.ts` `97c6b12f4ee9` touch tests
-- `tests/undoButton.test.ts` `7c0c081a53aa` undo look tests
+- `tests/undoButton.test.ts` `1e4c762e006a` undo look tests
 - `tests/surveyGuide.test.ts` `b16803f6fb8e` guide tests
 - `tests/helpers.ts` `72c9cbc45c19` test game builders
-- `e2e/sandbox.spec.ts` `dddf1c884032` end-to-end run
-- `e2e/loading.spec.ts` `801e9ba7bb87` loading tests that observe the hint
+- `e2e/sandbox.spec.ts` `e7cf84b19466` end-to-end run
+- `e2e/loading.spec.ts` `29a1f0c61165` loading tests that observe the hint
 - `qa/playthrough.spec.ts` `132c8d791b7c` QA steps
-- `README.md` `4a735d2d3603` player controls
+- `README.md` `15915d45acef` player controls
 - `docs/process/look-dev.md` `3f8c8c31e418` studio process
 - `src/view/waxSeal.ts` `45285e7da2c7` the seal
 - `src/view/sealShape.ts` `60cfbea4ffea` seal and emblem shape

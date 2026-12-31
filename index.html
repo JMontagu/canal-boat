@@ -81,19 +81,6 @@
         opacity: 1;
         transform: translate(-50%, 0);
       }
-      #hint {
-        position: fixed;
-        left: 14px;
-        bottom: 12px;
-        font-size: 13px;
-        color: #4a4332;
-        opacity: 0.8;
-        pointer-events: none;
-        transition: opacity 1.5s;
-      }
-      #hint.gone {
-        opacity: 0;
-      }
       #panel {
         position: fixed;
         top: 0;
@@ -193,10 +180,6 @@
     <div id="app"></div>
     <div id="fps"></div>
     <div id="banner">The canal is open.</div>
-    <div id="hint">
-      Click the canal end to lay a survey line, click again to dig it. Click the lock or boat to
-      open or reset the water. Z undoes. Press ` for tuning.
-    </div>
     <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

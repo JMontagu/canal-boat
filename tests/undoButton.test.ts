@@ -23,11 +23,28 @@ describe('Undo button: when it shows', () => {
     expect(undoLook(game)).toBe('hidden');
   });
 
-  it('undo-redo AC-8: hidden with water in the canal and no line dug', () => {
+  it('survey AC-29: full while the weir is open with no line dug, dimmed while it drains', () => {
     const { game } = makeGame();
     expect(game.toggleLock()).toBe('opened');
-    expect(game.blocked).toBe(true);
+    expect(undoLook(game)).toBe('full');
+    expect(game.undo()).toBe(true);
+    expect(undoLook(game)).toBe('dim');
+    for (let i = 0; i < 300 && game.blocked; i++) game.update(1 / 30);
     expect(undoLook(game)).toBe('hidden');
+  });
+
+  it('survey AC-29: a press while dimmed undoes nothing and nudges the lock', () => {
+    const { game, map } = makeGame();
+    dig(game, map.route.slice(0, 12));
+    const dug = game.site.path.length;
+    let nudges = 0;
+    (game.events as { onBlocked?: () => void }).onBlocked = () => nudges++;
+    game.toggleLock();
+    game.undo();
+    expect(undoLook(game)).toBe('dim');
+    expect(game.undo()).toBe(false);
+    expect(nudges).toBe(1);
+    expect(game.site.path.length).toBe(dug);
   });
 
   it('undo-redo AC-9: dimmed while the first line is worked, full once it is done', () => {
@@ -47,13 +64,14 @@ describe('Undo button: when it shows', () => {
     expect(undoLook(game)).toBe('full');
   });
 
-  it('undo-redo AC-9: dimmed while water is in the canal, full once it has drained', () => {
+  it('survey AC-29: full while the weir is open, dimmed while it drains, full once drained', () => {
     const { game, map } = makeGame();
     dig(game, map.route.slice(0, 12));
     expect(undoLook(game)).toBe('full');
     expect(game.toggleLock()).toBe('opened');
-    expect(undoLook(game)).toBe('dim');
+    expect(undoLook(game)).toBe('full');
     settle(game);
+    expect(undoLook(game)).toBe('full');
     expect(game.toggleLock()).toBe('closed');
     expect(undoLook(game)).toBe('dim');
     for (let i = 0; i < 300 && game.blocked; i++) game.update(1 / 30);

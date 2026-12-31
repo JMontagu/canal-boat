@@ -44,7 +44,6 @@ and the camera is easy to move on both trackpad and mouse.
   following and a one- or two-finger pan stops it, in the same way.
 - **Hover:** the weir, boat, dock and village each shimmer faintly when hovered, one at a time.
   The lock and boat show a pointer cursor.
-- On first load a short hint explains the controls, then fades after about 9 seconds.
 
 ## Acceptance criteria
 
@@ -87,12 +86,13 @@ mouse). Touch gestures follow the fingers directly and add no settings.
 - Tilting the camera on touch.
 - Redesigning the weir for touch (a tap toggles it as a click does; see survey AC-20), and hover
   on touch.
-- The tuning panel and the opening hint on touch.
+- The tuning panel on touch.
 
 ## Decisions
 
 - 2026-12-20: The opening controls hint stays for now. It goes against the "no explanations"
   pillar and is to be replaced by something that is not on-screen text, still to be designed.
+- 2026-12-31: The hint is removed; the canal end's ring is the only prompt ([survey](survey.md)).
 - 2026-12-21: Following comes from what is under way (`Game.focus`): it starts when something
   starts and stops when it is over. Closing the weir no longer stops it at once: the camera
   stays with the water and the boat until the water has drained.
@@ -102,6 +102,5 @@ mouse). Touch gestures follow the fingers directly and add no settings.
 
 ## Open questions
 
-- What replaces the opening hint?
 - The original spec's off-screen lock marker and Esc menu (volume, restart, level select) are not
   built.
