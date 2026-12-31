@@ -1,13 +1,15 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: built
+status: adopted
 owner:
-updated: 2026-12-30
+updated: 2026-12-31
 baseline: 0.0.13-alpha
 code:
   [
     src/core/boat.ts,
+    src/core/boatPose.ts,
+    src/core/boatTrack.ts,
     src/core/water.ts,
     src/core/game.ts,
     src/core/lockRun.ts,
@@ -16,10 +18,18 @@ code:
     src/view/structures.ts,
     src/view/goal.ts,
     src/view/people.ts,
+    src/view/boatView.ts,
+    src/view/cargoBoat.ts,
+    src/studio/boat.ts,
+    src/ui/panel.ts,
   ]
 tests:
   [
     tests/boat.test.ts,
+    tests/boatTrack.test.ts,
+    tests/cargoBoat.test.ts,
+    tests/lockRun.test.ts,
+    tests/liveColours.test.ts,
     tests/water.test.ts,
     tests/game.test.ts,
     tests/world.test.ts,
@@ -96,6 +106,30 @@ player has been building for looks as if it belongs on the canal they built.
 - Closing the weir at any stage fades the boat out and returns it to the lock, and completion resets.
 - Wooden creaks and a low hush play while the boat moves.
 
+### Steering
+
+- **The rudder steers the boat.** The rudder and its tiller swing together about the stern post, as
+  one piece: the blade towards the inside of the turn, the tiller's handle towards the outside. The
+  sharper the turn, the further over they go. On a straight they lie in line with the hull.
+- **The rudder leads, the boat answers.** The rudder starts to go over just before the boat begins to
+  turn, and comes back to the middle as the boat straightens. It moves smoothly, and never snaps or
+  flutters on a slightly wavy canal.
+- **The stern swings.** The boat does not spin about its middle. It turns about a point in its front
+  half, near the towing mast: the bow points into the bend, and the stern swings out wide behind it.
+- Open canal has room for the full swing, even on the tightest bend the crew can dig. The swing
+  softens only near a bridge or the open lock gates, where the stern would hit them. There the boat
+  turns nearer its middle, just as much as it needs to, and eases in and out of doing so. At the
+  quay it swings in full, unless a bridge stands close by.
+- The rudder's swing is slightly larger than life, so that a gentle bend still moves the tiller
+  clearly when seen close up. It is a detail for a player who zooms in: from the default camera it is
+  the boat's own swing that shows.
+- The rudder lies in the middle while the boat waits in the lock, and eases back there when the boat
+  stops short.
+- Nobody is seen steering: the tiller moves by itself.
+- The rudder and tiller keep their approved shapes, but how they look when swung over is new. The
+  build pauses for the owner to approve a studio sheet of the rudder in the middle and hard over to
+  each side, from above and from astern.
+
 ### What this replaces
 
 The build updates these specs in the same change:
@@ -148,6 +182,27 @@ The build updates these specs in the same change:
       quay, its fenders or the stone lining at up to 20 degrees from the quay's side, or 50 from the
       other. (check: `tests/boatTrack.test.ts` ›
       "boat-and-completion AC-15: …" tests)
+- [ ] AC-16: While the boat turns, the rudder is over with its blade towards the inside of the turn
+      and its tiller towards the outside, further over for a sharper turn, up to the tightest the crew
+      can dig, and never past `boat.rudderMax`. On a straight and in the lock it lies in the middle,
+      and it eases there once the boat stops. (check: unit test)
+- [ ] AC-17: Entering a bend, the rudder starts to go over before the boat's heading changes. It
+      moves with no jump from one frame to the next, on seeds 1 to 12. (check: unit test)
+- [ ] AC-18: As the boat turns, the point of the hull that moves straight ahead, with no sideways
+      slip, is `boat.pivot` along it from the bow, so the stern swings wider than the bow. Only near
+      a bridge or the lock gates, where the full swing would not fit, does that point move back, never
+      past the middle, and with no jump in the boat's place or heading. Away from
+      them, the quay included, it never does, even on the tightest bend. (check: unit test)
+- [ ] AC-19: With the new steering, AC-1, AC-2, AC-9, AC-10, AC-11 and AC-15 still hold, with the
+      rudder counted as part of the boat wherever it swings. AC-9 also holds for a canal that bends as
+      tightly as it can straight after the lock. (check: the tests those criteria name, with that bend
+      added to AC-9's)
+- [ ] AC-20: The owner approves the studio sheet of the rudder in the middle and hard over each way
+      before it goes into the world. In the game the boat's swing shows from the default camera as it
+      takes a bend, and the tiller's when zoomed in. (check: manual, `npm run studio:sheet` and QA
+      playthrough screenshots of a bend, near and far)
+- [ ] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
+      changes how the boat sits and steers at once, even in mid-bend. (check: unit test)
 
 ## Tuning
 
@@ -163,6 +218,16 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
   once, and where it stops from the next opening of the weir.
 - `look.boatHull` (tar), `look.boatTimber` (bare oak) and `look.boatCloth` (canvas). Starting values
   are settled in the studio.
+
+New with the steering. All are read when used, so a live change shows at once, even in mid-bend:
+
+- `boat.pivot` (0.33, from 0.25 to 0.5): how far along the hull from the bow the boat turns about.
+  0.5 is its middle.
+- `boat.rudderMax` (35 degrees): the furthest the rudder goes over to either side.
+- `boat.rudderSwing` (1.5): how much larger than life the rudder's swing is on a gentle bend. 1 is
+  true to life. It nears `boat.rudderMax` gradually, so a sharper bend always takes it further over.
+- `boat.rudderLead` (1): how far the boat travels between the rudder starting to move and its heading
+  starting to change.
 
 ## Known limits
 
@@ -183,7 +248,9 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
 - Multiple boats or boat types (original spec §13).
 - The horse, the towrope and the boat being towed: it still moves under its own power. A later spec.
 - Mooring, and unloading cargo.
-- Smoke from the stovepipe, and a tiller or rudder that moves.
+- Smoke from the stovepipe.
+- The player steering the boat. It follows the canal by itself, as before.
+- Wash or ripples from the rudder, and any new sound.
 - A crew or steerer.
 
 ## Decisions
@@ -211,6 +278,22 @@ New. All are read when used, so a live change reshapes or recolours the boat at 
   narrowed AC-15 to 20 and 50 degrees.
 - 2026-12-30: Requested. The boat no longer moors. It passes the quay without stopping, and the crowd
   still cheers. This replaces the moorings confirmed on 2026-12-20.
+- 2026-12-31: Requested. The rudder visibly steers the boat, and the boat turns as one steered from
+  its stern does, not about its centre. This replaces the fixed rudder of 2026-12-30.
+- 2026-12-31: It turns about a point a third of the way back from the bow, with the stern swinging
+  out, not about the stern itself.
+- 2026-12-31: On bends too tight for the full swing, the swing softens. The boat keeps its size and
+  stays off the banks.
+- 2026-12-31: The rudder's swing is slightly exaggerated, up to about 35 degrees.
+- 2026-12-31 (code audit): The banks have room for the full swing on every bend the crew can dig. Only
+  bridges and the open lock gates can be too tight, so only they soften it.
+- 2026-12-31: The stern keeps its full swing at the quay, even if AC-15's angles had to narrow for it.
+  The code audit worked out by hand that they need not: 20 and 50 degrees still clear, by about 0.06
+  and 0.10.
+- 2026-12-31: The rudder is a detail for close up. It keeps its approved size and 35 degrees, though
+  its movement is hard to see from the default camera.
+- 2026-12-31 (code audit): A plain 1.5 times larger than life would leave the rudder hard over on
+  most bends. It nears its furthest gradually instead, so only gentle bends are exaggerated.
 - 2026-12-20: The "The canal is open." banner stays for now. It is to be replaced by something
   that is not on-screen text, still to be designed.
 - 2026-12-20: Levels are still to come; the sandbox is for the alpha only. Moorings, passengers,
