@@ -5,6 +5,7 @@ import type { Pt } from '../core/heightmap';
 import { bowRipple, waterlineRows, type SternPoint } from '../core/wake';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { SKY_UNIFORMS } from './sky';
 
 /** The band of shaded water round the hull. */
 export const WATERLINE = {
@@ -51,6 +52,13 @@ export const STIR = {
   grain: 0.14,
   /** How fast the ripples move, in radians a second. */
   drift: 1.4,
+  /** How much of the sky's colour the ripples' crests mirror, from 0 to 1. */
+  sheen: 0.6,
+  /** The sun's glints: their colour, strength, size in units, and the spacing they are sown at. */
+  glint: '#ffe3a0',
+  glintStrength: 1,
+  glintSize: 0.12,
+  glintSpacing: 0.36,
   /** How strongly it shows, as a multiple of the wake's strength. */
   strength: 0.65,
 } as const;
@@ -119,20 +127,44 @@ uniform vec3 uColor;
 uniform vec3 uDark;
 uniform float uOpacity;
 uniform float uTime;
+uniform vec3 uGlint;
+uniform vec3 uSkyBlue;
 varying float vAlpha;
 varying vec3 vWorld;
 ${BRUSH_GLSL}
 ${CLOUD_GLSL}
 #include <fog_pars_fragment>
+vec3 sown(vec2 cell) {
+  return fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)),
+    dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+}
+// A few soft points of sun, each fixed to the water, that brighten and fade in their own time.
+float glints(float t) {
+  vec2 p = vWorld.xz / ${STIR.glintSpacing.toFixed(3)};
+  vec3 r = sown(floor(p));
+  // Drawn out across, as a glint on a ripple is.
+  vec2 off = (fract(p) - 0.3 - 0.4 * r.xy) * ${STIR.glintSpacing.toFixed(3)};
+  float d = length(off * vec2(0.6, 1.3));
+  float lit = pow(max(sin(t * (1.2 + r.y) + r.z * 40.0), 0.0), 2.0);
+  // Fainter once smaller than a pixel, so it never sparkles from far off.
+  float px = length(fwidth(vWorld.xz));
+  return step(0.3, r.z) * lit * (1.0 - smoothstep(0.3, 1.0, d / ${STIR.glintSize.toFixed(3)}))
+    * min(1.0, ${STIR.glintSize.toFixed(3)} / max(px, 0.0001));
+}
 void main() {
   // Two trains of short waves crossing, bent by broad noise: they move, but lie where they are.
   float bend = softNoise(vWorld.xz * ${STIR.grain.toFixed(3)});
   float t = uTime * ${STIR.drift.toFixed(3)};
   float wave = 0.5 * (sin(dot(vWorld.xz, vec2(7.5, 4.0)) - t * 1.3 + bend * 16.0)
     + sin(dot(vWorld.xz, vec2(-3.5, 8.0)) - t + bend * 11.0));
+  float sun = sunThrough(vWorld.xz);
   vec3 col = mix(uDark, uColor, smoothstep(-0.3, 0.3, wave));
-  col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
-  gl_FragColor = vec4(col, vAlpha * uOpacity * smoothstep(0.15, 0.9, abs(wave)));
+  col = mix(col, uSkyBlue, ${STIR.sheen.toFixed(3)} * smoothstep(0.25, 0.85, wave));
+  col *= 1.0 - 0.5 * (1.0 - sun);
+  float a = vAlpha * uOpacity * smoothstep(0.15, 0.9, abs(wave));
+  float glint = glints(uTime) * vAlpha * min(1.0, uOpacity * 3.0) * sun
+    * ${STIR.glintStrength.toFixed(3)};
+  gl_FragColor = vec4(mix(col, uGlint, glint / max(a + glint, 0.001)), min(1.0, a + glint));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -143,6 +175,8 @@ const stirMaterial = (): THREE.ShaderMaterial => {
   mat.fragmentShader = STIR_FRAG;
   Object.assign(mat.uniforms, {
     uDark: { value: new THREE.Color(STIR.dark) },
+    uGlint: { value: new THREE.Color(STIR.glint) },
+    uSkyBlue: SKY_UNIFORMS.uSkyBlue,
     uTime: { value: 0 },
   });
   return mat;

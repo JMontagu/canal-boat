@@ -250,7 +250,7 @@ can break them.
 - `tests/liveColours.test.ts` `ea8c1539e45b` live colours
 - `tests/fingerprint.test.ts` `1d2c5c23497a` state dump
 - `src/core/wake.ts` `908e7adfb586` stern path and band outline
-- `src/view/boatWater.ts` `8c4f3b3644c8` draws the band and wake
+- `src/view/boatWater.ts` `9f0780fa4ceb` draws the band and wake
 - `src/studio/wake.ts` `248cde3fd97b` the wake studio subject
 
 ## Stages

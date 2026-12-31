@@ -151,7 +151,9 @@ The boat looks afloat in the canal, not laid on top of it.
   a detail for close up. It comes and goes with the wake, and shares its strength.
 - **Stirred water:** the water the boat leaves behind, between and just beyond the wake lines, is
   gently disturbed: soft, broad ripples that move slowly where they lie and settle as the wake fades.
-  They never flicker. They come and go with the wake, and share its strength.
+  Their crests mirror a little of the sky, and here and there a tiny glint of sun brightens and fades
+  on them; cloud shade dims both. They never flicker. They come and go with the wake, and share its
+  strength.
 - The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
   the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
   lock before the boat sets off.
@@ -392,6 +394,7 @@ under way. Starting values are settled in the studio:
 - 2026-12-31 (studio review): A faint ripple curls off each side of the bow. This replaces leaving a
   bow wave out.
 - 2026-12-31 (studio review): The water left behind the boat is stirred, with a little movement.
+- 2026-12-31 (studio review): Soft sky reflections and tiny sun glints ripple on it as the boat passes.
 - 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
   wake is still judged at the default distance, so it shows more strongly while the camera follows.
 - 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin
