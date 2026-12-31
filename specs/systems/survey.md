@@ -46,7 +46,7 @@ only way to dig, and the line shows before anything is dug whether it can be bui
 
 ## Behaviour
 
-- The canal end is marked by a ringed snap point, inked flat on the ground. Hovering within
+- The canal end is marked by a surveyor's ring: see "The canal end and the seal" below. Hovering within
   the snap radius highlights it and shows the buildable line; clicking it starts a survey.
 - While surveying, the line follows the cursor until it is placed, turning no tighter than the
   minimum radius. Targets behind the end, beside it or inside a turning circle are out of reach.
@@ -76,21 +76,29 @@ Every action in the survey is a thing standing or lying in the world. The parchm
 [undo-redo](undo-redo.md)) stays the only control drawn on the screen itself. The keys stay as
 shortcuts, and nothing needs them.
 
-- **The canal end** turns the survey on and off. It keeps its ringed snap point, drawn as today:
-  bolder under the cursor and during a survey.
-  - It shows exactly when it can be used: when a survey can start, and all through a survey. While
-    the crew clears, digs or builds, or water is in the canal, it is gone. Once the canal has joined
-    the dock there is no end to survey from, so it is gone until that line is undone.
-  - **Held down:** the ring shows bold. Nothing else happens yet, and there is no sound.
-  - **Released on it:** the survey turns on or off with the wooden tap. A long hold counts the same
-    as a quick press.
-  - **Abandoned:** there is no sound, and the survey is left as it was. A press is abandoned when
-    the pointer or finger slides off the ring, when a second finger lands, on Esc or right-click,
-    when the system interrupts the touch, or when the canal end can no longer be used. Sliding back
-    on does not take the press up again.
+- **The canal end** turns the survey on and off. It is marked by a surveyor's circle with
+  cross-hairs, a ring that changes with what it is doing.
+  - **Waiting:** the ring is struck in brass and floats level with the banks, in a soft golden glow
+    like the dock's, with a glint passing over it. The glow is brighter under the cursor. "Level with
+    the banks" means with the higher of the two tops of the cut beside it, so in a deep cutting it
+    floats high above the bed. It does not bob or pulse.
+  - **Surveying:** it lies on the canal bed, in the survey's ink, on a small patch of the survey's
+    parchment wash. The line runs out from it.
+  - **Held down:** it sinks halfway and is half turned to ink. There is no sound, and it stays so for
+    as long as it is held.
+  - **Released on it:** it sinks the rest of the way and turns to ink, or floats up again as brass,
+    and the survey turns on or off with the wooden tap. A long hold counts the same as a quick press.
+  - **Abandoned:** it goes back as it was, with no sound, and the survey is left as it was. A press is
+    abandoned when the pointer or finger slides off the ring, when a second finger lands, on Esc or
+    right-click, when the system interrupts the touch, or when the canal end can no longer be used.
+    Sliding back on does not take the press up again.
   - A finger that slides off carries on as an ordinary slide: it pans the map if the survey is off,
     and aims the line if it is on. A mouse that slides off does nothing more until its button is
     released. Esc or right-click during a press abandons the press only; the survey stays on.
+  - It shows exactly when it can be used: when a survey can start, and all through a survey. While
+    the crew clears, digs or builds, or water is in the canal, it fades out. It fades in again at the
+    new canal end once a survey can start. Once the canal has joined the dock there is no end to
+    survey from, so it is gone until that line is undone.
 - **The seal** builds the plan. It is a glossy dollop of crimson wax, blank until pressed, lying on
   the ground at the far end of the placed line. While it shows, it takes the place of the last stake
   and the target's ring.
@@ -150,9 +158,9 @@ shortcuts, and nothing needs them.
   describe the hint up to date: [camera-and-controls](camera-and-controls.md),
   [undo-redo](undo-redo.md) and [look-and-feel](look-and-feel.md).
 - **Count and distance:** at most one seal on any map, so it does not simplify at a distance.
-- **New looks:** the seal goes through the look-dev studio, and the owner approves its sheet, before
-  it goes into the world (`docs/process/look-dev.md`). It shows the seal blank, pressed and fading.
-  How it reads zoomed right out is checked in the game.
+- **New looks:** the ring and the seal go through the look-dev studio, and the owner approves their
+  sheets, before they go into the world (`docs/process/look-dev.md`). How they read zoomed right out
+  is checked in the game.
 
 ### On a touch screen
 
@@ -273,8 +281,9 @@ both inputs teach the same game.
 - [ ] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
       nothing in the game, and it is gone within `survey.sealFade` seconds. (check: a unit test;
       `npm run fingerprint` before and after, compared with `cmp`)
-- [ ] AC-25: The seal is approved by the owner on its studio sheet before it goes into the game.
-      (check: manual, `npm run studio:sheet`, sheet saved in `docs/studio`)
+- [ ] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
+      they go into the game.
+      (check: manual, `npm run studio:sheet`, sheets saved in `docs/studio`)
 - [ ] AC-26: The ring and the seal read at a glance on a phone at the default zoom, and the undo scrap is the only
       control on the screen. (check: manual, screenshots of the QA touch playthrough)
 - [ ] AC-27: No controls hint shows on first load, and the undo scrap sits in the bottom-left corner
@@ -296,6 +305,9 @@ both inputs teach the same game.
       AC-32 leaves the plan placed and not approved, except that a finger that slid off aims it
       anew. (check: a unit test of each case)
 
+- [ ] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
+      every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts`; QA playthrough screenshots)
+
 ## Tuning
 
 `survey.markerSize`, `endSnap`, `dockSnap`, `flagSpacing`, `gravity`, `gravityRange`, `deadAngle`,
@@ -308,6 +320,10 @@ a tap). All are read at each touch, so changing one live takes effect on the nex
 changes the world: they decide only where a touch lands. `survey.reachWash` (the wash's opacity)
 and `survey.reachFade` (its fade time, in seconds): read each frame, so a live change shows at
 once. The wash's shape comes from the reach and `canal.minRadius`, so it follows them live.
+
+The canal end's ring: its size follows `survey.markerSize`; `survey.ringFloat` (how far above the
+banks it floats, in units), `survey.ringGlow` (the glow's strength) and `survey.ringTurn` (seconds
+to sink and turn to ink, or back, and to fade in or out). All are read each frame.
 
 The seal: `survey.sealSize` (its width, in units) and `survey.sealFade` (seconds from release to
 gone). Both are read each frame, so a live change shows at once.
@@ -382,6 +398,10 @@ gone). Both are read each frame, so a live change shows at once.
 - 2026-12-31: Requested at the studio review, after drums, pillars and brass buttons were tried.
   There is no compass: the canal end keeps its ringed snap point, and pressing it turns the survey
   on and off. This replaces the decisions above about the compass and its drum. The seal stays.
+
+- 2026-12-31: Requested at the studio review. The canal end's ring is brass with a golden shimmer
+  while it waits, to tie it to the dock's beam, and floats level with the banks, where it is plain to
+  see. Pressed, it sinks and turns to ink on parchment, the look of the survey it starts.
 
 ## Open questions
 

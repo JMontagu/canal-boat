@@ -204,12 +204,14 @@ Pointer Events standard.
 
 ## Stages
 
-1. **The new look** (AC-25; `claude/cool-keller-sid9g0`): not finished, waiting on the owner's
-   approval of the seal. `WaxSeal` (`src/view/waxSeal.ts`), studio subject `seal`
-   (`src/studio/survey.ts`), settings `survey.sealSize` and `survey.sealFade`. The owner dropped the
-   compass after seeing drums, pillars and brass buttons: the canal end keeps today's ring, pressed
-   to turn the survey on and off (spec updated). Findings above about a drum or compass are moot.
-   Save the approved sheet in `docs/studio/`.
+1. **The new looks** (AC-25; `claude/cool-keller-sid9g0`): built. `CanalEndRing`
+   (`src/view/canalEnd.ts`, studio `canal-end`, sheet approved by the owner as option L) and
+   `WaxSeal` (`src/view/waxSeal.ts`, studio `seal`). The seal's sheet, with the owner's fade, is
+   still to be confirmed: AC-25 stays unticked and `docs/studio/seal.jpg` uncommitted until then.
+   There is no compass or drum; findings above about them are moot. `bankTop`
+   (`src/core/bankTop.ts`) is the height the ring floats from (AC-34). Stage 3 wires the ring into
+   `World` in place of `SurveyGuide.endRing`, and drops the survey ink's start bar, which crosses
+   the ring.
 2. **The scrap drains the canal, no opening hint** (AC-27 to AC-30): not started.
 3. **Press and release on the canal end** (AC-1, 10, 15, 21, 22, 31, 32): not started.
 4. **Seal in the world, mouse and touch** (AC-3, 11, 14, 18, 23, 24, 33): not started.
@@ -227,7 +229,7 @@ Pointer Events standard.
 - `src/core/steering.ts` `633f8a8c39dd` gravity
 - `src/core/lineJob.ts` `86fa8dd9d62b` clearing, digging and building of a line
 - `src/core/site.ts` `ac094b847a12` connected to the dock
-- `src/core/config.ts` `e7fccfb2b8e7` settings
+- `src/core/config.ts` `47a01e23d3cd` settings
 - `src/core/mapgen.ts` `7e765e52e526` stub, dock connect distance
 - `src/core/autoDig.ts` `424cbc31b272` scripted survey and dig
 - `src/core/digCrew.ts` `3191d51ff94a` samples dug one at a time
@@ -246,7 +248,7 @@ Pointer Events standard.
 - `index.html` `9ca2b4ed177e` the hint and screen elements
 - `src/ui/touchInput.ts` `613f8ca66884` touch planning
 - `src/ui/undoButton.ts` `9f82d1d43f7d` the undo scrap and its look
-- `src/ui/panel.ts` `ab514a4a0873` tuning panel rows and help text
+- `src/ui/panel.ts` `9596b779b021` tuning panel rows and help text
 - `src/ui/keys.ts` `2fcd6b0c7401` key actions
 - `src/view/surveyGuide.ts` `e21b61afd3ac` end ring, target ring, stakes, dock mark and seal
 - `src/view/guideState.ts` `7227c6639eae` what the guide shows
@@ -257,7 +259,7 @@ Pointer Events standard.
 - `src/view/cameraRig.ts` `c858241c4c7a` camera limits
 - `src/view/warmUp.ts` `c2c054c5d2d1` shader and texture warm-up
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows redraw
-- `src/studio/subjects.ts` `1a1932b5f3cf` studio subjects, undo button with hint
+- `src/studio/subjects.ts` `9cdae30f7967` studio subjects, undo button with hint
 - `src/bench/views.ts` `6be679f79b6a` the measured views
 - `src/bench/page.ts` `b55fe959fe08` bench page styles
 - `tests/game.test.ts` `681cba5c0942` game rules tests
@@ -272,4 +274,6 @@ Pointer Events standard.
 - `docs/process/look-dev.md` `3f8c8c31e418` studio process
 - `src/view/waxSeal.ts` `45285e7da2c7` the seal
 - `src/view/sealShape.ts` `60cfbea4ffea` seal and emblem shape
-- `src/studio/survey.ts` `809b40cb8ea9` compass and seal studio scenes
+- `src/studio/survey.ts` `00082e96b059` compass and seal studio scenes
+- `src/view/canalEnd.ts` `d8fc128400b9` the canal end's ring
+- `src/core/bankTop.ts` `322f1af35293` the banks' height at the canal end

@@ -637,3 +637,59 @@ export function drawUndoArrow(ctx: CanvasRenderingContext2D, s: number, ink: str
   ctx.lineTo(ex + Math.cos(ahead - 2.4) * len * 0.9, ey + Math.sin(ahead - 2.4) * len * 0.9);
   ctx.stroke();
 }
+
+/**
+ * The canal end's ring struck in brass: the same circle and cross-hairs as the inked snap point,
+ * heavier, its shine painted on, edged dark so it reads on grass and on mud.
+ */
+export function brassRingTexture(): THREE.CanvasTexture | null {
+  return paint(512, (ctx, s) => {
+    const c = s / 2;
+    const brass = ctx.createLinearGradient(0, 0, s, s);
+    for (const [at, colour] of [
+      [0, '#c8922a'],
+      [0.3, '#ffe9a6'],
+      [0.5, '#d9a63c'],
+      [0.72, '#ffdf8a'],
+      [1, '#b98320'],
+    ] as const)
+      brass.addColorStop(at, colour);
+    ctx.lineCap = 'round';
+    const strokes = (style: string | CanvasGradient, extra: number): void => {
+      ctx.strokeStyle = ctx.fillStyle = style;
+      for (const [r, w] of [
+        [0.36, 26],
+        [0.27, 12],
+      ] as const) {
+        ctx.lineWidth = w + extra;
+        ctx.beginPath();
+        ctx.arc(c, c, s * r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 20 + extra;
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(c + Math.cos(a) * s * 0.3, c + Math.sin(a) * s * 0.3);
+        ctx.lineTo(c + Math.cos(a) * s * 0.46, c + Math.sin(a) * s * 0.46);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(c, c, s * 0.04 + extra / 2, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    strokes('#4a300a', 10);
+    strokes(brass, 0);
+  });
+}
+
+/** A round soft-edged blot: full in the middle, fading to nothing at the rim. */
+export function softSpotTexture(): THREE.CanvasTexture | null {
+  return paint(128, (ctx, s) => {
+    const fade = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    fade.addColorStop(0.62, 'rgba(255,255,255,1)');
+    fade.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, s, s);
+  });
+}
