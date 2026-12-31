@@ -309,10 +309,13 @@ const steps: Step[] = [
   {
     id: 'approve',
     title: 'Survey line aimed',
-    action: 'Click again to approve the survey line.',
+    action: 'Click to place the line, then click again in the same spot to approve it.',
     expect:
       'The paper trees and flowers turn back into 3D ones, and the trees and flowers on the line are cleared all at once (trees chopped and falling, flowers wilting), then the crew starts digging.',
-    run: async ({ page }) => click(page),
+    run: async ({ page }) => {
+      await click(page);
+      await click(page);
+    },
     check: (after) => [
       phaseIs(after, 'clearing', 'digging', 'building'),
       check('no paper trees left', num(after, 'markedTrees') === 0, `${num(after, 'markedTrees')}`),
@@ -472,10 +475,11 @@ const steps: Step[] = [
   {
     id: 'approve-dock',
     title: 'Survey snapped to the dock',
-    action: 'Click to approve the line into the dock, and wait for the crew to finish.',
+    action: 'Click twice to place the line into the dock and approve it, and wait for the crew.',
     expect:
       'The canal reaches the dock; the light column goes out and the compass rose becomes a red wax seal.',
     run: async ({ page }) => {
+      await click(page);
       await click(page);
       await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 90_000);
     },
@@ -892,13 +896,13 @@ const phoneSteps: Step[] = [
   {
     id: 'phone-approve',
     title: 'Line aimed by tapping',
-    action: 'Tap the target stake to approve the line.',
+    action: 'Tap the wax seal to approve the line.',
     expect:
       'The parchment wash fades and the work begins: trees and flowers on the line are cleared, then the crew digs (survey AC-14, AC-17).',
     settleMs: 300,
     run: async ({ page }) => {
-      const { route } = await points(page);
-      await (await fingers(page)).tap(await toScreen(page, route[PHONE_TAP]!));
+      const seal = await page.evaluate(() => window.__canalBoat!.sealOnScreen!());
+      await (await fingers(page)).tap(seal!);
     },
     check: (after) => [
       phaseIs(after, 'clearing', 'digging', 'building'),

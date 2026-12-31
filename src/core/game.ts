@@ -63,7 +63,7 @@ export class Game {
 
   constructor(
     map: MapData,
-    private readonly cfg: Config,
+    readonly cfg: Config,
     readonly events: GameEvents = {},
   ) {
     this.site = new Site(map, cfg);
@@ -188,6 +188,29 @@ export class Game {
   updateSurvey(cursor: Pt): DigPlan | null {
     if (!this.surveying) return null;
     return this.surveyor.aim(cursor);
+  }
+
+  /** Where the seal lies: the end of a placed line that can be dug, else null. */
+  get sealPoint(): Pt | null {
+    return this.surveying ? this.surveyor.sealPoint : null;
+  }
+
+  /** Leave the survey line where it is aimed, to be approved on its seal. */
+  placeSurvey(): boolean {
+    return this.surveying && this.surveyor.place();
+  }
+
+  /** Place the survey line at the cursor. A line that cannot be dug is refused, aloud. */
+  placeSurveyAt(cursor: Pt): boolean {
+    if (!this.surveying) return false;
+    const placed = this.surveyor.placeAt(cursor);
+    if (!placed) this.events.onInvalid?.();
+    return placed;
+  }
+
+  /** Would a click at `cursor` place the line within `within` of where it is placed now? */
+  sameSpot(cursor: Pt, within: number): boolean {
+    return this.surveying && this.surveyor.sameSpot(cursor, within);
   }
 
   cancelSurvey(): boolean {

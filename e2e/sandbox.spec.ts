@@ -166,6 +166,42 @@ test('survey AC-31, AC-32: the mouse presses the ring, and can back out', async 
   expect((await state(page)).phase).toBe('idle');
 });
 
+test('survey AC-18: a click places the line, and its seal or a second click approves it', async ({
+  page,
+}) => {
+  type At = { x: number; y: number };
+  const ring = () => page.evaluate(() => window.__canalBoat!.ringOnScreen() as At);
+  const seal = () => page.evaluate(() => window.__canalBoat!.sealOnScreen() as At);
+  const click = async (p: At) => {
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.up();
+  };
+  const out = await page.evaluate(() => {
+    const { route } = window.__canalBoat!.points();
+    return [8, 12].map((i) => window.__canalBoat!.toScreen(route[i]!.x, route[i]!.z));
+  });
+  for (const byWax of [true, false]) {
+    await click(await ring());
+    await click(out[0]!);
+    expect((await state(page)).phase).toBe('surveying');
+    expect(await seal()).not.toBeNull();
+    // Elsewhere places it there instead.
+    const first = await seal();
+    await click(out[1]!);
+    expect((await state(page)).phase).toBe('surveying');
+    const second = await seal();
+    expect(Math.hypot(second.x - first.x, second.y - first.y)).toBeGreaterThan(10);
+    await shot(page, '11-placed-line');
+    await click(byWax ? second : out[1]!);
+    expect((await state(page)).phase).not.toBe('surveying');
+    await page.waitForFunction(() => window.__canalBoat!.state().phase === 'idle', undefined, {
+      timeout: 60_000,
+    });
+    await page.evaluate(() => window.__canalBoat!.undoAll());
+  }
+});
+
 test('a straight dig over the hill stalls at the crest', async ({ page }) => {
   await page.evaluate(() => window.__canalBoat!.digStraight());
   await page.evaluate(() => window.__canalBoat!.toggleLock());
@@ -256,7 +292,7 @@ test.describe('on a phone-sized touch screen', () => {
     const spot = await onScreen(page, pts.route[16]!);
     await touch.tap(spot);
     expect((await phone(page)).phase).toBe('surveying');
-    await touch.tap(spot);
+    await touch.tap(await page.evaluate(() => window.__canalBoat!.sealOnScreen()!));
     expect(['clearing', 'digging']).toContain((await phone(page)).phase);
     expect((await phone(page)).touchHeld).toBe(false);
     await page.waitForFunction(

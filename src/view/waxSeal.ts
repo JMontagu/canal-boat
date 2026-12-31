@@ -144,4 +144,10 @@ export class WaxSeal implements View {
       attr.needsUpdate = true;
     }
   }
+
+  dispose(): void {
+    this.geo.dispose();
+    this.mat.dispose();
+    this.group.removeFromParent();
+  }
 }

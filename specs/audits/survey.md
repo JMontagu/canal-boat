@@ -206,8 +206,7 @@ Pointer Events standard.
 
 1. **The new looks** (AC-25; `claude/cool-keller-sid9g0`): built. `CanalEndRing`
    (`src/view/canalEnd.ts`, studio `canal-end`, sheet approved by the owner as option L) and
-   `WaxSeal` (`src/view/waxSeal.ts`, studio `seal`). The seal's sheet, with the owner's fade, is
-   still to be confirmed: AC-25 stays unticked and `docs/studio/seal.jpg` uncommitted until then.
+   `WaxSeal` (`src/view/waxSeal.ts`, studio `seal`). The owner confirmed the seal's sheet in stage 4.
    There is no compass or drum; findings above about them are moot. `bankTop`
    (`src/core/bankTop.ts`) is the height the ring floats from (AC-34). Stage 3 wires the ring into
    `World` in place of `SurveyGuide.endRing`, and drops the survey ink's start bar, which crosses
@@ -224,17 +223,23 @@ Pointer Events standard.
    screen distance. `SurveyGuide.endRing` is gone. Stage 4: a mouse click away from the ring still
    approves on press, and a tap on the stake still approves by touch; the seal replaces both, and
    can reuse `EndPress`'s shape. AC-34 waits for stage 5's screenshots and a seeds 1 to 12 test.
-4. **Seal in the world, mouse and touch** (AC-3, 11, 14, 18, 23, 24, 33): not started.
+4. **The seal in the world, mouse and touch** (AC-3, 11, 14, 18, 23, 24, 33;
+   `claude/cool-keller-sid9g0-seal`): finished. The placed line lives in `Surveyor`
+   (`Game.sealPoint`, `placeSurvey`, `placeSurveyAt`, `sameSpot`). `Press` (`src/ui/press.ts`,
+   replacing `EndPress`) presses the ring or the seal. `src/main.ts` draws `WaxSeal` and keeps it
+   where it lay once approved. A line ending on the ring cannot be placed. Fingerprint unchanged.
+   Stage 5: README and panel help still describe click-to-approve; AC-19 and AC-26; a seeds 1 to
+   12 test for AC-34.
 5. **QA and e2e on phone and mouse** (AC-19, 26): not started.
 
 ## Code map
 
-- `src/core/game.ts` `049b022a6ff5` phases, survey start and approve, undo, redo, weir
+- `src/core/game.ts` `6669fa3fefed` phases, survey start and approve, undo, redo, weir
 - `src/core/lockRun.ts` `e26524f8a32c` water and boat run, front distance
 - `src/core/water.ts` `2d85bc34dc0b` weir states, front easing
 - `src/core/boat.ts` `e953b3dd5eb1` boat's place in the lock
 - `src/core/canal.ts` `f0108d15dd49` canal path and undo history
-- `src/core/surveyor.ts` `913359ac1abb` the line being laid, pick-up radius, approve
+- `src/core/surveyor.ts` `ce8074406538` the line being laid, pick-up radius, approve
 - `src/core/routePlanner.ts` `6d6d14861d87` plan status, gravity arc, flags, clearances
 - `src/core/steering.ts` `633f8a8c39dd` gravity
 - `src/core/lineJob.ts` `86fa8dd9d62b` clearing, digging and building of a line
@@ -254,14 +259,14 @@ Pointer Events standard.
 - `src/core/pathBridges.ts` `1374a774d5fd` path works planning
 - `src/core/pathCrossings.ts` `eff2a1de38ce` where a bridge may stand
 - `src/core/bridgeSpan.ts` `89b52632d166` bridge place and level
-- `src/main.ts` `0dade3e5403e` mouse, pointer events and keys, undo button, hint, QA hook
+- `src/main.ts` `a339db94dfb2` mouse, pointer events and keys, undo button, hint, QA hook
 - `index.html` `97a1bcd73934` the hint and screen elements
-- `src/ui/touchInput.ts` `e0e2cc1595b7` touch planning
+- `src/ui/touchInput.ts` `ccf762551559` touch planning
 - `src/ui/undoButton.ts` `88b0d346f546` the undo scrap and its look
 - `src/ui/panel.ts` `9596b779b021` tuning panel rows and help text
 - `src/ui/keys.ts` `2fcd6b0c7401` key actions
-- `src/view/surveyGuide.ts` `0f8c318c55db` end ring, target ring, stakes, dock mark and seal
-- `src/view/guideState.ts` `eb962b5748af` what the guide shows
+- `src/view/surveyGuide.ts` `b3fbddff630f` end ring, target ring, stakes, dock mark and seal
+- `src/view/guideState.ts` `0b2a467544fe` what the guide shows
 - `src/view/inkTextures.ts` `aa66930efc62` wax seal and compass textures
 - `src/view/world.ts` `fcf3c0b69848` views, lock and boat picking
 - `src/view/structures.ts` `fa1a5cfdac2f` lock stonework, gates and nudge
@@ -273,18 +278,18 @@ Pointer Events standard.
 - `src/bench/views.ts` `6be679f79b6a` the measured views
 - `src/bench/page.ts` `b55fe959fe08` bench page styles
 - `tests/game.test.ts` `5cd1ddeadd17` game rules tests
-- `tests/touchInput.test.ts` `7ab4122bc4de` touch tests
+- `tests/touchInput.test.ts` `b2f609b0f18a` touch tests
 - `tests/undoButton.test.ts` `1e4c762e006a` undo look tests
 - `tests/surveyGuide.test.ts` `a54ed6385125` guide tests
 - `tests/helpers.ts` `72c9cbc45c19` test game builders
-- `e2e/sandbox.spec.ts` `aa3b364a29f2` end-to-end run
+- `e2e/sandbox.spec.ts` `0c36d44c87c5` end-to-end run
 - `e2e/loading.spec.ts` `229a4d27bbff` loading tests that observe the hint
-- `qa/playthrough.spec.ts` `f4b828d8de24` QA steps
+- `qa/playthrough.spec.ts` `47d3bfff4f3d` QA steps
 - `README.md` `15915d45acef` player controls
 - `docs/process/look-dev.md` `3f8c8c31e418` studio process
-- `src/view/waxSeal.ts` `45285e7da2c7` the seal
+- `src/view/waxSeal.ts` `33eae697f55a` the seal
 - `src/view/sealShape.ts` `60cfbea4ffea` seal and emblem shape
 - `src/studio/survey.ts` `f4e980d621cd` compass and seal studio scenes
 - `src/view/canalEnd.ts` `6237f1bee2a1` the canal end's ring
 - `src/core/bankTop.ts` `322f1af35293` the banks' height at the canal end
-- `src/ui/endPress.ts` `d7c935755026` a press on the canal end's ring
+- `src/ui/press.ts` `dc49f630e113` a press on the ring or the seal

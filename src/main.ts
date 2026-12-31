@@ -21,7 +21,8 @@ import { ShadowPace } from './view/shadowPace';
 import { createSky } from './view/sky';
 import { endHeading, guideStateFor, reachHoldFor } from './view/guideState';
 import { CanalEndRing, ringRest, type CanalEndLook } from './view/canalEnd';
-import { EndPress, endUsable } from './ui/endPress';
+import { endUsable, Press, ringPress, sealPress, type Pressable } from './ui/press';
+import { WaxSeal, type SealLook } from './view/waxSeal';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
 import { warmUp } from './view/warmUp';
@@ -78,6 +79,9 @@ let game!: Game;
 let world!: World;
 let guide!: SurveyGuide;
 let ring!: CanalEndRing;
+let seal!: WaxSeal;
+/** Where the seal last lay, so that it can take its stamp there once approved. */
+let sealed: SealLook | null = null;
 let cursor: Pt | null = null;
 let rig!: CameraRig;
 let touchCamera!: TouchCamera;
@@ -87,6 +91,8 @@ function build(): void {
   world?.dispose();
   guide?.dispose();
   ring?.dispose();
+  seal?.dispose();
+  sealed = null;
   const map = generateMap(cfg.map.seed, GRID_N, {
     treeDensity: cfg.nature.treeDensity,
     flowerDensity: cfg.nature.flowerDensity,
@@ -142,6 +148,8 @@ function build(): void {
   scene.add(guide.group);
   ring = new CanalEndRing(game.site.hm, game.site.pound.level, ringLook);
   scene.add(ring.group);
+  seal = new WaxSeal(sealLook);
+  scene.add(seal.group);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;
   rig.target.set(pos.x + dir.x * 12, map.H, pos.z + dir.z * 12);
@@ -229,17 +237,84 @@ function mouseOnRing(s: Screen): boolean {
   raycaster.setFromCamera(ndc, rig.camera);
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y);
   const hit = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
-  return hit !== null && Math.hypot(hit.x - at.x, hit.z - at.z) <= cfg.survey.endSnap;
+  // While a survey is on, only the ring itself, so that short lines can still be placed.
+  const reach =
+    game.phase === 'surveying'
+      ? (cfg.canal.width / 2 + 0.9) * cfg.survey.markerSize
+      : cfg.survey.endSnap;
+  return hit !== null && Math.hypot(hit.x - at.x, hit.z - at.z) <= reach;
 }
 
-// The mouse's press on the ring. It takes no other action until the button is released.
-const press = new EndPress(() => game, mouseOnRing);
+/** How far the seal's middle is lifted from the ground it lies on. */
+const SEAL_LIFT = 0.1;
+
+/** Where the seal is on screen, or null when there is none in view. */
+function sealOnScreen(): Screen | null {
+  const at = game.sealPoint;
+  return at && screenAt(at.x, game.site.hm.surfaceAt(at.x, at.z) + SEAL_LIFT, at.z);
+}
+
+/** Half the seal's width as it looks on screen now, in CSS pixels. */
+function sealRadius(): number {
+  const at = game.sealPoint;
+  const middle = sealOnScreen();
+  if (!at || !middle) return 0;
+  const half = cfg.survey.sealSize / 2;
+  const y = game.site.hm.surfaceAt(at.x, at.z) + SEAL_LIFT;
+  const right = new THREE.Vector3().setFromMatrixColumn(rig.camera.matrixWorld, 0);
+  const edge = screenAt(at.x + right.x * half, y + right.y * half, at.z + right.z * half);
+  return edge ? Math.hypot(edge.x - middle.x, edge.y - middle.y) : 0;
+}
+
+const away = (a: Screen | null, b: Screen): number =>
+  a ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity;
+
+// The mouse's press on the ring or the seal. It takes no other action until the button is released.
+const press = new Press();
 let mousePress = false;
 let overRing = false;
+const ringTarget = ringPress(
+  () => game,
+  (s) => mouseOnRing(s),
+);
+const onSeal = (s: Screen): boolean => away(sealOnScreen(), s) <= sealRadius();
+const sealTarget = sealPress(() => game, onSeal);
 const abandonPress = (): void => {
   press.abandon();
   touch.abandonPress();
 };
+
+/** A click in the same spot as the placed line presses the seal, until the pointer slides off. */
+function sameSpotPress(down: Screen): Pressable {
+  const reach = sealRadius();
+  return sealPress(
+    () => game,
+    (s) => away(down, s) <= reach,
+  );
+}
+
+/** Of the ring and the seal under the pointer, press the one whose middle is nearer. */
+function pressAt(s: Screen): boolean {
+  const ringAway = (() => {
+    const at = ringAt();
+    return away(at && screenAt(at.x, at.y, at.z), s);
+  })();
+  const first = onSeal(s) && away(sealOnScreen(), s) < ringAway ? sealTarget : ringTarget;
+  return press.start(first, s) || press.start(first === sealTarget ? ringTarget : sealTarget, s);
+}
+
+function sealLook(): SealLook | null {
+  const at = game.sealPoint;
+  if (at) {
+    const y = game.site.hm.surfaceAt(at.x, at.z) + SEAL_LIFT;
+    const held = press.held === 'seal' || touch.pressing === 'seal';
+    sealed = { at, y, state: held ? 'held' : 'blank' };
+  } else if (sealed && game.phase !== 'idle' && game.phase !== 'surveying') {
+    // Approved: it stays where it lay, takes its stamp and fades.
+    sealed = { ...sealed, state: 'approved' };
+  } else sealed = null;
+  return sealed;
+}
 
 function ringLook(): CanalEndLook | null {
   const end = game.site.path.end;
@@ -249,7 +324,7 @@ function ringLook(): CanalEndLook | null {
     at: end,
     heading,
     shown: endUsable(game),
-    held: press.held || touch.pressing,
+    held: press.held === 'ring' || touch.pressing === 'ring',
     surveying: game.phase === 'surveying',
     hot: overRing,
     revision: game.site.revision,
@@ -264,6 +339,7 @@ const touch = new TouchInput(() => game, cfg, {
     const at = ringAt();
     return at && screenAt(at.x, at.y, at.z);
   },
+  seal: sealOnScreen,
   hitsLockOrBoat: (s) => {
     const r = canvas.getBoundingClientRect();
     ndc.set((s.x / r.width) * 2 - 1, -(s.y / r.height) * 2 + 1);
@@ -295,23 +371,25 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (e.button !== 0) return;
+  // A press on the ring or the seal: nothing happens until it is let go there.
+  if (pressAt(local(e))) {
+    mousePress = true;
+    return;
+  }
   setNdc(e);
   raycaster.setFromCamera(ndc, rig.camera);
   if (world.hitsLockOrBoat(raycaster)) {
     game.toggleLock();
     return;
   }
-  // A press on the canal end's ring: nothing happens until it is let go there.
-  if (press.start(local(e))) {
-    mousePress = true;
-    return;
-  }
   const g = groundAt(e);
   if (!g) return;
   if (game.phase === 'surveying') {
-    // Second click: approve the survey line and watch the canal being dug along it.
-    game.updateSurvey(g);
-    game.approveSurvey();
+    // A click places the line; in the same spot again, it presses the seal.
+    if (game.sameSpot(g, cfg.survey.sealSize / 2)) {
+      const down = local(e);
+      mousePress = press.start(sameSpotPress(down), down);
+    } else game.placeSurveyAt(g);
   } else if (game.blocked) {
     game.events.onBlocked?.();
   }
@@ -345,7 +423,8 @@ canvas.addEventListener('pointermove', (e) => {
     setNdc(e);
     raycaster.setFromCamera(ndc, rig.camera);
     cursor = groundAt(e);
-    if (cursor && game.phase === 'surveying') game.updateSurvey(cursor);
+    // A placed line stays where it was put.
+    if (cursor && game.phase === 'surveying' && !game.sealPoint) game.updateSurvey(cursor);
     overRing = endUsable(game) && mouseOnRing(local(e));
     const over = world.pick(raycaster);
     world.setHover(over);
@@ -486,6 +565,8 @@ declare global {
       ) => { x: number; y: number; onScreen: boolean };
       /** Where the canal end's ring rests on screen, in CSS pixels. Read-only. */
       ringOnScreen: () => { x: number; y: number } | null;
+      /** Where the wax seal is on screen, or null when there is none. Read-only. */
+      sealOnScreen: () => { x: number; y: number } | null;
       /** Map points a player would aim at: the canal end, dock, lock, village and route. */
       points: () => {
         end: Pt | null;
@@ -528,6 +609,7 @@ window.__canalBoat = {
     undoOpacity: undoButton.opacity,
     touchHeld: touch.held,
     ringDown: ring.down,
+    seal: game.sealPoint !== null,
     touchAimed: touch.aimed,
     camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
   }),
@@ -558,6 +640,11 @@ window.__canalBoat = {
   ringOnScreen: () => {
     const at = ringAt();
     const s = at && screenAt(at.x, at.y, at.z);
+    const r = canvas.getBoundingClientRect();
+    return s && { x: s.x + r.left, y: s.y + r.top };
+  },
+  sealOnScreen: () => {
+    const s = sealOnScreen();
     const r = canvas.getBoundingClientRect();
     return s && { x: s.x + r.left, y: s.y + r.top };
   },
@@ -626,6 +713,7 @@ function advance(elapsed: number, draw = true): void {
   dust.update(dt);
   guide.update(guideState, cfg, time);
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
+  seal.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',

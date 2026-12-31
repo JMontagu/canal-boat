@@ -255,3 +255,8 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   back out.
 
   ![The brass ring floating at the canal end](docs/changelog/canal-end-ring.jpg)
+
+- A click or a lifted finger now places the survey line, and a blank wax seal appears at its end.
+  Press it, or click the same spot again, to approve: it takes a spade-and-pick stamp and fades.
+
+  ![The wax seal at the end of a placed line, on a phone](docs/changelog/wax-seal.jpg)
