@@ -87,6 +87,16 @@ export interface Config {
     reachWash: number;
     /** How long the reach wash takes to fade in or out, in seconds. */
     reachFade: number;
+    /** How far above the banks the canal end's brass ring floats, in units. */
+    ringFloat: number;
+    /** How strong the golden glow under the floating ring is, from 0 to 1. */
+    ringGlow: number;
+    /** Seconds the ring takes to sink and turn to ink, or back, and to fade in or out. */
+    ringTurn: number;
+    /** The width of the wax seal, in units. */
+    sealSize: number;
+    /** Seconds from releasing on the seal until its stamped wax has faded away. */
+    sealFade: number;
   };
   contours: {
     interval: number;
@@ -288,6 +298,11 @@ export const DEFAULT_CONFIG: Config = {
     tapMove: 10,
     reachWash: 0.6,
     reachFade: 0.35,
+    ringFloat: 0.1,
+    ringGlow: 0.6,
+    ringTurn: 0.25,
+    sealSize: 2,
+    sealFade: 1.8,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {

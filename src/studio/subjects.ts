@@ -30,6 +30,7 @@ import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
+import { canalEndScene, sealScene } from './survey';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
@@ -404,6 +405,23 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
     build: sheetScene,
+  },
+  {
+    id: 'canal-end',
+    title: 'The canal end’s ring',
+    notes:
+      'Waiting, a brass ring floats level with the banks in a golden glow, a glint passing over ' +
+      'it. Pressed, it sinks and turns to ink, and lies on a patch of parchment for the survey.',
+    build: canalEndScene,
+  },
+  {
+    id: 'seal',
+    title: 'The wax seal',
+    notes:
+      'The seal at the far end of a placed line: a blank dollop of crimson wax, squashed while ' +
+      'held. Released, it takes a crossed spade and pick, then fades away, all in ' +
+      `${DEFAULT_CONFIG.survey.sealFade} s. ${DEFAULT_CONFIG.survey.sealSize} units across.`,
+    build: sealScene,
   },
   {
     id: 'reach-wash',
