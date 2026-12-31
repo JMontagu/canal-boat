@@ -264,9 +264,9 @@ The build updates these specs in the same change:
       (check: unit test)
 - [ ] AC-26: The wake and the band fade out with the boat, both at the end of the outflow and when the
       weir closes, and no old wake shows at the next opening. (check: unit test)
-- [ ] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
+- [x] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
       boat is painted. The rudder's oak is darker up to just above the water. (check:
-      `tests/cargoBoat.test.ts`)
+      `tests/cargoBoat.test.ts` › "boat-and-completion AC-27: …" tests)
 - [ ] AC-28: Changing any setting listed under "New with the wake, waterline and paint" live changes
       the boat or its water at once, even under way. At 0, `boat.wake` and `boat.waterline` leave no
       trace. (check: unit test; `tests/liveColours.test.ts`)

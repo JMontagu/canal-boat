@@ -255,9 +255,8 @@ can break them.
 
 ## Stages
 
-1. **Studio** (AC-27, first half of AC-30), branch `claude/pensive-faraday-lanjde`: built, waiting
-   for the owner's review of the `wake` studio sheet. After approval: commit it as
-   `docs/studio/wake.jpg`, run `npm run qa:play`, tick AC-27, open the PR.
+1. **Studio** (AC-27, first half of AC-30), branch `claude/pensive-faraday-lanjde`: finished. The
+   owner approved the `wake` sheet (`docs/studio/wake.jpg`) on 2026-12-31. AC-27 is ticked.
    - `src/core/wake.ts`: `sternPath` (points on a fixed grid of the bow's distance, so they stay
      put) and `waterlineRows` (the band's cross-sections, rudder swung).
    - `src/view/boatWater.ts`: `BoatWater` draws both from a `BoatOnWater`; its group stays outside
