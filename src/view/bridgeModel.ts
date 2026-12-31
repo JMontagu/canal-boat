@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { earthMaterial, onEarth, paintEarth } from './groundPaint';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { joined } from './joinMeshes';
 import {
   ABUTMENT,
   FACE_RING,
@@ -360,7 +361,8 @@ export function createBridgeModel(
   // Finished, it is drawn as one mesh a material, with its walls in one piece: far fewer draw calls.
   let finished: THREE.Group | null = null;
   const finish = (): THREE.Group => {
-    const made = joined(group, [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Mesh]);
+    const made = new THREE.Group();
+    made.add(...joined(group, [base, pinch, ring, ...lengths, courses.at(-1) as THREE.Mesh]));
     group.add(made);
     return made;
   };
@@ -405,33 +407,6 @@ export function createBridgeModel(
       });
     },
   };
-}
-
-/** Everything in `parts`, as it stands, joined into one mesh for each material and shadow. */
-function joined(group: THREE.Group, parts: readonly THREE.Object3D[]): THREE.Group {
-  group.updateMatrixWorld(true);
-  const back = group.matrixWorld.clone().invert();
-  const kinds = new Map<string, { like: THREE.Mesh; geos: THREE.BufferGeometry[] }>();
-  const take = (o: THREE.Object3D): void => {
-    if (!(o instanceof THREE.Mesh)) return;
-    o.updateWorldMatrix(true, false);
-    const own = o.geometry as THREE.BufferGeometry;
-    const geo = own.index ? own.toNonIndexed() : own.clone();
-    geo.applyMatrix4(back.clone().multiply(o.matrixWorld));
-    const key = `${(o.material as THREE.Material).uuid} ${o.castShadow}`;
-    const kind = kinds.get(key) ?? { like: o, geos: [] as THREE.BufferGeometry[] };
-    kind.geos.push(geo);
-    kinds.set(key, kind);
-  };
-  for (const part of parts) part.traverse(take);
-  const out = new THREE.Group();
-  for (const { like, geos } of kinds.values()) {
-    const m = mesh(mergeGeometries(geos) as THREE.BufferGeometry, like.material as THREE.Material);
-    m.castShadow = like.castShadow;
-    out.add(m);
-    for (const g of geos) g.dispose();
-  }
-  return out;
 }
 
 /**

@@ -17,6 +17,7 @@ import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
+import { ShadowPace } from './view/shadowPace';
 import { createSky } from './view/sky';
 import { guideStateFor, reachHoldFor } from './view/guideState';
 import { INK, SurveyGuide } from './view/surveyGuide';
@@ -50,6 +51,13 @@ const sky = createSky();
 scene.add(sky);
 const daylight = new Daylight();
 scene.add(...daylight.objects);
+const shadowPace = new ShadowPace();
+// The shadows are drawn only when `shadowPace` says so, and the scene's places are worked out
+// once, before it looks.
+renderer.shadowMap.autoUpdate = false;
+scene.matrixWorldAutoUpdate = false;
+canvas.addEventListener('webglcontextrestored', () => shadowPace.reset());
+const sight = new THREE.Frustum();
 const dust = new Dust();
 scene.add(dust.points);
 
@@ -510,7 +518,12 @@ function advance(elapsed: number, draw = true): void {
   // While the end is held on touch, the land the line can reach is washed in parchment.
   world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
-  world.update(dt, time, alpha, rig.camera.position);
+  const { camera } = rig;
+  camera.updateMatrixWorld();
+  sight.setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  );
+  world.update(dt, time, alpha, camera.position, sight);
   dust.update(dt);
   guide.update(guideState, cfg, time);
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
@@ -520,7 +533,10 @@ function advance(elapsed: number, draw = true): void {
     game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
   );
   sky.position.copy(rig.camera.position);
-  if (draw) renderer.render(scene, rig.camera);
+  if (!draw) return;
+  scene.updateMatrixWorld();
+  if (shadowPace.due(scene, daylight.sun, sight)) renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
 }
 
 function frame(now: number): void {

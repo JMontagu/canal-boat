@@ -11,6 +11,8 @@ export class Dust {
   private readonly size = new Float32Array(MAX);
   private readonly vel = new Float32Array(MAX * 3);
   private next = 0;
+  /** True while any puff may still be in the air, and until its last trace is cleared. */
+  private flying = true;
 
   constructor() {
     const geo = new THREE.BufferGeometry();
@@ -58,6 +60,7 @@ export class Dust {
   }
 
   spawn(x: number, y: number, z: number, count = 3): void {
+    this.flying = true;
     for (let k = 0; k < count; k++) {
       const i = this.next;
       this.next = (this.next + 1) % MAX;
@@ -74,6 +77,9 @@ export class Dust {
   }
 
   update(dt: number): void {
+    // Nothing to move or draw once the last puff has settled.
+    if (!this.flying) return;
+    let flying = false;
     const lifeAttr = this.points.geometry.getAttribute('aLife') as THREE.BufferAttribute;
     for (let i = 0; i < MAX; i++) {
       const a = (this.age[i] as number) + dt;
@@ -88,7 +94,9 @@ export class Dust {
       this.pos[i * 3 + 2] = (this.pos[i * 3 + 2] as number) + (this.vel[i * 3 + 2] as number) * dt;
       this.vel[i * 3 + 1] = (this.vel[i * 3 + 1] as number) * (1 - dt * 1.5);
       lifeAttr.setX(i, 1 - a / life);
+      flying = true;
     }
+    this.flying = flying;
     lifeAttr.needsUpdate = true;
     (this.points.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
   }

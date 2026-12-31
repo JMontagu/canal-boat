@@ -91,6 +91,8 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+    forceSinglePass: true,
     fog: true,
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),

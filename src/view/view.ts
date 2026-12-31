@@ -1,3 +1,4 @@
+import type { Frustum } from 'three';
 import type { Config } from '../core/config';
 
 /** What every view is told each frame. */
@@ -16,6 +17,8 @@ export interface Frame {
    * shows several cameras at once), they draw everything and let the shader thin it.
    */
   eye?: { x: number; y: number; z: number };
+  /** What the camera sees, for views that leave out what is off screen. Absent as `eye` is. */
+  sight?: Frustum;
 }
 
 /**

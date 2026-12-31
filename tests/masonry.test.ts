@@ -154,7 +154,9 @@ describe('World stonework', () => {
     const { game, cfg } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
     expect(liningOf(world)).toHaveLength(2);
-    expect(world.quay.children.length).toBeGreaterThan(8);
+    const m = getMaterials();
+    const mats = world.quay.children.map((c) => (c as THREE.Mesh).material);
+    for (const mat of [m.stone, m.iron, m.lamp, m.darkTimber]) expect(mats).toContain(mat);
   });
 
   it('village-and-people AC-6: on a new map no bridge stands over the supply or outflow canal, and the lining is unbroken, seeds 1 to 12', () => {

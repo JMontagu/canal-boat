@@ -164,6 +164,8 @@ export class ModelSides implements View {
         opacity: cfg.sheet.outlineOpacity,
         depthWrite: false,
         side: THREE.DoubleSide,
+        // It shows one side at a time or adds up in any order, so it need not be drawn twice.
+        forceSinglePass: true,
         polygonOffset: true,
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,

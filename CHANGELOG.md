@@ -227,3 +227,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   round the corner.
 
   ![The boat passing the quay as the crowd cheers](docs/changelog/boat-quay.jpg)
+
+- The game does much less work to draw each frame, so it runs more smoothly, above all on a phone. It
+  looks the same.

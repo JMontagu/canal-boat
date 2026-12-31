@@ -92,8 +92,7 @@ interface Tile {
   /** The tufts drawn whole, and as two blades beyond `grassNear`. */
   near: Baked;
   far: Baked;
-  center: THREE.Vector3;
-  radius: number;
+  bounds: THREE.Sphere;
 }
 
 /**
@@ -167,7 +166,7 @@ export class GrassField implements View {
     );
   }
 
-  update({ cfg, gameTime, eye }: Frame): void {
+  update({ cfg, gameTime, eye, sight }: Frame): void {
     const n = cfg.nature;
     const s = this.scattered;
     if (n.grassDensity !== s.density || n.grassSlope !== s.slope) this.scatter(cfg);
@@ -179,18 +178,26 @@ export class GrassField implements View {
     u.uSize.value = n.grassSize;
     u.uGrassLow.value.set(cfg.look.grassLow);
     u.uGrassHigh.value.set(cfg.look.grassHigh);
-    this.thin(n.grassNear, n.grassFar, eye);
+    this.thin(n.grassNear, n.grassFar, eye, sight);
   }
 
-  /** Draw in each tile only the tufts that its nearest point to the camera still shows. */
-  private thin(near: number, far: number, eye: Frame['eye']): void {
+  /**
+   * Draw in each tile only the tufts that its nearest point to the camera still shows, and nothing
+   * of a tile off screen.
+   */
+  private thin(near: number, far: number, eye: Frame['eye'], sight: Frame['sight']): void {
     for (const t of this.tiles) {
+      if (sight && !sight.intersectsSphere(t.bounds)) {
+        t.near.mesh.visible = t.far.mesh.visible = false;
+        continue;
+      }
       let shown = t.tufts.length;
       let close = true;
       if (eye) {
+        const { center, radius } = t.bounds;
         const d = Math.max(
           0,
-          Math.hypot(eye.x - t.center.x, eye.y - t.center.y, eye.z - t.center.z) - t.radius,
+          Math.hypot(eye.x - center.x, eye.y - center.y, eye.z - center.z) - radius,
         );
         const share = nearness(d, near, far);
         // Ranks are in order, so the tufts that show come first.
@@ -204,14 +211,14 @@ export class GrassField implements View {
         shown = lo;
         close = d < near;
       }
-      for (const [b, on] of [
-        [t.near, close],
-        [t.far, !close],
-      ] as const) {
-        b.mesh.visible = on && shown > 0;
-        b.mesh.geometry.setDrawRange(0, shown * b.per);
-      }
+      this.show(t.near, close, shown);
+      this.show(t.far, !close, shown);
     }
+  }
+
+  private show(b: Baked, on: boolean, tufts: number): void {
+    b.mesh.visible = on && tufts > 0;
+    b.mesh.geometry.setDrawRange(0, tufts * b.per);
   }
 
   /** Grow the whole field again from the seed and the settings. */
@@ -242,8 +249,7 @@ export class GrassField implements View {
         alive: new Uint8Array(tufts.length).fill(1),
         near,
         far,
-        center,
-        radius,
+        bounds: new THREE.Sphere(center, radius),
       });
       this.group.add(near.mesh, far.mesh);
     }
@@ -333,6 +339,8 @@ export class GrassField implements View {
     const mesh = new THREE.Mesh(geo, this.material);
     mesh.castShadow = false;
     mesh.receiveShadow = true;
+    // A tile never moves, so its place need not be worked out again every frame.
+    mesh.matrixAutoUpdate = false;
     return { mesh, per, tuft: tuftAttr, dab };
   }
 

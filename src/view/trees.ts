@@ -14,6 +14,24 @@ const KINDS: readonly TreeKind[] = ['oak', 'poplar', 'willow'];
 /** Different shapes of each kind, so neighbours do not look like copies. */
 const VARIANTS = 3;
 
+/** The trees that share one mesh. */
+interface Stand {
+  mesh: THREE.InstancedMesh;
+  /** The map's index of each tree. */
+  own: readonly number[];
+  /** How each is drawn, and its shade, in the order of `own`. */
+  matrices: Float32Array;
+  colors: Float32Array;
+  /** How far a tree one unit high reaches from its foot, standing or falling. */
+  reach: number;
+  /** Which of them are on screen, as last given to the mesh. */
+  shown: Uint8Array;
+  /** How many are, which come first in the mesh. */
+  count: number;
+  /** True when a tree has changed since the mesh was last given them. */
+  changed: boolean;
+}
+
 /** The height of a tree from its seed, the same whatever its kind. */
 export function treeHeight(seed: number): number {
   const p = treeParams(seed);
@@ -26,20 +44,26 @@ export function treeHeight(seed: number): number {
  * away from the canal, lies a moment and fades. One that is gone is shrunk to nothing, and grows
  * back if the canal is undone. A standing tree the survey line would fell is hidden, as
  * `PaperCutouts` draws it on paper instead, and comes back when the line moves away.
+ *
+ * Given what the camera sees (`Frame.sight`), only the trees on screen are drawn: they come first
+ * in each mesh. Every tree still casts its shadow, as one off screen may shade what is on it.
  */
 export class TreeField implements View {
   readonly group = new THREE.Group();
   /** One mesh for each shape in use. */
   readonly meshes: THREE.InstancedMesh[] = [];
-  /** Where each tree is drawn: its mesh, and its place in it. */
-  private readonly slots: Array<{ mesh: THREE.InstancedMesh; at: number }> = [];
+  private readonly stands: Stand[] = [];
+  /** Each tree's stand, and its place in it. */
+  private readonly slots: Array<{ stand: Stand; at: number }> = [];
   private readonly base: THREE.Vector3[] = [];
+  private readonly heights: number[] = [];
   /** Each tree's own size and turn, about its foot. */
   private readonly local: THREE.Matrix4[] = [];
   private readonly applied: Uint8Array;
   private readonly tmp = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly axis = new THREE.Vector3();
+  private readonly sphere = new THREE.Sphere();
 
   constructor(
     private readonly site: Site,
@@ -59,22 +83,43 @@ export class TreeField implements View {
         mesh.castShadow = true;
         // Half of the leaves cast much the same shadow as all of them, for much less drawing.
         const { geometry } = mesh;
-        mesh.onBeforeShadow = () =>
+        geometry.computeBoundingSphere();
+        const bounds = geometry.boundingSphere as THREE.Sphere;
+        const stand: Stand = {
+          mesh,
+          own,
+          matrices: new Float32Array(own.length * 16),
+          colors: new Float32Array(own.length * 3),
+          reach: bounds.center.length() + bounds.radius,
+          shown: new Uint8Array(own.length).fill(1),
+          count: own.length,
+          changed: true,
+        };
+        mesh.onBeforeShadow = () => {
           geometry.setDrawRange(0, geometry.userData.shadowCount as number);
-        mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
+          mesh.count = own.length;
+        };
+        mesh.onAfterShadow = () => {
+          geometry.setDrawRange(0, Infinity);
+          mesh.count = stand.count;
+        };
+        mesh.userData.castRevision = 0;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         own.forEach((i, at) => {
-          this.slots[i] = { mesh, at };
+          this.slots[i] = { stand, at };
           const p = treeParams((trees[i] as TreeSpec).seed);
-          mesh.setColorAt(at, color.setScalar((p.dark ? 0.86 : 1.02) + 0.06 * p.topDx));
+          color.setScalar((p.dark ? 0.86 : 1.02) + 0.06 * p.topDx).toArray(stand.colors, at * 3);
         });
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(stand.colors.slice(), 3);
+        this.stands.push(stand);
         this.meshes.push(mesh);
         this.group.add(mesh);
       }
     }
     for (const t of trees) {
       const h = treeHeight(t.seed);
+      this.heights.push(h);
       this.base.push(new THREE.Vector3(t.x, site.hm.groundAt(t.x, t.z), t.z));
       // `spin` runs to 3, about half a turn: double it for the whole way round.
       this.local.push(
@@ -85,13 +130,13 @@ export class TreeField implements View {
     }
     this.applied = new Uint8Array(trees.length).fill(255);
     this.draw(0, site.nature.settings);
+    for (const s of this.stands) this.arrange(s, undefined);
   }
 
   /** How tree `i` is drawn now, from a shape one unit high: its place, tilt and size. */
   matrixOf(i: number, out = new THREE.Matrix4()): THREE.Matrix4 {
-    const { mesh, at } = this.slots[i] as (typeof this.slots)[number];
-    mesh.getMatrixAt(at, out);
-    return out;
+    const { stand, at } = this.slots[i] as (typeof this.slots)[number];
+    return out.fromArray(stand.matrices, at * 16);
   }
 
   /** Tree `i` tilted by `q` and scaled by `k` about its foot, `sink` into the ground. */
@@ -104,14 +149,49 @@ export class TreeField implements View {
   }
 
   private write(i: number, matrix: THREE.Matrix4): void {
-    const { mesh, at } = this.slots[i] as (typeof this.slots)[number];
-    mesh.setMatrixAt(at, matrix);
-    mesh.instanceMatrix.needsUpdate = true;
+    const { stand, at } = this.slots[i] as (typeof this.slots)[number];
+    matrix.toArray(stand.matrices, at * 16);
+    stand.changed = true;
+    stand.mesh.userData.castRevision++;
   }
 
-  update({ gameTime, cfg }: Frame): void {
+  update({ gameTime, cfg, sight }: Frame): void {
     applyTreeColors(cfg.look);
     this.draw(gameTime, cfg.nature);
+    for (const s of this.stands) this.arrange(s, sight);
+  }
+
+  /** Give a stand's mesh its trees, those on screen first, if either has changed. */
+  private arrange(stand: Stand, sight: Frame['sight']): void {
+    const { mesh, own, matrices, colors, shown } = stand;
+    let moved = false;
+    own.forEach((i, at) => {
+      let on = 1;
+      if (sight) {
+        this.sphere.center.copy(this.base[i] as THREE.Vector3);
+        this.sphere.radius = stand.reach * (this.heights[i] as number);
+        on = sight.intersectsSphere(this.sphere) ? 1 : 0;
+      }
+      if (shown[at] === on) return;
+      shown[at] = on;
+      moved = true;
+    });
+    if (!moved && !stand.changed) return;
+    stand.changed = false;
+    const matrixOut = mesh.instanceMatrix.array;
+    const colorOut = (mesh.instanceColor as THREE.InstancedBufferAttribute).array;
+    let k = 0;
+    for (const pass of [1, 0]) {
+      for (let at = 0; at < own.length; at++) {
+        if (shown[at] !== pass) continue;
+        for (let j = 0; j < 16; j++) matrixOut[k * 16 + j] = matrices[at * 16 + j] as number;
+        for (let j = 0; j < 3; j++) colorOut[k * 3 + j] = colors[at * 3 + j] as number;
+        k++;
+      }
+      if (pass === 1) stand.count = mesh.count = k;
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (moved) (mesh.instanceColor as THREE.InstancedBufferAttribute).needsUpdate = true;
   }
 
   private draw(time: number, nature: Config['nature']): void {

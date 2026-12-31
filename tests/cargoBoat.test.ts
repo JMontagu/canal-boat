@@ -64,15 +64,48 @@ function pointsOf(group: THREE.Object3D): THREE.Vector3[] {
   return out;
 }
 
+/** The box round each solid piece of a mesh, which may be many parts joined into one. */
+function piecesOf(mesh: THREE.Mesh): THREE.Box3[] {
+  const flat = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const pos = flat.getAttribute('position');
+  const up = new Map<string, string>();
+  const root = (k: string): string => {
+    let at = k;
+    while (up.get(at) !== at) at = up.get(at) as string;
+    up.set(k, at);
+    return at;
+  };
+  const corners = Array.from({ length: pos.count }, (_, i) => {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i);
+    const key = v
+      .toArray()
+      .map((c) => Math.round(c * 1e4))
+      .join();
+    if (!up.has(key)) up.set(key, key);
+    return { v, key };
+  });
+  // The corners of a triangle are of one piece, and so are triangles that share a corner.
+  for (let i = 0; i < corners.length; i += 3)
+    for (const j of [i + 1, i + 2]) up.set(root(corners[j]!.key), root(corners[i]!.key));
+  const boxes = new Map<string, THREE.Box3>();
+  for (const { v, key } of corners) {
+    const box = boxes.get(root(key)) ?? new THREE.Box3();
+    boxes.set(root(key), box.expandByPoint(v));
+  }
+  return [...boxes.values()];
+}
+
 describe('the cargo boat in the lock', () => {
   it('boat-and-completion AC-9: touches no wall, gate or lining, waiting and leaving', () => {
     const { game, cfg, map } = makeGame(7);
     const world = new World(new THREE.Scene(), game, cfg);
     dig(game, map.route);
-    const meshes: THREE.Mesh[] = [];
+    const pieces: Array<{ of: THREE.Mesh; box: THREE.Box3 }> = [];
     world.lock.group.traverse((o) => {
-      if (o instanceof THREE.Mesh && !o.userData.noShimmer) meshes.push(o);
+      if (o instanceof THREE.Mesh && !o.userData.noShimmer)
+        pieces.push(...piecesOf(o).map((box) => ({ of: o, box })));
     });
+    expect(pieces.length).toBeGreaterThan(10);
     const { pos, dir } = map.lock;
     const p = new THREE.Vector3();
     let time = 0;
@@ -88,11 +121,9 @@ describe('the cargo boat in the lock', () => {
         if (along < -2.2 && Math.abs(across) >= 1.39)
           expect.fail(`over the lining at ${along.toFixed(2)} along`);
       }
-      for (const m of meshes) {
-        m.geometry.computeBoundingBox();
-        const box = m.geometry.boundingBox!;
-        const reach = box.clone().applyMatrix4(m.matrixWorld);
-        const inverse = m.matrixWorld.clone().invert();
+      for (const { of, box } of pieces) {
+        const reach = box.clone().applyMatrix4(of.matrixWorld);
+        const inverse = of.matrixWorld.clone().invert();
         for (const v of points) {
           if (reach.containsPoint(v) && box.containsPoint(p.copy(v).applyMatrix4(inverse)))
             expect.fail(`the boat meets the lock at ${time.toFixed(2)}s`);
