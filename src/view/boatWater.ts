@@ -15,19 +15,18 @@ export const WATERLINE = {
   beam: 0.93,
 } as const;
 
-/** The two broken lines of foam from the stern, and the froth between them where they start. */
+/** Two thin, broken lines of foam, one from either side of the rudder. A slow boat makes little. */
 export const WAKE = {
-  colour: '#cfccb2',
+  colour: '#c4c3ab',
   /** The angle of each line off the stern's path, in degrees. */
   spread: 11,
-  /** How far either side of the path the lines start. */
-  start: 0.22,
-  /** Half a line's width at the stern, and how much it grows per unit behind. */
-  half: 0.11,
-  widen: 0.012,
-  /** The froth's half-width and how far back it reaches. */
-  froth: 0.38,
-  frothLength: 1.5,
+  /** How far either side of the stern post the lines start. */
+  start: 0.3,
+  /** Half a line's width at the start, and how much it grows per unit behind. */
+  half: 0.07,
+  widen: 0.01,
+  /** How far back the lines take to show fully. */
+  rise: 0.25,
   /** Size of the soft noise that breaks the foam up, in noise tiles per unit. */
   grain: 0.47,
 } as const;
@@ -62,7 +61,7 @@ ${CLOUD_GLSL}
 #include <fog_pars_fragment>
 void main() {
   // Broken by patches fixed to the water, so the foam never crawls.
-  float patchy = smoothstep(0.38, 0.66, softNoise(vWorld.xz * ${WAKE.grain.toFixed(3)}))
+  float patchy = smoothstep(0.42, 0.72, softNoise(vWorld.xz * ${WAKE.grain.toFixed(3)}))
     * (0.55 + 0.9 * softNoise(vWorld.zx * ${(WAKE.grain * 2.3).toFixed(3)} + 0.31));
   float a = vAlpha * uOpacity * mix(1.0, patchy, uBreak);
   vec3 col = uColor * (1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz)));
@@ -230,8 +229,8 @@ export class BoatWater {
         h === 0 ? a : 0,
       ]);
     const left = Math.max(0.1, length);
-    /** Fading out toward the end of the wake. */
-    const fade = (behind: number): number => smooth(1 - behind / left);
+    /** Rising from nothing at the start and fading out toward the end of the wake. */
+    const fade = (behind: number): number => smooth(behind / WAKE.rise) * smooth(1 - behind / left);
     this.wake.begin();
     for (const sign of [-1, 1])
       this.wake.strip(
@@ -245,12 +244,6 @@ export class BoatWater {
         ),
         y,
       );
-    this.wake.strip(
-      path.map((p) =>
-        across(p, 0, WAKE.froth, fade(p.behind) * smooth(1 - p.behind / WAKE.frothLength)),
-      ),
-      y,
-    );
     this.wake.end();
   }
 }

@@ -136,12 +136,7 @@ export function wakeScene(): StudioScene {
         off(straight, -4.2, 3.4, 2.6),
       ),
       view('rudder', 'The wet rudder', off(straight, -4.3, 0.4, 0), off(straight, -6.8, 1.5, 1.8)),
-      view(
-        'stern',
-        'Froth behind the rudder',
-        off(straight, -5.5, 0, 0),
-        off(straight, -5.5, 6, 3),
-      ),
+      view('stern', 'Where the wake starts', off(straight, -5.5, 0, 0), off(straight, -5.5, 6, 3)),
     ],
   };
 }

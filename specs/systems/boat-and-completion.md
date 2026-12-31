@@ -141,10 +141,11 @@ The boat looks afloat in the canal, not laid on top of it.
   up to just above the water.
 - The band is there whenever the boat is, waiting in the lock included. It follows the hull and the
   rudder as they turn, and stays at the water's surface while the boat bobs.
-- **The wake:** while the boat moves, two thin, pale, broken lines of foam spread from the stern in a
-  narrow V, with a little froth where they start behind the rudder. They are soft and faint, as from a slow, heavy
-  boat, and fade out within about a boat's length. From the default camera's distance the V can just
-  be made out, so it is clearer when the camera moves in to follow the boat.
+- **The wake:** while the boat moves, two thin, pale, broken lines of foam start one on either side of
+  the rudder and spread in a narrow V. The boat is slow and heavy, so there is very little foam: the
+  lines are faint, with no froth between them, and fade out within about a boat's length. From the
+  default camera's distance the V can only just be made out, so it is clearer when the camera moves in
+  to follow the boat.
 - The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
   the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
   lock before the boat sets off.
@@ -374,6 +375,8 @@ under way. Starting values are settled in the studio:
   approved tar black, on which a darker band would not show.
 - 2026-12-31: Red oxide goes on the edge of the cabin roof and ochre on the tiller, and nowhere else.
 - 2026-12-31: The wake can just be made out from the default camera, and rewards zooming in.
+- 2026-12-31 (studio review): The wake starts either side of the rudder, not as a line behind it, and
+  a slow boat makes very little foam. This replaces the froth behind the rudder.
 - 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
   wake is still judged at the default distance, so it shows more strongly while the camera follows.
 - 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin

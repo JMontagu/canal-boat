@@ -223,7 +223,7 @@ can break them.
 - `src/core/lockRun.ts` `c1c64f300d70` the run: track, pose, pivot, rudder, water profile
 - `src/core/lockGates.ts` `af2c41088183` gate measurements
 - `src/core/water.ts` `2d85bc34dc0b` water level, fill and drain
-- `src/core/config.ts` `0afd2e31e67f` settings and Copy config
+- `src/core/config.ts` `eec1897bf081` settings and Copy config
 - `src/core/mapgen.ts` `7e765e52e526` sample spacing, straight supply and outflow canals
 - `src/core/retaining.ts` `3133412c6d2c` `wallOffset`
 - `src/core/game.ts` `6f23718e27d6` camera focus from activities
@@ -242,16 +242,16 @@ can break them.
 - `src/ui/panel.ts` `291e891d4965` panel rows
 - `src/studio/boat.ts` `af4aa4c85bcd` boat and rudder studio scenes
 - `src/studio/land.ts` `586272e40c13` `fullWater`, curved canal
-- `src/studio/subjects.ts` `b4ba39503f8c` studio subject list
+- `src/studio/subjects.ts` `2071526f8250` studio subject list
 - `src/bench/views.ts` `6be679f79b6a` bench views
 - `qa/playthrough.spec.ts` `132c8d791b7c` QA screenshots
 - `tests/world.test.ts` `176fc4f6f19c` picking, shimmer, mesh list
 - `tests/cargoBoat.test.ts` `d5fb288c90a0` model tests
 - `tests/liveColours.test.ts` `ea8c1539e45b` live colours
 - `tests/fingerprint.test.ts` `1d2c5c23497a` state dump
-- `src/core/wake.ts` `73e80307d78d` stern path and band outline
-- `src/view/boatWater.ts` `9a68a593b9a0` draws the band and wake
-- `src/studio/wake.ts` `e170fece911c` the wake studio subject
+- `src/core/wake.ts` `1f661f307822` stern path and band outline
+- `src/view/boatWater.ts` `5b94b6e24164` draws the band and wake
+- `src/studio/wake.ts` `c30d28dcdd7a` the wake studio subject
 
 ## Stages
 
@@ -264,6 +264,8 @@ can break them.
      `boat.group` (no picking, no shimmer). Looks are the `WATERLINE` and `WAKE` constants.
    - `src/studio/wake.ts`: the subject. New settings `boat.wake`, `boat.wakeLength`,
      `boat.waterline`, `look.boatTrimRed`, `look.boatTrimOchre` are in config and the panel.
+   - Owner's review, 2026-12-31: the wake starts either side of the rudder (`sternPath` follows the
+     stern post, `HINGE`), with no froth and very little foam. The spec says so now.
 2. **World** (AC-22 to AC-26, AC-28, AC-29, second half of AC-30): not started. Needs a `View` in
    `World` feeding `BoatWater`, an eased wake strength and cached stern path in `LockRun` with
    `pivotAt(bow)`, and keeping every vertex on the water (verdict 4), which `BoatWater` does not yet

@@ -2,7 +2,7 @@ import type { BoatPose } from './boatPose';
 import type { Pt } from './heightmap';
 import { HINGE, hullOutline } from './hull';
 
-/** A point the boat's stern has passed over. */
+/** A point the boat's stern post has passed over. */
 export interface SternPoint {
   pt: Pt;
   /** A unit vector across the stern's path, to the boat's +x side. */
@@ -15,7 +15,7 @@ export interface SternPoint {
 const STEP = 0.3;
 
 /**
- * The path the stern has taken, from where it is now back `reach` along it, newest first. `poseAt`
+ * The path the stern post, where the rudder hangs, has taken, from where it is now back `reach` along it, newest first. `poseAt`
  * is how the boat lies with its bow that far along its track; the bow is at `s`, and set off from
  * `from`. The points are taken at the same places on the track each time, so they stay put on the
  * water as the boat moves on.
@@ -27,9 +27,10 @@ export function sternPath(
   length: number,
   reach: number,
 ): SternPoint[] {
+  const aft = (HINGE - 0.5) * length;
   const stern = (bow: number): Pt => {
     const { pt, dir } = poseAt(bow);
-    return { x: pt.x - (dir.x * length) / 2, z: pt.z - (dir.z * length) / 2 };
+    return { x: pt.x - dir.x * aft, z: pt.z - dir.z * aft };
   };
   const pts = [stern(s)];
   const behind = [0];

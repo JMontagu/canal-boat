@@ -193,7 +193,7 @@ export const SUBJECTS: readonly StudioSubject[] = [
     title: 'Wake, waterline and paint',
     notes:
       'The boat sits in the water: a band of shade round its hull, and under way two broken lines ' +
-      'of foam from the stern with a little froth where they start. Its paint is a red oxide rim ' +
+      'of foam, one from either side of the rudder. Its paint is a red oxide rim ' +
       'on the cabin roof and an ochre band on the tiller; the rudder’s oak is darker where wet. ' +
       'Waiting in the lock, under way on a straight and in the tightest bend.',
     build: wakeScene,

@@ -265,7 +265,7 @@ export const DEFAULT_CONFIG: Config = {
     rudderMax: 35,
     rudderSwing: 1.5,
     rudderLead: 1,
-    wake: 0.6,
+    wake: 0.45,
     wakeLength: 9,
     waterline: 0.65,
   },
