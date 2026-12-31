@@ -291,10 +291,11 @@ The build updates these specs in the same change:
 - [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
       with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
       (check: unit test; manual, QA playthrough)
-- [ ] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
+- [x] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
       for about `boat.wakeLinger` seconds, after a stop too, and then lies still. The water's colour and
       shading do not change for it. It settles with the boat when the weir closes (AC-26), and at
-      `boat.wake` 0 the edge never moves. (check: unit test; manual, QA playthrough)
+      `boat.wake` 0 the edge never moves. (check: `tests/boatWater.test.ts` › "boat-and-completion AC-32, AC-33: …" and "AC-33, AC-25: under a
+      bridge …"; manual, the owner's playtest on an iPhone, under the bridges)
 
 ## Tuning
 

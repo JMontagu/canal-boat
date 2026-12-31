@@ -1,4 +1,4 @@
-import { pinchAt, shapeOver } from './bridgeShape';
+import { PINCH_EASE, pinchAt, shapeOver } from './bridgeShape';
 import type { Config } from './config';
 import { edgeOf } from './earthworks';
 import type { PathBridge } from './footpath';
@@ -32,6 +32,9 @@ export function bridgeHalf(
   const edge = edgeOf(cfg.canal);
   let half = Infinity;
   for (const b of bridges) {
+    // Far from this one: don't work out its shape.
+    const far = b.width / 2 + PINCH_EASE + edge + cfg.bridge.towpath + cfg.towpath.minWidth;
+    if (Math.abs(p.x - b.at.x) > far || Math.abs(p.z - b.at.z) > far) continue;
     const shape = shapeOver(b, cfg.bridge, cfg.towpath);
     // The hole is centred on the canal's line, the crown a little to the towpath's side of it.
     const [x, z] = [p.x - (b.at.x - b.dir.z * shape.crown), p.z - (b.at.z + b.dir.x * shape.crown)];
