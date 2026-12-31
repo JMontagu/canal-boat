@@ -26,7 +26,7 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
 
 ## How it plays
 
-1. **Survey.** Click the ringed end of the canal and aim. The line is drawn as survey ink on a
+1. **Survey.** Press the brass ring floating at the end of the canal, and aim. The line is drawn as survey ink on a
    parchment wash, with stakes and paper tags, and it will never turn tighter than a boat can.
    Dark ink means it can be dug, cinnabar circles mean out of reach, ochre means something is in
    the way. Survey gravity pulls wide bends onto the tightest turn and keeps straights straight.
@@ -34,7 +34,7 @@ Desktop browser with a mouse or trackpad. Alpha: a free-play sandbox, still bein
    line would fell stands as a surveyor's ink drawing of a tree, and wherever the line crosses the
    village path, a paper drawing of the bridge it needs, its wings folded forward, stands across it, with the path's
    new line laid out in paper.
-3. **Approve.** Trees are chopped and flowers wilt, the crew digs along your line, and the
+3. **Approve.** Click to place the line, then press the wax seal at its end. Trees are chopped and flowers wilt, the crew digs along your line, and the
    masons build a brick or stone bridge wherever the canal crosses the path. Low ground is banked up to
    hold the water, and a small rise is cut through; a line over too deep a drop is blocked.
 4. **Reach the dock.** Aim at the compass rose under the column of light. When the canal joins
@@ -54,15 +54,19 @@ another. Changed your mind? Undo takes back a whole surveyed line, trees and all
 
 | Action                                    | Input                                                          |
 | ----------------------------------------- | -------------------------------------------------------------- |
-| Start a survey                            | Click the ringed canal end                                     |
-| Approve the line                          | Click again                                                    |
-| Cancel the survey                         | Right-click or Esc                                             |
+| Start a survey                            | Click the brass ring at the canal end                          |
+| Place the line                            | Click                                                          |
+| Approve the line                          | Click its wax seal, or the same spot again                     |
+| Cancel the survey                         | Click the ring again, right-click or Esc                       |
 | Open or close the lock (resets the water) | Click the lock or the boat, or Space                           |
 | Undo / redo a whole line                  | Z (or the parchment scrap, bottom left) / Shift + Z            |
 | Pan                                       | Trackpad two-finger scroll, Shift + right-drag, or arrow keys  |
 | Orbit                                     | Option + scroll, right-drag, or Q and E                        |
 | Zoom                                      | Pinch or mouse wheel                                           |
 | Tuning panel                              | Backtick (`` ` ``); **Copy config** copies every value as JSON |
+
+On a touch screen, tap the ring, slide a finger to aim or tap a spot, then tap the seal. Two
+fingers move the camera.
 
 Undo also closes the weir, draining the canal. Undo and redo wait while the canal drains or the
 crew is at work, and redo waits while the weir is open.
