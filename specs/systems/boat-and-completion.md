@@ -1,7 +1,7 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: adopted
+status: built
 owner:
 updated: 2026-12-31
 baseline: 0.0.13-alpha
@@ -282,15 +282,17 @@ The build updates these specs in the same change:
 - [x] AC-29: The wake, band and paint change no gameplay: the boat's path, timing and steering are as
       before, and the wake and band add nothing to hover or click and never shimmer. (check: the existing boat, helm, swing and lock-run tests pass unchanged; `npm run fingerprint` identical
       before and after; `tests/boatWater.test.ts` › "boat-and-completion AC-29: …")
-- [ ] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
+- [x] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
       the world, and then the boat in the game: waiting, under way, in a bend and passing the quay.
-      (check: manual, `npm run studio:sheet` and QA playthrough screenshots)
+      (check: manual: the owner approved the studio sheet, then the boat in the game on the playtest page,
+      2026-12-31)
 - [x] AC-31: A faint ripple curls off each side of the bow, within the front quarter of the boat. It
       grows, fades and hides with the wake (AC-23, AC-26), stays on the water (AC-25), and at
       `boat.wake` 0 leaves no trace. (check: `tests/wake.test.ts` and `tests/boatWater.test.ts` › "boat-and-completion AC-31 / AC-23, AC-31: …")
-- [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
+- [x] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
       with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
-      (check: unit test; manual, QA playthrough)
+      (check: `tests/boatWater.test.ts` › "boat-and-completion AC-32, AC-33: …"; manual, the owner's playtest,
+      2026-12-31)
 - [x] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
       for about `boat.wakeLinger` seconds, after a stop too, and then lies still. The water's colour and
       shading do not change for it. It settles with the boat when the weir closes (AC-26), and at
