@@ -81,3 +81,57 @@ export function boatScene(): StudioScene {
     ],
   };
 }
+
+/** The furthest the rudder goes over to either side. */
+const HARD_OVER = THREE.MathUtils.degToRad(35);
+/** Where the three boats of the rudder sheet lie along the canal, and how far each rudder is over. */
+const RUDDERS = [
+  ['middle', 'In the middle', -24, 0],
+  ['port', 'Hard over, turning to port', -8, HARD_OVER],
+  ['starboard', 'Hard over, turning to starboard', 8, -HARD_OVER],
+] as const;
+
+/** The boat with its rudder in the middle and hard over each way, from above and from astern. */
+export function rudderScene(): StudioScene {
+  const c = country(() => 0, []);
+  for (const [, , x, angle] of RUDDERS) {
+    const boat = new CargoBoat();
+    boat.setRudder(angle);
+    boat.place({ x, z: 0 }, WATER, DIR, 0);
+    c.group.add(boat.group);
+  }
+  // The bow points to +x, so astern is toward -x, and the boat's port side is toward -z.
+  const stern = (x: number): number => x - DEFAULT_CONFIG.boat.length / 2;
+  return {
+    group: c.group,
+    views: c.views,
+    focus: { center: new THREE.Vector3(-8, MEADOW, 0), radius: 20 },
+    outdoors: 'own-land',
+    cameras: [
+      ...RUDDERS.map(([id, title, x]) =>
+        view(
+          `above-${id}`,
+          `From above: ${title}`,
+          [stern(x) + 0.7, 0.5, 0],
+          [stern(x) + 0.7, 4.4, 0.01],
+        ),
+      ),
+      ...RUDDERS.map(([id, title, x]) =>
+        view(
+          `astern-${id}`,
+          `From astern: ${title}`,
+          [stern(x) + 0.5, 0.6, 0],
+          [stern(x) - 2.8, 2.6, 0],
+        ),
+      ),
+      ...RUDDERS.map(([id, title, x]) =>
+        view(
+          `closest-${id}`,
+          `In game, closest zoom: ${title}`,
+          [stern(x) + 1.5, 0.5, 0],
+          [stern(x) - 3.3, 5.5, 3.2],
+        ),
+      ),
+    ],
+  };
+}

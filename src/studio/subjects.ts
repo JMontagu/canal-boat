@@ -25,7 +25,7 @@ import {
   hachuresScene,
   towpathScene,
 } from './earth';
-import { boatScene } from './boat';
+import { boatScene, rudderScene } from './boat';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
@@ -172,11 +172,20 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'boat',
     title: 'Horse-drawn cargo boat',
     notes:
-      'A canal boat of the 1790s, 6 long and 1 wide: tarred hull with bare oak at the top, open ' +
+      'A canal boat of the 1790s, 9 long and 1.6 wide: tarred hull with bare oak at the top, open ' +
       'hold with barrels, sacks and a canvas cloth on hoops, a small cabin with a stovepipe, a ' +
       'rudder with a curved tiller and the towing mast. Nobody aboard. On water from both sides ' +
       'with a figure for scale, under a bridge, and in the lock with its gates shut and open.',
     build: boatScene,
+  },
+  {
+    id: 'rudder',
+    title: 'The rudder swung over',
+    notes:
+      'The rudder and tiller as one piece, swinging about the stern post: in the middle and hard ' +
+      'over (35 degrees) each way. Their shapes are as approved. The blade goes to the inside of ' +
+      'the turn and the tiller to the outside.',
+    build: rudderScene,
   },
   {
     id: 'sky',
