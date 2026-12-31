@@ -239,3 +239,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   eases back on the straight. Zoom in to see the tiller move.
 
   ![The boat taking a sharp bend with its rudder over](docs/changelog/boat-rudder.jpg)
+
+- The boat has a little weathered paint: a red oxide rim on its cabin roof and an ochre band on its
+  tiller. Its rudder is darker where the water wets it.

@@ -5,7 +5,7 @@ import { LOCK_BOW } from '../src/core/boat';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { edgeOf } from '../src/core/earthworks';
 import type { Pt } from '../src/core/heightmap';
-import { BOAT_SINK, BOAT_SWAY, CargoBoat, HOLD_FLOOR } from '../src/view/cargoBoat';
+import { BOAT_SINK, BOAT_SWAY, CargoBoat, HOLD_FLOOR, WET } from '../src/view/cargoBoat';
 import { World } from '../src/view/world';
 import { dig, makeGame, surveyDig } from './helpers';
 
@@ -50,6 +50,60 @@ describe('the cargo boat model', () => {
     const half = DEFAULT_CONFIG.boat.length / 2;
     const water = BOAT_SINK + 0.02 + BOAT_SWAY.bob + half * Math.sin(BOAT_SWAY.pitch);
     expect(HOLD_FLOOR).toBeGreaterThan(water);
+  });
+});
+
+describe('the paint and the wet rudder', () => {
+  const mesh = (boat: CargoBoat, name: string): THREE.Mesh =>
+    boat.group.getObjectByName(name) as THREE.Mesh;
+  const vertices = (boat: CargoBoat, name: string): { at: THREE.Vector3; shade: number }[] => {
+    const geo = mesh(boat, name).geometry;
+    const pos = geo.getAttribute('position');
+    const shade = geo.getAttribute('color');
+    return Array.from({ length: pos.count }, (_, i) => ({
+      at: new THREE.Vector3().fromBufferAttribute(pos, i),
+      shade: shade.getX(i),
+    }));
+  };
+
+  it('boat-and-completion AC-27: paints the roof’s edge red and a band on the tiller ochre, and nothing else', () => {
+    const boat = new CargoBoat();
+    const { look } = DEFAULT_CONFIG;
+    const painted: string[] = [];
+    boat.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const hex = colour(boat, o.name);
+      if (hex === look.boatTrimRed || hex === look.boatTrimOchre) painted.push(o.name);
+    });
+    expect(painted.sort()).toEqual(['rudder-trimOchre', 'trimRed']);
+    expect(colour(boat, 'trimRed')).toBe(look.boatTrimRed);
+    expect(colour(boat, 'rudder-trimOchre')).toBe(look.boatTrimOchre);
+    // The rim is a narrow strip along the roof's four edges, at roof height.
+    const roof = vertices(boat, 'trimRed').map((v) => v.at);
+    const box = new THREE.Box3().setFromPoints(roof);
+    expect(box.min.y).toBeGreaterThan(0.9);
+    const inner = roof.filter(
+      (p) => Math.abs(p.x) < 0.37 && p.z > box.min.z + 0.06 && p.z < box.max.z - 0.06,
+    );
+    expect(inner).toEqual([]);
+    // The band is near the handle, the tiller's foremost end.
+    const band = vertices(boat, 'rudder-trimOchre').map((v) => v.at);
+    const oak = vertices(boat, 'rudder-timber').map((v) => v.at);
+    const handle = Math.max(...oak.map((p) => p.z));
+    expect(Math.max(...band.map((p) => p.z))).toBeGreaterThan(handle - 0.25);
+    expect(Math.min(...band.map((p) => p.z))).toBeGreaterThan(handle - 0.4);
+  });
+
+  it('boat-and-completion AC-27: darkens the rudder’s oak up to just above the water', () => {
+    const boat = new CargoBoat();
+    const blade = vertices(boat, 'rudder-timber').filter((v) => v.at.y < 0.6);
+    const under = blade.filter((v) => v.at.y < WET.to - 1e-6);
+    const over = blade.filter((v) => v.at.y > WET.to + 1e-6);
+    expect(Math.max(...under.map((v) => v.shade))).toBeLessThan(
+      Math.min(...over.map((v) => v.shade)),
+    );
+    // Above the water at rest, which lies this far up the boat.
+    expect(WET.to).toBeGreaterThan(BOAT_SINK + 0.02);
   });
 });
 

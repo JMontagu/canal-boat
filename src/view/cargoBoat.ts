@@ -7,7 +7,8 @@ import { sunlit } from './sunlit';
  * A horse-drawn cargo boat of the 1790s: a long tarred hull with full, rounded ends, an open hold
  * with a canvas cloth on hoops, barrels and sacks, a small plank cabin with a stovepipe, a big
  * wooden rudder with a curved tiller, and the short towing mast. Nobody is aboard. The rudder and
- * tiller swing together about the stern post (`setRudder`).
+ * tiller swing together about the stern post (`setRudder`). Its only paint is a red oxide rim on
+ * the cabin roof and an ochre band on the tiller.
  *
  * It is built once at `LENGTH` by `BEAM` and scaled to the settings, so a live change reshapes it
  * without rebuilding (and the hover shimmer's shells follow). The origin is the bottom of the
@@ -34,7 +35,13 @@ export const HOLD_FLOOR = 0.28;
 /** Where the open hold starts and ends. */
 const HOLD: [number, number] = [-1, 1.9];
 
-type Bucket = 'hull' | 'timber' | 'cloth' | 'iron' | 'rope';
+/** How high the water wets the rudder's oak, in the model, and how much darker it is there. */
+export const WET = { to: 0.23, shade: 0.5 } as const;
+/** The width of the painted rim on the cabin roof, in the model. */
+const RIM = 0.05;
+
+const BUCKETS = ['hull', 'timber', 'cloth', 'iron', 'rope', 'trimRed', 'trimOchre'] as const;
+type Bucket = (typeof BUCKETS)[number];
 type V = [number, number, number];
 
 /** Flat-shaded triangles gathered by material, each with a shade that dims the colour. */
@@ -58,8 +65,17 @@ class Parts {
     this.tri(b, a, d, e, shade);
   }
 
-  /** A three.js shape, placed at `at` and turned by `rot`. */
-  add(b: Bucket, geo: THREE.BufferGeometry, at: V, shade = 1, rot: V = [0, 0, 0]): void {
+  /**
+   * A three.js shape, placed at `at` and turned by `rot`. `b` may give each of its triangles its
+   * own bucket.
+   */
+  add(
+    b: Bucket | ((triangle: number) => Bucket),
+    geo: THREE.BufferGeometry,
+    at: V,
+    shade = 1,
+    rot: V = [0, 0, 0],
+  ): void {
     const g = geo.index ? geo.toNonIndexed() : geo;
     g.applyMatrix4(
       new THREE.Matrix4()
@@ -68,11 +84,16 @@ class Parts {
     );
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     const v = (i: number): V => [p.getX(i), p.getY(i), p.getZ(i)];
-    for (let i = 0; i < p.count; i += 3) this.tri(b, v(i), v(i + 1), v(i + 2), shade);
+    const bucket = typeof b === 'function' ? b : () => b;
+    for (let i = 0; i < p.count; i += 3) this.tri(bucket(i / 3), v(i), v(i + 1), v(i + 2), shade);
   }
 
   box(b: Bucket, size: V, at: V, shade = 1, rot: V = [0, 0, 0]): void {
     this.add(b, new THREE.BoxGeometry(...size), at, shade, rot);
+  }
+
+  has(b: Bucket): boolean {
+    return this.pos.has(b);
   }
 
   geometry(b: Bucket): THREE.BufferGeometry {
@@ -242,14 +263,24 @@ function cabin(p: Parts): void {
   for (let i = 0; i < n; i++) {
     const a = -0.43 + (0.86 * i) / n;
     const c = -0.43 + (0.86 * (i + 1)) / n;
-    p.quad(
-      'hull',
-      [a, roof(a), z0 - 0.06],
-      [c, roof(c), z0 - 0.06],
-      [c, roof(c), z1 + 0.06],
-      [a, roof(a), z1 + 0.06],
-      1.25,
-    );
+    // The sheet's outer edge is painted: a rim along both sides and both ends.
+    const xs = [a, ...(i === 0 ? [a + RIM] : []), ...(i === n - 1 ? [c - RIM] : []), c];
+    const zs = [z0 - 0.06, z0 - 0.06 + RIM, z1 + 0.06 - RIM, z1 + 0.06];
+    for (let k = 0; k + 1 < xs.length; k++)
+      for (let m = 0; m + 1 < zs.length; m++) {
+        const [u, w] = [xs[k] as number, xs[k + 1] as number];
+        const [from, to] = [zs[m] as number, zs[m + 1] as number];
+        const rim =
+          m !== 1 || (Math.max(Math.abs(u), Math.abs(w)) > 0.43 - 1e-6 && w - u < RIM + 1e-6);
+        p.quad(
+          rim ? 'trimRed' : 'hull',
+          [u, roof(u), from],
+          [w, roof(w), from],
+          [w, roof(w), to],
+          [u, roof(u), to],
+          rim ? 1 : 1.25,
+        );
+      }
     for (const z of [z0 - 0.06, z1 + 0.06])
       p.quad(
         'timber',
@@ -265,6 +296,25 @@ function cabin(p: Parts): void {
   p.add('iron', new THREE.CylinderGeometry(0.072, 0.072, 0.035, 7), [0.19, 1.35, -1.3], 1.3);
 }
 
+/** The part of a convex (z, y) outline where `keep` of the height is not negative. */
+function clip(
+  outline: ReadonlyArray<[number, number]>,
+  keep: (y: number) => number,
+): Array<[number, number]> {
+  return outline.flatMap(([z, y], i) => {
+    const [zn, yn] = outline[(i + 1) % outline.length] as [number, number];
+    const out: Array<[number, number]> = keep(y) >= 0 ? [[z, y]] : [];
+    if (keep(y) * keep(yn) < 0) {
+      const u = keep(y) / (keep(y) - keep(yn));
+      out.push([z + (zn - z) * u, y + (yn - y) * u]);
+    }
+    return out;
+  });
+}
+
+/** Which of the tiller's 16 segments, from the rudder's head, are painted. */
+const BAND = { from: 11, to: 14 } as const;
+
 /** The rudder and its tiller, which swing together about the stern post at `STERN`. */
 function steering(p: Parts): void {
   // The blade: a profile in (z, y), given a little thickness.
@@ -277,22 +327,31 @@ function steering(p: Parts): void {
     [STERN - 0.01, 0.82],
   ];
   const t = 0.035;
-  blade.forEach(([z, y], i) => {
-    const [zn, yn] = blade[(i + 1) % blade.length] as [number, number];
-    p.quad('timber', [-t, y, z], [-t, yn, zn], [t, yn, zn], [t, y, z], 0.6);
-  });
-  for (const x of [-t, t])
-    for (let i = 1; i + 1 < blade.length; i++) {
-      const [a, b, c] = [blade[0], blade[i], blade[i + 1]] as Array<[number, number]>;
-      p.quad(
-        'timber',
-        [x, a![1], a![0]],
-        [x, b![1], b![0]],
-        [x, c![1], c![0]],
-        [x, c![1], c![0]],
-        0.75,
-      );
-    }
+  // The blade, split where the water reaches: the oak below is darker, as wet wood is.
+  for (const [wet, part] of [
+    [true, clip(blade, (y) => WET.to - y)],
+    [false, clip(blade, (y) => y - WET.to)],
+  ] as const) {
+    const shade = wet ? WET.shade : 1;
+    part.forEach(([z, y], i) => {
+      const [zn, yn] = part[(i + 1) % part.length] as [number, number];
+      // Not along the split itself, which is inside the blade.
+      if (Math.abs(y - WET.to) < 1e-6 && Math.abs(yn - WET.to) < 1e-6) return;
+      p.quad('timber', [-t, y, z], [-t, yn, zn], [t, yn, zn], [t, y, z], 0.6 * shade);
+    });
+    for (const x of [-t, t])
+      for (let i = 1; i + 1 < part.length; i++) {
+        const [a, b, c] = [part[0], part[i], part[i + 1]] as Array<[number, number]>;
+        p.quad(
+          'timber',
+          [x, a![1], a![0]],
+          [x, b![1], b![0]],
+          [x, c![1], c![0]],
+          [x, c![1], c![0]],
+          0.75 * shade,
+        );
+      }
+  }
   for (const y of [0.2, 0.5]) p.box('iron', [0.09, 0.04, 0.24], [0, y, STERN - 0.12]);
   // The long curved tiller, up from the rudder's head toward the cabin.
   const curve = new THREE.CatmullRomCurve3([
@@ -301,7 +360,13 @@ function steering(p: Parts): void {
     new THREE.Vector3(0, 1.0, -2.3),
     new THREE.Vector3(0, 1.07, -2.04),
   ]);
-  p.add('timber', new THREE.TubeGeometry(curve, 16, 0.033, 6), [0, 0, 0], 1.05);
+  // Painted for a short way near the handle. The tube's triangles run along it, 12 to a segment.
+  p.add(
+    (i) => (i >= BAND.from * 12 && i < BAND.to * 12 ? 'trimOchre' : 'timber'),
+    new THREE.TubeGeometry(curve, 16, 0.033, 6),
+    [0, 0, 0],
+    1.05,
+  );
 }
 
 function cloth(p: Parts): void {
@@ -412,14 +477,14 @@ const geometries = (): Array<[Bucket, THREE.BufferGeometry]> => {
   cloth(p);
   cargo(p);
   fittings(p);
-  return (['hull', 'timber', 'cloth', 'iron', 'rope'] as const).map((b) => [b, p.geometry(b)]);
+  return BUCKETS.filter((b) => p.has(b)).map((b) => [b, p.geometry(b)]);
 };
 
 /** The rudder's meshes, their origin on the stern post's axis. */
 const rudderGeometries = (): Array<[Bucket, THREE.BufferGeometry]> => {
   const p = new Parts();
   steering(p);
-  return (['timber', 'iron'] as const).map((b) => [b, p.geometry(b).translate(0, 0, -STERN)]);
+  return BUCKETS.filter((b) => p.has(b)).map((b) => [b, p.geometry(b).translate(0, 0, -STERN)]);
 };
 
 const part = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Mesh => {
@@ -438,7 +503,7 @@ export class CargoBoat {
   private rudderAngle = 0;
 
   constructor(cfg: Config = DEFAULT_CONFIG) {
-    for (const [bucket, geo] of geometries()) {
+    for (const bucket of BUCKETS) {
       const mat = sunlit(
         new THREE.MeshStandardMaterial({
           color: bucket === 'iron' ? '#2a2b2e' : '#9c845a',
@@ -450,8 +515,9 @@ export class CargoBoat {
         }),
       );
       this.mats.set(bucket, mat);
-      this.inner.add(part(bucket, geo, mat));
     }
+    for (const [bucket, geo] of geometries())
+      this.inner.add(part(bucket, geo, this.mats.get(bucket)!));
     for (const [bucket, geo] of rudderGeometries())
       this.rudder.add(part(`rudder-${bucket}`, geo, this.mats.get(bucket)!));
     this.rudder.name = 'rudder';
@@ -467,6 +533,8 @@ export class CargoBoat {
     this.mats.get('hull')?.color.set(look.boatHull);
     this.mats.get('timber')?.color.set(look.boatTimber);
     this.mats.get('cloth')?.color.set(look.boatCloth);
+    this.mats.get('trimRed')?.color.set(look.boatTrimRed);
+    this.mats.get('trimOchre')?.color.set(look.boatTrimOchre);
     this.setRudder(this.rudderAngle);
   }
 

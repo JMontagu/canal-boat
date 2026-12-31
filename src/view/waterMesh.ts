@@ -5,11 +5,16 @@ import type { WaterProfile } from '../core/lockRun';
 import { wallOffset } from '../core/retaining';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { rippleMap, SWELL_GLSL } from './ripples';
 import { SKY_GLSL, SKY_UNIFORMS } from './sky';
 import type { Frame, View } from './view';
 
 const VERT = /* glsl */ `
 attribute float aDepth;
+// At a water's edge: how far out it moves (x, z) for each unit it rises, and 1. Elsewhere nothing.
+attribute vec3 aSwell;
+uniform float uTime;
+${SWELL_GLSL}
 varying vec2 vUv;
 varying float vDepth;
 varying vec3 vWorld;
@@ -18,6 +23,10 @@ void main() {
   vUv = uv;
   vDepth = aDepth;
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  if (aSwell.z > 0.0) {
+    float h = swellAt(wp.xz, uTime);
+    wp.xyz += h * vec3(aSwell.x, 1.0, aSwell.y);
+  }
   vWorld = wp.xyz;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -99,6 +108,7 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
       ...BRUSH_UNIFORMS,
       ...cloudShade.uniforms,
       ...SKY_UNIFORMS,
+      ...rippleMap.uniforms,
       uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.7 },
       uSky: { value: 0 },
@@ -121,6 +131,13 @@ export function applyWater(m: THREE.ShaderMaterial, look: Config['look'], time: 
 const MAX_SAMPLES = 1000;
 /** The water is drawn this far above its level, clear of ground at the same height. */
 const WATER_LIFT = 0.02;
+/** Where the ribbon's points lie across it, from one edge to the other. */
+export const ACROSS = [0, 0.17, 0.5, 0.83, 1] as const;
+/** The ribbon keeps its two edges first, a pair to a sample, and the points between them after. */
+const INNER = MAX_SAMPLES * 2;
+const vertexAt = (i: number, k: number): number =>
+  k === 0 ? i * 2 : k === 4 ? i * 2 + 1 : INNER + i * 3 + k - 1;
+
 /** Water this deep or deeper is drawn at full strength, as the shader has it. */
 const FULL_SHEEN = 0.2;
 
@@ -149,9 +166,10 @@ export class CanalWater implements View {
   private readonly capUv = new Float32Array((CAP_SEGMENTS + 2) * 2);
   private readonly capDepth = new Float32Array(CAP_SEGMENTS + 2);
   private readonly capGeo = new THREE.BufferGeometry();
-  private readonly pos = new Float32Array(MAX_SAMPLES * 2 * 3);
-  private readonly uv = new Float32Array(MAX_SAMPLES * 2 * 2);
-  private readonly depth = new Float32Array(MAX_SAMPLES * 2);
+  private readonly pos = new Float32Array(MAX_SAMPLES * 5 * 3);
+  private readonly uv = new Float32Array(MAX_SAMPLES * 5 * 2);
+  private readonly depth = new Float32Array(MAX_SAMPLES * 5);
+  private readonly swell = new Float32Array(MAX_SAMPLES * 5 * 3);
   private readonly geo = new THREE.BufferGeometry();
   private readonly lockAttrs: { pos: THREE.BufferAttribute; depth: THREE.BufferAttribute };
   /** Water surface height at each sample while water is present. */
@@ -161,11 +179,13 @@ export class CanalWater implements View {
     private readonly game: Game,
     cfg: Config,
   ) {
-    const index = new Uint32Array((MAX_SAMPLES - 1) * 6);
-    for (let i = 0; i < MAX_SAMPLES - 1; i++) {
-      const a = i * 2;
-      index.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], i * 6);
-    }
+    const index = new Uint32Array((MAX_SAMPLES - 1) * 24);
+    for (let i = 0; i < MAX_SAMPLES - 1; i++)
+      for (let k = 0; k < 4; k++) {
+        const [a, b] = [vertexAt(i, k), vertexAt(i, k + 1)];
+        const [c, d] = [vertexAt(i + 1, k), vertexAt(i + 1, k + 1)];
+        index.set([a, c, b, b, c, d], i * 24 + k * 6);
+      }
     this.geo.setAttribute(
       'position',
       new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage),
@@ -177,6 +197,10 @@ export class CanalWater implements View {
     this.geo.setAttribute(
       'aDepth',
       new THREE.BufferAttribute(this.depth, 1).setUsage(THREE.DynamicDrawUsage),
+    );
+    this.geo.setAttribute(
+      'aSwell',
+      new THREE.BufferAttribute(this.swell, 3).setUsage(THREE.DynamicDrawUsage),
     );
     this.geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.geo.setDrawRange(0, 0);
@@ -281,24 +305,22 @@ export class CanalWater implements View {
       // The outflow canal is lined in stone on both banks, so the water stops at the stone.
       const half = i >= stoneFrom ? Math.min(full, wallOffset(prof.canal) - 0.08) : full;
       this.surfaceY[i] = y;
-      const o = i * 6;
-      this.pos[o] = p.x + nx * half;
-      this.pos[o + 1] = y;
-      this.pos[o + 2] = p.z + nz * half;
-      this.pos[o + 3] = p.x - nx * half;
-      this.pos[o + 4] = y;
-      this.pos[o + 5] = p.z - nz * half;
       if (i > 0) v += Math.hypot(p.x - a.x, p.z - a.z);
-      this.uv[i * 4] = 0;
-      this.uv[i * 4 + 1] = v;
-      this.uv[i * 4 + 2] = 1;
-      this.uv[i * 4 + 3] = v;
       const seen = sheen(prof, i);
-      this.depth[i * 2] = seen;
-      this.depth[i * 2 + 1] = seen;
+      // On an earth bank the water's edge runs up and down the slope; against stone, only up.
+      const run = i >= stoneFrom ? 0 : prof.canal.bankRun;
+      ACROSS.forEach((u, k) => {
+        const at = vertexAt(i, k);
+        const off = half * (1 - 2 * u);
+        this.pos.set([p.x + nx * off, y, p.z + nz * off], at * 3);
+        this.uv.set([u, v], at * 2);
+        this.depth[at] = seen;
+        const out = k === 0 ? 1 : k === 4 ? -1 : 0;
+        this.swell.set([nx * run * out, nz * run * out, Math.abs(out)], at * 3);
+      });
     }
-    this.geo.setDrawRange(0, Math.max(0, count - 1) * 6);
-    for (const name of ['position', 'uv', 'aDepth']) {
+    this.geo.setDrawRange(0, Math.max(0, count - 1) * 24);
+    for (const name of ['position', 'uv', 'aDepth', 'aSwell']) {
       (this.geo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
     }
 

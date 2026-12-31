@@ -26,6 +26,7 @@ import {
   towpathScene,
 } from './earth';
 import { boatScene, rudderScene } from './boat';
+import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
@@ -186,6 +187,16 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'over (35 degrees) each way. Their shapes are as approved. The blade goes to the inside of ' +
       'the turn and the tiller to the outside.',
     build: rudderScene,
+  },
+  {
+    id: 'wake',
+    title: 'Wake, waterline and paint',
+    notes:
+      'The boat sits in the water: a band of shade round its hull, and under way two broken lines ' +
+      'of foam, one from either side of the rudder, a faint ripple off each side of the bow, the water behind gently stirred, and ripples lingering along the banks. Its paint is a red oxide rim ' +
+      'on the cabin roof and an ochre band on the tiller; the rudder’s oak is darker where wet. ' +
+      'Waiting in the lock, under way on a straight and in the tightest bend.',
+    build: wakeScene,
   },
   {
     id: 'sky',

@@ -141,10 +141,23 @@ The boat looks afloat in the canal, not laid on top of it.
   up to just above the water.
 - The band is there whenever the boat is, waiting in the lock included. It follows the hull and the
   rudder as they turn, and stays at the water's surface while the boat bobs.
-- **The wake:** while the boat moves, two thin, pale, broken lines of foam spread from the stern in a
-  narrow V, with a little froth where they start behind the rudder. They are soft and faint, as from a slow, heavy
-  boat, and fade out within about a boat's length. From the default camera's distance the V can just
-  be made out, so it is clearer when the camera moves in to follow the boat.
+- **The wake:** while the boat moves, two thin, pale, broken lines of foam start one on either side of
+  the rudder and spread in a narrow V. The boat is slow and heavy, so there is very little foam: the
+  lines are faint, with no froth between them, and fade out within about a boat's length. From the
+  default camera's distance the V can only just be made out, so it is clearer when the camera moves in
+  to follow the boat.
+- **The bow ripple:** while the boat moves, one faint ripple curls off each side of the stem, lifting
+  a little away from the hull and gone before a quarter of the way down it, with next to no foam. It is
+  a detail for close up. It comes and goes with the wake, and shares its strength.
+- **Stirred water:** the water the boat leaves behind, between and just beyond the wake lines, is
+  gently disturbed: soft, broad ripples that move slowly where they lie and settle as the wake fades.
+  Their crests mirror a little of the sky, and here and there a tiny glint of sun brightens and fades
+  on them; cloud shade dims both. They never flicker. They come and go with the wake, and share its
+  strength.
+- **Swells at the banks:** shortly after the boat passes, the water's edge along both banks rises and
+  falls in slow, low swells. Only its height changes: nothing about how the water looks does. They
+  linger for a little while, even once the boat has gone by or stopped, then settle. They share the
+  wake's strength.
 - The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
   the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
   lock before the boat sets off.
@@ -251,9 +264,9 @@ The build updates these specs in the same change:
       (check: unit test)
 - [ ] AC-26: The wake and the band fade out with the boat, both at the end of the outflow and when the
       weir closes, and no old wake shows at the next opening. (check: unit test)
-- [ ] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
+- [x] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
       boat is painted. The rudder's oak is darker up to just above the water. (check:
-      `tests/cargoBoat.test.ts`)
+      `tests/cargoBoat.test.ts` › "boat-and-completion AC-27: …" tests)
 - [ ] AC-28: Changing any setting listed under "New with the wake, waterline and paint" live changes
       the boat or its water at once, even under way. At 0, `boat.wake` and `boat.waterline` leave no
       trace. (check: unit test; `tests/liveColours.test.ts`)
@@ -264,6 +277,16 @@ The build updates these specs in the same change:
 - [ ] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
       the world, and then the boat in the game: waiting, under way, in a bend and passing the quay.
       (check: manual, `npm run studio:sheet` and QA playthrough screenshots)
+- [ ] AC-31: A faint ripple curls off each side of the bow, within the front quarter of the boat. It
+      grows, fades and hides with the wake (AC-23, AC-26), stays on the water (AC-25), and at
+      `boat.wake` 0 leaves no trace. (check: unit test, `tests/wake.test.ts` and `tests/world.test.ts`)
+- [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
+      with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
+      (check: unit test; manual, QA playthrough)
+- [ ] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
+      for about `boat.wakeLinger` seconds, after a stop too, and then lies still. The water's colour and
+      shading do not change for it. It settles with the boat when the weir closes (AC-26), and at
+      `boat.wake` 0 the edge never moves. (check: unit test; manual, QA playthrough)
 
 ## Tuning
 
@@ -293,8 +316,9 @@ New with the steering. All are read when used, so a live change shows at once, e
 New with the wake, waterline and paint. All are read when used, so a live change shows at once, even
 under way. Starting values are settled in the studio:
 
-- `boat.wake`: how strongly the wake shows, 0 to 1. 0 is none.
+- `boat.wake`: how strongly the wake, bow ripple and stirred water show, 0 to 1. 0 is none.
 - `boat.wakeLength` (about 9): how far behind the stern the wake reaches before it has faded out.
+- `boat.wakeLinger` (about 8): how many seconds the ripples stay along the banks after the boat passes.
 - `boat.waterline`: how dark the band round the hull is, 0 to 1. 0 is none.
 - `look.boatTrimRed` (red oxide) and `look.boatTrimOchre` (ochre): the two paints.
 
@@ -323,7 +347,7 @@ under way. Starting values are settled in the studio:
 - Mooring, and unloading cargo.
 - Smoke from the stovepipe.
 - The player steering the boat. It follows the canal by itself, as before.
-- Wash or ripples from the rudder's swing, a bow wave, waves lapping the banks, reflections of the
+- Wash or ripples from the rudder's swing, reflections of the
   boat, and any new sound.
 - A crew or steerer.
 
@@ -374,6 +398,16 @@ under way. Starting values are settled in the studio:
   approved tar black, on which a darker band would not show.
 - 2026-12-31: Red oxide goes on the edge of the cabin roof and ochre on the tiller, and nowhere else.
 - 2026-12-31: The wake can just be made out from the default camera, and rewards zooming in.
+- 2026-12-31 (studio review): The wake starts either side of the rudder, not as a line behind it, and
+  a slow boat makes very little foam. This replaces the froth behind the rudder.
+- 2026-12-31 (studio review): A faint ripple curls off each side of the bow. This replaces leaving a
+  bow wave out.
+- 2026-12-31 (studio review): The water left behind the boat is stirred, with a little movement.
+- 2026-12-31 (studio review): Soft sky reflections and tiny sun glints ripple on it as the boat passes.
+- 2026-12-31 (studio review): Ripples reach the banks and linger a little after the boat passes. This
+  replaces leaving waves on the banks out.
+- 2026-12-31 (studio review): At the banks there are only slow swells, the water's height changing
+  against the edge, with no change of texture. The wake itself stays as it was.
 - 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
   wake is still judged at the default distance, so it shows more strongly while the camera follows.
 - 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin

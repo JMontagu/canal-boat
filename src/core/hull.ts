@@ -20,7 +20,8 @@ const PROFILE: ReadonlyArray<[number, number]> = [
   [1, 0.13],
 ];
 
-const widthAt = (u: number): number => {
+/** How wide the hull is `u` of the way from the bow, as a fraction of the beam. */
+export const widthAt = (u: number): number => {
   const i = PROFILE.findIndex(([at]) => at >= u);
   if (i <= 0) return (PROFILE[0] as [number, number])[1];
   const [u0, w0] = PROFILE[i - 1] as [number, number];
