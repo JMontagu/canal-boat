@@ -28,9 +28,17 @@ export function ringPress(game: () => Game, on: (s: Screen) => boolean): Pressab
   };
 }
 
-/** The wax seal: released on, it approves the placed line (survey AC-24). */
+/**
+ * The wax seal: released on, it approves the placed line, and the crew digs once the wax has gone
+ * (survey AC-24).
+ */
 export function sealPress(game: () => Game, on: (s: Screen) => boolean): Pressable {
-  return { name: 'seal', key: () => game().sealPoint, on, act: () => game().approveSurvey() };
+  return {
+    name: 'seal',
+    key: () => game().sealPoint,
+    on,
+    act: () => game().approveSurvey(game().cfg.survey.sealFade),
+  };
 }
 
 /**

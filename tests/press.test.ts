@@ -123,6 +123,19 @@ describe('the placed line and its seal', () => {
     expect(game.sealPoint).toBeNull();
   });
 
+  it('survey AC-24: the crew does not dig until the wax has gone', () => {
+    const { game, cfg, press, seal, on, ahead } = setup();
+    game.beginSurvey(game.site.path.end as Pt);
+    game.placeSurveyAt(ahead(12));
+    const dug = game.site.path.length;
+    press.start(seal, on);
+    press.release(on);
+    for (let t = 0; t < cfg.survey.sealFade - 0.1; t += 0.05) game.update(0.05);
+    expect(game.site.path.length).toBe(dug);
+    for (let t = 0; t < 1; t += 0.05) game.update(0.05);
+    expect(game.site.path.length).toBeGreaterThan(dug);
+  });
+
   it('survey AC-3: the seal takes the place of the last stake and the target ring', () => {
     const { game, cfg, ahead } = setup();
     game.beginSurvey(game.site.path.end as Pt);

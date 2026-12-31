@@ -114,7 +114,8 @@ shortcuts, and nothing needs them.
   - Once approved, the wax keeps the stamp. It shows for long enough to be read, then sinks into
     the dirt and is gone, leaving the spade and pick printed in the ground. The print stays while
     the crew clears and digs toward it, and goes when the digging reaches it, or if the line is
-    undone before then. This is only a look: it never delays the crew, and undo does not wait for it.
+    undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
+    gone.
   - A seal is used once. Undoing the line does not bring it back: the ring returns to the earlier
     canal end, and the next plan gets a fresh seal.
   - A plan placed on the dock gets its seal there. This is apart from the seal the dock is given
@@ -270,8 +271,8 @@ both inputs teach the same game.
       canal alone, with mouse and touch alike. (check: `tests/endPress.test.ts`, `tests/touchInput.test.ts`; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
 - [x] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
       before the first aim, and never on a blocked or out-of-reach line. (check: `tests/press.test.ts` and `tests/touchInput.test.ts` › "survey AC-23…")
-- [x] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
-      nothing in the game, and it is gone within `survey.sealFade` seconds. (check: `tests/press.test.ts` › "survey AC-24…"; fingerprint unchanged; the fade is `survey.sealFade`)
+- [x] AC-24: Releasing a press on the seal approves the line at once; the wax is gone within
+      `survey.sealFade` seconds, and the digging does not start before then. (check: `tests/press.test.ts` › the "survey AC-24" tests)
 - [x] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
       they go into the game.
       (check: manual, `docs/studio/canal-end.jpg` and `seal.jpg`, approved by the owner)
@@ -322,7 +323,7 @@ banks it floats, in units), `survey.ringGlow` (the glow's strength) and `survey.
 to sink and turn to ink, or back, and to fade in or out). All are read each frame.
 
 The seal: `survey.sealSize` (its width, in units) and `survey.sealFade` (seconds from release to
-gone). Both are read each frame, so a live change shows at once.
+gone, which is also how long the crew waits before digging). Both are read live.
 
 ## Out of scope
 

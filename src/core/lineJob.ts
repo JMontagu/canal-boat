@@ -44,6 +44,8 @@ export class LineJob implements Activity {
   private built: Change[] = [];
   /** Stretches of the village path that the line's slopes are held off. */
   private holding: Change | null = null;
+  /** The game time before which the crew does not dig. */
+  private readonly digFrom: number;
 
   constructor(
     points: Pt[],
@@ -51,7 +53,10 @@ export class LineJob implements Activity {
     private readonly cfg: Config,
     private readonly events: JobEvents,
     time: number,
+    /** Seconds the crew waits before digging, while the seal goes into the ground. */
+    wait = 0,
   ) {
+    this.digFrom = time + wait;
     this.crew = new DigCrew(points, site, cfg, events);
     // Everything in the way of the line's works starts to be cleared: of its cut and slopes, and of
     // any bridges and re-routed path it will need, as the survey showed them. The digging starts
@@ -99,7 +104,7 @@ export class LineJob implements Activity {
       return true;
     }
     // The crew does not start until the trees in the way are down.
-    if (this.phase !== 'digging') return false;
+    if (this.phase !== 'digging' || time < this.digFrom) return false;
     const from = this.crew.samples.length;
     const done = this.crew.work(dt);
     this.digThrough(from);
