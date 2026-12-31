@@ -1,6 +1,6 @@
 import type { BoatPose } from './boatPose';
 import type { Pt } from './heightmap';
-import { HINGE, hullOutline } from './hull';
+import { HINGE, hullOutline, widthAt } from './hull';
 
 /** A point the boat's stern post has passed over. */
 export interface SternPoint {
@@ -50,6 +50,37 @@ export function sternPath(
     const dir =
       len > 1e-6 ? { x: (newer.x - older.x) / len, z: (newer.z - older.z) / len } : heading;
     return { pt, side: { x: dir.z, z: -dir.x }, behind: behind[i] as number };
+  });
+}
+
+/** How far down the hull from the bow the ripple reaches, as a fraction of its length. */
+export const RIPPLE_REACH = 0.22;
+const RIPPLE_POINTS = 12;
+/** How far off the hull the ripple starts, and how much farther off it ends. */
+const RIPPLE_OFF = 0.05;
+const RIPPLE_LIFT = 0.3;
+
+/**
+ * The ripple off one side of the bow (`sign` 1 for +x) of a boat lying in `pose`, from the stem
+ * back, drawing away from the hull. `behind` runs from 0 at the stem to 1 at its end.
+ */
+export function bowRipple(
+  { pt, dir }: BoatPose,
+  length: number,
+  beam: number,
+  sign: 1 | -1,
+): SternPoint[] {
+  const side = { x: dir.z, z: -dir.x };
+  return Array.from({ length: RIPPLE_POINTS }, (_, i) => {
+    const t = i / (RIPPLE_POINTS - 1);
+    const u = t * RIPPLE_REACH;
+    const fore = (0.5 - u) * length;
+    const out = sign * ((widthAt(u) * beam) / 2 + RIPPLE_OFF + RIPPLE_LIFT * t * t);
+    return {
+      pt: { x: pt.x + dir.x * fore + side.x * out, z: pt.z + dir.z * fore + side.z * out },
+      side,
+      behind: t,
+    };
   });
 }
 

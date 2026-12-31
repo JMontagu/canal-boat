@@ -242,16 +242,16 @@ can break them.
 - `src/ui/panel.ts` `291e891d4965` panel rows
 - `src/studio/boat.ts` `af4aa4c85bcd` boat and rudder studio scenes
 - `src/studio/land.ts` `586272e40c13` `fullWater`, curved canal
-- `src/studio/subjects.ts` `2071526f8250` studio subject list
+- `src/studio/subjects.ts` `0cafa6207f11` studio subject list
 - `src/bench/views.ts` `6be679f79b6a` bench views
 - `qa/playthrough.spec.ts` `132c8d791b7c` QA screenshots
 - `tests/world.test.ts` `176fc4f6f19c` picking, shimmer, mesh list
 - `tests/cargoBoat.test.ts` `d5fb288c90a0` model tests
 - `tests/liveColours.test.ts` `ea8c1539e45b` live colours
 - `tests/fingerprint.test.ts` `1d2c5c23497a` state dump
-- `src/core/wake.ts` `1f661f307822` stern path and band outline
-- `src/view/boatWater.ts` `5b94b6e24164` draws the band and wake
-- `src/studio/wake.ts` `c30d28dcdd7a` the wake studio subject
+- `src/core/wake.ts` `908e7adfb586` stern path and band outline
+- `src/view/boatWater.ts` `8c4f3b3644c8` draws the band and wake
+- `src/studio/wake.ts` `248cde3fd97b` the wake studio subject
 
 ## Stages
 
@@ -266,6 +266,9 @@ can break them.
      `boat.waterline`, `look.boatTrimRed`, `look.boatTrimOchre` are in config and the panel.
    - Owner's review, 2026-12-31: the wake starts either side of the rudder (`sternPath` follows the
      stern post, `HINGE`), with no froth and very little foam. The spec says so now.
+   - Also from the review: a bow ripple (AC-31, `bowRipple`) and stirred water behind (AC-32).
+     Stage 2 must call `BoatWater.stir(time)` each frame, and keep both on the water. AC-31 and
+     AC-32 stay unticked until then.
 2. **World** (AC-22 to AC-26, AC-28, AC-29, second half of AC-30): not started. Needs a `View` in
    `World` feeding `BoatWater`, an eased wake strength and cached stern path in `LockRun` with
    `pivotAt(bow)`, and keeping every vertex on the water (verdict 4), which `BoatWater` does not yet

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BoatPose } from '../core/boatPose';
 import type { Config } from '../core/config';
 import type { Pt } from '../core/heightmap';
-import { waterlineRows, type SternPoint } from '../core/wake';
+import { bowRipple, waterlineRows, type SternPoint } from '../core/wake';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
 
@@ -29,6 +29,30 @@ export const WAKE = {
   rise: 0.25,
   /** Size of the soft noise that breaks the foam up, in noise tiles per unit. */
   grain: 0.47,
+} as const;
+
+/** The ripple off each side of the bow: a slow boat pushes only a little water. */
+export const RIPPLE = {
+  /** Half its width at its fullest. */
+  half: 0.09,
+  /** How much stronger it is drawn than the wake's lines, being so much shorter. */
+  strength: 1.6,
+  /** How much of the wake's foam breaks it up: little, as it is so short. */
+  broken: 0.3,
+} as const;
+
+/** The water left behind, gently stirred: broad ripples, lighter and darker, moving slowly. */
+export const STIR = {
+  light: '#6f765a',
+  dark: '#232819',
+  /** How much wider than the wake's lines, to each side. */
+  beyond: 0.3,
+  /** Size of the soft noise that bends the ripples, in noise tiles per unit. */
+  grain: 0.14,
+  /** How fast the ripples move, in radians a second. */
+  drift: 1.4,
+  /** How strongly it shows, as a multiple of the wake's strength. */
+  strength: 0.65,
 } as const;
 
 /** It lies this far above the water's surface. */
@@ -89,6 +113,40 @@ const material = (colour: string, broken: number): THREE.ShaderMaterial =>
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
+
+const STIR_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform vec3 uDark;
+uniform float uOpacity;
+uniform float uTime;
+varying float vAlpha;
+varying vec3 vWorld;
+${BRUSH_GLSL}
+${CLOUD_GLSL}
+#include <fog_pars_fragment>
+void main() {
+  // Two trains of short waves crossing, bent by broad noise: they move, but lie where they are.
+  float bend = softNoise(vWorld.xz * ${STIR.grain.toFixed(3)});
+  float t = uTime * ${STIR.drift.toFixed(3)};
+  float wave = 0.5 * (sin(dot(vWorld.xz, vec2(7.5, 4.0)) - t * 1.3 + bend * 16.0)
+    + sin(dot(vWorld.xz, vec2(-3.5, 8.0)) - t + bend * 11.0));
+  vec3 col = mix(uDark, uColor, smoothstep(-0.3, 0.3, wave));
+  col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
+  gl_FragColor = vec4(col, vAlpha * uOpacity * smoothstep(0.15, 0.9, abs(wave)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+const stirMaterial = (): THREE.ShaderMaterial => {
+  const mat = material(STIR.light, 0);
+  mat.fragmentShader = STIR_FRAG;
+  Object.assign(mat.uniforms, {
+    uDark: { value: new THREE.Color(STIR.dark) },
+    uTime: { value: 0 },
+  });
+  return mat;
+};
 
 /** Strips of quads in fixed buffers: rows of `across` vertices, joined to the row before. */
 class Strips {
@@ -171,11 +229,17 @@ export class BoatWater {
   readonly group = new THREE.Group();
   private readonly bandMat = material(WATERLINE.colour, 0);
   private readonly wakeMat = material(WAKE.colour, 1);
+  private readonly rippleMat = material(WAKE.colour, RIPPLE.broken);
+  private readonly stirMat = stirMaterial();
+  private readonly trail = new Strips('stirred', WAKE_POINTS, this.stirMat);
   private readonly band = new Strips('waterline', BAND_ROWS, this.bandMat);
+  private readonly ripple = new Strips('ripple', BAND_ROWS, this.rippleMat);
   private readonly wake = new Strips('wake', WAKE_POINTS, this.wakeMat);
 
   constructor() {
-    this.group.add(this.band.mesh, this.wake.mesh);
+    // The stirred water lies under the foam.
+    this.trail.mesh.renderOrder = 2.5;
+    this.group.add(this.band.mesh, this.trail.mesh, this.wake.mesh, this.ripple.mesh);
   }
 
   set({ pose, rudder, path, strength, alpha, water }: BoatOnWater, { boat }: Config): void {
@@ -204,15 +268,47 @@ export class BoatWater {
     }
 
     const foam = boat.wake * strength * alpha;
+    (this.rippleMat.uniforms.uOpacity as { value: number }).value = Math.min(
+      1,
+      foam * RIPPLE.strength,
+    );
+    this.ripple.mesh.visible = foam > 0;
+    if (this.ripple.mesh.visible) this.curl(pose, boat, y);
     (this.wakeMat.uniforms.uOpacity as { value: number }).value = foam;
+    (this.stirMat.uniforms.uOpacity as { value: number }).value = Math.min(1, foam * STIR.strength);
+    this.trail.mesh.visible = foam > 0 && path.length > 1;
     this.wake.mesh.visible = foam > 0 && path.length > 1;
     if (this.wake.mesh.visible) this.lay(path.slice(0, WAKE_POINTS), boat.wakeLength, y);
   }
 
+  /** Let the stirred water move on to `time`. */
+  stir(time: number): void {
+    (this.stirMat.uniforms.uTime as { value: number }).value = time;
+  }
+
   dispose(): void {
-    for (const { mesh } of [this.band, this.wake]) mesh.geometry.dispose();
+    for (const { mesh } of [this.band, this.trail, this.wake, this.ripple]) mesh.geometry.dispose();
     this.bandMat.dispose();
     this.wakeMat.dispose();
+    this.rippleMat.dispose();
+    this.stirMat.dispose();
+  }
+
+  /** The bow ripple: it rises just off the stem and dies away down the hull. */
+  private curl(pose: BoatPose, { length, beam }: Config['boat'], y: number): void {
+    this.ripple.begin();
+    for (const sign of [-1, 1] as const)
+      this.ripple.strip(
+        bowRipple(pose, length, beam, sign).map(({ pt, side, behind }) => {
+          const a = smooth(behind / 0.2) * smooth(1 - behind);
+          return [-RIPPLE.half, 0, RIPPLE.half].map((h): [Pt, number] => [
+            { x: pt.x + side.x * h, z: pt.z + side.z * h },
+            h === 0 ? a : 0,
+          ]);
+        }),
+        y,
+      );
+    this.ripple.end();
   }
 
   private lay(path: readonly SternPoint[], length: number, y: number): void {
@@ -245,5 +341,19 @@ export class BoatWater {
         y,
       );
     this.wake.end();
+
+    this.trail.begin();
+    this.trail.strip(
+      path.map((p) => {
+        const half = WAKE.start + p.behind * tan + STIR.beyond;
+        const a = fade(p.behind);
+        return [-1, -0.5, 0, 0.5, 1].map((k): [Pt, number] => [
+          { x: p.pt.x + p.side.x * k * half, z: p.pt.z + p.side.z * k * half },
+          Math.abs(k) === 1 ? 0 : a,
+        ]);
+      }),
+      y,
+    );
+    this.trail.end();
   }
 }

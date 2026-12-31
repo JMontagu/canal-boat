@@ -62,6 +62,7 @@ export function wakeScene(): StudioScene {
   const { length, pivot } = cfg.boat;
   const poseAt = (bow: number): BoatPose => poseOn(pointAt, bow, length, pivot);
 
+  const boats: BoatWater[] = [];
   const float = (bow: number, moving: boolean, from: number): BoatPose => {
     const pose = poseAt(bow);
     const at = bow - pivot * length;
@@ -82,6 +83,7 @@ export function wakeScene(): StudioScene {
     const path = sternPath(poseAt, bow, from, length, cfg.boat.wakeLength);
     marks.set({ pose, rudder, path, strength: moving ? 1 : 0, alpha: 1, water: WATER }, cfg);
     group.add(boat.group, marks.group);
+    boats.push(marks);
     return pose;
   };
 
@@ -106,7 +108,12 @@ export function wakeScene(): StudioScene {
   const mid = (p: Pt): Pt => ({ x: p.x - 3, z: p.z });
   return {
     group,
-    views: [terrain, water.view, grass],
+    views: [
+      terrain,
+      water.view,
+      grass,
+      { update: ({ time }) => boats.forEach((b) => b.stir(time)) },
+    ],
     focus: { center: new THREE.Vector3(straight.x, MEADOW, straight.z), radius: 8 },
     outdoors: 'own-land',
     cameras: [
@@ -129,6 +136,7 @@ export function wakeScene(): StudioScene {
         at(mid(straight), 0.4),
         game(mid(straight), 8),
       ),
+      view('ripple', 'The bow ripple', off(straight, 3.6, 0, 0), off(straight, 6, 3.6, 3)),
       view(
         'paint',
         'The cabin roof and tiller',
