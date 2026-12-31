@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Heightmap, type Pt } from '../src/core/heightmap';
 import type { WornLine } from '../src/core/pathStretches';
-import { pathWear } from '../src/core/pathWear';
+import { PathWear, pathWear } from '../src/core/pathWear';
 import { TerrainMesh } from '../src/view/terrainMesh';
 
 const WIDTH = 1.3;
@@ -54,6 +54,43 @@ describe('The wear of the village path', () => {
     const wear = pathWear(hm, LINES, WIDTH);
     expect(wear.some((v) => v > 0)).toBe(true);
     expect(wear).toEqual(plainly(hm, LINES, WIDTH));
+  });
+
+  it('look-and-feel AC-25, AC-26: worn again only where the lines change, is the same', () => {
+    const hm = new Heightmap(49, 0.5);
+    const kept = new PathWear(hm);
+    const before = new Float32Array(kept.pairs);
+    const [path, scar] = LINES as [WornLine, WornLine];
+    const tip = (n: number): WornLine => ({
+      points: [path.points[1] as Pt, { x: -2 + n, z: 5 - n }],
+      strength: 1,
+    });
+    const steps: WornLine[][] = [
+      LINES,
+      [path, scar, tip(1)],
+      [path, scar, tip(2)],
+      [path, { ...scar, strength: 0.7 }, tip(2)],
+      [scar, path],
+      [path],
+      [],
+      LINES,
+    ];
+    for (const [i, lines] of steps.entries()) {
+      // Earth heaped on the scar hides it, though no line has changed.
+      if (i === 2) {
+        const heap = hm.index(24, 24);
+        hm.surface[heap] = 1;
+        hm.markIndexDirty(heap);
+      }
+      const looked = new Set(kept.set(lines, WIDTH));
+      expect(kept.pairs).toEqual(pathWear(hm, lines, WIDTH));
+      kept.pairs.forEach((v, k) => {
+        if (v !== before[k]) expect(looked.has(k >> 1)).toBe(true);
+      });
+      before.set(kept.pairs);
+    }
+    // Nothing has changed, so nowhere is worn again.
+    expect(kept.set(LINES, WIDTH)).toEqual([]);
   });
 
   it('look-and-feel AC-25, AC-26: sends the graphics chip only the ground that changed', () => {

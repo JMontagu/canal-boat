@@ -82,12 +82,15 @@ describe('A bridge made a piece at a time', () => {
     const [first] = view.group.children;
     path.addBridges([bridge(40, 10)]);
     view.update(frame({ cfg, gameTime: 10 }));
+    // Made when it starts to rise, not in the frame that plans it.
+    expect(view.group.children).toHaveLength(1);
+    view.update(frame({ cfg, gameTime: 10.1 }));
     expect(view.group.children).toHaveLength(2);
     expect(view.group.children[0]).toBe(first);
     // A setting that shapes them all makes them all again.
     const wider = cloneConfig(cfg);
     wider.look.brickColor = '#123456';
-    view.update(frame({ cfg: wider, gameTime: 10 }));
+    view.update(frame({ cfg: wider, gameTime: 10.1 }));
     expect(view.group.children).toHaveLength(2);
     expect(view.group.children).not.toContain(first);
   });

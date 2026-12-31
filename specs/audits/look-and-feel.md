@@ -47,7 +47,15 @@ about half the cost, which says nothing about a GPU).
      (`NearestOn`), the lattice search asks only about ground it meets, `Pound.followPath` does nothing
      when nothing that shapes the ground has changed, and a bridge is made a piece a frame, ahead of
      when each piece shows (`Task` in `bridgeModel.ts`). Standing bridges are kept.
-   - In that slow mode the typical digging frame went from 27 to 6 ms and the worst from about 610 to 120. What is left of the worst is planning the path over the bridge (`rerouteOverBridge`).
+   - At `cadef41` the owner's iPhone took 19.1 ms for the typical digging frame and 66 for the worst.
+     Its parts (`&parts=digging`, added above this stage) put most of it in the grass, so the bare
+     ground now looks only at the rows of the map that changed (`Heightmap.rowChanged`), the path is
+     worn again only by its tip, and a bridge's model and road wait until they are first needed.
+   - In that slow mode the typical digging frame went from 27 to 4 ms and the worst from about 610 to 95. What is left of the worst is planning the path over the bridge (`rerouteOverBridge`): two
+     searches, the longer of 3,260 states. Pruning states too dear or too far off to join saved
+     nothing; doing less in one frame would mean spreading it over several.
+   - The digging still may differ by a few single pixels: the dust. The bench seeds `Math.random`, and
+     Three.js draws from it for each object it makes. With the dust hidden the stills are identical.
    - The bridges' pictures and the shaders are made under the loading screen (`warmUp.ts`).
 4. **Visible savings** (AC-28, 29, 31): each proposed from the owner's own figures. Needs the
    phone's defaults, a setting each, and switches on the measuring page.
@@ -343,7 +351,7 @@ meshes. Merged meshes help it.
 - `src/view/cloudShade.ts` `983ef827ac70` cloud drift
 - `src/view/sky.ts` `ad298889319e` painted sky
 - `src/view/brushwork.ts` `6d0958129166` brush texture and shader
-- `src/view/terrainMesh.ts` `f731e352c080` ground mesh, shader, uploads
+- `src/view/terrainMesh.ts` `5dc48258f847` ground mesh, shader, uploads
 - `src/view/materials.ts` `e65409e3abb2` building materials
 - `src/view/waterMesh.ts` `0c351573ad48` water
 - `src/view/trees.ts` `c4f5a8433c4b` instanced trees
@@ -353,8 +361,8 @@ meshes. Merged meshes help it.
 - `src/view/grass.ts` `4a338c499cff` grass tiles, thinning, bare marking
 - `src/core/grass.ts` `36ff9fe548c3` tuft scatter and fade
 - `src/core/nearestOn.ts` `585d5e4a30ad` the nearest canal sample to a point
-- `src/core/pathWear.ts` `a514d743899f` how worn the ground is by the path
-- `src/core/bareGround.ts` `c59df3a31909` where grass cannot grow
+- `src/core/pathWear.ts` `7337e8cd123c` how worn the ground is by the path
+- `src/core/bareGround.ts` `3e9e47756088` where grass cannot grow
 - `src/view/flowers.ts` `98aa7467e42c` instanced flowers
 - `src/view/village.ts` `c8e98cdd963c` buildings, well, green path
 - `src/view/masonry.ts` `c9d11007a718` banks, quay, walls
@@ -371,8 +379,8 @@ meshes. Merged meshes help it.
 - `src/view/surveyGuide.ts` `e21b61afd3ac` survey drawing
 - `src/view/surveySheet.ts` `11d3b9a26534` sheet round the model
 - `src/view/modelSides.ts` `969a0f6636ec` cut face
-- `src/view/retainingWalls.ts` `0c79961951b5` walls rising
-- `src/view/pathBridges.ts` `5b2367e5dd5f` bridges and roads
+- `src/view/retainingWalls.ts` `c4cd97c1c1c2` walls rising
+- `src/view/pathBridges.ts` `4d35dde7d06c` bridges and roads
 - `src/view/pathCutouts.ts` `da51f27e2a0a` paper bridges
 - `src/view/bridgeModel.ts` `a081f9fc3525` merged bridge meshes
 - `src/view/paperCutouts.ts` `035041162b14` paper items
@@ -383,7 +391,7 @@ meshes. Merged meshes help it.
 - `src/core/pound.ts` `9ba37c0c74df` ground round the canal, `follow`
 - `src/core/changes.ts` `67ae8d93bc53` undo changes
 - `src/core/mapgen.ts` `7e765e52e526` counts of trees, flowers, houses
-- `src/core/heightmap.ts` `5a75f41f3991` grid size
+- `src/core/heightmap.ts` `3921c6056b0c` grid size
 - `src/core/lockRun.ts` `f8754b304033` water profile
 - `src/core/water.ts` `2d85bc34dc0b` water depths
 - `src/core/site.ts` `ac094b847a12` summed revision

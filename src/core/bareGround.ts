@@ -2,7 +2,7 @@ import type { Config } from './config';
 import { RIM_AT } from './earthworks';
 import { onDeck } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
-import { takesOf, wornLines } from './pathStretches';
+import { stretchesMoving, takesOf, wornLines } from './pathStretches';
 import { PathWear } from './pathWear';
 import type { HoldingPost } from './retaining';
 import type { Site } from './site';
@@ -31,53 +31,107 @@ type BareCfg = Pick<Config, 'canal' | 'path' | 'bridge'>;
 export class BareGround {
   /** The flags, as last worked out. */
   readonly bare: Uint8Array;
-  /** The bare ground but for the path, and what it was worked out from. */
-  private readonly still: Uint8Array;
-  private from = '';
+  /** What is bare whatever the works do: the lock, the dock, the buildings and the map edge. */
+  private readonly fixed: Uint8Array;
+  /** What is dug or heaped, and the height map's change it was last brought up to. */
+  private readonly dug: Uint8Array;
+  private upTo = -1;
+  /** What the walls and bridges cover, the grid points listed, and what they were marked from. */
+  private readonly built: Uint8Array;
+  private covered: number[] = [];
+  private builtFrom = '';
   private readonly wear: PathWear;
+  private wornFrom = '';
+  private laying = false;
 
   constructor(private readonly site: Site) {
     const { hm } = site;
-    this.bare = new Uint8Array(hm.n * hm.n);
-    this.still = new Uint8Array(hm.n * hm.n);
+    const size = hm.n * hm.n;
+    this.bare = new Uint8Array(size);
+    this.fixed = new Uint8Array(size);
+    this.dug = new Uint8Array(size);
+    this.built = new Uint8Array(size);
     this.wear = new PathWear(hm);
+    markFixed(site, this.fixed);
+    this.bare.set(this.fixed);
   }
 
   /** Work it out as at game time `time`. Returns the grid points that changed. */
   update(cfg: BareCfg, time: number): number[] {
-    const { site, bare, still, wear } = this;
-    const { footpath, walls } = site;
-    const before = wear.worn;
-    wear.set(
-      footpath.points.length > 1
-        ? wornLines(footpath.points, footpath.stretches, time, takesOf(cfg), cfg.path.scarStrength)
-        : [],
-      cfg.path.width,
-    );
-    const changed: number[] = [];
-    const set = (i: number, v: number): void => {
-      if (bare[i] === v) return;
-      bare[i] = v;
-      changed.push(i);
-    };
-    const now = (i: number): number =>
-      still[i] ||
-      ((wear.pairs[i * 2] as number) > WORN && (wear.pairs[i * 2 + 1] as number) > 0 ? 1 : 0);
-    // Walls and bridges only ever start: how many have tells which.
+    // Each says where it may have changed something. Only once all are up to date is it known.
+    const look: number[] = [];
+    const moved = this.followGround(look);
+    this.followPath(cfg, time, moved, look);
+    this.followWorks(time, look);
+    return look.filter((i) => {
+      const v = this.isBare(i) ? 1 : 0;
+      if (this.bare[i] === v) return false;
+      this.bare[i] = v;
+      return true;
+    });
+  }
+
+  private isBare(i: number): boolean {
+    if (this.fixed[i] || this.dug[i] || this.built[i]) return true;
+    const { pairs } = this.wear;
+    return (pairs[i * 2] as number) > WORN && (pairs[i * 2 + 1] as number) > 0;
+  }
+
+  /** Look again at the rows of the map that have changed. True if there were any. */
+  private followGround(look: number[]): boolean {
+    const { hm } = this.site;
+    if (hm.changes === this.upTo) return false;
+    const { n, rowChanged } = hm;
+    for (let iz = 0; iz < n; iz++) {
+      if (this.upTo >= 0 && (rowChanged[iz] as number) <= this.upTo) continue;
+      for (let i = iz * n; i < (iz + 1) * n; i++) {
+        const v = isDug(hm, i) ? 1 : 0;
+        if (this.dug[i] === v) continue;
+        this.dug[i] = v;
+        look.push(i);
+      }
+    }
+    this.upTo = hm.changes;
+    return true;
+  }
+
+  /** Wear the ground by the path as it is now, if it may be worn otherwise than it was. */
+  private followPath(cfg: BareCfg, time: number, moved: boolean, look: number[]): void {
+    const { points, stretches, revision } = this.site.footpath;
+    const { scarStrength, width } = cfg.path;
+    const takes = takesOf(cfg);
+    const from = JSON.stringify([revision, scarStrength, width, takes]);
+    // While masons lay a stretch it wears a little more each frame.
+    const wasLaying = this.laying;
+    this.laying = stretchesMoving(stretches, time, takes);
+    // Earth heaped on the scar of an old stretch hides it.
+    const hidden = moved && stretches.length > 0;
+    if (from === this.wornFrom && !this.laying && !wasLaying && !hidden) return;
+    this.wornFrom = from;
+    const lines = points.length > 1 ? wornLines(points, stretches, time, takes, scarStrength) : [];
+    for (const i of this.wear.set(lines, width)) look.push(i);
+  }
+
+  /** Mark the walls and bridges that have started to rise, if they are not those marked before. */
+  private followWorks(time: number, look: number[]): void {
+    const { pound, path, walls, footpath } = this.site;
+    // They only ever start: how many have tells which.
     let started = 0;
     for (const run of walls.runs) for (const p of run) if (walls.startOf(p.i) <= time) started++;
     for (const b of footpath.bridges) if (b.t0 <= time) started++;
-    const from = `${site.revision} ${started}`;
-    if (from === this.from) {
-      for (const i of before) set(i, now(i));
-      for (const i of wear.worn) set(i, now(i));
-      return changed;
-    }
-    this.from = from;
-    markStill(site, time, still);
-    for (let i = 0; i < bare.length; i++) if (bare[i] !== still[i]) set(i, now(i));
-    for (const i of wear.worn) set(i, now(i));
-    return changed;
+    const from = [path, pound, walls, footpath].map((r) => r.revision).join() + `:${started}`;
+    if (from === this.builtFrom) return;
+    this.builtFrom = from;
+    const before = this.covered;
+    for (const i of before) this.built[i] = 0;
+    this.covered = [];
+    markWorks(this.site, time, (i) => {
+      if (this.built[i]) return;
+      this.built[i] = 1;
+      this.covered.push(i);
+    });
+    for (const i of before) look.push(i);
+    for (const i of this.covered) look.push(i);
   }
 }
 
@@ -88,29 +142,22 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
   return ground.bare;
 }
 
-/** Mark all that is bare at `time` but for the path. */
-function markStill(site: Site, time: number, bare: Uint8Array): void {
-  const { hm, map, footpath } = site;
-  const { n, surface, original, towpath, channel } = hm;
-  for (let i = 0; i < bare.length; i++) {
-    const moved = (surface[i] as number) - (original[i] as number);
-    const across = towpath[i] as number;
-    bare[i] =
-      moved > DUG ||
-      moved < -DUG ||
-      (across >= 0 && across <= 1) ||
-      (channel[i] as number) >= RIM_AT
-        ? 1
-        : 0;
-  }
-  const disc = (c: Pt, r: number): void =>
-    mark(hm, bare, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);
+/** True if the ground at grid point `i` has been dug or heaped, or made a towpath or channel. */
+function isDug({ surface, original, towpath, channel }: Heightmap, i: number): boolean {
+  const moved = (surface[i] as number) - (original[i] as number);
+  const across = towpath[i] as number;
+  return (
+    moved > DUG || moved < -DUG || (across >= 0 && across <= 1) || (channel[i] as number) >= RIM_AT
+  );
+}
 
+/** Mark each grid point that a wall or bridge which has started to rise by `time` covers. */
+function markWorks(site: Site, time: number, cover: (i: number) => void): void {
+  const { hm, footpath } = site;
   for (const b of footpath.bridges) {
     if (b.t0 > time) continue;
-    mark(hm, bare, b.at, b.halfSpan + b.width, (x, z) => onDeck({ x, z }, b, 0.2));
+    mark(hm, cover, b.at, b.halfSpan + b.width, (x, z) => onDeck({ x, z }, b, 0.2));
   }
-
   for (const run of site.walls.runs) {
     run.slice(1).forEach((b, k) => {
       const a = run[k] as HoldingPost;
@@ -121,16 +168,21 @@ function markStill(site: Site, time: number, bare: Uint8Array): void {
       })) as [Pt, Pt];
       const mid = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
       const reach = Math.hypot(q.x - p.x, q.z - p.z) / 2 + WALL_HALF;
-      mark(hm, bare, mid, reach, (x, z) => distToSeg(x, z, p, q) <= WALL_HALF);
+      mark(hm, cover, mid, reach, (x, z) => distToSeg(x, z, p, q) <= WALL_HALF);
     });
   }
+}
 
+/** Mark what the map comes with that grass never grows on. */
+function markFixed({ hm, map }: Site, fixed: Uint8Array): void {
+  const { n } = hm;
+  const cover = (i: number): void => void (fixed[i] = 1);
+  const disc = (c: Pt, r: number): void =>
+    mark(hm, cover, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);
   disc(map.lock.pos, LOCK_CLEAR);
   disc(map.dock.pos, DOCK_CLEAR);
   for (const h of map.village.houses) disc(h, h.radius + BUILDING_MARGIN);
-
-  for (let k = 0; k < n; k++)
-    bare[k] = bare[(n - 1) * n + k] = bare[k * n] = bare[k * n + n - 1] = 1;
+  for (let k = 0; k < n; k++) for (const i of [k, (n - 1) * n + k, k * n, k * n + n - 1]) cover(i);
 }
 
 /** True if grass can grow at (x, z): the nearest grid point is not bare. */
@@ -147,10 +199,10 @@ export function groundPoint(hm: Heightmap, x: number, z: number): number {
   return iz * hm.n + ix;
 }
 
-/** Mark bare the grid points within `reach` of `c` for which `inside` holds. */
+/** Call `cover` for the grid points within `reach` of `c` for which `inside` holds. */
 function mark(
   hm: Heightmap,
-  bare: Uint8Array,
+  cover: (i: number) => void,
   c: Pt,
   reach: number,
   inside: (x: number, z: number) => boolean,
@@ -162,7 +214,7 @@ function mark(
   const z1 = Math.min(n - 1, Math.ceil(hm.gridX(c.z + reach)));
   for (let iz = z0; iz <= z1; iz++) {
     for (let ix = x0; ix <= x1; ix++) {
-      if (inside(hm.worldOf(ix), hm.worldOf(iz))) bare[iz * n + ix] = 1;
+      if (inside(hm.worldOf(ix), hm.worldOf(iz))) cover(iz * n + ix);
     }
   }
 }

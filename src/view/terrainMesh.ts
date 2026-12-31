@@ -267,22 +267,18 @@ export class TerrainMesh implements View {
   setPath(lines: readonly WornLine[], width: number): void {
     const { painted } = this;
     const now = this.wear.array as Float32Array;
-    const before = painted.worn;
-    painted.set(lines, width);
     // Only the ground that changes is sent again: while masons lay a lane that is every frame.
     let from = Infinity;
     let to = -1;
-    for (const list of [before, painted.worn]) {
-      for (const idx of list) {
-        const k = idx * 2;
-        const w = painted.pairs[k] as number;
-        const strength = painted.pairs[k + 1] as number;
-        if (now[k] === w && now[k + 1] === strength) continue;
-        now[k] = w;
-        now[k + 1] = strength;
-        if (idx < from) from = idx;
-        if (idx > to) to = idx;
-      }
+    for (const idx of painted.set(lines, width)) {
+      const k = idx * 2;
+      const w = painted.pairs[k] as number;
+      const strength = painted.pairs[k + 1] as number;
+      if (now[k] === w && now[k + 1] === strength) continue;
+      now[k] = w;
+      now[k + 1] = strength;
+      if (idx < from) from = idx;
+      if (idx > to) to = idx;
     }
     if (to < 0) return;
     this.wear.addUpdateRange(from * 2, (to - from + 1) * 2);

@@ -33,6 +33,9 @@ export class Heightmap {
    */
   readonly towpath: Float32Array;
   private dirtyRect: DirtyRect | null = null;
+  /** Goes up with every change. `rowChanged` holds what it was when each row last changed. */
+  changes = 0;
+  readonly rowChanged: Uint32Array;
 
   constructor(
     readonly n: number = GRID_N,
@@ -43,6 +46,7 @@ export class Heightmap {
     this.surface = new Float32Array(this.original);
     this.channel = new Float32Array(n * n);
     this.towpath = new Float32Array(n * n).fill(NO_TOWPATH);
+    this.rowChanged = new Uint32Array(n);
   }
 
   get halfExtent(): number {
@@ -92,6 +96,7 @@ export class Heightmap {
   }
 
   markDirty(ix0: number, iz0: number, ix1: number, iz1: number): void {
+    this.rowChanged.fill(++this.changes, iz0, iz1 + 1);
     const r = this.dirtyRect;
     if (!r) {
       this.dirtyRect = { x0: ix0, z0: iz0, x1: ix1, z1: iz1 };
