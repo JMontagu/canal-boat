@@ -235,3 +235,7 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The boat now turns as one steered from its stern does: about a point near its front, so the bow
   leads into a bend and the stern swings out wide behind. Near a bridge or the lock gates it swings
   less, to get through.
+- The rudder steers the boat: it goes over just before each bend, further for a sharper one, and
+  eases back on the straight. Zoom in to see the tiller move.
+
+  ![The boat taking a sharp bend with its rudder over](docs/changelog/boat-rudder.jpg)

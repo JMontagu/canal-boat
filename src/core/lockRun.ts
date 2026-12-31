@@ -5,6 +5,7 @@ import { boatTrack } from './boatTrack';
 import type { Config } from './config';
 import type { PathBridge } from './footpath';
 import { dist } from './geometry';
+import { rudderAngle } from './helm';
 import type { Pt } from './heightmap';
 import { SAMPLE_SPACING, type MapData } from './mapgen';
 import { bridgeNarrows, gateNarrows } from './narrows';
@@ -52,6 +53,9 @@ export interface TrackPoint {
   t: number;
 }
 
+/** Seconds the rudder takes to ease to the middle when the boat stops, and back over. */
+const HELM_EASE = 0.8;
+
 export interface LockRunEvents {
   /** The boat has reached the dock: the canal is complete. */
   onDocked?: () => void;
@@ -82,6 +86,8 @@ export class LockRun implements Activity {
   private snap: Snapshot | null = null;
   /** Worked out along the snapshot's track, so renewed with it. */
   private softening = new Softening();
+  /** How much of the rudder's swing shows: it eases away while the boat is stopped. */
+  private helm = 0;
 
   constructor(
     private readonly map: Pick<MapData, 'hm' | 'H' | 'lock' | 'outflow' | 'dock'>,
@@ -165,7 +171,10 @@ export class LockRun implements Activity {
    * Never done, so always false.
    */
   update(dt: number, _time = 0): boolean {
-    if (this.step(dt)) this.events.onDocked?.();
+    const docked = this.step(dt);
+    const ease = dt / HELM_EASE;
+    this.helm = Math.min(1, Math.max(0, this.helm + (this.boat.moving ? ease : -ease)));
+    if (docked) this.events.onDocked?.();
     return false;
   }
 
@@ -269,6 +278,22 @@ export class LockRun implements Activity {
     const places = [gateNarrows(this.map.lock), ...bridges.map((b) => bridgeNarrows(b, this.cfg))];
     const version = `${bridge.channel} ${bridge.towpath} ${towpath.minWidth} ${bridges.length}`;
     return this.softening.pivotAt((s) => this.pointAt(s).pt, this.boat.s, boat, places, version);
+  }
+
+  /** How far over the rudder is now, in radians, signed like the turn. */
+  get rudder(): number {
+    if (!this.snap || this.helm <= 0) return 0;
+    const cfg = this.cfg.boat;
+    const pivot = this.pivot;
+    const at = (s: number): Pt => this.pointAt(s).pt;
+    const heading = (x: number): number => {
+      const { dir } = poseOn(at, x + pivot * cfg.length, cfg.length, pivot);
+      return Math.atan2(dir.x, dir.z);
+    };
+    // Past here the chord the heading is taken from runs off the end of the track.
+    const last = this.trackEnd - cfg.length / 3;
+    const x = this.boat.s - pivot * cfg.length;
+    return this.helm * rudderAngle(heading, x, last, cfg, pivot);
   }
 
   /** Distance along the track (lock centre outward) that the fill front has reached. */

@@ -1,6 +1,9 @@
 import type { BoatPose } from './boatPose';
 import type { Pt } from './heightmap';
 
+/** Where the rudder is hung, as a fraction of the boat's length from the bow. */
+export const HINGE = 5.6 / 6;
+
 /**
  * The hull's outline seen from above, as (how far from the bow, how wide) fractions of its length
  * and beam: full amidships, rounding in to each post, the rudder behind.

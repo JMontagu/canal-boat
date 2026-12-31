@@ -41,6 +41,7 @@ export class BoatView implements View {
       surface = Math.max(prof.level, under + BOAT_SINK);
     }
     this.model.place(pose.pt, surface, pose.dir, time);
+    this.model.setRudder(lockRun.rudder);
     this.model.setAlpha(lockRun.boat.alpha);
   }
 }

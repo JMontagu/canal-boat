@@ -9,6 +9,8 @@ import { BOAT_SINK, BOAT_SWAY, CargoBoat, HOLD_FLOOR } from '../src/view/cargoBo
 import { World } from '../src/view/world';
 import { dig, makeGame, surveyDig } from './helpers';
 
+const HARD_OVER = (DEFAULT_CONFIG.boat.rudderMax * Math.PI) / 180;
+
 const size = (boat: CargoBoat): THREE.Vector3 => {
   boat.group.updateMatrixWorld(true);
   return new THREE.Box3().setFromObject(boat.group, true).getSize(new THREE.Vector3());
@@ -210,17 +212,21 @@ describe('the cargo boat in the lock', () => {
 });
 
 describe('the cargo boat on the tightest bend', () => {
-  it('boat-and-completion AC-11: no part of it passes over either bank', () => {
+  it('boat-and-completion AC-11, AC-19: no part of it passes over either bank', () => {
     const R = DEFAULT_CONFIG.canal.minRadius;
     const arc = (s: number): Pt => ({ x: R * Math.sin(s / R), z: R * (1 - Math.cos(s / R)) });
     const boat = new CargoBoat();
     let worst = 0;
     const { length, pivot } = DEFAULT_CONFIG.boat;
-    for (let bow = 8; bow < 16; bow += 0.5) {
-      const pose = poseOn(arc, bow, length, pivot);
-      boat.place(pose.pt, 0, pose.dir, bow);
-      for (const v of pointsOf(boat.group))
-        worst = Math.max(worst, Math.abs(Math.hypot(v.x, v.z - R) - R));
+    // Wherever the rudder swings.
+    for (const rudder of [-HARD_OVER, 0, HARD_OVER]) {
+      boat.setRudder(rudder);
+      for (let bow = 8; bow < 16; bow += 0.5) {
+        const pose = poseOn(arc, bow, length, pivot);
+        boat.place(pose.pt, 0, pose.dir, bow);
+        for (const v of pointsOf(boat.group))
+          worst = Math.max(worst, Math.abs(Math.hypot(v.x, v.z - R) - R));
+      }
     }
     expect(worst).toBeGreaterThan(0.5);
     expect(worst).toBeLessThan(edgeOf(DEFAULT_CONFIG.canal));

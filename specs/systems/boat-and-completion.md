@@ -182,27 +182,26 @@ The build updates these specs in the same change:
       quay, its fenders or the stone lining at up to 20 degrees from the quay's side, or 50 from the
       other. (check: `tests/boatTrack.test.ts` ›
       "boat-and-completion AC-15: …" tests)
-- [ ] AC-16: While the boat turns, the rudder is over with its blade towards the inside of the turn
+- [x] AC-16: While the boat turns, the rudder is over with its blade towards the inside of the turn
       and its tiller towards the outside, further over for a sharper turn, up to the tightest the crew
       can dig, and never past `boat.rudderMax`. On a straight and in the lock it lies in the middle,
-      and it eases there once the boat stops. (check: unit test)
-- [ ] AC-17: Entering a bend, the rudder starts to go over before the boat's heading changes. It
-      moves with no jump from one frame to the next, on seeds 1 to 12. (check: unit test)
+      and it eases there once the boat stops. (check: `tests/helm.test.ts` › "boat-and-completion AC-16: …" tests; `tests/cargoBoat.test.ts`)
+- [x] AC-17: Entering a bend, the rudder starts to go over before the boat's heading changes. It
+      moves with no jump from one frame to the next, on seeds 1 to 12. (check: `tests/helm.test.ts` › "boat-and-completion AC-17: …" tests)
 - [x] AC-18: As the boat turns, the point of the hull that moves straight ahead, with no sideways
       slip, is `boat.pivot` along it from the bow, so the stern swings wider than the bow. Only near
       a bridge or the lock gates, where the full swing would not fit, does that point move back, never
       past the middle, and with no jump in the boat's place or heading. Away from
       them, the quay included, it never does, even on the tightest bend. (check: `tests/boatSwing.test.ts` › "boat-and-completion AC-18: …" tests)
-- [ ] AC-19: With the new steering, AC-1, AC-2, AC-9, AC-10, AC-11 and AC-15 still hold, with the
+- [x] AC-19: With the new steering, AC-1, AC-2, AC-9, AC-10, AC-11 and AC-15 still hold, with the
       rudder counted as part of the boat wherever it swings. AC-9 also holds for a canal that bends as
-      tightly as it can straight after the lock. (check: the tests those criteria name, with that bend
-      added to AC-9's)
+      tightly as it can straight after the lock. (check: the tests those criteria name, with the rudder swept and that bend in AC-9’s)
 - [ ] AC-20: The owner approves the studio sheet of the rudder in the middle and hard over each way
       before it goes into the world. In the game the boat's swing shows from the default camera as it
       takes a bend, and the tiller's when zoomed in. (check: manual, `npm run studio:sheet` and QA
       playthrough screenshots of a bend, near and far)
-- [ ] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
-      changes how the boat sits and steers at once, even in mid-bend. (check: unit test)
+- [x] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
+      changes how the boat sits and steers at once, even in mid-bend. (check: `tests/helm.test.ts` and `tests/boatSwing.test.ts` › "boat-and-completion AC-21: …")
 
 ## Tuning
 

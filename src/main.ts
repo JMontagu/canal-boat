@@ -419,6 +419,7 @@ window.__canalBoat = {
     lock: game.lockRun.water.state,
     wetCount: game.lockRun.water.wetCount,
     boatS: game.lockRun.boat.s,
+    rudder: game.lockRun.rudder,
     dockS: game.lockRun.dockDist,
     docked: game.lockRun.docked,
     connected: game.site.connectedToDock,
