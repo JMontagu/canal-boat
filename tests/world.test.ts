@@ -249,7 +249,15 @@ describe('World: the boat at the dock, and retaining walls', () => {
     g.world.boat.group.traverse((o) => {
       if (o instanceof THREE.Mesh && !o.userData.noShimmer) parts.push(o.name);
     });
-    expect(parts.sort()).toEqual(['cloth', 'hull', 'iron', 'rope', 'timber']);
+    expect(parts.sort()).toEqual([
+      'cloth',
+      'hull',
+      'iron',
+      'rope',
+      'rudder-iron',
+      'rudder-timber',
+      'timber',
+    ]);
   });
 
   it('draws the retaining walls into the world and keeps them in step with the game', () => {
@@ -367,7 +375,7 @@ describe('World: the cargo boat', () => {
     world.boat.group.traverse((o) => {
       if (o instanceof THREE.Mesh && o.userData.noShimmer) shells++;
     });
-    expect(shells).toBe(5);
+    expect(shells).toBe(7);
   });
 
   const extent = (world: World): THREE.Vector3 => {

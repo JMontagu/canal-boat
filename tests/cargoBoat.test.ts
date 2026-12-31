@@ -51,6 +51,46 @@ describe('the cargo boat model', () => {
   });
 });
 
+describe('the swinging rudder', () => {
+  /** Where the rudder's aftmost point (the blade) and foremost (the tiller) are, in the boat. */
+  const tips = (boat: CargoBoat): { blade: THREE.Vector3; tiller: THREE.Vector3 } => {
+    boat.group.updateMatrixWorld(true);
+    const pts = pointsOf(boat.group.getObjectByName('rudder') as THREE.Object3D);
+    const by = (f: (a: THREE.Vector3, b: THREE.Vector3) => boolean): THREE.Vector3 =>
+      pts.reduce((a, b) => (f(b, a) ? b : a));
+    return { blade: by((b, a) => b.z < a.z), tiller: by((b, a) => b.z > a.z) };
+  };
+
+  it('boat-and-completion AC-16: swings blade and tiller to opposite sides, the blade inside', () => {
+    const boat = new CargoBoat();
+    // Positive is a turn that swings the bow toward +x.
+    boat.setRudder(0.6);
+    expect(tips(boat).blade.x).toBeGreaterThan(0.2);
+    expect(tips(boat).tiller.x).toBeLessThan(-0.2);
+    boat.setRudder(0);
+    expect(Math.abs(tips(boat).blade.x)).toBeLessThan(0.1);
+  });
+
+  it("boat-and-completion AC-16: shows the angle it is given, whatever the boat's size", () => {
+    const style = cloneConfig(DEFAULT_CONFIG);
+    const boat = new CargoBoat(style);
+    const rudder = boat.group.getObjectByName('rudder') as THREE.Object3D;
+    /** The angle on screen of the rudder's fore and aft line. */
+    const shown = (): number => {
+      boat.group.updateMatrixWorld(true);
+      const hinge = rudder.localToWorld(new THREE.Vector3());
+      const aft = rudder.localToWorld(new THREE.Vector3(0, 0, -1)).sub(hinge);
+      return Math.atan2(aft.x, -aft.z);
+    };
+    boat.setRudder(0.6);
+    expect(shown()).toBeCloseTo(0.6, 5);
+    style.boat.length = 8;
+    style.boat.beam = 2.5;
+    boat.configure(style);
+    expect(shown()).toBeCloseTo(0.6, 5);
+  });
+});
+
 /** Every point of the boat as it is drawn, in the world. */
 function pointsOf(group: THREE.Object3D): THREE.Vector3[] {
   group.updateMatrixWorld(true);

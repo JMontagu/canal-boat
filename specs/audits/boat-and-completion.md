@@ -57,9 +57,9 @@ pivot, `R` = the radius of the canal's centre line, "outward" = toward the outsi
    - AC-15: **holds at full swing, at the angles already promised: 20 degrees from the quay's side,
      50 from the other.** No narrowing and no retuning of `boatTrack` is needed. See "AC-15 at full
      swing" below.
-4. **Rudder and tiller can move separately: holds, with work.** They are merged into the shared
-   `timber` mesh (blade, tiller) and `iron` mesh (two straps) by `steering()`
-   (`src/view/cargoBoat.ts:267`). At 35 degrees nothing collides: the tiller's end moves to about
+4. **Rudder and tiller can move separately: done in stage 1.** They are the `rudder` group of
+   `CargoBoat` (meshes `rudder-timber`, `rudder-iron`), put over by `setRudder(angle)`
+   (`src/view/cargoBoat.ts`). At 35 degrees nothing collides: the tiller's end moves to about
    0.5 off centre (beam half 0.8) and slightly aft, clear of the cabin door and roof
    (`cabin()`, `:212`); the blade moves about 0.35 off centre, toward the inside of the turn; lock
    walls (1.7) and banks have room. A hinge at model `z = STERN` (-2.6, `:27`; 3.9 aft of middle at
@@ -114,7 +114,6 @@ agrees with today's passing 20 and 50; confirm with the test.
   undo, only while the lock is closed) and putting the gates' reach in core.
 - Existing drift: `BoatView` indexes `prof.bed` (canal samples) with `pose.sample`, a `boatTrack`
   index (`src/view/boatView.ts:43`). Harmless while the water level covers it.
-- Existing drift: the studio subject still says "6 long and 1 wide" (`src/studio/subjects.ts:175`).
 - Spec front matter omits from `code:` `src/core/boatPose.ts`, `src/core/boatTrack.ts`,
   `src/view/boatView.ts`, `src/view/cargoBoat.ts`, `src/studio/boat.ts`, `src/ui/panel.ts`; from
   `tests:` `tests/cargoBoat.test.ts`, `tests/boatTrack.test.ts`, `tests/lockRun.test.ts`,
@@ -122,7 +121,8 @@ agrees with today's passing 20 and 50; confirm with the test.
 
 ## Already there
 
-- Rudder on a stern post with a long curved tiller, fixed (`src/view/cargoBoat.ts:267`).
+- Rudder on a stern post with a long curved tiller, swung by `CargoBoat.setRudder`; nothing in
+  the game calls it yet.
 - A smooth heading from a two-point chord, and keeping inside on bends (`src/core/boatPose.ts:13`).
 - The whole track ahead, rounded at the outflow with no heading jump (`src/core/boatTrack.ts`).
 - Everything about size and pose read live (`CargoBoat.configure`, `src/view/cargoBoat.ts:446`).
@@ -137,14 +137,15 @@ agrees with today's passing 20 and 50; confirm with the test.
   exposing the angle and advancing the stop ease in `step` (`src/core/lockRun.ts:165`).
 - Config: four fields in the `boat` interface and defaults (`src/core/config.ts:32`, `:239`), four
   sliders beside `src/ui/panel.ts:88`.
-- View: `CargoBoat` gets a rudder group and a setter; `BoatView.place` feeds it.
+- View: `BoatView.place` feeds `CargoBoat.setRudder`.
 
 ## Look-dev
 
-- The swung rudder goes through the studio first (spec, AC-20). `boatScene`
-  (`src/studio/boat.ts:22`) can place the boat in any heading but cannot pose the rudder until
-  `CargoBoat` has the setter. It needs three boats (hard over each way and middle) with cameras
-  from above and astern, then `docs/studio/boat.jpg` renewed.
+- The swung rudder's studio subject is `rudder` (`rudderScene`, `src/studio/boat.ts`), its sheet
+  `docs/studio/rudder.jpg`, approved by the owner. `boat.jpg` is unchanged. The scene hard-codes 35 degrees
+  (`HARD_OVER`): take it from `boat.rudderMax` once that setting exists.
+- In a cloud container without `PLAYWRIGHT_CHROMIUM_PATH` set, run the sheet with
+  `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 - AC-20's in-game shots, near and far, need a sharp bend: the QA playthrough (`qa/playthrough.spec.ts`, seed 7)
   follows a very gentle route where the rudder barely moves.
 
@@ -194,21 +195,20 @@ agrees with today's passing 20 and 50; confirm with the test.
   just before a bend: AC-16's "on a straight" means away from bends.
 - A boat can stop on a bend, so the ease to the middle needs `boat.moving` (`src/core/boat.ts:49`)
   and time; the track alone is not enough.
-- `tests/world.test.ts:370` counts 5 hover shells; a split rudder makes 7.
-- `tests/pathBridgesRun.test.ts:78`, `:102` take `group.children[0]` as the rocking inner group, so
-  hang the rudder under `inner`.
-- Share the materials in `this.mats` with the rudder meshes, so colours and fade apply
-  (`tests/liveColours.test.ts`, `setAlpha`). `getObjectByName('timber')` returns the first match, so
-  add the hull's meshes first or name the rudder's differently.
-- `dispose` (`src/view/cargoBoat.ts:467`) frees only direct mesh children of `inner`; it must
-  traverse.
-- `inner` is scaled unevenly (`beam / 1`, `length / 6`: 1.6 and 1.5), so a child's rotation shows as
-  `atan(tan a * sx / sz)` (35 shows as 36.8, more with other sizes). Set the child's angle to
-  `atan(tan a * sz / sx)` so `rudderMax` is true on screen.
-- The hinge gives the spec's directions by itself: blade aft and tiller forward move to opposite
-  sides.
+- `setRudder` takes radians, positive as the heading `atan2(dir.x, dir.z)` grows (a turn toward
+  the boat's port side). It corrects for the model's uneven scale, and `configure` reapplies it.
 - Picking is recursive and the shimmer is attached at construction (`src/view/shimmer.ts:68`,
   `src/view/world.ts:137`), so a rudder built in the constructor is covered.
+
+## Stages
+
+1. **Studio: the swinging rudder** (studio half of AC-20). Finished; the owner approved its sheet
+   (`docs/studio/rudder.jpg`). Nothing in the game turns the rudder yet.
+2. **Pivot and softening** (AC-18, and AC-19 for the pose): not started. `boat.pivot`, the pose,
+   the softening near bridges and the gates, and the tests that call `poseOn`.
+3. **Helm** (AC-16, AC-17, AC-21, the rest of AC-20): not started. `rudderMax`, `rudderSwing`,
+   `rudderLead`, the angle and the stop ease, feeding `setRudder`, AC-19's swept rudder, the QA
+   bend shots and the changelog line. The final PR deletes this file.
 
 ## Code map
 
@@ -223,7 +223,7 @@ agrees with today's passing 20 and 50; confirm with the test.
 - `src/core/steering.ts` `633f8a8c39dd` turn-limited steps
 - `src/core/bridgeShape.ts` `313a915f3c2e` bridge hole and arch
 - `src/core/earthworks.ts` `7c88147f040f` `edgeOf`
-- `src/view/cargoBoat.ts` `960954244424` the model
+- `src/view/cargoBoat.ts` `adcd81076190` the model
 - `src/view/boatView.ts` `4fb439d8070a` places the model
 - `src/view/shimmer.ts` `2f22bbff1be8` hover shells
 - `src/view/world.ts` `2645988f98e0` picking, shimmer, stone banks
@@ -231,12 +231,12 @@ agrees with today's passing 20 and 50; confirm with the test.
 - `src/view/masonry.ts` `c9d11007a718` stone lining
 - `src/view/cameraRig.ts` `c858241c4c7a` default camera
 - `src/ui/panel.ts` `ce8fef3cbd11` sliders
-- `src/studio/boat.ts` `7271dfe33d8a` the boat's studio scene
-- `src/studio/subjects.ts` `b7471aa520ed` studio subject list
-- `tests/cargoBoat.test.ts` `4fd37700a53a` AC-8, AC-9, AC-11
+- `src/studio/boat.ts` `a58a61d9b2ca` the boat's studio scene
+- `src/studio/subjects.ts` `df02d7e20994` studio subject list
+- `tests/cargoBoat.test.ts` `cd4851173385` AC-8, AC-9, AC-11
 - `tests/boatTrack.test.ts` `9a56b4a19f0e` AC-15
 - `tests/pathBridgesRun.test.ts` `3f1edadbdfd7` AC-10
-- `tests/world.test.ts` `92edb4c4a317` AC-5, AC-12, AC-13
+- `tests/world.test.ts` `93c8f8ad4d09` AC-5, AC-12, AC-13
 - `tests/game.test.ts` `681cba5c0942` AC-2, AC-4, AC-7
 - `tests/helpers.ts` `72c9cbc45c19` how tests dig
 - `qa/playthrough.spec.ts` `540c1688a1c9` the QA run on seed 7

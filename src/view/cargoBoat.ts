@@ -6,7 +6,8 @@ import { sunlit } from './sunlit';
 /**
  * A horse-drawn cargo boat of the 1790s: a long tarred hull with full, rounded ends, an open hold
  * with a canvas cloth on hoops, barrels and sacks, a small plank cabin with a stovepipe, a big
- * wooden rudder with a curved tiller, and the short towing mast. Nobody is aboard.
+ * wooden rudder with a curved tiller, and the short towing mast. Nobody is aboard. The rudder and
+ * tiller swing together about the stern post (`setRudder`).
  *
  * It is built once at `LENGTH` by `BEAM` and scaled to the settings, so a live change reshapes it
  * without rebuilding (and the hover shimmer's shells follow). The origin is the bottom of the
@@ -264,6 +265,7 @@ function cabin(p: Parts): void {
   p.add('iron', new THREE.CylinderGeometry(0.072, 0.072, 0.035, 7), [0.19, 1.35, -1.3], 1.3);
 }
 
+/** The rudder and its tiller, which swing together about the stern post at `STERN`. */
 function steering(p: Parts): void {
   // The blade: a profile in (z, y), given a little thickness.
   const blade: Array<[number, number]> = [
@@ -407,17 +409,33 @@ const geometries = (): Array<[Bucket, THREE.BufferGeometry]> => {
   const p = new Parts();
   hull(p);
   cabin(p);
-  steering(p);
   cloth(p);
   cargo(p);
   fittings(p);
   return (['hull', 'timber', 'cloth', 'iron', 'rope'] as const).map((b) => [b, p.geometry(b)]);
 };
 
+/** The rudder's meshes, their origin on the stern post's axis. */
+const rudderGeometries = (): Array<[Bucket, THREE.BufferGeometry]> => {
+  const p = new Parts();
+  steering(p);
+  return (['timber', 'iron'] as const).map((b) => [b, p.geometry(b).translate(0, 0, -STERN)]);
+};
+
+const part = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Mesh => {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+};
+
 export class CargoBoat {
   readonly group = new THREE.Group();
   private readonly inner = new THREE.Group();
   private readonly mats = new Map<Bucket, THREE.MeshStandardMaterial>();
+  private readonly rudder = new THREE.Group();
+  private rudderAngle = 0;
 
   constructor(cfg: Config = DEFAULT_CONFIG) {
     for (const [bucket, geo] of geometries()) {
@@ -432,12 +450,13 @@ export class CargoBoat {
         }),
       );
       this.mats.set(bucket, mat);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.name = bucket;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.inner.add(mesh);
+      this.inner.add(part(bucket, geo, mat));
     }
+    for (const [bucket, geo] of rudderGeometries())
+      this.rudder.add(part(`rudder-${bucket}`, geo, this.mats.get(bucket)!));
+    this.rudder.name = 'rudder';
+    this.rudder.position.z = STERN;
+    this.inner.add(this.rudder);
     this.group.add(this.inner);
     this.configure(cfg);
   }
@@ -448,6 +467,18 @@ export class CargoBoat {
     this.mats.get('hull')?.color.set(look.boatHull);
     this.mats.get('timber')?.color.set(look.boatTimber);
     this.mats.get('cloth')?.color.set(look.boatCloth);
+    this.setRudder(this.rudderAngle);
+  }
+
+  /**
+   * Put the rudder over by `angle` radians, signed like the turn it makes: positive as the heading
+   * `atan2(x, z)` grows. The blade goes to the inside of that turn and the tiller to the outside.
+   */
+  setRudder(angle: number): void {
+    this.rudderAngle = angle;
+    const { x, z } = this.inner.scale;
+    // The model is stretched unevenly to its size, so turn it by what shows as `angle`.
+    this.rudder.rotation.y = -Math.atan((Math.tan(angle) * z) / x);
   }
 
   setAlpha(a: number): void {
@@ -464,7 +495,9 @@ export class CargoBoat {
   }
 
   dispose(): void {
-    for (const mesh of this.inner.children) if (mesh instanceof THREE.Mesh) mesh.geometry.dispose();
+    this.inner.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
     for (const m of this.mats.values()) m.dispose();
   }
 }
