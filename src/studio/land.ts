@@ -10,7 +10,7 @@ import { GrassField } from '../view/grass';
 import { TerrainMesh } from '../view/terrainMesh';
 import { TreeField } from '../view/trees';
 import type { View } from '../view/view';
-import { applyWater, createWaterMaterial } from '../view/waterMesh';
+import { ACROSS, applyWater, createWaterMaterial } from '../view/waterMesh';
 import { flatSite } from './flatSite';
 import type { StudioCamera } from './stage';
 import type { StudioScene } from './subjects';
@@ -201,21 +201,29 @@ export function fullWater(line: readonly Pt[], y: number): { mesh: THREE.Mesh; v
   const half = width / 2 + depth * bankRun * 0.95;
   const pos: number[] = [];
   const uv: number[] = [];
+  const swell: number[] = [];
   const index: number[] = [];
   line.forEach((p, i) => {
     const a = line[Math.max(0, i - 1)] as Pt;
     const b = line[Math.min(line.length - 1, i + 1)] as Pt;
     const len = Math.hypot(b.x - a.x, b.z - a.z);
-    const nx = (-(b.z - a.z) / len) * half;
-    const nz = ((b.x - a.x) / len) * half;
-    pos.push(p.x + nx, y, p.z + nz, p.x - nx, y, p.z - nz);
-    uv.push(0, i * SPACING, 1, i * SPACING);
-    const o = i * 2;
-    if (i > 0) index.push(o - 2, o, o - 1, o - 1, o, o + 1);
+    const [nx, nz] = [-(b.z - a.z) / len, (b.x - a.x) / len];
+    ACROSS.forEach((u, k) => {
+      const off = half * (1 - 2 * u);
+      pos.push(p.x + nx * off, y, p.z + nz * off);
+      uv.push(u, i * SPACING);
+      const out = k === 0 ? 1 : k === ACROSS.length - 1 ? -1 : 0;
+      swell.push(nx * bankRun * out, nz * bankRun * out, Math.abs(out));
+      if (i === 0 || k === 0) return;
+      const o = i * ACROSS.length + k;
+      const q = o - ACROSS.length;
+      index.push(q - 1, o - 1, q, q, o - 1, o);
+    });
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('aSwell', new THREE.Float32BufferAttribute(swell, 3));
   geo.setAttribute(
     'aDepth',
     new THREE.Float32BufferAttribute(new Array<number>(pos.length / 3).fill(depth), 1),

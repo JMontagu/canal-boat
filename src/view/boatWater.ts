@@ -64,17 +64,15 @@ export const STIR = {
   strength: 0.65,
 } as const;
 
-/** The warps the wake sends out to the banks. The water's own shader draws them (`rippleMap`). */
+/** The swells the wake sends to the banks. The water moves its own edges (`rippleMap`). */
 export const BANK = {
-  /** Where they set out from either side of the stern's path, and how far short of the bank they end. */
-  from: 0.9,
-  short: 0.35,
-  /** Seconds for them to spread to the bank, and after the stern passes before they set out. */
-  spread: 1.8,
-  wait: 0.6,
-  /** How wide a patch each disturbs, and how strong, as a multiple of the wake's strength. */
-  radius: 0.75,
-  strength: 2,
+  /** Seconds after the stern passes before they arrive, and to build once there. */
+  wait: 0.8,
+  rise: 1.2,
+  /** How far round each point of the bank they disturb. */
+  radius: 1.3,
+  /** How strong, as a multiple of the wake's strength. */
+  strength: 2.2,
 } as const;
 
 /** It lies this far above the water's surface. */
@@ -298,7 +296,7 @@ export class BoatWater {
   ): void {
     const y = water + LIFT;
     // Fading by their own age, these outlast the wake once the boat has stopped.
-    this.warp(banks, boat.wakeLinger, boat.wake * alpha * BANK.strength);
+    this.lap(banks, boat.wakeLinger, boat.wake * alpha * BANK.strength);
     const band = (this.bandMat.uniforms.uOpacity as { value: number }).value;
     const shade = boat.waterline * alpha;
     if (band !== shade) (this.bandMat.uniforms.uOpacity as { value: number }).value = shade;
@@ -367,18 +365,16 @@ export class BoatWater {
   }
 
   /**
-   * Disturb the water the boat has passed: the warps set out from behind the wake, spread to both
-   * banks, lap there for a while and settle. The caller clears the map first.
+   * Set swells going at both banks of the water the boat has passed: they arrive, lap for a while
+   * and settle. The caller clears the map first.
    */
-  private warp(points: readonly BankPoint[], linger: number, strength: number): void {
+  private lap(points: readonly BankPoint[], linger: number, strength: number): void {
     const lasts = Math.max(BANK.wait + 0.1, linger);
     for (const { pt, side, half, age } of points) {
-      const s = strength * smooth((age - BANK.wait) / 0.6) * smooth((lasts - age) / (lasts * 0.6));
-      if (s <= 0) continue;
-      const out = smooth((age - BANK.wait) / BANK.spread);
-      const off = BANK.from + (Math.max(BANK.from, half - BANK.short) - BANK.from) * out;
-      for (const sign of [-1, 1])
-        rippleMap.stamp(pt.x + side.x * off * sign, pt.z + side.z * off * sign, BANK.radius, s);
+      const s =
+        strength * smooth((age - BANK.wait) / BANK.rise) * smooth((lasts - age) / (lasts * 0.6));
+      for (const off of [half, -half])
+        rippleMap.stamp(pt.x + side.x * off, pt.z + side.z * off, BANK.radius, s);
     }
   }
 

@@ -5,8 +5,8 @@ const SIZE = 256;
 const SPAN = 64;
 
 /**
- * Where the water's surface is disturbed, and how much: a small map over the water near the boat,
- * which the water's shader reads to warp its own surface. Nothing is drawn over the water.
+ * Where the water's edge is disturbed, and how much: a small map over the water near the boat,
+ * which the water's shader reads to raise and lower its edges. Nothing is drawn over the water.
  */
 export class RippleMap {
   private readonly data = new Uint8Array(SIZE * SIZE);
@@ -69,21 +69,19 @@ export class RippleMap {
 export const rippleMap = new RippleMap();
 
 /**
- * `rippleSlope(xz, time)`: how the disturbed surface tilts there, two trains of short waves
- * crossing, bent by broad noise. Needs `BRUSH_GLSL`.
+ * `swellAt(xz, time)`: how far the water's edge there has risen or fallen, in slow swells. Nothing
+ * about how the water looks changes.
  */
-export const RIPPLE_GLSL = /* glsl */ `
+export const SWELL_GLSL = /* glsl */ `
 uniform sampler2D uRippleMap;
 uniform vec2 uRippleCorner;
 uniform float uRippleSpan;
-vec2 rippleSlope(vec2 xz, float time) {
+float swellAt(vec2 xz, float time) {
   vec2 at = (xz - uRippleCorner) / uRippleSpan;
-  if (at.x <= 0.0 || at.y <= 0.0 || at.x >= 1.0 || at.y >= 1.0) return vec2(0.0);
+  if (at.x <= 0.0 || at.y <= 0.0 || at.x >= 1.0 || at.y >= 1.0) return 0.0;
   float much = texture2D(uRippleMap, at).r;
-  if (much <= 0.0) return vec2(0.0);
-  float bend = softNoise(xz * 0.21);
-  float one = cos(dot(xz, vec2(6.0, 3.6)) - time * 3.0 + bend * 14.0);
-  float two = cos(dot(xz, vec2(-2.8, 6.8)) - time * 2.3 + bend * 11.0);
-  return much * 0.5 * (vec2(0.86, 0.51) * one + vec2(-0.38, 0.92) * two);
+  return much * 0.11
+    * (0.65 * sin(dot(xz, vec2(1.5, 0.9)) - time * 2.4)
+      + 0.35 * sin(dot(xz, vec2(-1.1, 2.1)) - time * 1.7));
 }
 `;

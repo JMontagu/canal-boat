@@ -207,7 +207,7 @@ describe('Water running off the map edge', () => {
     expect(w.cap.geometry.drawRange.count).toBe(0);
     const geo = (w.group.children[0] as THREE.Mesh).geometry;
     const total = (game.lockRun.profile()?.bed.length as number) - 1;
-    expect(geo.drawRange.count).toBe(total * 6);
+    expect(geo.drawRange.count).toBe(total * 24);
     expect(w.surfaceY.length).toBe(total + 1);
   });
 });

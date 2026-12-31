@@ -154,10 +154,10 @@ The boat looks afloat in the canal, not laid on top of it.
   Their crests mirror a little of the sky, and here and there a tiny glint of sun brightens and fades
   on them; cloud shade dims both. They never flicker. They come and go with the wake, and share its
   strength.
-- **Ripples to the banks:** behind the wake, small warps in the water's surface spread out and lap
-  along both edges of the canal. They are only the surface bending what it already shows, with nothing
-  drawn on the water. They linger for a little while, even once the boat has gone by or stopped, then
-  settle. They share the wake's strength.
+- **Swells at the banks:** shortly after the boat passes, the water's edge along both banks rises and
+  falls in slow, low swells. Only its height changes: nothing about how the water looks does. They
+  linger for a little while, even once the boat has gone by or stopped, then settle. They share the
+  wake's strength.
 - The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
   the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
   lock before the boat sets off.
@@ -283,10 +283,10 @@ The build updates these specs in the same change:
 - [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
       with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
       (check: unit test; manual, QA playthrough)
-- [ ] AC-33: Behind the wake, warps of the water's surface spread to both banks shortly after the boat
-      passes, last about `boat.wakeLinger` seconds, after a stop too, and are then gone. Nothing is
-      drawn over the water for them. They settle with the boat when the weir closes (AC-26), and at
-      `boat.wake` 0 leave no trace. (check: unit test; manual, QA playthrough)
+- [ ] AC-33: Shortly after the boat passes, the water's edge along both banks rises and falls slowly,
+      for about `boat.wakeLinger` seconds, after a stop too, and then lies still. The water's colour and
+      shading do not change for it. It settles with the boat when the weir closes (AC-26), and at
+      `boat.wake` 0 the edge never moves. (check: unit test; manual, QA playthrough)
 
 ## Tuning
 
@@ -406,8 +406,8 @@ under way. Starting values are settled in the studio:
 - 2026-12-31 (studio review): Soft sky reflections and tiny sun glints ripple on it as the boat passes.
 - 2026-12-31 (studio review): Ripples reach the banks and linger a little after the boat passes. This
   replaces leaving waves on the banks out.
-- 2026-12-31 (studio review): Those ripples are only warps of the water's own surface, spreading from
-  behind the wake to the canal's edges, with no change of texture. The wake itself stays as it was.
+- 2026-12-31 (studio review): At the banks there are only slow swells, the water's height changing
+  against the edge, with no change of texture. The wake itself stays as it was.
 - 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
   wake is still judged at the default distance, so it shows more strongly while the camera follows.
 - 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin
