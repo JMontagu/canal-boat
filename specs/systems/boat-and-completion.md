@@ -1,7 +1,7 @@
 ---
 id: boat-and-completion
 title: Boat and completion
-status: built
+status: adopted
 owner:
 updated: 2026-12-31
 baseline: 0.0.13-alpha
@@ -67,8 +67,9 @@ player has been building for looks as if it belongs on the canal they built.
   towrope is made fast. It is what says "horse-drawn", with no engine, funnel, sail or oars.
 - **Nobody is on it:** no crew, steerer or passengers, at any time.
 - **What it must not have,** as it came later: painted roses and castles or other bright
-  decoration, lettering, an iron or steel hull, brass, an engine, or a long family cabin.
-- **Its colours** are those of its materials: tar, oak, canvas, rope and iron. They stand in the
+  decoration (its only paint is the muted trim under "A touch of colour"), lettering, an iron or steel hull, brass, an engine, or a long family cabin.
+- **Its colours** are those of its materials: tar, oak, canvas, rope and iron, with a touch of
+  weathered paint. They stand in the
   world's light, haze and cloud shade as the other man-made things do.
 - **Its size:** 9 long and 1.6 wide, about three times as long as the boat it replaces and a little
   wider. Real boats were about ten times as long as they were wide; this is the size that looks in
@@ -129,6 +130,41 @@ player has been building for looks as if it belongs on the canal they built.
 - The rudder and tiller keep their approved shapes, but how they look when swung over is new. The
   build pauses for the owner to approve a studio sheet of the rudder in the middle and hard over to
   each side, from above and from astern.
+
+### Sitting in the water
+
+The boat looks afloat in the canal, not laid on top of it.
+
+- **The waterline:** a narrow, soft-edged band of darker water hugs the hull all the way round, as
+  if in the boat's own shade, and fades out into the canal's brown-green. The hull is already black
+  tar there, so it is the water that darkens. The bare oak of the rudder is darker, as wet wood is,
+  up to just above the water.
+- The band is there whenever the boat is, waiting in the lock included. It follows the hull and the
+  rudder as they turn, and stays at the water's surface while the boat bobs.
+- **The wake:** while the boat moves, two thin, pale, broken lines of foam spread from the stern in a
+  narrow V, with a little froth where they start behind the rudder. They are soft and faint, as from a slow, heavy
+  boat, and fade out within about a boat's length. From the default camera's distance the V can just
+  be made out, so it is clearer when the camera moves in to follow the boat.
+- The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
+  the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
+  lock before the boat sets off.
+- Both lie on the water only: never on the banks, towpath, stone lining, lock or gates. Both fade out
+  with the boat, at the end of the outflow and when the weir closes.
+- The band and the wake are only a look. They change nothing about the water, the boat's path or its
+  sounds, and are nothing to hover or click: a click goes through to whatever is beneath.
+
+### A touch of colour
+
+- A little traditional paint, dulled by weather: **red oxide** in a narrow rim on top of the cabin
+  roof, along its edge, and a short band of **ochre** on the tiller near its handle. Everything else keeps its bare materials.
+- It is a detail for close up, and matt, not glossy. From the default camera the boat still reads as
+  one long, dark shape with a pale cloth.
+
+The wake, the waterline and the paint are new looks, so the build pauses for them: the owner approves
+their studio sheet before they go into the world (`docs/process/look-dev.md`). It shows the boat
+waiting, under way on a straight and in a bend, from the side, astern and above, and at the game's
+default and closest zoom. There is one of each on a map, and they keep their full detail at every
+distance.
 
 ### What this replaces
 
@@ -203,6 +239,31 @@ The build updates these specs in the same change:
       `docs/studio/rudder.jpg`, `docs/changelog/boat-rudder.jpg`)
 - [x] AC-21: Changing `boat.pivot`, `boat.rudderMax`, `boat.rudderSwing` or `boat.rudderLead` live
       changes how the boat sits and steers at once, even in mid-bend. (check: `tests/helm.test.ts` and `tests/boatSwing.test.ts` › "boat-and-completion AC-21: …")
+- [ ] AC-22: A darker band of water surrounds the hull at the waterline whenever the boat shows, in
+      the lock included. It turns with the boat, and stays at the water's surface as the boat bobs.
+      (check: unit test, `tests/world.test.ts`)
+- [ ] AC-23: The wake shows only while the boat moves or just after: none while it waits in the lock,
+      growing as it sets off, and gone soon after it stops. (check: unit test)
+- [ ] AC-24: The wake starts at the stern and follows the path the stern took, on a straight and on
+      the tightest bend, with no jump from one frame to the next. (check: unit test)
+- [ ] AC-25: On seeds 1 to 12, no part of the wake or the band reaches past the edge of the water it
+      lies on, so none shows on a bank, the towpath, the stone lining, or the lock's walls or gates.
+      (check: unit test)
+- [ ] AC-26: The wake and the band fade out with the boat, both at the end of the outflow and when the
+      weir closes, and no old wake shows at the next opening. (check: unit test)
+- [ ] AC-27: The cabin roof's edge is red oxide and the tiller has an ochre band; no other part of the
+      boat is painted. The rudder's oak is darker up to just above the water. (check:
+      `tests/cargoBoat.test.ts`)
+- [ ] AC-28: Changing any setting listed under "New with the wake, waterline and paint" live changes
+      the boat or its water at once, even under way. At 0, `boat.wake` and `boat.waterline` leave no
+      trace. (check: unit test; `tests/liveColours.test.ts`)
+- [ ] AC-29: The wake, band and paint change no gameplay: the boat's path, timing and steering are as
+      before, and the wake and band add nothing to hover or click and never shimmer. (check: the
+      existing boat, helm, swing and lock-run tests pass unchanged; `npm run fingerprint` before and
+      after, compared with `cmp`, for the rest of the game; unit test)
+- [ ] AC-30: The owner approves the studio sheet of the wake, waterline and paint before they go into
+      the world, and then the boat in the game: waiting, under way, in a bend and passing the quay.
+      (check: manual, `npm run studio:sheet` and QA playthrough screenshots)
 
 ## Tuning
 
@@ -229,7 +290,19 @@ New with the steering. All are read when used, so a live change shows at once, e
 - `boat.rudderLead` (1): how far the boat travels between the rudder starting to move and its heading
   starting to change.
 
+New with the wake, waterline and paint. All are read when used, so a live change shows at once, even
+under way. Starting values are settled in the studio:
+
+- `boat.wake`: how strongly the wake shows, 0 to 1. 0 is none.
+- `boat.wakeLength` (about 9): how far behind the stern the wake reaches before it has faded out.
+- `boat.waterline`: how dark the band round the hull is, 0 to 1. 0 is none.
+- `look.boatTrimRed` (red oxide) and `look.boatTrimOchre` (ochre): the two paints.
+
 ## Known limits
+
+- The supply canal, quay and outflow leave only about 0.6 of water either side of the hull, so the V
+  is cut off at the water's edge there. It has its full spread on the open canal. It does not lap or
+  bounce back.
 
 - The boat needs a canal of about 11.4 to come clear of the gates. On a shorter one it stays in the
   lock.
@@ -250,7 +323,8 @@ New with the steering. All are read when used, so a live change shows at once, e
 - Mooring, and unloading cargo.
 - Smoke from the stovepipe.
 - The player steering the boat. It follows the canal by itself, as before.
-- Wash or ripples from the rudder, and any new sound.
+- Wash or ripples from the rudder's swing, a bow wave, waves lapping the banks, reflections of the
+  boat, and any new sound.
 - A crew or steerer.
 
 ## Decisions
@@ -294,6 +368,16 @@ New with the steering. All are read when used, so a live change shows at once, e
   its movement is hard to see from the default camera.
 - 2026-12-31 (code audit): A plain 1.5 times larger than life would leave the rudder hard over on
   most bends. It nears its furthest gradually instead, so only gentle bends are exaggerated.
+- 2026-12-31: Requested. The boat is grounded in the water with a subtle V of foam at the stern and a
+  darkened waterline, and gets a splash of traditional colour in muted ochre and red oxide.
+- 2026-12-31: The waterline darkens the water round the hull and wets the oak rudder. The hull keeps its
+  approved tar black, on which a darker band would not show.
+- 2026-12-31: Red oxide goes on the edge of the cabin roof and ochre on the tiller, and nowhere else.
+- 2026-12-31: The wake can just be made out from the default camera, and rewards zooming in.
+- 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
+  wake is still judged at the default distance, so it shows more strongly while the camera follows.
+- 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin
+  keeps its approved shape, and the red need not show from level side on.
 - 2026-12-20: The "The canal is open." banner stays for now. It is to be replaced by something
   that is not on-screen text, still to be designed.
 - 2026-12-20: Levels are still to come; the sandbox is for the alpha only. Moorings, passengers,
