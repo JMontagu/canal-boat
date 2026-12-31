@@ -202,6 +202,20 @@ Pointer Events standard.
   the new drum, seal, press and mouse files.
 - A changelog line and QA screenshot are due.
 
+## Stages
+
+1. **The new looks** (AC-25; `claude/cool-keller-sid9g0`): not finished, waiting on the owner's
+   review. `CompassDrum` (`src/view/compassDrum.ts`), `WaxSeal` (`src/view/waxSeal.ts`), studio
+   subjects `compass` and `seal` (`src/studio/survey.ts`), `drumStand` (`src/core/drumStand.ts`,
+   AC-34's stand), settings `survey.compassSize` to `survey.sealFade`. Owner: the pressed seal fades,
+   no cracking or flakes; the brick drum is rejected. Offered instead: a turned stone pillar, an oak
+   post, a surveyor's tripod (`Stand` in `compassDrum.ts`; drop the others once one is chosen, and
+   bring the spec's wording of the drum up to date). Save the approved sheets in `docs/studio/`.
+2. **The scrap drains the canal, no opening hint** (AC-27 to AC-30): not started.
+3. **Compass in the world, press and release** (AC-1, 10, 15, 21, 22, 31, 32, 34): not started.
+4. **Seal in the world, mouse and touch** (AC-3, 11, 14, 18, 23, 24, 33): not started.
+5. **QA and e2e on phone and mouse** (AC-19, 26): not started.
+
 ## Code map
 
 - `src/core/game.ts` `6f23718e27d6` phases, survey start and approve, undo, redo, weir
@@ -214,7 +228,7 @@ Pointer Events standard.
 - `src/core/steering.ts` `633f8a8c39dd` gravity
 - `src/core/lineJob.ts` `86fa8dd9d62b` clearing, digging and building of a line
 - `src/core/site.ts` `ac094b847a12` connected to the dock
-- `src/core/config.ts` `f4d25acc7358` settings
+- `src/core/config.ts` `c82d24b6c5f8` settings
 - `src/core/mapgen.ts` `7e765e52e526` stub, dock connect distance
 - `src/core/autoDig.ts` `424cbc31b272` scripted survey and dig
 - `src/core/digCrew.ts` `3191d51ff94a` samples dug one at a time
@@ -233,7 +247,7 @@ Pointer Events standard.
 - `index.html` `9ca2b4ed177e` the hint and screen elements
 - `src/ui/touchInput.ts` `613f8ca66884` touch planning
 - `src/ui/undoButton.ts` `9f82d1d43f7d` the undo scrap and its look
-- `src/ui/panel.ts` `bdd45eab953f` tuning panel rows and help text
+- `src/ui/panel.ts` `5c09bfa2514c` tuning panel rows and help text
 - `src/ui/keys.ts` `2fcd6b0c7401` key actions
 - `src/view/surveyGuide.ts` `e21b61afd3ac` end ring, target ring, stakes, dock mark and seal
 - `src/view/guideState.ts` `7227c6639eae` what the guide shows
@@ -244,7 +258,7 @@ Pointer Events standard.
 - `src/view/cameraRig.ts` `c858241c4c7a` camera limits
 - `src/view/warmUp.ts` `c2c054c5d2d1` shader and texture warm-up
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows redraw
-- `src/studio/subjects.ts` `b8065577d6c5` studio subjects, undo button with hint
+- `src/studio/subjects.ts` `b913822ad22c` studio subjects, undo button with hint
 - `src/bench/views.ts` `6be679f79b6a` the measured views
 - `src/bench/page.ts` `b55fe959fe08` bench page styles
 - `tests/game.test.ts` `681cba5c0942` game rules tests
@@ -257,3 +271,9 @@ Pointer Events standard.
 - `qa/playthrough.spec.ts` `132c8d791b7c` QA steps
 - `README.md` `4a735d2d3603` player controls
 - `docs/process/look-dev.md` `3f8c8c31e418` studio process
+- `src/core/drumStand.ts` `a9c01ab6b22b` where the drum stands
+- `src/view/compassDrum.ts` `6ae7bf284535` compass and its stand
+- `src/view/compassFace.ts` `06132aa9864a` brass dial and chalk textures
+- `src/view/waxSeal.ts` `45285e7da2c7` the seal
+- `src/view/sealShape.ts` `60cfbea4ffea` seal and emblem shape
+- `src/studio/survey.ts` `e8cc4ae3b9f6` compass and seal studio scenes

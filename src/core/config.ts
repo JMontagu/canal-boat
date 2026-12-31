@@ -87,6 +87,18 @@ export interface Config {
     reachWash: number;
     /** How long the reach wash takes to fade in or out, in seconds. */
     reachFade: number;
+    /** The width of the compass's drum, its chalk halo included, in units. */
+    compassSize: number;
+    /** The width of the wax seal, in units. */
+    sealSize: number;
+    /** How far the drum's top stands above the banks, in units. */
+    drumRise: number;
+    /** Seconds the compass takes to fade in or out. */
+    compassFade: number;
+    /** How far the brass sinks into the drum when pressed, in units. */
+    compassSink: number;
+    /** Seconds from releasing on the seal until its stamped wax has faded away. */
+    sealFade: number;
   };
   contours: {
     interval: number;
@@ -288,6 +300,12 @@ export const DEFAULT_CONFIG: Config = {
     tapMove: 10,
     reachWash: 0.6,
     reachFade: 0.35,
+    compassSize: 2.3,
+    sealSize: 2,
+    drumRise: 0.15,
+    compassFade: 0.2,
+    compassSink: 0.16,
+    sealFade: 1.8,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {

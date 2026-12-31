@@ -120,7 +120,7 @@ shortcuts, and nothing needs them.
     **Abandoned**, it swells back to a blank dollop, with no sound, and the plan stays placed; a
     finger that slid off goes on to aim the line.
   - Once approved, the wax takes an embossed stamp: a crossed spade and pick, the navvies' tools,
-    with no words. It shows for long enough to be read, then the wax cracks and flakes away as the
+    with no words. It shows for long enough to be read, then the seal fades away as the
     crew sets to work, whether they start by clearing trees or by digging. This is only a look: it
     never delays the crew, and undo does not wait for it.
   - A seal is used once. Undoing the line does not bring it back: the compass returns to the earlier
@@ -169,7 +169,7 @@ shortcuts, and nothing needs them.
 - **Count and distance:** at most one of each on any map, so neither simplifies at a distance.
 - **New looks:** both go through the look-dev studio, and the owner approves their sheet, before
   they go into the world (`docs/process/look-dev.md`). It shows the drum standing in a cut,
-  against grass and mud, with the compass up and pressed, and the seal blank, pressed and flaking. How they read zoomed right out is checked in the game.
+  against grass and mud, with the compass up and pressed, and the seal blank, pressed and fading. How they read zoomed right out is checked in the game.
 
 ### On a touch screen
 
@@ -287,8 +287,8 @@ both inputs teach the same game.
 - [ ] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
       before the first aim, and never on a blocked or out-of-reach line. (check: a unit test of when
       the seal shows)
-- [ ] AC-24: Releasing a press on the seal approves the line at once; its stamp and flaking change
-      nothing in the game and are gone within `survey.sealBreak` seconds. (check: a unit test;
+- [ ] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
+      nothing in the game, and it is gone within `survey.sealFade` seconds. (check: a unit test;
       `npm run fingerprint` before and after, compared with `cmp`)
 - [ ] AC-25: The compass and seal are approved by the owner on their studio sheet before they go
       into the game, the compass on both grass and mud. (check: manual, `npm run studio:sheet`,
@@ -334,7 +334,7 @@ once. The wash's shape comes from the reach and `canal.minRadius`, so it follows
 The compass and seal: `survey.compassSize` and `survey.sealSize` (their widths, in units),
 `survey.drumRise` (how far the drum's top stands above the banks, in units),
 `survey.compassFade` (seconds to fade in or out), `survey.compassSink` (how far the brass sinks when
-pressed, in units) and `survey.sealBreak` (seconds from release to
+pressed, in units) and `survey.sealFade` (seconds from release to
 gone). All are read each frame, so a live change shows at once. Starting values are found in the
 studio.
 
@@ -401,6 +401,9 @@ studio.
   allowed it, though there was nowhere left to dig to.
 - 2026-12-31: After the code audit: a mouse click on a line that cannot be dug is refused, as before,
   rather than placing a plan with no seal. On touch the line stays where the finger left it.
+
+- 2026-12-31: Requested at the studio review. The pressed seal fades away; it does not crack and
+  flake.
 
 ## Open questions
 

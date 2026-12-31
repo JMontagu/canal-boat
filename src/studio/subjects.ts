@@ -30,6 +30,7 @@ import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
+import { compassScene, sealScene } from './survey';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
@@ -404,6 +405,23 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
     build: sheetScene,
+  },
+  {
+    id: 'compass',
+    title: 'The compass: three stands',
+    notes:
+      'The same brass compass and chalk halo on a turned stone pillar (A), an oak post (B) and ' +
+      'a three-legged surveyor’s stand (C), in place of the brick drum.',
+    build: compassScene,
+  },
+  {
+    id: 'seal',
+    title: 'The wax seal',
+    notes:
+      'The seal at the far end of a placed line: a blank dollop of crimson wax, squashed while ' +
+      'held. Released, it takes a crossed spade and pick, then fades away, all in ' +
+      `${DEFAULT_CONFIG.survey.sealFade} s. ${DEFAULT_CONFIG.survey.sealSize} units across.`,
+    build: sealScene,
   },
   {
     id: 'reach-wash',
