@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { build, preview } from 'vite';
+import { inbox } from './benchInbox.ts';
+import { profile } from './benchProfile.ts';
+import { compareFigures, type ViewFigures } from './figures.ts';
 import type { ImageDiff } from './types.ts';
 
 // Measures the frame time of the six views in "Smooth on a phone" (specs/systems/look-and-feel.md),
@@ -11,11 +14,14 @@ import type { ImageDiff } from './types.ts';
 //
 //   npm run bench                     measure on this computer, in a real browser window
 //   npm run bench -- phone            serve the measuring page, and print the address to open
+//   npm run bench -- figures <a> <b>  compare two results, before and after a change
+//   npm run bench -- profile <view> [function]  time the parts of a view, and what is in a function
 //   npm run bench -- stills           save the six views held still (software renderer, headless)
 //   npm run bench -- compare <a> <b>  compare two folders of stills
 //
 // Results go in bench-out/<commit>.json and bench-out/stills/<commit>/. To measure a change, run it
-// on the branch before and the branch after. BENCH_FRAMES sets how many frames each pass measures.
+// on the branch before and the branch after. A phone's results come back here by themselves. How to
+// use all this together: .claude/skills/performance-review. BENCH_FRAMES sets how many frames each pass measures.
 
 const VIEWS = ['opening', 'woods', 'out', 'survey', 'digging', 'canal'];
 const OUT = path.resolve('bench-out');
@@ -44,7 +50,11 @@ const label = `${git('rev-parse', '--short', 'HEAD')}${changed ? '-changed' : ''
 /** Build the game and serve it. */
 async function serve(host: boolean): Promise<{ close: () => Promise<void> }> {
   await build({ logLevel: 'warn' });
-  return preview({ logLevel: 'warn', preview: { port: PORT, strictPort: true, host } });
+  return preview({
+    logLevel: 'warn',
+    plugins: host ? [inbox(OUT, label)] : [],
+    preview: { port: PORT, strictPort: true, host },
+  });
 }
 
 const launch = (args: string[], headless: boolean): Promise<Browser> =>
@@ -112,9 +122,11 @@ async function phone(): Promise<void> {
   const addresses = Object.values(os.networkInterfaces())
     .flat()
     .filter((a) => a && a.family === 'IPv4' && !a.internal)
-    .map((a) => `http://${a?.address}:${PORT}/?bench&label=${label}`);
+    .map((a) => `http://${a?.address}:${PORT}/?bench&send&label=${label}`);
   console.log('\nOn the phone, on the same Wi-Fi, held upright, Low Power Mode off, open:\n');
   for (const a of addresses) console.log(`  ${a}`);
+  console.log('\nTo time the parts of one view instead, add its name, as in &parts=digging.');
+  console.log('The results come back here by themselves.');
   console.log('\nPress Ctrl+C here when you are done.');
 }
 
@@ -207,9 +219,20 @@ async function compare(a: string, b: string): Promise<void> {
   }
 }
 
+function figures(a: string, b: string): void {
+  const views = (file: string): ViewFigures[] =>
+    (JSON.parse(fs.readFileSync(file, 'utf8')) as { views: ViewFigures[] }).views;
+  const { rows, slower } = compareFigures(views(a), views(b));
+  console.table(rows);
+  console.log(slower.length ? `Slower: ${slower.join('; ')}.` : 'Nothing is slower.');
+  if (slower.length) process.exitCode = 1;
+}
+
 const [mode, a, b] = process.argv.slice(2);
 if (!mode) await measure();
 else if (mode === 'phone') await phone();
 else if (mode === 'stills') await stills();
 else if (mode === 'compare' && a && b) await compare(a, b);
+else if (mode === 'figures' && a && b) figures(a, b);
+else if (mode === 'profile' && a) await profile(a, b, label, OUT);
 else throw new Error(`bench: unknown command ${mode}; see the top of qa/bench.ts`);

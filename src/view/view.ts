@@ -26,5 +26,7 @@ export interface Frame {
  * when it was made. `World` keeps a list of them and updates each in turn.
  */
 export interface View {
+  /** Names the view in the bench's figures, when its field in `World` doesn't. */
+  readonly label?: string;
   update(frame: Frame): void;
 }

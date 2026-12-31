@@ -1,8 +1,9 @@
 import type * as THREE from 'three';
 import { measureAll, playFor, type Gauge, type ViewResult } from './measure';
+import { measureParts, partsText, PartTimer, type Timed } from './parts';
 import { COLUMNS, row, slowPace, type Report } from './report';
 import type { BenchRequest } from './request';
-import { HeldView, VIEW_NAMES, VIEW_TITLES, type Stage } from './views';
+import { HeldView, VIEW_NAMES, VIEW_TITLES, type Stage, type ViewName } from './views';
 
 /** How long the warm run plays before measuring again, in seconds. */
 const WARM_SECONDS = 600;
@@ -12,7 +13,12 @@ const HOLD_FRAMES = 20;
 declare global {
   interface Window {
     /** What the bench has done so far, for the scripts that drive it (`qa/bench.ts`). */
-    __bench?: { held: string | null; reports: Report[]; error: string | null };
+    __bench?: {
+      held: string | null;
+      reports: Report[];
+      parts: string | null;
+      error: string | null;
+    };
   }
 }
 
@@ -26,6 +32,8 @@ const STYLE = `
 #bench table { border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
 #bench th, #bench td { padding: 3px 5px; text-align: right; border-top: 1px solid #c9b78a; }
 #bench th:first-child, #bench td:first-child { text-align: left; }
+#bench pre { margin: 4px 0; font: 11px/1.35 ui-monospace, Menlo, monospace; white-space: pre-wrap;
+  -webkit-user-select: text; user-select: text; }
 #bench button { font: inherit; padding: 8px 12px; margin: 6px 6px 0 0; }
 `;
 
@@ -82,6 +90,16 @@ class BenchPage {
     );
   }
 
+  showText(title: string, text: string): void {
+    this.el.replaceChildren();
+    this.card(element('h2', title), element('pre', text));
+  }
+
+  /** Add a line under what the page shows. */
+  note(text: string): void {
+    this.card(element('p', text));
+  }
+
   clear(): void {
     this.el.replaceChildren();
   }
@@ -127,6 +145,19 @@ function gaugeOf(renderer: THREE.WebGLRenderer): Gauge {
   };
 }
 
+/** The calls to the graphics chip, by what they are for. Many also wait for it. */
+function graphicsCalls(gl: object): Timed[] {
+  const kinds: Record<string, string[]> = {
+    'send buffers': ['bufferData', 'bufferSubData'],
+    'send textures': ['texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap'],
+    'make shaders': ['compileShader', 'linkProgram', 'getProgramParameter', 'getProgramInfoLog'],
+    'draw calls': ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'],
+  };
+  return Object.entries(kinds).flatMap(([name, keys]) =>
+    keys.map((key) => ({ name, on: gl, key })),
+  );
+}
+
 function deviceName(renderer: THREE.WebGLRenderer): string {
   const gl = renderer.getContext();
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -147,16 +178,38 @@ export async function runBench(
   request: BenchRequest,
   stage: Stage,
   renderer: THREE.WebGLRenderer,
+  parts: () => Timed[],
 ): Promise<void> {
   const page = new BenchPage();
   const state = {
     held: null as string | null,
     reports: [] as Report[],
+    parts: null as string | null,
     error: null as string | null,
   };
   window.__bench = state;
   Math.random = seededRandom();
   const gauge = gaugeOf(renderer);
+
+  const send = async (result: object): Promise<void> => {
+    if (!request.send) return;
+    const sent = await fetch('/bench-result', { method: 'POST', body: JSON.stringify(result) })
+      .then((r) => r.ok)
+      .catch(() => false);
+    page.note(sent ? 'Sent to the computer.' : 'Could not be sent: copy it by hand.');
+  };
+  const split = async (view: ViewName): Promise<void> => {
+    const timer = new PartTimer();
+    timer.watch([...parts(), ...graphicsCalls(renderer.getContext())]);
+    const report = await measureParts(stage, view, request.frames, timer, gauge.finish, (pass) => {
+      page.say(`Timing the parts of ${VIEW_TITLES[view]}: pass ${pass + 1}`);
+      return new Promise((r) => setTimeout(r, 0));
+    });
+    const text = [deviceName(renderer), screenName(renderer), '', partsText(report)].join('\n');
+    state.parts = text;
+    page.showText(['Parts', request.label].filter(Boolean).join(', '), text);
+    await send({ parts: text });
+  };
 
   const measure = async (when: string): Promise<void> => {
     const views: ViewResult[] = await measureAll(stage, request.frames, gauge, (name, i) =>
@@ -174,6 +227,7 @@ export async function runBench(
       () => void guard(() => measure('Again')),
       () => void guard(warm),
     );
+    await send(state.reports.at(-1) as Report);
   };
   const warm = async (): Promise<void> => {
     // Only pages served over HTTPS may keep the screen awake; elsewhere it is up to the phone.
@@ -196,6 +250,7 @@ export async function runBench(
   await guard(async () => {
     // The game draws the untouched map before anyone digs, and so does the bench.
     stage.frame(0);
+    if (request.parts) return split(request.parts);
     if (!request.hold) return measure('Cool');
     page.clear();
     const view = new HeldView(stage, request.hold);
