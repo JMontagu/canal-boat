@@ -26,6 +26,7 @@ npm run studio:sheet # look-dev contact sheets of each studio subject (studio-ou
 npm run qa:play      # QA playthrough with screenshots (qa-out/head); works beside `npm run dev`
 npm run bench        # frame times of six views on this computer; `-- phone` serves the same page
 npm run bench -- stills  # the six views held still, to compare a look before and after
+npm run bench -- profile digging  # which parts of a view's frame are slow, run as a phone runs it
 FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compare refactors
 ```
 
@@ -36,7 +37,8 @@ FINGERPRINT_OUT=f.txt npm run fingerprint   # state dump of seeds 1-12, to compa
 - `src/view`: Three.js rendering. Reads state from `core`; holds no game rules.
 - `src/ui`: tuning panel, input helpers, synthesized audio.
 - `src/bench`: the measuring page, which `?bench` opens in place of the game: six fixed views, timed
-  or held still. Driven by `qa/bench.ts`.
+  (whole, or part by part) or held still. Driven by `qa/bench.ts`. When the game is slow, or its
+  speed needs checking, use the `/performance-review` skill.
 - `src/boot.ts`: starts the game once the loading screen (in `index.html`) has been drawn.
 - `src/main.ts`: wires core, view and ui together.
 - `src/studio` and `studio.html`: the look-dev studio, served by the dev server only (not built).

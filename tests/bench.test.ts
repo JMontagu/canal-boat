@@ -80,9 +80,17 @@ describe('look-and-feel AC-24: the page address', () => {
   });
 
   it('reads what to measure or hold', () => {
-    expect(benchRequest('?bench')).toEqual({ hold: null, frames: DEFAULT_FRAMES, label: '' });
+    expect(benchRequest('?bench')).toEqual({
+      hold: null,
+      parts: null,
+      send: false,
+      frames: DEFAULT_FRAMES,
+      label: '',
+    });
     expect(benchRequest('?bench&hold=woods&label=abc&frames=30')).toEqual({
       hold: 'woods',
+      parts: null,
+      send: false,
       frames: 30,
       label: 'abc',
     });

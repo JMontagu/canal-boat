@@ -561,7 +561,12 @@ function frame(now: number): void {
 export function run(loading: LoadingScreen): void {
   if (bench) {
     loading.fade(0);
-    void runBench(bench, { game, rig, cfg, fade, frame: advance }, renderer);
+    void runBench(bench, { game, rig, cfg, fade, frame: advance }, renderer, () => [
+      { name: 'game', on: game, key: 'update' },
+      ...world.parts,
+      { name: 'shadow check', on: shadowPace, key: 'due' },
+      { name: 'Three.js render', on: renderer, key: 'render' },
+    ]);
     return;
   }
   requestAnimationFrame((now) => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Timed } from '../bench/parts';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { TrackPoint } from '../core/lockRun';
@@ -146,6 +147,7 @@ export class World {
       this.sides,
       this.reach,
       {
+        label: 'path paint',
         update: ({ cfg, gameTime }) => {
           if (
             cfg.path.width !== this.pathWidth ||
@@ -161,11 +163,12 @@ export class World {
       this.greenPath,
       this.pathBridges,
       this.lock,
-      { update: ({ time }) => this.dockCrowd.update(time, this.cheering) },
-      { update: ({ time }) => this.villagers.update(time, false) },
+      { label: 'dock crowd', update: ({ time }) => this.dockCrowd.update(time, this.cheering) },
+      { label: 'villagers', update: ({ time }) => this.villagers.update(time, false) },
       this.water,
       this.walls,
       {
+        label: 'hachures',
         update: () => this.hachures.update(game.surveySlopes, inkOf(game.survey?.status ?? 'none')),
       },
       this.trees,
@@ -176,6 +179,16 @@ export class World {
       ...Object.values(this.shimmers),
     ];
     scene.add(this.group);
+  }
+
+  /** Each view's `update`, by the view's own label or the name it has here, for the bench to time. */
+  get parts(): Timed[] {
+    const names = new Map(Object.entries(this).map(([name, value]) => [value as unknown, name]));
+    return this.views.map((on, i) => ({
+      name: on.label ?? names.get(on) ?? `view ${i}`,
+      on,
+      key: 'update',
+    }));
   }
 
   /** The people on the quay cheer from when the boat reaches the dock until it has gone. */
