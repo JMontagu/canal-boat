@@ -3,7 +3,7 @@ import { RIM_AT } from './earthworks';
 import { onDeck } from './footpath';
 import type { Heightmap, Pt } from './heightmap';
 import { takesOf, wornLines } from './pathStretches';
-import { pathWear } from './pathWear';
+import { PathWear } from './pathWear';
 import type { HoldingPost } from './retaining';
 import type { Site } from './site';
 
@@ -22,40 +22,89 @@ const BUILDING_MARGIN = 0.2;
 type BareCfg = Pick<Config, 'canal' | 'path' | 'bridge'>;
 
 /**
- * Where grass cannot grow on the site at game time `time`, as one flag per grid point of the
- * height map (1 is bare): anything dug, the village path and the scars of its old lines as they
- * show at `time`, the walls and bridges that have started to rise, the lock, the dock and
- * quay, the buildings and the map edge. It is worked out afresh from the site, so undo and redo
- * need nothing of their own.
+ * Where grass cannot grow on the site, as one flag per grid point of the height map (1 is bare):
+ * anything dug, the village path and the scars of its old lines as they show, the walls and bridges
+ * that have started to rise, the lock, the dock and quay, the buildings and the map edge. It
+ * follows from the site as it stands, so undo and redo need nothing of their own. What a re-route
+ * being laid cannot move is kept from one call to the next.
  */
+export class BareGround {
+  /** The flags, as last worked out. */
+  readonly bare: Uint8Array;
+  /** The bare ground but for the path, and what it was worked out from. */
+  private readonly still: Uint8Array;
+  private from = '';
+  private readonly wear: PathWear;
+
+  constructor(private readonly site: Site) {
+    const { hm } = site;
+    this.bare = new Uint8Array(hm.n * hm.n);
+    this.still = new Uint8Array(hm.n * hm.n);
+    this.wear = new PathWear(hm);
+  }
+
+  /** Work it out as at game time `time`. Returns the grid points that changed. */
+  update(cfg: BareCfg, time: number): number[] {
+    const { site, bare, still, wear } = this;
+    const { footpath, walls } = site;
+    const before = wear.worn;
+    wear.set(
+      footpath.points.length > 1
+        ? wornLines(footpath.points, footpath.stretches, time, takesOf(cfg), cfg.path.scarStrength)
+        : [],
+      cfg.path.width,
+    );
+    const changed: number[] = [];
+    const set = (i: number, v: number): void => {
+      if (bare[i] === v) return;
+      bare[i] = v;
+      changed.push(i);
+    };
+    const now = (i: number): number =>
+      still[i] ||
+      ((wear.pairs[i * 2] as number) > WORN && (wear.pairs[i * 2 + 1] as number) > 0 ? 1 : 0);
+    // Walls and bridges only ever start: how many have tells which.
+    let started = 0;
+    for (const run of walls.runs) for (const p of run) if (walls.startOf(p.i) <= time) started++;
+    for (const b of footpath.bridges) if (b.t0 <= time) started++;
+    const from = `${site.revision} ${started}`;
+    if (from === this.from) {
+      for (const i of before) set(i, now(i));
+      for (const i of wear.worn) set(i, now(i));
+      return changed;
+    }
+    this.from = from;
+    markStill(site, time, still);
+    for (let i = 0; i < bare.length; i++) if (bare[i] !== still[i]) set(i, now(i));
+    for (const i of wear.worn) set(i, now(i));
+    return changed;
+  }
+}
+
+/** Where grass cannot grow on the site at game time `time`, for when it is wanted once. */
 export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
-  const { hm, map } = site;
-  const n = hm.n;
-  const bare = new Uint8Array(n * n);
-  for (let i = 0; i < n * n; i++) {
-    const moved = Math.abs((hm.surface[i] as number) - (hm.original[i] as number));
-    const across = hm.towpath[i] as number;
-    const onTrack = across >= 0 && across <= 1;
-    if (moved > DUG || onTrack || (hm.channel[i] as number) >= RIM_AT) bare[i] = 1;
+  const ground = new BareGround(site);
+  ground.update(cfg, time);
+  return ground.bare;
+}
+
+/** Mark all that is bare at `time` but for the path. */
+function markStill(site: Site, time: number, bare: Uint8Array): void {
+  const { hm, map, footpath } = site;
+  const { n, surface, original, towpath, channel } = hm;
+  for (let i = 0; i < bare.length; i++) {
+    const moved = (surface[i] as number) - (original[i] as number);
+    const across = towpath[i] as number;
+    bare[i] =
+      moved > DUG ||
+      moved < -DUG ||
+      (across >= 0 && across <= 1) ||
+      (channel[i] as number) >= RIM_AT
+        ? 1
+        : 0;
   }
   const disc = (c: Pt, r: number): void =>
     mark(hm, bare, c, r, (x, z) => Math.hypot(x - c.x, z - c.z) <= r);
-
-  // The village path, as the terrain paints it at `time`: scars count while they show.
-  const { footpath } = site;
-  if (footpath.points.length > 1) {
-    const lines = wornLines(
-      footpath.points,
-      footpath.stretches,
-      time,
-      takesOf(cfg),
-      cfg.path.scarStrength,
-    );
-    const wear = pathWear(hm, lines, cfg.path.width);
-    for (let i = 0; i < n * n; i++) {
-      if ((wear[i * 2] as number) > WORN && (wear[i * 2 + 1] as number) > 0) bare[i] = 1;
-    }
-  }
 
   for (const b of footpath.bridges) {
     if (b.t0 > time) continue;
@@ -82,7 +131,6 @@ export function bareGround(site: Site, cfg: BareCfg, time: number): Uint8Array {
 
   for (let k = 0; k < n; k++)
     bare[k] = bare[(n - 1) * n + k] = bare[k * n] = bare[k * n + n - 1] = 1;
-  return bare;
 }
 
 /** True if grass can grow at (x, z): the nearest grid point is not bare. */

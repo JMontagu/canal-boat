@@ -224,7 +224,7 @@ export function bridgeWorks(map: MapData): Planner {
         t.footpath.reroute(plan.points, stretches);
         t.footpath.addBridges(plan.bridges);
         // The ground follows the path: its ramps come up with the bridges.
-        t.pound.reshape();
+        t.pound.followPath();
         return allOf([
           reshapedGround('revert'),
           reroutedPath(before, plan.points, stretches),

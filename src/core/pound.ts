@@ -77,6 +77,10 @@ export class Pound implements Revised {
   private pathWidth = 0;
   /** The bridge settings the standing bridges were last sized by. */
   private shapedBridge = '';
+  /** The stretches of path that were held when the ground was last worked out. */
+  private heldThen: Held = [];
+  /** The ramps heaped up in the ground, by the bridge they rise to. */
+  private readonly rampsUp = new Map<PathBridge, string>();
   private walls: { runs: HoldingPost[][]; key: string } = { runs: [], key: '' };
 
   /** The walls that hold the canal's slopes off what must stay, as it is dug now. */
@@ -170,10 +174,47 @@ export class Pound implements Revised {
     this.reshape();
   }
 
-  /** Work the ground out afresh, as after the village path has changed. */
+  /** Work the ground out afresh. */
   reshape(): void {
     this.rebuild();
     this.revision++;
+  }
+
+  /** The village path has a new line or new bridges: shape the ground to them, if it must move. */
+  followPath(): void {
+    if (this.asItIs()) this.refitBridges();
+    else this.rebuild();
+    this.revision++;
+  }
+
+  /**
+   * True if working the ground out afresh would leave it as it is: nothing that shapes it has
+   * changed since it was last worked out, but for canal dug on and ramps raised, which it follows as
+   * they come. A new re-route's own ramps are not up yet, so it is mostly so when one is laid.
+   */
+  private asItIs(): boolean {
+    const { shaped, shapedTowpath, cfg, footpath } = this;
+    if (this.linked || this.pathWidth !== cfg.path.width) return false;
+    if (this.shapedBridge !== JSON.stringify(cfg.bridge)) return false;
+    if (SHAPE_KEYS.some((k) => shaped[k] !== cfg.canal[k])) return false;
+    if (TOWPATH_KEYS.some((k) => shapedTowpath[k] !== cfg.towpath[k])) return false;
+    const { held } = footpath;
+    if (held.length !== this.heldThen.length || held.some((q, i) => q !== this.heldThen[i]))
+      return false;
+    let up = 0;
+    for (const b of footpath.bridges) {
+      const share = rampShare(b.t0, this.raised);
+      if (share <= 0) continue;
+      // Partly raised, a ramp's lower stages are in the ground too.
+      if (share < 1 || this.rampsUp.get(b) !== this.rampsKey(b)) return false;
+      up++;
+    }
+    return up === this.rampsUp.size;
+  }
+
+  private rampsKey(b: PathBridge): string {
+    const { points, bridges } = this.footpath;
+    return JSON.stringify(rampsTo(this.hm, b, points, bridges, this.shape, this.cfg));
   }
 
   private get shape(): PoundShape {
@@ -184,6 +225,8 @@ export class Pound implements Revised {
     this.shaped = { ...this.cfg.canal };
     this.shapedTowpath = { ...this.cfg.towpath };
     this.field.clear();
+    this.rampsUp.clear();
+    this.heldThen = this.footpath.held.slice();
     this.pathWidth = this.cfg.path.width;
     this.refitBridges();
     this.keepOut.reset();
@@ -226,6 +269,8 @@ export class Pound implements Revised {
     const share = rampShare(b.t0, this.raised);
     if (share <= 0) return;
     const { points, bridges } = this.footpath;
+    if (share >= 1) this.rampsUp.set(b, this.rampsKey(b));
+    else this.rampsUp.set(b, '');
     for (const ramp of rampsTo(this.hm, b, points, bridges, this.shape, this.cfg))
       this.field.addRamp(partRaised(this.hm, ramp, share), this.shape, touched, (p) =>
         this.keepOut.fixed(p),

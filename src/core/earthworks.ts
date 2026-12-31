@@ -1,4 +1,5 @@
 import type { Config } from './config';
+import { NearestOn } from './nearestOn';
 import type { Heightmap, Pt } from './heightmap';
 import {
   acrossTrack,
@@ -253,18 +254,14 @@ export function heldAt(
   land: number,
   s: PoundShape,
   after = -Infinity,
+  nearest = new NearestOn(samples),
 ): { i: number; earth: number } | null {
-  let i = -1;
-  let d = Infinity;
-  for (let k = Math.max(0, after + 1); k < samples.length; k++) {
-    const p = samples[k] as Pt;
-    const e = Math.hypot(p.x - q.x, p.z - q.z);
-    if (e < d) [i, d] = [k, e];
-  }
   const edge = edgeOf(s.canal);
   const tow = s.towpath;
   const out = tow ? trackFar(edge, tow) : edge + s.canal.embankTop;
-  if (i < 0 || d <= edge || d > out + FAR) return null;
+  const near = nearest.find(q, after, out + FAR);
+  if (!near || near.d <= edge) return null;
+  const { i, d } = near;
   const p = samples[i] as Pt;
   const bed = bedAt(hm.groundAt(p.x, p.z), s);
   const n = { x: (q.x - p.x) / d, z: (q.z - p.z) / d };
