@@ -32,23 +32,17 @@ const ink = (guide: SurveyGuide): THREE.Mesh => guide.group.children[1] as THREE
 const inkCount = (guide: SurveyGuide): number => ink(guide).geometry.drawRange.count;
 
 describe('SurveyGuide: idle', () => {
-  it('rings the canal end as a snap point and shows nothing else', () => {
+  it('shows nothing but the dock: the ring at the end is its own view', () => {
     const s = setup();
     s.show(null);
-    expect(s.guide.endRing.visible).toBe(true);
-    expect(s.guide.endRing.position.x).toBeCloseTo(s.end.x);
     expect(ribbonCount(s.guide)).toBe(0);
     expect(s.guide.flagCount).toBe(0);
     expect(s.guide.targetRing.visible).toBe(false);
   });
 
-  it('highlights the end and shows the buildable line when the cursor is over it', () => {
+  it('shows the buildable line when the cursor is over the end', () => {
     const s = setup();
-    s.show(null);
-    const calm = s.guide.endRing.scale.x;
     s.show({ x: s.end.x + 1, z: s.end.z });
-    expect(s.guide.endRing.scale.x).toBeGreaterThan(calm);
-    expect(hex(colorOf(s.guide.endRing))).toBe(hex(INK.validHot));
     expect(ribbonCount(s.guide)).toBe(HOVER_LINE * 2 * 6);
   });
 
@@ -161,7 +155,6 @@ describe('SurveyGuide: digging and completion', () => {
     s.game.approveSurvey();
     s.show(null);
     const start = s.guide.flagCount;
-    expect(s.guide.endRing.visible).toBe(false);
     expect(s.guide.targetRing.visible).toBe(false);
     expect(start).toBeGreaterThan(8);
     for (let i = 0; i < 8; i++) s.game.update(0.25);
@@ -171,7 +164,6 @@ describe('SurveyGuide: digging and completion', () => {
     finishDig(s.game);
     s.show(null);
     expect(s.guide.flagCount).toBe(0);
-    expect(s.guide.endRing.visible).toBe(true);
   });
 
   it('hides the survey tool while water is in the canal, but keeps the dock marked', () => {
@@ -179,7 +171,6 @@ describe('SurveyGuide: digging and completion', () => {
     dig(s.game, s.map.route.slice(0, 12));
     s.game.toggleLock();
     s.show(null);
-    expect(s.guide.endRing.visible).toBe(false);
     expect(s.guide.dockRing.visible).toBe(true);
   });
 
@@ -459,15 +450,6 @@ describe('SurveyGuide: gravity guides and marker size', () => {
     expect(scaleOf(big.guide.poles)).toBeCloseTo(scaleOf(small.guide.poles) * 2);
     expect(scaleOf(big.guide.marks)).toBeCloseTo(scaleOf(small.guide.marks) * 2);
     expect(scaleOf(big.guide.pennants)).toBeCloseTo(scaleOf(small.guide.pennants) * 2);
-  });
-
-  it('scales the canal end ring with the marker size too', () => {
-    const small = setup();
-    const big = setup();
-    big.cfg.survey.markerSize = 2.5;
-    small.show(null);
-    big.show(null);
-    expect(big.guide.endRing.scale.x / small.guide.endRing.scale.x).toBeCloseTo(2.5, 1);
   });
 });
 

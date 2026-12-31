@@ -202,6 +202,19 @@ async function stillOnScreen(page: Page, p: Pt, lift = 0): Promise<Screen> {
   return s;
 }
 
+/** Where the canal end's ring is on screen. It floats, so this is not where the ground is. */
+const ringOnScreen = async (page: Page): Promise<Screen> => {
+  await stillOnScreen(page, (await points(page)).end!);
+  const s = await page.evaluate(() => window.__canalBoat!.ringOnScreen?.());
+  return (s ?? toScreen(page, (await points(page)).end!)) as Screen;
+};
+
+/** Move the mouse onto the canal end's ring. */
+const moveToRing = async (page: Page) => {
+  const s = await ringOnScreen(page);
+  await page.mouse.move(s.x, s.y, { steps: 15 });
+};
+
 const click = async (page: Page) => {
   await page.mouse.down();
   await page.mouse.up();
@@ -258,7 +271,7 @@ const steps: Step[] = [
     run: async ({ page }) => {
       const { end, route } = await points(page);
       await bringIntoView(page, [end!, route[FIRST_AIM]!]);
-      await moveTo(page, end!);
+      await moveToRing(page);
     },
     check: async (_a, { page }) => [
       check('pointer cursor over the canal end', (await cursorStyle(page)) === 'pointer'),
@@ -355,7 +368,7 @@ const steps: Step[] = [
       const { end, village } = await points(page);
       await wheel(page, 300, 3);
       await bringIntoView(page, [end!, village]);
-      await moveTo(page, end!);
+      await moveToRing(page);
       await click(page);
       await moveTo(page, village);
     },
@@ -391,7 +404,7 @@ const steps: Step[] = [
       const target = acrossPath(p);
       await wheel(page, -300, 4);
       await bringIntoView(page, [p.end!, target]);
-      await moveTo(page, p.end!);
+      await moveToRing(page);
       await click(page);
       await moveTo(page, target);
     },
@@ -450,7 +463,7 @@ const steps: Step[] = [
     run: async ({ page }) => {
       const { end, dock } = await points(page);
       await bringIntoView(page, [end!, dock]);
-      await moveTo(page, end!);
+      await moveToRing(page);
       await click(page);
       await moveTo(page, dock);
     },
@@ -838,8 +851,7 @@ const phoneSteps: Step[] = [
     expect:
       'The canal end is picked up: the land the line can reach fades to a parchment wash bounded by inked turning circles, with a short straight survey line ahead of the end, plain at a glance (survey AC-17, AC-19).',
     run: async ({ page }) => {
-      const { end } = await points(page);
-      await (await fingers(page)).tap(await toScreen(page, end!));
+      await (await fingers(page)).tap(await ringOnScreen(page));
     },
     check: (after) => [
       phaseIs(after, 'surveying'),

@@ -73,6 +73,7 @@ declare global {
       /** Missing from builds older than the hook: the playthrough then runs in real time. */
       setTimeScale?: (n: number) => void;
       toggleLock?: () => string;
+      ringOnScreen?: () => { x: number; y: number } | null;
       toScreen?: (
         x: number,
         z: number,

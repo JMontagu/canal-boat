@@ -21,6 +21,10 @@ function setup(seed = 7) {
   const host: TouchHost = {
     ground: (s) => toGround(s),
     screen: (p) => toScreen(p),
+    ring: () => {
+      const at = game.site.path.end;
+      return at ? toScreen(at) : null;
+    },
     hitsLockOrBoat: (s) => {
       const at = toScreen(lock);
       return Math.hypot(s.x - at.x, s.y - at.y) < 12;
@@ -86,11 +90,49 @@ describe('TouchInput: picking up the canal end', () => {
     expect(s.game.phase).toBe('surveying');
   });
 
-  it('a touch held too long is not a tap', () => {
+  it('survey AC-31: a press does nothing until it is released, however long it is held', () => {
     const s = setup();
     s.touch.down(1, C, 10);
-    s.touch.up(1, C, 10 + s.cfg.survey.tapTime + 0.1);
     expect(s.game.phase).toBe('idle');
+    expect(s.touch.pressing).toBe(true);
+    s.touch.up(1, C, 20);
+    expect(s.game.phase).toBe('surveying');
+    s.touch.down(1, C, 30);
+    expect(s.game.phase).toBe('surveying');
+    s.touch.up(1, C, 40);
+    expect(s.game.phase).toBe('idle');
+  });
+
+  it('survey AC-32: sliding off the ring abandons the press, and the finger pans or aims', () => {
+    const s = setup();
+    const off = { x: C.x + s.cfg.survey.touchSnap + 10, y: C.y };
+    const on = { x: off.x + 20, y: C.y };
+    s.slide([C, off, on, C]);
+    expect(s.game.phase).toBe('idle');
+    expect(s.host.drag).toHaveBeenCalledWith(off, on);
+    pickUp(s);
+    s.slide([C, s.under(s.ahead(9)), s.under(s.ahead(12))]);
+    expect(s.game.phase).toBe('surveying');
+    expect(s.game.survey?.target.x).toBeCloseTo(s.ahead(12).x);
+  });
+
+  it('survey AC-32: a second finger, an interruption or Esc abandons the press', () => {
+    const interrupts: Array<(s: ReturnType<typeof setup>) => void> = [
+      (s) => s.touch.down(2, { x: 50, y: 50 }, 1),
+      (s) => s.touch.cancel(1),
+      (s) => s.touch.abandonPress(),
+    ];
+    for (const interrupt of interrupts) {
+      for (const surveying of [false, true]) {
+        const s = setup();
+        if (surveying) pickUp(s);
+        s.touch.down(1, C, 1);
+        interrupt(s);
+        expect(s.touch.pressing).toBe(false);
+        s.touch.up(1, C, 1.1);
+        expect(s.game.phase).toBe(surveying ? 'surveying' : 'idle');
+      }
+    }
   });
 });
 

@@ -250,3 +250,8 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   ![The boat under way, with its wake on the water](docs/changelog/boat-wake.jpg)
 
 - The undo scrap (and Z) now also closes the weir, draining the canal. The opening controls hint is gone.
+- The canal end is now a brass ring floating in a golden glow. Press and release it to start a
+  survey: it sinks and turns to ink. Press it again to cancel; slide off before letting go to
+  back out.
+
+  ![The brass ring floating at the canal end](docs/changelog/canal-end-ring.jpg)

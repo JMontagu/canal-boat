@@ -662,8 +662,9 @@ describe('Game: the outflow canal', () => {
 
   it('does not let a survey run alongside or across the outflow canal', () => {
     const { game, map, cfg } = makeGame(7);
-    dig(game, map.route);
-    expect(game.site.connectedToDock).toBe(true);
+    // Just short of the dock: once joined there is no end left to survey from.
+    dig(game, map.route.slice(0, map.route.length - 14));
+    expect(game.site.connectedToDock).toBe(false);
     const target = map.outflow[24] as { x: number; z: number };
     game.beginSurvey(game.site.path.end as { x: number; z: number });
     const plan = game.updateSurvey(target);

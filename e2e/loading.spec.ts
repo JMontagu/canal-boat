@@ -193,10 +193,7 @@ test('look-and-feel AC-21: the game can be played as the fade starts', async ({ 
   await page.keyboard.press('Space');
   // A click at the canal end, through the fading screen, picks it up.
   await page.waitForFunction(() => window.__canalBoat!.state().lock === 'closed');
-  const end = await page.evaluate(() => {
-    const p = window.__canalBoat!.points().end!;
-    return window.__canalBoat!.toScreen(p.x, p.z);
-  });
+  const end = (await page.evaluate(() => window.__canalBoat!.ringOnScreen()))!;
   await page.mouse.click(end.x, end.y);
   expect((await state(page)).phase).toBe('surveying');
   await expect(page.locator('#loading')).toHaveCount(1);
