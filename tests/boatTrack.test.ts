@@ -57,7 +57,7 @@ const CASES = [
 /** The angles at which the hull keeps off the quay and the lining (AC-15). */
 const CLEAR = CASES.filter(([side, degrees]) => degrees <= (side === 'quay' ? 20 : 50));
 
-const { length, pivot } = DEFAULT_CONFIG.boat;
+const { length, pivot, rudderMax } = DEFAULT_CONFIG.boat;
 
 describe('the boat’s track at the dock', () => {
   it('runs through the dock and on along the outflow', () => {
@@ -88,27 +88,31 @@ describe('the boat’s track at the dock', () => {
     const v = new THREE.Vector3();
     for (const [side, degrees] of CLEAR) {
       const { at, dockAt } = measured(approachFrom(side, degrees));
-      for (let mid = dockAt - 16; mid < dockAt + 8; mid += 0.2) {
-        const pose = poseOn(at, mid + length / 2, length, pivot);
-        boat.place(pose.pt, 0, pose.dir, 0);
-        boat.group.updateMatrixWorld(true);
-        boat.group.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return;
-          const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
-          for (let k = 0; k < pos.count; k++) {
-            v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
-            // Downstream of the dock, and toward the quay.
-            const along = v.x;
-            const toQuay = v.x * SIDE.x + v.z * SIDE.z;
-            // The fenders, the cap a little beyond them, and the outflow's stone.
-            const clear =
-              (Math.abs(along) > 2.9 || toQuay < 2.1) &&
-              (Math.abs(along) > 3.65 || toQuay < 2.15) &&
-              (along < 0 || Math.abs(toQuay) < 1.39);
-            if (!clear)
-              expect.fail(`${side} ${degrees}: ${along.toFixed(2)}, ${toQuay.toFixed(2)}`);
-          }
-        });
+      // Wherever the rudder swings (AC-19).
+      for (const over of [-1, 0, 1]) {
+        boat.setRudder((over * rudderMax * Math.PI) / 180);
+        for (let mid = dockAt - 16; mid < dockAt + 8; mid += 0.2) {
+          const pose = poseOn(at, mid + length / 2, length, pivot);
+          boat.place(pose.pt, 0, pose.dir, 0);
+          boat.group.updateMatrixWorld(true);
+          boat.group.traverse((o) => {
+            if (!(o instanceof THREE.Mesh)) return;
+            const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+            for (let k = 0; k < pos.count; k++) {
+              v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+              // Downstream of the dock, and toward the quay.
+              const along = v.x;
+              const toQuay = v.x * SIDE.x + v.z * SIDE.z;
+              // The fenders, the cap a little beyond them, and the outflow's stone.
+              const clear =
+                (Math.abs(along) > 2.9 || toQuay < 2.1) &&
+                (Math.abs(along) > 3.65 || toQuay < 2.15) &&
+                (along < 0 || Math.abs(toQuay) < 1.39);
+              if (!clear)
+                expect.fail(`${side} ${degrees}: ${along.toFixed(2)}, ${toQuay.toFixed(2)}`);
+            }
+          });
+        }
       }
     }
   });

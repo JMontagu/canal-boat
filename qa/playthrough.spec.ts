@@ -978,3 +978,72 @@ test('QA close-up of a bridge going up, seed 7', async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, 'finished.jpg') });
 });
+
+/**
+ * The boat on a sharp bend, its stern swung out and its rudder over, from the default camera and
+ * close up (boat-and-completion AC-20). Seed 7's own route bends too gently to show it.
+ */
+test('QA the boat taking a sharp bend, seed 7', async ({ page }) => {
+  test.skip(!!process.env.QA_APP_DIR, 'only for this checkout’s boat');
+  await page.setViewportSize(VIEW);
+  await page.addInitScript(
+    (seed) =>
+      localStorage.setItem(
+        'canal-boat-alpha-config',
+        JSON.stringify({ map: { seed }, camera: { inputMode: 'mouse' }, path: { enabled: false } }),
+      ),
+    SEED,
+  );
+  await page.goto('/');
+  await page.waitForFunction(
+    () => window.__canalBoat !== undefined && !document.getElementById('loading'),
+    undefined,
+    { timeout: 60_000 },
+  );
+  const shots = path.join(outDir, 'bend');
+  fs.mkdirSync(shots, { recursive: true });
+  const { route } = await points(page);
+  // On along the route a little, then hard round to one side.
+  const [a, b] = [route[0]!, route[12]!];
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  const [dx, dz] = [(b.x - a.x) / len, (b.z - a.z) / len];
+  const side = (on: number, out: number) => ({
+    x: b.x + dx * on - dz * out,
+    z: b.z + dz * on + dx * out,
+  });
+  const targets = [b, side(6, 10), side(4, 22)];
+  for (const to of targets) {
+    await page.evaluate((p) => {
+      window.__canalBoat!.survey!(p.x, p.z);
+      window.__canalBoat!.setTimeScale!(16);
+      window.__canalBoat!.approve!();
+    }, to);
+    await fastWait(page, `window.__canalBoat.state().phase === 'idle'`, 120_000);
+  }
+  await page.evaluate(() => {
+    window.__canalBoat!.setTimeScale!(1);
+    window.__canalBoat!.toggleLock!();
+  });
+  // Going into the bend, and well round it: slowed as soon as the rudder is that far over.
+  for (const [name, over] of [
+    ['entering', 0.15],
+    ['round', 0.5],
+  ] as const) {
+    await page.waitForFunction(
+      (least) => {
+        const hit = Math.abs(Number(window.__canalBoat!.state().rudder)) >= least;
+        if (hit) window.__canalBoat!.setTimeScale!(0.1);
+        return hit;
+      },
+      over,
+      { timeout: 120_000 },
+    );
+    await page.screenshot({ path: path.join(shots, `${name}.jpg`) });
+    await page.mouse.wheel(0, -2000);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(shots, `${name}-close.jpg`) });
+    await page.mouse.wheel(0, 2000);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.__canalBoat!.setTimeScale!(1));
+  }
+});

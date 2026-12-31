@@ -72,6 +72,7 @@ declare global {
       approve?: () => boolean;
       /** Missing from builds older than the hook: the playthrough then runs in real time. */
       setTimeScale?: (n: number) => void;
+      toggleLock?: () => string;
       toScreen?: (
         x: number,
         z: number,

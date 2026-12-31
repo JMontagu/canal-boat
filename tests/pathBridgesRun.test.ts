@@ -116,10 +116,12 @@ describe('the boat under the bridges of 12 seeds', () => {
         for (let mid = near - 8; mid <= near + 8; mid += 0.25) {
           run.boat.s = mid + cfg.boat.length / 2;
           const pose = run.boatPose();
-          for (const [roll, pitch] of [
-            [-1, -1],
-            [1, 1],
+          for (const [roll, pitch, over] of [
+            [-1, -1, -1],
+            [1, 1, 1],
+            [1, 1, -1],
           ] as const) {
+            boat.setRudder((over * DEFAULT_CONFIG.boat.rudderMax * Math.PI) / 180);
             boat.place(pose.pt, b.level, pose.dir, 0);
             boat.group.position.y += BOAT_SWAY.bob;
             inner.rotation.set(pitch * BOAT_SWAY.pitch, 0, roll * BOAT_SWAY.roll);

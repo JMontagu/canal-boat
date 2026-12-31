@@ -41,6 +41,12 @@ export interface Config {
     beam: number;
     /** How far along the hull from the bow it turns about, as a fraction: 0.5 is its middle. */
     pivot: number;
+    /** The furthest the rudder goes over to either side, in degrees. */
+    rudderMax: number;
+    /** How much larger than life the rudder's swing is on a gentle bend: 1 is true to life. */
+    rudderSwing: number;
+    /** How far the boat travels between the rudder starting to move and its heading changing. */
+    rudderLead: number;
   };
   survey: {
     /** Size of the survey stakes, tags and rings, as a multiple. */
@@ -247,6 +253,9 @@ export const DEFAULT_CONFIG: Config = {
     length: 9,
     beam: 1.6,
     pivot: 0.33,
+    rudderMax: 35,
+    rudderSwing: 1.5,
+    rudderLead: 1,
   },
   survey: {
     markerSize: 1,

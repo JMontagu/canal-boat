@@ -83,7 +83,7 @@ export function boatScene(): StudioScene {
 }
 
 /** The furthest the rudder goes over to either side. */
-const HARD_OVER = THREE.MathUtils.degToRad(35);
+const HARD_OVER = THREE.MathUtils.degToRad(DEFAULT_CONFIG.boat.rudderMax);
 /** Where the three boats of the rudder sheet lie along the canal, and how far each rudder is over. */
 const RUDDERS = [
   ['middle', 'In the middle', -24, 0],
