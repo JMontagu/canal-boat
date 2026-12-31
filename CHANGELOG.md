@@ -242,3 +242,9 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 
 - The boat has a little weathered paint: a red oxide rim on its cabin roof and an ochre band on its
   tiller. Its rudder is darker where the water wets it.
+- The boat now marks the water: a band of shade round its hull, a faint wake from either side of the
+  rudder, a small ripple at the bow and stirred water with glints behind. A little after it passes,
+  slow swells rise and fall against both banks, and under bridges against the towpath. New settings:
+  `boat.wake`, `wakeLength`, `wakeLinger`, `waterline`.
+
+  ![The boat under way, with its wake on the water](docs/changelog/boat-wake.jpg)
