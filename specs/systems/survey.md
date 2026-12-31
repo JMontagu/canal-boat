@@ -107,14 +107,14 @@ shortcuts, and nothing needs them.
   - Only a line that can be dug gets a seal. A blocked or out-of-reach line shows its ochre or
     cinnabar ink and has nothing to press.
   - Placing the plan again moves the seal to the new end. Cancelling the survey takes it away.
-  - It is pressed by the same rules as the canal end. **Held down**, the wax squashes gently and
-    nothing is dug. **Released on it**, after any length of hold, it approves the line at once.
-    **Abandoned**, it swells back to a blank dollop, with no sound, and the plan stays placed; a
+  - It is pressed by the same rules as the canal end. **Held down**, the wax gives gently and shows the stamp, an embossed crossed spade and pick,
+    the navvies' tools, with no words. Nothing is dug. **Released on it**, after any length of hold, it approves the line at once.
+    **Abandoned**, it goes back to a blank dollop, with no sound, and the plan stays placed; a
     finger that slid off goes on to aim the line.
-  - Once approved, the wax takes an embossed stamp: a crossed spade and pick, the navvies' tools,
-    with no words. It shows for long enough to be read, then the seal fades away as the
-    crew sets to work, whether they start by clearing trees or by digging. This is only a look: it
-    never delays the crew, and undo does not wait for it.
+  - Once approved, the wax keeps the stamp. It shows for long enough to be read, then sinks into
+    the dirt and is gone, leaving the spade and pick printed in the ground. The print stays while
+    the crew clears and digs toward it, and goes when the digging reaches it, or if the line is
+    undone before then. This is only a look: it never delays the crew, and undo does not wait for it.
   - A seal is used once. Undoing the line does not bring it back: the ring returns to the earlier
     canal end, and the next plan gets a fresh seal.
   - A plan placed on the dock gets its seal there. This is apart from the seal the dock is given
@@ -298,6 +298,12 @@ both inputs teach the same game.
 - [x] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
       every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts` › "survey AC-34…" tests; QA playthrough screenshots)
 
+- [x] AC-35: A held press on the seal shows the stamp; abandoning it leaves plain wax; releasing
+      keeps the stamp. (check: `tests/sealImprint.test.ts` › "survey AC-35…")
+- [x] AC-36: An approved seal leaves its print in the ground, which stays until the digging
+      reaches it, and goes if the line is undone. (check: `tests/sealImprint.test.ts` ›
+      "survey AC-36…")
+
 ## Tuning
 
 `survey.markerSize`, `endSnap`, `dockSnap`, `flagSpacing`, `gravity`, `gravityRange`, `deadAngle`,
@@ -392,6 +398,9 @@ gone). Both are read each frame, so a live change shows at once.
 - 2026-12-31: Requested at the studio review. The canal end's ring is brass with a golden shimmer
   while it waits, to tie it to the dock's beam, and floats level with the banks, where it is plain to
   see. Pressed, it sinks and turns to ink on parchment, the look of the survey it starts.
+
+- 2026-12-31: After a playtest: the stamp shows while the seal is held, and the wax sinks into the
+  dirt leaving its print until the diggers reach it.
 
 ## Open questions
 

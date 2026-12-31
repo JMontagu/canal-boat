@@ -399,9 +399,9 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'seal',
     title: 'The wax seal',
     notes:
-      'The seal at the far end of a placed line: a blank dollop of crimson wax, squashed while ' +
-      'held. Released, it takes a crossed spade and pick, then fades away, all in ' +
-      `${DEFAULT_CONFIG.survey.sealFade} s. ${DEFAULT_CONFIG.survey.sealSize} units across.`,
+      'The seal at the far end of a placed line: a blank dollop of crimson wax. Held, it shows a ' +
+      'crossed spade and pick. Released, it keeps the stamp and sinks into the dirt, leaving its ' +
+      `print until the diggers reach it. ${DEFAULT_CONFIG.survey.sealSize} units across.`,
     build: sealScene,
   },
   {

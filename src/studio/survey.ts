@@ -9,6 +9,7 @@ import { SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
 import type { View } from '../view/view';
 import { WaxSeal } from '../view/waxSeal';
+import { SealImprint } from '../view/sealImprint';
 import { view } from './earth';
 import { flatSite } from './flatSite';
 import { MEADOW } from './land';
@@ -34,12 +35,18 @@ export function sealScene(): StudioScene {
   const y = MEADOW + 0.04;
   const T = cfg.survey.sealFade;
   const states = [
-    { x: -6, squash: 0, age: null },
-    { x: -3, squash: 1, age: null },
+    { x: -9, squash: 0, age: null },
+    { x: -4.5, squash: 1, age: null },
     { x: 0, squash: 0, age: T * 0.3 },
-    { x: 3, squash: 0, age: T * 0.72 },
-    { x: 6, squash: 0, age: T * 0.88 },
+    { x: 4.5, squash: 0, age: T * 0.8 },
   ];
+  // What is left once the wax has gone into the ground.
+  const print = new SealImprint({ hm: flat.site.hm, path: { samples: [] } }, () => ({
+    x: 9,
+    z: 4,
+  }));
+  flat.group.add(print.mesh);
+  flat.views.push(print);
   for (const { x, squash, age } of states) {
     const seal = new WaxSeal(() => ({
       at: { x, z: 4 },
@@ -48,6 +55,7 @@ export function sealScene(): StudioScene {
     }));
     seal.squash = squash;
     seal.age = age;
+    seal.bite = squash > 0 || age !== null ? 1 : 0;
     flat.group.add(seal.group);
     flat.views.push(seal);
   }
@@ -93,11 +101,11 @@ export function sealScene(): StudioScene {
     focus: { center: new THREE.Vector3(0, MEADOW, 4), radius: 8 },
     outdoors: 'own-land',
     cameras: [
-      one('blank', 'Blank', -6),
-      one('held', 'Held down', -3),
-      view('stamped', 'Released: stamped', [0, 0.2, 4], [0.01, 3.4, 5.4]),
-      one('fading', 'Fading', 3),
-      one('faint', 'Nearly gone', 6),
+      one('blank', 'Blank', -9),
+      one('held', 'Held down', -4.5),
+      view('stamped', 'Released: stamped', [0, 0.2, 4], [0.01, 4.6, 6.2]),
+      one('fading', 'Sinking into the dirt', 4.5),
+      view('print', 'The print left behind', [9, 0, 4], [9.01, 4.6, 7]),
       view('line', 'Ending a line; the dock’s own seal beyond', [2.5, 0, -6], [3, 9, 1]),
       view('game-default', 'In game: default view (70 units)', [0, 0, 0], [46, 38, 37]),
       view('game-closest', 'In game: closest zoom (8 units)', [0, 0, 4], [5.3, 4.3, 8.2]),

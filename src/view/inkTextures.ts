@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/noise';
+import { edgeAt, emblemAt } from './sealShape';
 
 /**
  * Hand-drawn marks for the survey overlay, painted on a canvas. They are white or grey on a
@@ -680,6 +681,39 @@ export function brassRingTexture(): THREE.CanvasTexture | null {
     };
     strokes('#4a300a', 10);
     strokes(brass, 0);
+  });
+}
+
+/**
+ * The seal's print in the earth: a shallow round hollow with the crossed spade and pick pressed
+ * into it, darker, each edge catching the light below.
+ */
+export function sealImprintTexture(): THREE.CanvasTexture | null {
+  return paint(256, (ctx, s) => {
+    const img = ctx.createImageData(s, s);
+    const mark = (x: number, y: number): number => emblemAt(x / 1.2, y / 1.2);
+    for (let py = 0; py < s; py++) {
+      for (let px = 0; px < s; px++) {
+        const x = ((px / (s - 1)) * 2 - 1) * 1.12;
+        const y = (1 - (py / (s - 1)) * 2) * 1.12;
+        const rho = Math.hypot(x, y) / edgeAt(Math.atan2(-y, x));
+        const inside = Math.min(1, Math.max(0, (1 - rho) / 0.08));
+        const rim = Math.max(0, 1 - Math.abs(rho - 0.86) / 0.09);
+        const m = mark(x, y);
+        const lit = Math.max(0, mark(x, y + 0.05) - m);
+        let rgb = [112, 82, 48];
+        let alpha = 0.6 * inside;
+        const over = (colour: number[], k: number): void => {
+          rgb = rgb.map((v, i) => v + (colour[i]! - v) * k);
+          alpha = alpha + (1 - alpha) * k;
+        };
+        over([66, 45, 24], rim * 0.8 * inside);
+        over([44, 28, 14], m * 0.95);
+        over([214, 184, 130], lit * 0.8);
+        img.data.set([rgb[0]!, rgb[1]!, rgb[2]!, alpha * 255], (py * s + px) * 4);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
   });
 }
 

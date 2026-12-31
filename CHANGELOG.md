@@ -260,3 +260,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   Press it, or click the same spot again, to approve: it takes a spade-and-pick stamp and fades.
 
   ![The wax seal at the end of a placed line, on a phone](docs/changelog/wax-seal.jpg)
+
+- Holding the wax seal shows its spade-and-pick stamp. On release the wax sinks away and leaves
+  the stamp printed in the dirt until the diggers reach it.
