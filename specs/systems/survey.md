@@ -113,8 +113,7 @@ shortcuts, and nothing needs them.
     finger that slid off goes on to aim the line.
   - Once approved, the wax keeps the stamp. It shows for long enough to be read, then sinks into
     the dirt and is gone, leaving the spade and pick printed in the ground. The print stays while
-    the crew clears and digs toward it, and goes when the digging reaches it, or if the line is
-    undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
+    the crew clears and digs toward it, and goes as soon as the digging cuts into it, or if the line is undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
     gone.
   - A seal is used once. Undoing the line does not bring it back: the ring returns to the earlier
     canal end, and the next plan gets a fresh seal.
@@ -301,8 +300,8 @@ both inputs teach the same game.
 
 - [x] AC-35: A held press on the seal shows the stamp; abandoning it leaves plain wax; releasing
       keeps the stamp. (check: `tests/sealImprint.test.ts` › "survey AC-35…")
-- [x] AC-36: An approved seal leaves its print in the ground, which stays until the digging
-      reaches it, and goes if the line is undone. (check: `tests/sealImprint.test.ts` ›
+- [x] AC-36: An approved seal leaves its print in the ground, which stays until the digging cuts into it, never lying over the canal, and goes if the line is
+      undone. (check: `tests/sealImprint.test.ts` ›
       "survey AC-36…")
 
 ## Tuning

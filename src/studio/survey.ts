@@ -41,7 +41,7 @@ export function sealScene(): StudioScene {
     { x: 4.5, squash: 0, age: T * 0.8 },
   ];
   // What is left once the wax has gone into the ground.
-  const print = new SealImprint({ hm: flat.site.hm, path: { samples: [] } }, () => ({
+  const print = new SealImprint(flat.site.hm, () => ({
     x: 9,
     z: 4,
   }));

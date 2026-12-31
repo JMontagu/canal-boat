@@ -153,7 +153,7 @@ function build(): void {
   scene.add(ring.group);
   seal = new WaxSeal(sealLook);
   scene.add(seal.group);
-  imprint = new SealImprint(game.site, () => (sealed?.state === 'approved' ? sealed.at : null));
+  imprint = new SealImprint(game.site.hm, () => (sealed?.state === 'approved' ? sealed.at : null));
   scene.add(imprint.mesh);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;
