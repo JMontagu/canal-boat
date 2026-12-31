@@ -77,6 +77,8 @@ export class ReachWash implements View {
   hold: ReachHold | null = null;
   /** The last end held, kept so the wash fades out where it was. */
   private shown: ReachHold | null = null;
+  /** The line has just been approved: the wash shows no more than this as it fades. */
+  linger = 0;
   private readonly map = washTexture();
 
   constructor(terrain: THREE.BufferGeometry) {
@@ -125,8 +127,12 @@ export class ReachWash implements View {
     if (this.hold) this.shown = this.hold;
     const goal = this.hold ? 1 : 0;
     const step = survey.reachFade > 0 ? frame.dt / survey.reachFade : 1;
-    this.amount =
-      goal > this.amount ? Math.min(goal, this.amount + step) : Math.max(goal, this.amount - step);
+    if (!this.hold && this.linger > 0) this.amount = Math.min(this.amount, this.linger);
+    else
+      this.amount =
+        goal > this.amount
+          ? Math.min(goal, this.amount + step)
+          : Math.max(goal, this.amount - step);
     this.mesh.visible = this.amount > 0 && this.shown !== null;
     if (!this.mesh.visible || !this.shown) return;
     const u = this.material.uniforms;

@@ -79,6 +79,8 @@ export class WaxSeal implements View {
   squash = 0;
   /** Seconds since it was released on, or null while it has not been. */
   age: number | null = null;
+  /** While the wax is going, how much of it is left to see, from 1 to 0; otherwise 0. */
+  lingering = 0;
   /** How far the stamp is pressed in, from 0 to 1. */
   bite = 0;
   private readonly geo = new THREE.BufferGeometry();
@@ -126,13 +128,14 @@ export class WaxSeal implements View {
     }
     // Once released on, it stays where it was to the end, whatever becomes of the survey.
     const fading = this.age !== null && this.age < total;
+    const gone = this.age === null ? 0 : Math.max(0, (this.age / total - FADE_AT) / (1 - FADE_AT));
+    const sink = Math.min(1, gone);
+    this.lingering = fading ? 1 - sink : 0;
     this.group.visible = this.age === null ? look !== null : fading;
     if (!this.group.visible) return;
     if (look) this.group.position.set(look.at.x, look.y, look.at.z);
     const r = cfg.survey.sealSize / 2;
     const s = this.age === null ? this.squash : 0;
-    const gone = this.age === null ? 0 : Math.max(0, (this.age / total - FADE_AT) / (1 - FADE_AT));
-    const sink = Math.min(1, gone);
     // Held, it gives a little; going, it flattens into the ground.
     this.group.scale.set(
       r * (1 + 0.08 * s),

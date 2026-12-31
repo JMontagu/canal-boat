@@ -332,6 +332,7 @@ function ringLook(): CanalEndLook | null {
     held: press.held === 'ring' || touch.pressing === 'ring',
     surveying: game.phase === 'surveying',
     hot: overRing,
+    fading: seal.lingering,
     revision: game.site.revision,
   };
 }
@@ -709,6 +710,10 @@ function advance(elapsed: number, draw = true): void {
   // While the end is held on touch, the land the line can reach is washed in parchment.
   world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
+  // The seal first: the survey's overlay fades as its wax goes.
+  seal.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
+  guideState.linger = seal.lingering;
+  world.reach.linger = seal.lingering;
   const { camera } = rig;
   camera.updateMatrixWorld();
   sight.setFromProjectionMatrix(
@@ -724,7 +729,6 @@ function advance(elapsed: number, draw = true): void {
   }
   guide.update(guideState, cfg, time);
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
-  seal.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   imprint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(

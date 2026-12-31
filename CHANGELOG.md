@@ -264,3 +264,4 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - Holding the wax seal shows its spade-and-pick stamp. On release the wax sinks away, the crew starts
   digging once it has gone, and it leaves the stamp printed in the dirt until
   the diggers cut into it.
+- The survey line and its washes now fade away with the wax seal instead of vanishing at once.

@@ -114,7 +114,8 @@ shortcuts, and nothing needs them.
   - Once approved, the wax keeps the stamp. It shows for long enough to be read, then sinks into
     the dirt and is gone, leaving the spade and pick printed in the ground. The print stays while
     the crew clears and digs toward it, and goes as soon as the digging cuts into it, or if the line is undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
-    gone.
+    gone. The survey's ink and washes (the line, the turning circles, the reach wash and the ring at
+    the canal end) fade away in step with the wax.
   - A seal is used once. Undoing the line does not bring it back: the ring returns to the earlier
     canal end, and the next plan gets a fresh seal.
   - A plan placed on the dock gets its seal there. This is apart from the seal the dock is given
@@ -303,6 +304,9 @@ both inputs teach the same game.
 - [x] AC-36: An approved seal leaves its print in the ground, which stays until the digging cuts into it, never lying over the canal, and goes if the line is
       undone. (check: `tests/sealImprint.test.ts` ›
       "survey AC-36…")
+
+- [x] AC-37: After approval the survey's overlay fades out in step with the wax, gone when it is.
+      (check: `tests/press.test.ts` › "survey AC-37…")
 
 ## Tuning
 

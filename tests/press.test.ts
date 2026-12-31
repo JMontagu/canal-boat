@@ -1,4 +1,6 @@
+import type * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { SurveyGuide } from '../src/view/surveyGuide';
 import type { Pt } from '../src/core/heightmap';
 import { endUsable, Press, ringPress, sealPress } from '../src/ui/press';
 import { guideStateFor } from '../src/view/guideState';
@@ -134,6 +136,25 @@ describe('the placed line and its seal', () => {
     expect(game.site.path.length).toBe(dug);
     for (let t = 0; t < 1; t += 0.05) game.update(0.05);
     expect(game.site.path.length).toBeGreaterThan(dug);
+  });
+
+  it('survey AC-37: an approved line fades from the ground with its wax', () => {
+    const { game, cfg, ahead } = setup();
+    const guide = new SurveyGuide(game.site.hm);
+    game.beginSurvey(game.site.path.end as Pt);
+    game.placeSurveyAt(ahead(12));
+    guide.update(guideStateFor(game, null), cfg, 0);
+    const [wash, ink] = guide.group.children as THREE.Mesh[];
+    const drawn = ink!.geometry.drawRange.count;
+    const full = (ink!.material as THREE.Material).opacity;
+    game.approveSurvey(cfg.survey.sealFade);
+    guide.update({ ...guideStateFor(game, null), linger: 0.5 }, cfg, 0);
+    expect(ink!.geometry.drawRange.count).toBe(drawn);
+    expect((ink!.material as THREE.Material).opacity).toBeCloseTo(full / 2);
+    expect(wash!.geometry.drawRange.count).toBeGreaterThan(0);
+    guide.update({ ...guideStateFor(game, null), linger: 0 }, cfg, 0);
+    expect(ink!.geometry.drawRange.count).toBe(0);
+    expect((ink!.material as THREE.Material).opacity).toBeCloseTo(full);
   });
 
   it('survey AC-3: the seal takes the place of the last stake and the target ring', () => {
