@@ -3,9 +3,9 @@ import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import { Heightmap } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
 import { shapeGround } from '../core/earthworks';
-import { compassRingTexture } from '../view/inkTextures';
+import { GoalMarker } from '../view/goal';
 import { GrassField } from '../view/grass';
-import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
+import { SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
 import type { View } from '../view/view';
 import { WaxSeal } from '../view/waxSeal';
@@ -106,114 +106,176 @@ export function sealScene(): StudioScene {
   };
 }
 
-type RingStyle = 'today' | 'draped' | 'paper' | 'arrow';
+type RingStyle = 'sheen' | 'glow' | 'sparks';
 
-/** A mock of each ring: inked on a canvas, in the survey's own ink and parchment. */
-function ringMock(style: RingStyle): THREE.CanvasTexture {
+/** Today's ring and cross-hairs struck in brass, edged dark so it reads on grass and on mud. */
+function brassRing(): THREE.CanvasTexture | null {
+  // Tests build every scene with no DOM to paint on.
+  if (typeof document === 'undefined') return null;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const c = size / 2;
-  const ink = `#${INK.valid.getHexString()}`;
-  const paper = `#${INK.parchment.getHexString()}`;
-  const circle = (r: number): void => {
-    ctx.beginPath();
-    ctx.arc(c, c, r * size, 0, Math.PI * 2);
-  };
-  ctx.fillStyle = paper;
-  circle(0.48);
-  ctx.fill();
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
+  const brass = ctx.createLinearGradient(0, 0, size, size);
+  for (const [at, colour] of [
+    [0, '#c8922a'],
+    [0.3, '#ffe9a6'],
+    [0.5, '#d9a63c'],
+    [0.72, '#ffdf8a'],
+    [1, '#b98320'],
+  ] as const)
+    brass.addColorStop(at, colour);
   ctx.lineCap = 'round';
-  ctx.lineWidth = 22;
-  circle(0.455);
-  ctx.stroke();
-  ctx.lineWidth = 9;
-  circle(0.34);
-  ctx.stroke();
-  if (style === 'arrow') {
-    // A broad inked arrow, pointing the way the canal will go.
-    ctx.beginPath();
-    ctx.moveTo(c, size * 0.23);
-    for (const [x, y] of [
-      [0.67, 0.47],
-      [0.57, 0.47],
-      [0.57, 0.74],
-      [0.43, 0.74],
-      [0.43, 0.47],
-      [0.33, 0.47],
-    ] as const)
-      ctx.lineTo(x * size, y * size);
-    ctx.closePath();
-    ctx.fill();
-  } else {
-    ctx.lineWidth = 16;
+  const strokes = (style: string | CanvasGradient, extra: number): void => {
+    ctx.strokeStyle = ctx.fillStyle = style;
+    for (const [r, w] of [
+      [0.36, 26],
+      [0.27, 12],
+    ] as const) {
+      ctx.lineWidth = w + extra;
+      ctx.beginPath();
+      ctx.arc(c, c, size * r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 20 + extra;
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2;
       ctx.beginPath();
-      ctx.moveTo(c + Math.cos(a) * size * 0.2, c + Math.sin(a) * size * 0.2);
-      ctx.lineTo(c + Math.cos(a) * size * 0.42, c + Math.sin(a) * size * 0.42);
+      ctx.moveTo(c + Math.cos(a) * size * 0.3, c + Math.sin(a) * size * 0.3);
+      ctx.lineTo(c + Math.cos(a) * size * 0.46, c + Math.sin(a) * size * 0.46);
       ctx.stroke();
     }
-    circle(0.07);
+    ctx.beginPath();
+    ctx.arc(c, c, size * 0.04 + extra / 2, 0, Math.PI * 2);
     ctx.fill();
-  }
+  };
+  strokes('#4a300a', 10);
+  strokes(brass, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
 }
 
-/** The ring at a dug canal end, as today and three ways of making it plainer. */
+/** The brass ring, a bright glint sweeping round and across it. */
+function shimmering(map: THREE.Texture | null): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: { uMap: { value: map }, uTime: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vec4 t = texture2D(uMap, vUv);
+        float sweep = fract((vUv.x + vUv.y) * 0.5 - uTime * 0.22);
+        float glint = pow(max(0.0, 1.0 - abs(sweep - 0.5) * 7.0), 2.0);
+        gl_FragColor = vec4(t.rgb + vec3(1.0, 0.92, 0.65) * glint * 0.7, t.a);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** A round blot, strong in the middle and fading to nothing. */
+function softSpot(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0.2, 'rgba(255,255,255,1)');
+  fade.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** The canal end as a floating brass ring, with more or less of the dock's golden light. */
 export function canalEndScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
-  const end = { x: 0, z: 0 };
   const stub = Array.from({ length: 25 }, (_, i) => ({ x: 0, z: 12 - i * 0.5 }));
   const names: Record<RingStyle, string> = {
-    today: 'Today',
-    draped: 'A: same ring, laid over the banks',
-    paper: 'B: on a parchment disc',
-    arrow: 'C: parchment disc with an arrow',
+    sheen: 'F: brass, with a moving glint',
+    glow: 'G: glint and a golden glow',
+    sparks: 'H: glint, glow and the dock’s sparkles',
   };
   const radius = cfg.canal.width / 2 + 0.9;
   const set = (Object.keys(names) as RingStyle[]).map((style, i) => {
-    const x = (i - 1.5) * 26;
+    const x = (i - 1) * 26;
     const p = patch(cfg);
     for (const q of stub) p.site.path.push(q);
     shapeGround(p.site.hm, stub, [], { level: MEADOW, canal: cfg.canal, towpath: cfg.towpath });
     const terrain = new TerrainMesh(p.site.hm);
     const grass = new GrassField(p.site, cfg);
     const group = new THREE.Group();
-    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, 40, 40).rotateX(-Math.PI / 2);
-    const at = geo.getAttribute('position') as THREE.BufferAttribute;
-    const flat = p.site.hm.surfaceAt(end.x, end.z);
-    for (let k = 0; k < at.count; k++) {
-      const under = style === 'today' ? flat : p.site.hm.surfaceAt(at.getX(k), at.getZ(k));
-      at.setY(k, under + 0.14);
-    }
-    const today = style === 'today' || style === 'draped';
+    // Level with the land round it, clear of the towpath.
+    const land = MEADOW + cfg.towpath.height + 0.1;
+    const ring = shimmering(brassRing());
     const mesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({
-        map: today ? compassRingTexture() : ringMock(style),
-        color: today ? INK.valid : 0xffffff,
-        transparent: true,
-        depthWrite: false,
-      }),
+      new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2),
+      ring,
     );
+    mesh.position.y = land;
     mesh.renderOrder = 7;
     group.add(terrain.mesh, grass.group, mesh);
+    const views: View[] = [
+      terrain,
+      grass,
+      {
+        update: (f) => {
+          ring.uniforms.uTime!.value = f.time;
+        },
+      },
+    ];
+    if (style === 'glow') {
+      const glow = new THREE.Mesh(
+        new THREE.PlaneGeometry(radius * 2.6, radius * 2.6).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({
+          map: softSpot(),
+          color: '#ffd27a',
+          opacity: 0.6,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        }),
+      );
+      glow.position.y = land - 0.02;
+      glow.renderOrder = 6;
+      group.add(glow);
+    }
+    if (style === 'sparks') {
+      // The dock's own light once it is reached: glow and sparkles, with no column.
+      const goal = new GoalMarker();
+      group.add(goal.group);
+      views.push({
+        update: (f) => goal.update({ x: 0, y: land - 0.2, z: 0 }, true, false, f.time + 3),
+      });
+    }
     group.position.x = x;
-    const y = flat - MEADOW;
-    return { group, views: [terrain, grass] as View[], style, x, y };
+    return { group, views, style, x, y: land - MEADOW };
   });
+  // The dock's beam, to compare: beyond the middle patch's ring.
+  const beam = new GoalMarker();
+  beam.group.position.set(0, 0, 0);
+  const middle = set[1]!;
   const group = new THREE.Group();
-  group.add(...set.map((p) => p.group));
+  group.add(...set.map((p) => p.group), beam.group);
   return {
     group,
-    views: set.flatMap((p) => p.views),
+    views: [
+      ...set.flatMap((p) => p.views),
+      { update: (f) => beam.update({ x: 7, y: MEADOW, z: -7 }, false, false, f.time + 3) },
+    ],
     focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 8 },
     outdoors: 'own-land',
     cameras: [
@@ -227,6 +289,7 @@ export function canalEndScene(): StudioScene {
           [p.x + 17, p.y + 14, 13.5],
         ),
       ),
+      view('beam', 'G beside the dock’s golden beam', [3, middle.y + 2, -3], [-9, 15, 15]),
     ],
   };
 }

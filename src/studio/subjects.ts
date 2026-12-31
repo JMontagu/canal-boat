@@ -408,10 +408,10 @@ export const SUBJECTS: readonly StudioSubject[] = [
   },
   {
     id: 'canal-end',
-    title: 'Making the canal end plainer',
+    title: 'The canal end in brass',
     notes:
-      'Today’s ring lies flat, so the banks cover its edge. A lays the same ring over the ground; ' +
-      'B backs it with parchment; C swaps the cross-hairs for an arrow.',
+      'Today’s ring shape in brass, floating level with the ground, with the dock’s gold: a ' +
+      'moving glint (F), a soft glow too (G), or glow and sparkles (H).',
     build: canalEndScene,
   },
   {
