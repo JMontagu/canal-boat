@@ -1,7 +1,7 @@
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
-import { EndPress } from './endPress';
+import { Press, ringPress, sealPress, type Pressable } from './press';
 
 /** A point on screen, in CSS pixels from the canvas's top left. */
 export interface Screen {
@@ -17,6 +17,8 @@ export interface TouchHost {
   screen(p: Pt): Screen | null;
   /** Where the canal end's ring is at rest on screen, or null when it is not in view. */
   ring(): Screen | null;
+  /** Where the wax seal is on screen, or null when there is none in view. */
+  seal(): Screen | null;
   /** Is the lock or the boat under this point on screen? */
   hitsLockOrBoat(s: Screen): boolean;
   /** One finger moved: the land under it follows it. */
@@ -36,19 +38,23 @@ interface OneTouch {
   last: Screen;
   /** It has moved further than a tap can, and slides. */
   sliding: boolean;
-  /** It is holding down the canal end's ring. */
+  /** It is holding down the ring or the seal. */
   pressing: boolean;
+  /** It has aimed the line, which lifting it then places. */
+  aimedNow: boolean;
   /** Where the line was aimed before this touch, to put it back if it becomes a camera gesture. */
   aimBefore: Pt | null;
+  placedBefore: boolean;
 }
 
 /**
- * Touch input for planning (survey AC-10 to AC-16, AC-20, AC-31, AC-32; camera-and-controls AC-7
- * to AC-10). Pressing and releasing the canal end's ring picks it up, and again puts it down;
- * while it is held, one finger aims the line, sliding with the target held above the fingertip or
- * tapping it into place; a tap on the target stake approves the line. Not holding the end, one
- * finger pans and a tap on the lock or boat works the weir. Two fingers always move the camera. The settings are read at
- * each touch, so a live change takes effect on the next one.
+ * Touch input for planning (survey AC-10 to AC-16, AC-20, AC-31 to AC-33; camera-and-controls
+ * AC-7 to AC-10). Pressing and releasing the canal end's ring picks it up, and again puts it down.
+ * While it is held, one finger aims the line, sliding with the target held above the fingertip or
+ * tapping it into place, which places it; pressing and releasing the wax seal at its end approves
+ * it. Not holding the end, one finger pans and a tap on the lock or boat works the weir. Two
+ * fingers always move the camera. The settings are read at each touch, so a live change takes
+ * effect on the next one.
  */
 export class TouchInput {
   private readonly fingers = new Map<number, Screen>();
@@ -62,25 +68,25 @@ export class TouchInput {
   /** Where the held line was last aimed, or null before the finger first aims it. */
   private aimedAt: Pt | null = null;
 
-  private readonly press: EndPress;
+  private readonly press = new Press();
+  private readonly ringTarget: Pressable;
+  private readonly sealTarget: Pressable;
 
   constructor(
     private readonly game: () => Game,
     private readonly cfg: Config,
     private readonly host: TouchHost,
   ) {
-    this.press = new EndPress(game, (s) => {
-      const at = host.ring();
-      return at !== null && Math.hypot(at.x - s.x, at.y - s.y) <= cfg.survey.touchSnap;
-    });
+    this.ringTarget = ringPress(game, (s) => this.within(host.ring(), s));
+    this.sealTarget = sealPress(game, (s) => this.within(host.seal(), s));
   }
 
-  /** A finger is holding the ring down. */
-  get pressing(): boolean {
+  /** What a finger is holding down. */
+  get pressing(): 'ring' | 'seal' | null {
     return this.press.held;
   }
 
-  /** Give up a press on the ring (Esc, a right click): the finger then does nothing more. */
+  /** Give up a press on the ring or seal (Esc, a right click): the finger then does nothing more. */
   abandonPress(): void {
     if (!this.touch?.pressing) return;
     this.press.abandon();
@@ -108,16 +114,19 @@ export class TouchInput {
         last: s,
         sliding: false,
         pressing: false,
+        aimedNow: false,
         aimBefore: this.aimedAt,
+        placedBefore: this.game().sealPoint !== null,
       };
-      if (this.held || !this.host.hitsLockOrBoat(s)) this.touch.pressing = this.press.start(s);
+      // The ring and the seal are pressed before the lock or boat behind them.
+      this.touch.pressing = this.press.start(this.nearest(s), s);
       return;
     }
     if (this.fingers.size === 2 && !this.camera) {
       // A second finger: the touch becomes a camera gesture, and an aim it made is taken back.
       const t = this.touch;
       this.press.abandon();
-      if (t?.sliding && this.held) this.restore(t.aimBefore);
+      if (t?.sliding && this.held) this.restore(t.aimBefore, t.placedBefore);
       this.touch = null;
       this.camera = true;
       this.cameraPanning = false;
@@ -146,7 +155,7 @@ export class TouchInput {
     if (!t || t.id !== id) return;
     if (t.pressing) {
       if (this.press.move(s)) return;
-      // Slid off the ring: from here it is an ordinary slide.
+      // Slid off: from here it is an ordinary slide.
       t.pressing = false;
       t.sliding = true;
       t.last = s;
@@ -157,7 +166,10 @@ export class TouchInput {
     if (this.held) {
       // The target is held above the fingertip, so the finger never covers the end of the line.
       const g = this.host.ground({ x: s.x, y: s.y - this.cfg.survey.touchLift });
-      if (g) this.aim(g);
+      if (g) {
+        this.aim(g);
+        t.aimedNow = true;
+      }
     } else {
       this.host.drag(t.last, s);
     }
@@ -183,12 +195,13 @@ export class TouchInput {
       } else this.letGo();
       return;
     }
+    // Lifting after aiming places the line.
+    if (t.aimedNow) this.game().placeSurvey();
     const tap =
       !t.sliding &&
       time - t.startTime <= this.cfg.survey.tapTime &&
       Math.hypot(s.x - t.start.x, s.y - t.start.y) <= this.cfg.survey.tapMove;
     if (tap) this.tap(s);
-    // Lifting after a slide leaves the line where it is, surveyed and not approved.
   }
 
   /** The browser took the touch away: forget it, and do nothing it would have done. */
@@ -201,33 +214,29 @@ export class TouchInput {
     if (this.camera && this.fingers.size === 0) this.camera = false;
   }
 
-  /** A tap that was not on the ring. */
+  /** A tap that was not on the ring or the seal. */
   private tap(s: Screen): void {
     const game = this.game();
     if (!this.held) {
       if (this.host.hitsLockOrBoat(s)) game.toggleLock();
       return;
     }
-    if (this.aimedAt && this.onStake(s)) {
-      if (game.approveSurvey()) this.letGo();
-      return;
-    }
     const g = this.host.ground(s);
-    if (g) this.aim(g);
+    if (g) {
+      this.aim(g);
+      game.placeSurvey();
+    }
   }
 
-  /** Is `s` on the held line's target stake: its last stake, or its target ring? */
-  private onStake(s: Screen): boolean {
-    const plan = this.game().survey;
-    if (!plan) return false;
-    const last = plan.points[plan.points.length - 1];
-    const ring = plan.status === 'blocked' && plan.blockedAt ? plan.blockedAt : plan.target;
-    return (last !== undefined && this.near(s, last)) || this.near(s, ring);
-  }
-
-  private near(s: Screen, p: Pt): boolean {
-    const at = this.host.screen(p);
+  private within(at: Screen | null, s: Screen): boolean {
     return at !== null && Math.hypot(at.x - s.x, at.y - s.y) <= this.cfg.survey.touchSnap;
+  }
+
+  /** Of the ring and the seal, the one whose middle is nearer the finger. */
+  private nearest(s: Screen): Pressable {
+    const away = (at: Screen | null): number =>
+      at ? Math.hypot(at.x - s.x, at.y - s.y) : Infinity;
+    return away(this.host.seal()) < away(this.host.ring()) ? this.sealTarget : this.ringTarget;
   }
 
   private aim(p: Pt): void {
@@ -236,11 +245,13 @@ export class TouchInput {
   }
 
   /** Put the line back where it was aimed, or back to just picked up. */
-  private restore(aim: Pt | null): void {
+  private restore(aim: Pt | null, placed: boolean): void {
     const game = this.game();
     const end = game.site.path.end;
-    if (aim) this.aim(aim);
-    else if (end) {
+    if (aim) {
+      this.aim(aim);
+      if (placed) game.placeSurvey();
+    } else if (end) {
       game.updateSurvey(end);
       this.aimedAt = null;
     }

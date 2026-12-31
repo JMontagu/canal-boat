@@ -25,6 +25,7 @@ function setup(seed = 7) {
       const at = game.site.path.end;
       return at ? toScreen(at) : null;
     },
+    seal: () => (game.sealPoint ? toScreen(game.sealPoint) : null),
     hitsLockOrBoat: (s) => {
       const at = toScreen(lock);
       return Math.hypot(s.x - at.x, s.y - at.y) < 12;
@@ -94,7 +95,7 @@ describe('TouchInput: picking up the canal end', () => {
     const s = setup();
     s.touch.down(1, C, 10);
     expect(s.game.phase).toBe('idle');
-    expect(s.touch.pressing).toBe(true);
+    expect(s.touch.pressing).toBe('ring');
     s.touch.up(1, C, 20);
     expect(s.game.phase).toBe('surveying');
     s.touch.down(1, C, 30);
@@ -128,7 +129,7 @@ describe('TouchInput: picking up the canal end', () => {
         if (surveying) pickUp(s);
         s.touch.down(1, C, 1);
         interrupt(s);
-        expect(s.touch.pressing).toBe(false);
+        expect(s.touch.pressing).toBeNull();
         s.touch.up(1, C, 1.1);
         expect(s.game.phase).toBe(surveying ? 'surveying' : 'idle');
       }
@@ -196,30 +197,74 @@ describe('TouchInput: aiming', () => {
 });
 
 describe('TouchInput: approving and putting down', () => {
-  it('survey AC-14: a tap on the target stake approves the line', () => {
+  it('survey AC-14: a tap places the line, and a tap on its seal approves it', () => {
     const s = setup();
     pickUp(s);
-    const at = s.ahead(12);
-    s.tap(s.toScreen(at));
+    s.tap(s.toScreen(s.ahead(12)));
     expect(s.game.phase).toBe('surveying');
-    s.tap({ x: s.toScreen(at).x + s.cfg.survey.touchSnap - 4, y: s.toScreen(at).y });
+    const seal = s.toScreen(s.game.sealPoint as Pt);
+    s.tap({ x: seal.x + s.cfg.survey.touchSnap - 4, y: seal.y });
     expect(['clearing', 'digging']).toContain(s.game.phase);
     expect(s.touch.held).toBe(false);
   });
 
-  it('survey AC-14: a line that cannot be dug is refused and stays surveyed', () => {
+  it('survey AC-14: a line that cannot be dug has no seal and stays surveyed', () => {
     const s = setup();
-    const onInvalid = vi.fn();
-    s.game.events.onInvalid = onInvalid;
     pickUp(s);
     // Beside the end, inside a turning circle: out of reach.
     const at = s.ahead(1, 4);
     s.tap(s.toScreen(at));
     expect(s.game.survey?.status).toBe('tooTight');
+    expect(s.game.sealPoint).toBeNull();
     s.tap(s.toScreen(at));
-    expect(onInvalid).toHaveBeenCalledTimes(1);
     expect(s.game.phase).toBe('surveying');
     expect(s.touch.held).toBe(true);
+  });
+
+  it('survey AC-23: no seal before the first aim or while aiming; lifting places it', () => {
+    const s = setup();
+    pickUp(s);
+    expect(s.game.sealPoint).toBeNull();
+    s.slide([s.under(s.ahead(4)), s.under(s.ahead(12))], 1, false);
+    expect(s.game.sealPoint).toBeNull();
+    s.touch.up(1, s.under(s.ahead(12)), 50);
+    expect(s.game.sealPoint).not.toBeNull();
+    s.tap(s.toScreen(s.end));
+    expect(s.game.sealPoint).toBeNull();
+  });
+
+  it('survey AC-33: a held seal digs nothing, and an abandoned press leaves the plan placed', () => {
+    const interrupts: Array<(s: ReturnType<typeof setup>) => void> = [
+      (s) => s.touch.down(2, { x: 50, y: 50 }, 2),
+      (s) => s.touch.cancel(1),
+      (s) => s.touch.abandonPress(),
+    ];
+    for (const interrupt of interrupts) {
+      const s = setup();
+      pickUp(s);
+      s.tap(s.toScreen(s.ahead(12)));
+      const placed = s.game.sealPoint;
+      s.touch.down(1, s.toScreen(placed as Pt), 1);
+      expect(s.touch.pressing).toBe('seal');
+      for (let i = 0; i < 20; i++) s.game.update(0.1);
+      expect(s.game.phase).toBe('surveying');
+      interrupt(s);
+      expect(s.touch.pressing).toBeNull();
+      s.touch.up(1, s.toScreen(placed as Pt), 3);
+      expect(s.game.phase).toBe('surveying');
+      expect(s.game.sealPoint).toBe(placed);
+    }
+  });
+
+  it('survey AC-33: a finger that slides off the seal aims the line anew', () => {
+    const s = setup();
+    pickUp(s);
+    s.tap(s.toScreen(s.ahead(12)));
+    const at = s.ahead(16, -2);
+    s.slide([s.toScreen(s.game.sealPoint as Pt), s.under(at)]);
+    expect(s.game.phase).toBe('surveying');
+    expect(s.game.sealPoint).not.toBeNull();
+    expect(s.game.survey?.target.x).toBeCloseTo(at.x);
   });
 
   it('survey AC-15: a tap on the canal end while held cancels the survey and leaves the canal alone', () => {
@@ -374,7 +419,7 @@ describe('TouchInput: the pick-up look', () => {
     const at = s.ahead(12);
     s.tap(s.toScreen(at));
     expect(look(s, wash)).toEqual({ wash: true, line: false });
-    s.tap(s.toScreen(at));
+    s.tap(s.toScreen(s.game.sealPoint as Pt));
     expect(look(s, wash)).toEqual({ wash: false, line: false });
   });
 

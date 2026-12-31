@@ -38,7 +38,13 @@ export function guideStateFor(
   // No stake stands inside a bridge's paper cut-out: the outer panels reach this far along the
   // canal beyond the bridge's width.
   const bridges = pathSketch?.bridges ?? [];
-  const flags = game.flags().filter((f) => !bridges.some((b) => onDeck(f, b, CUTOUT_MARGIN)));
+  // The seal takes the place of the last stake and the target's ring.
+  const seal = game.sealPoint;
+  const under = (f: Pt): boolean =>
+    seal !== null && Math.hypot(f.x - seal.x, f.z - seal.z) < game.cfg.survey.sealSize / 2;
+  const flags = game
+    .flags()
+    .filter((f) => !under(f) && !bridges.some((b) => onDeck(f, b, CUTOUT_MARGIN)));
   return {
     phase: game.phase,
     end,
@@ -47,6 +53,7 @@ export function guideStateFor(
     holdLine: touch.held && !touch.aimed && game.phase === 'surveying',
     plan: survey,
     flags,
+    sealed: seal !== null,
     dockHot:
       survey !== null && Math.hypot(survey.target.x - dock.x, survey.target.z - dock.z) < 1e-6,
     dock,

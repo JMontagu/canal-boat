@@ -74,6 +74,7 @@ declare global {
       setTimeScale?: (n: number) => void;
       toggleLock?: () => string;
       ringOnScreen?: () => { x: number; y: number } | null;
+      sealOnScreen?: () => { x: number; y: number } | null;
       toScreen?: (
         x: number,
         z: number,

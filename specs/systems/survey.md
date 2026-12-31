@@ -213,9 +213,8 @@ both inputs teach the same game.
 - [x] AC-2: Nothing is dug until the line is approved, and cancelling leaves the canal alone.
       (check: `tests/game.test.ts` › "digs nothing until the line is approved, and cancelling leaves
       the canal alone")
-- [ ] AC-3: A flag stands every two units, the last at the target, where the seal takes its place
-      while it shows. (check: `tests/game.test.ts` ›
-      "plants a flag every two units along the survey line, with the last at the target")
+- [x] AC-3: A flag stands every two units, the last at the target, where the seal takes its place
+      while it shows. (check: `tests/game.test.ts` › "plants a flag every two units…"; `tests/press.test.ts` › "survey AC-3…")
 - [x] AC-4: The line never turns tighter than the minimum radius, and refuses targets behind, beside
       or inside the turning circle. (check: `tests/game.test.ts` › "minimum turn radius" tests;
       `tests/steering.test.ts`)
@@ -234,20 +233,17 @@ both inputs teach the same game.
 - [x] AC-10: On touch, a tap on the canal end, within `survey.touchSnap`, picks it up and starts a
       survey; a tap elsewhere starts nothing. (check: `tests/touchInput.test.ts` › "survey AC-10:
       …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: tap the canal end…")
-- [ ] AC-11: While the end is held, a one-finger slide anywhere on the land aims the line, which
+- [x] AC-11: While the end is held, a one-finger slide anywhere on the land aims the line, which
       follows the finger with the same reach, gravity and dock snap as the cursor; a tap away from
-      the seal and the canal end puts the target at the tap. (check: `tests/touchInput.test.ts` › "survey
-      AC-11, AC-12: a slide aims the line…", "survey AC-11: a slide toward the dock snaps onto it",
-      "survey AC-11, AC-12: a tap away from the stake…")
+      the seal and the canal end puts the target at the tap. (check: `tests/touchInput.test.ts` › the "survey AC-11" tests and "survey AC-14: a tap places the line…")
 - [x] AC-12: While sliding, the target is held `survey.touchLift` above the fingertip on screen; a
       tap places it exactly at the tap. (check: `tests/touchInput.test.ts` › "survey AC-11, AC-12:
       …", "survey AC-12: the lift is read at each touch")
 - [x] AC-13: Lifting the finger leaves the line surveyed and not approved, and nothing is dug.
       (check: `tests/touchInput.test.ts` › "survey AC-13: lifting the finger leaves the line
       surveyed…")
-- [ ] AC-14: A tap on the seal, within `survey.touchSnap`, approves the line; a line that cannot be
-      dug has no seal, and a tap at its end leaves it surveyed. (check: `tests/touchInput.test.ts` ›
-      "survey AC-14: …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: …")
+- [x] AC-14: A tap on the seal, within `survey.touchSnap`, approves the line; a line that cannot be
+      dug has no seal, and a tap at its end leaves it surveyed. (check: `tests/touchInput.test.ts` › "survey AC-14…"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14…")
 - [x] AC-15: A tap on the canal end while the end is held cancels the survey and leaves the canal alone.
       (check: `tests/touchInput.test.ts` › "survey AC-15: a tap on the canal end while held
       cancels…")
@@ -258,10 +254,9 @@ both inputs teach the same game.
       approving, cancelling or undo. (check: `tests/touchInput.test.ts` › "survey AC-17: …" (the
       pick-up look); `tests/reachWash.test.ts`; `tests/surveyGuide.test.ts` › "survey AC-17: …";
       studio `reach-wash` contact sheet, approved by the owner 2026-12-23)
-- [ ] AC-18: With a mouse or trackpad, a click on the land places the plan and digs nothing, a click
+- [x] AC-18: With a mouse or trackpad, a click on the land places the plan and digs nothing, a click
       on the seal, or again in the same spot, approves it, and a click elsewhere on the land places
-      it there instead. This holds at the dock too, where the line snaps. (check: a
-      unit test of the mouse survey; `e2e/sandbox.spec.ts`; the QA playthrough's mouse run)
+      it there instead. This holds at the dock too, where the line snaps. (check: `tests/press.test.ts` › "survey AC-18…"; `e2e/sandbox.spec.ts` › "survey AC-18…"; the QA playthrough, at the dock too)
 - [ ] AC-19: On a phone-sized screen with touch, the QA playthrough picks up the canal end, aims by
       sliding and by tapping, and approves a line on its seal, using touches only; its screenshot while the end
       is held shows the parchment wash. (check: `qa/playthrough.spec.ts` › "QA touch playthrough of
@@ -274,15 +269,13 @@ both inputs teach the same game.
       (check: `tests/endPress.test.ts` › "survey AC-21…"; `tests/canalEnd.test.ts` › "survey AC-21…")
 - [x] AC-22: A click or tap on the canal end starts a survey, and another cancels it and leaves the
       canal alone, with mouse and touch alike. (check: `tests/endPress.test.ts`, `tests/touchInput.test.ts`; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
-- [ ] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
-      before the first aim, and never on a blocked or out-of-reach line. (check: a unit test of when
-      the seal shows)
-- [ ] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
-      nothing in the game, and it is gone within `survey.sealFade` seconds. (check: a unit test;
-      `npm run fingerprint` before and after, compared with `cmp`)
-- [ ] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
+- [x] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
+      before the first aim, and never on a blocked or out-of-reach line. (check: `tests/press.test.ts` and `tests/touchInput.test.ts` › "survey AC-23…")
+- [x] AC-24: Releasing a press on the seal approves the line at once; its stamp and fading change
+      nothing in the game, and it is gone within `survey.sealFade` seconds. (check: `tests/press.test.ts` › "survey AC-24…"; fingerprint unchanged; the fade is `survey.sealFade`)
+- [x] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
       they go into the game.
-      (check: manual, `npm run studio:sheet`, sheets saved in `docs/studio`)
+      (check: manual, `docs/studio/canal-end.jpg` and `seal.jpg`, approved by the owner)
 - [ ] AC-26: The ring and the seal read at a glance on a phone at the default zoom, and the undo scrap is the only
       control on the screen. (check: manual, screenshots of the QA touch playthrough)
 - [x] AC-27: No controls hint shows on first load, and the undo scrap sits in the bottom-left corner
@@ -299,9 +292,9 @@ both inputs teach the same game.
 - [x] AC-32: A press on the canal end that slides off, gains a second finger, is interrupted, or meets
       Esc or right-click leaves the survey as it was; a finger that slid off then pans or aims.
       (check: `tests/endPress.test.ts` and `tests/touchInput.test.ts` › "survey AC-32…"; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…" for Esc and right-click)
-- [ ] AC-33: Holding the seal digs nothing, and a press on it that is abandoned in any of the ways in
+- [x] AC-33: Holding the seal digs nothing, and a press on it that is abandoned in any of the ways in
       AC-32 leaves the plan placed and not approved, except that a finger that slid off aims it
-      anew. (check: a unit test of each case)
+      anew. (check: `tests/touchInput.test.ts` › "survey AC-33…")
 
 - [ ] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
       every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts`; QA playthrough screenshots)

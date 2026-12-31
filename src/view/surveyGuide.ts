@@ -63,6 +63,8 @@ export interface GuideState {
   plan: DigPlan | null;
   /** Stakes to stand along the line. */
   flags: Pt[];
+  /** The wax seal lies at the end of the line, in place of its target ring. */
+  sealed?: boolean;
   /** The survey is snapped onto the dock. */
   dockHot: boolean;
   dock: Pt;
@@ -406,7 +408,8 @@ export class SurveyGuide {
     }
 
     // Where the survey is aiming.
-    this.targetRing.visible = showTool && surveying && plan !== null && plan.status !== 'none';
+    this.targetRing.visible =
+      showTool && surveying && !state.sealed && plan !== null && plan.status !== 'none';
     if (this.targetRing.visible && plan) {
       this.tint(this.targetRing, ink);
       const at = plan.status === 'blocked' && plan.blockedAt ? plan.blockedAt : plan.target;
