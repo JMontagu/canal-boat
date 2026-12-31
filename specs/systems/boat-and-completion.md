@@ -154,6 +154,10 @@ The boat looks afloat in the canal, not laid on top of it.
   Their crests mirror a little of the sky, and here and there a tiny glint of sun brightens and fades
   on them; cloud shade dims both. They never flicker. They come and go with the wake, and share its
   strength.
+- **Ripples to the banks:** behind the wake, small warps in the water's surface spread out and lap
+  along both edges of the canal. They are only the surface bending what it already shows, with nothing
+  drawn on the water. They linger for a little while, even once the boat has gone by or stopped, then
+  settle. They share the wake's strength.
 - The wake lies where the stern has been, so on a bend it curves along behind the boat. It grows as
   the boat sets off, and once the boat stops short it dies away where it lies. There is none in the
   lock before the boat sets off.
@@ -279,6 +283,10 @@ The build updates these specs in the same change:
 - [ ] AC-32: The water behind the boat stirs slowly, settles with distance, and grows, fades and hides
       with the wake (AC-23, AC-26), staying on the water (AC-25). At `boat.wake` 0 it leaves no trace.
       (check: unit test; manual, QA playthrough)
+- [ ] AC-33: Behind the wake, warps of the water's surface spread to both banks shortly after the boat
+      passes, last about `boat.wakeLinger` seconds, after a stop too, and are then gone. Nothing is
+      drawn over the water for them. They settle with the boat when the weir closes (AC-26), and at
+      `boat.wake` 0 leave no trace. (check: unit test; manual, QA playthrough)
 
 ## Tuning
 
@@ -310,6 +318,7 @@ under way. Starting values are settled in the studio:
 
 - `boat.wake`: how strongly the wake, bow ripple and stirred water show, 0 to 1. 0 is none.
 - `boat.wakeLength` (about 9): how far behind the stern the wake reaches before it has faded out.
+- `boat.wakeLinger` (about 8): how many seconds the ripples stay along the banks after the boat passes.
 - `boat.waterline`: how dark the band round the hull is, 0 to 1. 0 is none.
 - `look.boatTrimRed` (red oxide) and `look.boatTrimOchre` (ochre): the two paints.
 
@@ -338,7 +347,7 @@ under way. Starting values are settled in the studio:
 - Mooring, and unloading cargo.
 - Smoke from the stovepipe.
 - The player steering the boat. It follows the canal by itself, as before.
-- Wash or ripples from the rudder's swing, waves lapping the banks, reflections of the
+- Wash or ripples from the rudder's swing, reflections of the
   boat, and any new sound.
 - A crew or steerer.
 
@@ -395,6 +404,10 @@ under way. Starting values are settled in the studio:
   bow wave out.
 - 2026-12-31 (studio review): The water left behind the boat is stirred, with a little movement.
 - 2026-12-31 (studio review): Soft sky reflections and tiny sun glints ripple on it as the boat passes.
+- 2026-12-31 (studio review): Ripples reach the banks and linger a little after the boat passes. This
+  replaces leaving waves on the banks out.
+- 2026-12-31 (studio review): Those ripples are only warps of the water's own surface, spreading from
+  behind the wake to the canal's edges, with no change of texture. The wake itself stays as it was.
 - 2026-12-31 (code audit): The camera follows a moving boat at about half its default distance. The
   wake is still judged at the default distance, so it shows more strongly while the camera follows.
 - 2026-12-31 (code audit): The roof is a thin sheet, so its red is a rim painted on top. The cabin

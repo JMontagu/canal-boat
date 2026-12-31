@@ -5,9 +5,11 @@ import { cloneConfig, DEFAULT_CONFIG } from '../core/config';
 import { shapeGround } from '../core/earthworks';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { rudderAngle } from '../core/helm';
-import { sternPath } from '../core/wake';
+import { HINGE } from '../core/hull';
+import { sternPath, type BankPoint } from '../core/wake';
 import { CargoBoat } from '../view/cargoBoat';
 import { BoatWater } from '../view/boatWater';
+import { rippleMap } from '../view/ripples';
 import { GrassField } from '../view/grass';
 import { LockStructure } from '../view/structures';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -62,6 +64,21 @@ export function wakeScene(): StudioScene {
   const { length, pivot } = cfg.boat;
   const poseAt = (bow: number): BoatPose => poseOn(pointAt, bow, length, pivot);
 
+  const { width, depth, bankRun } = cfg.canal;
+  const half = width / 2 + depth * bankRun * 0.95;
+  /** The canal from where the boat set off to where its stern is now, `age` seconds after each. */
+  const passed = (bow: number, from: number, age: (x: number) => number): BankPoint[] => {
+    const points: BankPoint[] = [];
+    for (let x = from - HINGE * length; x <= bow - HINGE * length; x += 0.4) {
+      const [a, b] = [pointAt(x - 0.3), pointAt(x + 0.3)];
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const side = { x: (b.z - a.z) / len, z: -(b.x - a.x) / len };
+      points.push({ pt: pointAt(x), side, half, age: age(x) });
+    }
+    return points;
+  };
+
+  rippleMap.clear(0, 0);
   const boats: BoatWater[] = [];
   const float = (bow: number, moving: boolean, from: number): BoatPose => {
     const pose = poseAt(bow);
@@ -81,7 +98,11 @@ export function wakeScene(): StudioScene {
     boat.place(pose.pt, WATER, pose.dir, 0);
     const marks = new BoatWater();
     const path = sternPath(poseAt, bow, from, length, cfg.boat.wakeLength);
-    marks.set({ pose, rudder, path, strength: moving ? 1 : 0, alpha: 1, water: WATER }, cfg);
+    // What the stern has passed, as if the boat had sailed here at its own speed.
+    const banks = moving
+      ? passed(bow, from, (x) => (bow - HINGE * length - x) / cfg.boat.speed)
+      : [];
+    marks.set({ pose, rudder, path, strength: moving ? 1 : 0, alpha: 1, water: WATER, banks }, cfg);
     group.add(boat.group, marks.group);
     boats.push(marks);
     return pose;

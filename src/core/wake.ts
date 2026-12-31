@@ -53,6 +53,18 @@ export function sternPath(
   });
 }
 
+/** A place along the canal the stern has passed. */
+export interface BankPoint {
+  /** The middle of the water there. */
+  pt: Pt;
+  /** A unit vector across the canal. */
+  side: Pt;
+  /** How far the water reaches either side of the middle. */
+  half: number;
+  /** Seconds since the stern passed. */
+  age: number;
+}
+
 /** How far down the hull from the bow the ripple reaches, as a fraction of its length. */
 export const RIPPLE_REACH = 0.22;
 const RIPPLE_POINTS = 12;

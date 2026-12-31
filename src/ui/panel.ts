@@ -97,6 +97,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('boat', 'rudderLead', 'Rudder lead', 0, 3, 0.1),
   r('boat', 'wake', 'Wake', 0, 1, 0.05),
   r('boat', 'wakeLength', 'Wake length', 1, 18, 0.5),
+  r('boat', 'wakeLinger', 'Ripples on the banks (s)', 1, 20, 0.5),
   r('boat', 'waterline', 'Shade at the waterline', 0, 1, 0.05),
   r('survey', 'markerSize', 'Marker size', 0.5, 2.5, 0.05),
   r('survey', 'endSnap', 'Canal end snap radius', 1, 8, 0.5),

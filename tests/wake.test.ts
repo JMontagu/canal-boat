@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/core/config';
 import { widthAt } from '../src/core/hull';
 import { bowRipple, RIPPLE_REACH } from '../src/core/wake';
+import { RippleMap } from '../src/view/ripples';
 
 const { length, beam } = DEFAULT_CONFIG.boat;
 /** A boat at the origin, its bow to +x. */
@@ -19,5 +20,17 @@ describe('the bow ripple', () => {
       expect(other![i]!.pt.x).toBeCloseTo(pt.x, 9);
       expect(other![i]!.pt.z).toBeCloseTo(-pt.z, 9);
     });
+  });
+});
+
+describe('the ripples to the banks', () => {
+  it('boat-and-completion AC-33: disturb only the water stamped, and clear away', () => {
+    const map = new RippleMap();
+    map.clear(10, 10);
+    map.stamp(12, 9, 0.75, 0.8);
+    expect(map.at(12, 9)).toBeGreaterThan(0.6);
+    expect(map.at(14, 9)).toBe(0);
+    map.clear(10, 10);
+    expect(map.at(12, 9)).toBe(0);
   });
 });

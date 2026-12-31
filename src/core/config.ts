@@ -51,6 +51,8 @@ export interface Config {
     wake: number;
     /** How far behind the stern the wake reaches before it has faded out. */
     wakeLength: number;
+    /** How many seconds the ripples stay along the banks after the boat passes. */
+    wakeLinger: number;
     /** How dark the band of water round the hull is, from 0, none, to 1. */
     waterline: number;
   };
@@ -267,6 +269,7 @@ export const DEFAULT_CONFIG: Config = {
     rudderLead: 1,
     wake: 0.45,
     wakeLength: 9,
+    wakeLinger: 8,
     waterline: 0.65,
   },
   survey: {

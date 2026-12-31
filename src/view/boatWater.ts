@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { BoatPose } from '../core/boatPose';
 import type { Config } from '../core/config';
 import type { Pt } from '../core/heightmap';
-import { bowRipple, waterlineRows, type SternPoint } from '../core/wake';
+import { bowRipple, waterlineRows, type BankPoint, type SternPoint } from '../core/wake';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { rippleMap } from './ripples';
 import { SKY_UNIFORMS } from './sky';
 
 /** The band of shaded water round the hull. */
@@ -61,6 +62,19 @@ export const STIR = {
   glintSpacing: 0.36,
   /** How strongly it shows, as a multiple of the wake's strength. */
   strength: 0.65,
+} as const;
+
+/** The warps the wake sends out to the banks. The water's own shader draws them (`rippleMap`). */
+export const BANK = {
+  /** Where they set out from either side of the stern's path, and how far short of the bank they end. */
+  from: 0.9,
+  short: 0.35,
+  /** Seconds for them to spread to the bank, and after the stern passes before they set out. */
+  spread: 1.8,
+  wait: 0.6,
+  /** How wide a patch each disturbs, and how strong, as a multiple of the wake's strength. */
+  radius: 0.75,
+  strength: 2,
 } as const;
 
 /** It lies this far above the water's surface. */
@@ -248,6 +262,8 @@ export interface BoatOnWater {
   alpha: number;
   /** The height of the water's surface. */
   water: number;
+  /** The canal the stern has passed lately, in order along it. */
+  banks?: readonly BankPoint[];
 }
 
 const smooth = (t: number): number => {
@@ -276,8 +292,13 @@ export class BoatWater {
     this.group.add(this.band.mesh, this.trail.mesh, this.wake.mesh, this.ripple.mesh);
   }
 
-  set({ pose, rudder, path, strength, alpha, water }: BoatOnWater, { boat }: Config): void {
+  set(
+    { pose, rudder, path, strength, alpha, water, banks = [] }: BoatOnWater,
+    { boat }: Config,
+  ): void {
     const y = water + LIFT;
+    // Fading by their own age, these outlast the wake once the boat has stopped.
+    this.warp(banks, boat.wakeLinger, boat.wake * alpha * BANK.strength);
     const band = (this.bandMat.uniforms.uOpacity as { value: number }).value;
     const shade = boat.waterline * alpha;
     if (band !== shade) (this.bandMat.uniforms.uOpacity as { value: number }).value = shade;
@@ -343,6 +364,22 @@ export class BoatWater {
         y,
       );
     this.ripple.end();
+  }
+
+  /**
+   * Disturb the water the boat has passed: the warps set out from behind the wake, spread to both
+   * banks, lap there for a while and settle. The caller clears the map first.
+   */
+  private warp(points: readonly BankPoint[], linger: number, strength: number): void {
+    const lasts = Math.max(BANK.wait + 0.1, linger);
+    for (const { pt, side, half, age } of points) {
+      const s = strength * smooth((age - BANK.wait) / 0.6) * smooth((lasts - age) / (lasts * 0.6));
+      if (s <= 0) continue;
+      const out = smooth((age - BANK.wait) / BANK.spread);
+      const off = BANK.from + (Math.max(BANK.from, half - BANK.short) - BANK.from) * out;
+      for (const sign of [-1, 1])
+        rippleMap.stamp(pt.x + side.x * off * sign, pt.z + side.z * off * sign, BANK.radius, s);
+    }
   }
 
   private lay(path: readonly SternPoint[], length: number, y: number): void {

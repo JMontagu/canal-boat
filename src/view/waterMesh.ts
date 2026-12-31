@@ -5,6 +5,7 @@ import type { WaterProfile } from '../core/lockRun';
 import { wallOffset } from '../core/retaining';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
+import { RIPPLE_GLSL, rippleMap } from './ripples';
 import { SKY_GLSL, SKY_UNIFORMS } from './sky';
 import type { Frame, View } from './view';
 
@@ -57,17 +58,22 @@ varying vec3 vWorld;
 ${BRUSH_GLSL}
 ${CLOUD_GLSL}
 ${SKY_GLSL}
+${RIPPLE_GLSL}
 #include <fog_pars_fragment>
 void main() {
   vec3 view = normalize(cameraPosition - vWorld);
   float broad = softNoise(vWorld.xz * 0.021) - 0.5;
   float slow = softNoise(vWorld.xz * 0.06 + 0.4 + uTime * 0.0015) - 0.5;
-  vec3 n = normalize(vec3(slow * 0.05, 1.0, broad * 0.05));
+  // The boat's ripples only tilt the surface: they warp what it shows, and draw nothing on it.
+  vec2 warp = rippleSlope(vWorld.xz, uTime);
+  float tilt = dot(warp, normalize(uSunDir.xz + 0.001));
+  float across = vUv.x + 0.05 * (warp.x + warp.y);
+  vec3 n = normalize(vec3(slow * 0.05 + 0.2 * warp.x, 1.0, broad * 0.05 + 0.2 * warp.y));
   float facing = max(dot(n, view), 0.0);
-  float bank = smoothstep(0.0, 0.30, vUv.x) * smoothstep(1.0, 0.70, vUv.x);
+  float bank = smoothstep(0.0, 0.30, across) * smoothstep(1.0, 0.70, across);
   float low = pow(1.0 - facing, ${glsl(WATER_SKY.power)});
   float shine = uSky * (${glsl(WATER_SKY.least)} + ${glsl(WATER_SKY.low)} * low)
-    * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow);
+    * mix(0.35, 1.0, bank) * (1.0 + 0.7 * slow) * (1.0 + 1.2 * tilt);
   vec3 toSky = reflect(-view, n);
   float glint = smoothstep(0.70, 0.82, softNoise(vec2(vUv.x * 0.10 + 0.6, vUv.y * 0.012)))
     * pow(max(dot(toSky, uSunDir), 0.0), 3.0);
@@ -76,9 +82,10 @@ void main() {
   vec3 sky = mix(paintedSky(toSky, 0.35), uSkyBlue, ${glsl(WATER_SKY.clear)}) * ${glsl3(WATER_SKY.cool)};
   sky *= mix(${glsl3(WATER_SKY.deep)}, vec3(1.0), min(1.0, 2.0 * low));
   col = mix(col, sky, clamp(shine, 0.0, ${glsl(WATER_SKY.most)}));
+  col *= 1.0 + 0.3 * tilt;
   col += vec3(1.0, 0.95, 0.8) * glint * 0.10;
   col *= 1.0 - 0.5 * (1.0 - sunThrough(vWorld.xz));
-  float edge = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
+  float edge = smoothstep(0.0, 0.10, across) * smoothstep(1.0, 0.90, across);
   float a = uOpacity * smoothstep(0.0, 0.2, vDepth) * mix(0.62, 1.0, edge);
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
@@ -99,6 +106,7 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
       ...BRUSH_UNIFORMS,
       ...cloudShade.uniforms,
       ...SKY_UNIFORMS,
+      ...rippleMap.uniforms,
       uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.7 },
       uSky: { value: 0 },
