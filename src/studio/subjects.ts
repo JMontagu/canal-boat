@@ -30,7 +30,7 @@ import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
-import { compassScene, sealScene } from './survey';
+import { sealScene } from './survey';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
@@ -405,15 +405,6 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
     build: sheetScene,
-  },
-  {
-    id: 'compass',
-    title: 'The compass: a button in the dirt',
-    notes:
-      'A great brass button in the canal end with a chalk ring round it on the dirt. Off, it ' +
-      'stands proud above the banks; surveying, it is pushed down until only its face shows. ' +
-      'Solid brass (A), or a thick cap on a narrower plunger (B).',
-    build: compassScene,
   },
   {
     id: 'seal',

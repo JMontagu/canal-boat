@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
-import { drumStand } from '../core/drumStand';
-import { shapeGround, type PoundShape } from '../core/earthworks';
-import { Heightmap, type Pt } from '../core/heightmap';
+import { Heightmap } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
-import { CompassButton } from '../view/compassButton';
 import { GrassField } from '../view/grass';
 import { SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -15,115 +12,23 @@ import { flatSite } from './flatSite';
 import { MEADOW } from './land';
 import type { StudioScene } from './subjects';
 
-/** The canal end of every patch, the canal coming to it from the front. */
-const END: Pt = { x: 0, z: 0 };
-const HEADING: Pt = { x: 0, z: -1 };
-const STUB: Pt[] = Array.from({ length: 25 }, (_, i) => ({ x: 0, z: 12 - i * 0.5 }));
-/** Grid points across a patch, half a unit apart: 24 units square. */
-const ACROSS = 49;
-const GAP = 26;
-
-/** 24 units of country, `rise` above the water's level everywhere, `x` along the row. */
-function patch(x: number, rise: number, cfg: Config, dug: boolean) {
-  const flat = new Float32Array(ACROSS * ACROSS).fill(MEADOW + rise);
+/** 24 units of flat country at the water's level, its grid half a unit. */
+function patch(cfg: Config) {
+  const flat = new Float32Array(ACROSS * ACROSS).fill(MEADOW);
   const site = flatSite({}, cfg, new Heightmap(ACROSS, 0.5, flat));
-  const shape: PoundShape = { level: MEADOW, canal: cfg.canal, towpath: cfg.towpath };
-  if (dug) {
-    for (const p of STUB) site.path.push(p);
-    shapeGround(site.hm, STUB, [], shape);
-  }
   const terrain = new TerrainMesh(site.hm);
   const grass = new GrassField(site, cfg);
   const group = new THREE.Group();
   group.add(terrain.mesh, grass.group);
-  group.position.x = x;
-  return { site, shape, group, views: [terrain, grass] as View[] };
+  return { site, group, views: [terrain, grass] as View[] };
 }
 
-/** The compass as a button in the dirt: up, down with the survey on, and in a cutting. */
-export function compassScene(): StudioScene {
-  const cfg = cloneConfig(DEFAULT_CONFIG);
-  const names = { solid: 'A: solid brass', plunger: 'B: cap on a plunger' };
-  const set = (['solid', 'plunger'] as const).flatMap((style, row) =>
-    [
-      { rise: 0, pressed: false, title: 'off' },
-      { rise: 0, pressed: true, title: 'surveying' },
-      { rise: 1.6, pressed: false, title: 'off, in a deep cutting' },
-    ].map(({ rise, pressed, title }, i) => {
-      const x = (row * 3 + i - 2.5) * GAP;
-      const p = patch(x, rise, cfg, true);
-      const stand = drumStand(p.site.hm, END, HEADING, p.shape, cfg.survey.drumRise);
-      const compass = new CompassButton(() => ({ at: END, stand, shown: true, pressed }), style);
-      compass.amount = 1;
-      compass.press = Number(pressed);
-      p.group.add(compass.group);
-      p.views.push(compass);
-      if (pressed) {
-        // The survey is on: the line the game shows running ahead of the end.
-        const guide = new SurveyGuide(p.site.hm);
-        const state: GuideState = {
-          phase: 'surveying',
-          end: END,
-          heading: HEADING,
-          endHot: false,
-          holdLine: true,
-          plan: null,
-          flags: [],
-          dockHot: false,
-          dock: { x: 1e4, z: 1e4 },
-          connected: false,
-          editable: true,
-          pathSketch: null,
-        };
-        p.group.add(guide.group);
-        p.views.push({
-          update: (f) => {
-            guide.update(state, f.cfg, f.time);
-            guide.endRing.visible = false;
-            guide.dockRing.visible = false;
-            guide.beacon.visible = false;
-            guide.goal.group.visible = false;
-          },
-        });
-      }
-      return { ...p, x, style, title, top: stand.top - MEADOW, ground: stand.top - MEADOW - 0.6 };
-    }),
-  );
-  const group = new THREE.Group();
-  group.add(...set.map((p) => p.group));
-  return {
-    group,
-    views: set.flatMap((p) => p.views),
-    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 8 },
-    outdoors: 'own-land',
-    cameras: [
-      ...set.map((p) =>
-        view(
-          `${p.style}-${p.title}`,
-          `${names[p.style]}, ${p.title}`,
-          [p.x, p.ground, -0.4],
-          [p.x + 2.6, p.ground + 3.6, 4.8],
-        ),
-      ),
-      // The game's default angle, as far off as makes it the size it is on a phone.
-      ...set
-        .filter((_, i) => i % 3 === 0)
-        .map((p) =>
-          view(
-            `${p.style}-phone`,
-            `${names[p.style]}, about its size on a phone`,
-            [p.x, p.top, 0],
-            [p.x + 17, p.top + 14, 13.5],
-          ),
-        ),
-    ],
-  };
-}
+const ACROSS = 49;
 
 /** The seal blank, held, stamped, fading, and ending a survey line. */
 export function sealScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
-  const flat = patch(0, 0, cfg, false);
+  const flat = patch(cfg);
   const y = MEADOW + 0.04;
   const T = cfg.survey.sealFade;
   const states = [
