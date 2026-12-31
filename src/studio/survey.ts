@@ -3,7 +3,6 @@ import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import { Heightmap } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
 import { shapeGround } from '../core/earthworks';
-import { GoalMarker } from '../view/goal';
 import { GrassField } from '../view/grass';
 import { SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -106,8 +105,6 @@ export function sealScene(): StudioScene {
   };
 }
 
-type RingStyle = 'sheen' | 'glow' | 'sparks';
-
 /** Today's ring and cross-hairs struck in brass, edged dark so it reads on grass and on mud. */
 function brassRing(): THREE.CanvasTexture | null {
   // Tests build every scene with no DOM to paint on.
@@ -199,18 +196,23 @@ function softSpot(): THREE.CanvasTexture | null {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** The canal end as a floating brass ring, with more or less of the dock's golden light. */
+/**
+ * The chosen ring (G) in its states. `drop` is how far it has gone from floating level with the
+ * land (0) to lying on the ground (1); `light` is how strong its glow is.
+ */
+const STATES = [
+  { id: 'idle', name: 'Waiting: floating', drop: 0, light: 0.6, surveying: false },
+  { id: 'held', name: 'Held: dips and brightens', drop: 0.45, light: 1, surveying: false },
+  { id: 'down', name: 'Survey, I: down in the canal', drop: 1, light: 0.5, surveying: true },
+  { id: 'up', name: 'Survey, J: up again, glowing', drop: 0, light: 1, surveying: true },
+];
+
 export function canalEndScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
   const stub = Array.from({ length: 25 }, (_, i) => ({ x: 0, z: 12 - i * 0.5 }));
-  const names: Record<RingStyle, string> = {
-    sheen: 'F: brass, with a moving glint',
-    glow: 'G: glint and a golden glow',
-    sparks: 'H: glint, glow and the dock’s sparkles',
-  };
   const radius = cfg.canal.width / 2 + 0.9;
-  const set = (Object.keys(names) as RingStyle[]).map((style, i) => {
-    const x = (i - 1) * 26;
+  const set = STATES.map((state, i) => {
+    const x = (i - 1.5) * 26;
     const p = patch(cfg);
     for (const q of stub) p.site.path.push(q);
     shapeGround(p.site.hm, stub, [], { level: MEADOW, canal: cfg.canal, towpath: cfg.towpath });
@@ -219,14 +221,32 @@ export function canalEndScene(): StudioScene {
     const group = new THREE.Group();
     // Level with the land round it, clear of the towpath.
     const land = MEADOW + cfg.towpath.height + 0.1;
+    const draped = (size: number, lift: number): THREE.BufferGeometry => {
+      const geo = new THREE.PlaneGeometry(size, size, 40, 40).rotateX(-Math.PI / 2);
+      const at = geo.getAttribute('position') as THREE.BufferAttribute;
+      for (let k = 0; k < at.count; k++) {
+        const ground = p.site.hm.surfaceAt(at.getX(k), at.getZ(k)) + 0.16;
+        at.setY(k, land + (ground - land) * state.drop + lift);
+      }
+      return geo;
+    };
     const ring = shimmering(brassRing());
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2),
-      ring,
+    const mesh = new THREE.Mesh(draped(radius * 2, 0), ring);
+    mesh.renderOrder = 8;
+    const glow = new THREE.Mesh(
+      draped(radius * 2.6, -0.02),
+      new THREE.MeshBasicMaterial({
+        map: softSpot(),
+        color: '#ffd27a',
+        opacity: state.light,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
     );
-    mesh.position.y = land;
-    mesh.renderOrder = 7;
-    group.add(terrain.mesh, grass.group, mesh);
+    glow.renderOrder = 7;
+    group.add(terrain.mesh, grass.group, glow, mesh);
     const views: View[] = [
       terrain,
       grass,
@@ -236,60 +256,50 @@ export function canalEndScene(): StudioScene {
         },
       },
     ];
-    if (style === 'glow') {
-      const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(radius * 2.6, radius * 2.6).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          map: softSpot(),
-          color: '#ffd27a',
-          opacity: 0.6,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          toneMapped: false,
-        }),
-      );
-      glow.position.y = land - 0.02;
-      glow.renderOrder = 6;
-      group.add(glow);
-    }
-    if (style === 'sparks') {
-      // The dock's own light once it is reached: glow and sparkles, with no column.
-      const goal = new GoalMarker();
-      group.add(goal.group);
+    if (state.surveying) {
+      // The line the game shows running ahead of the end.
+      const guide = new SurveyGuide(p.site.hm);
+      const shown: GuideState = {
+        phase: 'surveying',
+        end: { x: 0, z: 0 },
+        heading: { x: 0, z: -1 },
+        endHot: false,
+        holdLine: true,
+        plan: null,
+        flags: [],
+        dockHot: false,
+        dock: { x: 1e4, z: 1e4 },
+        connected: false,
+        editable: true,
+        pathSketch: null,
+      };
+      group.add(guide.group);
       views.push({
-        update: (f) => goal.update({ x: 0, y: land - 0.2, z: 0 }, true, false, f.time + 3),
+        update: (f) => {
+          guide.update(shown, f.cfg, f.time);
+          guide.endRing.visible = false;
+          guide.dockRing.visible = false;
+          guide.beacon.visible = false;
+          guide.goal.group.visible = false;
+        },
       });
     }
     group.position.x = x;
-    return { group, views, style, x, y: land - MEADOW };
+    return { group, views, ...state, x, y: land - MEADOW };
   });
-  // The dock's beam, to compare: beyond the middle patch's ring.
-  const beam = new GoalMarker();
-  beam.group.position.set(0, 0, 0);
-  const middle = set[1]!;
   const group = new THREE.Group();
-  group.add(...set.map((p) => p.group), beam.group);
+  group.add(...set.map((p) => p.group));
   return {
     group,
-    views: [
-      ...set.flatMap((p) => p.views),
-      { update: (f) => beam.update({ x: 7, y: MEADOW, z: -7 }, false, false, f.time + 3) },
-    ],
+    views: set.flatMap((p) => p.views),
     focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 8 },
     outdoors: 'own-land',
     cameras: [
-      ...set.map((p) => view(p.style, names[p.style], [p.x, p.y, 0], [p.x + 3.4, p.y + 6, 7])),
+      ...set.map((p) => view(p.id, p.name, [p.x, -0.1, -0.6], [p.x + 6.8, 2.7, 4.6])),
       // The game's default angle, as far off as makes it the size it is on a phone.
       ...set.map((p) =>
-        view(
-          `${p.style}-phone`,
-          `${names[p.style]}, about its size on a phone`,
-          [p.x, p.y, 0],
-          [p.x + 17, p.y + 14, 13.5],
-        ),
+        view(`${p.id}-phone`, `${p.name}, on a phone`, [p.x, 0, -0.6], [p.x + 17, 14.5, 13]),
       ),
-      view('beam', 'G beside the dock’s golden beam', [3, middle.y + 2, -3], [-9, 15, 15]),
     ],
   };
 }

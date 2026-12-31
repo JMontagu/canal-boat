@@ -408,10 +408,11 @@ export const SUBJECTS: readonly StudioSubject[] = [
   },
   {
     id: 'canal-end',
-    title: 'The canal end in brass',
+    title: 'The canal end: waiting, held, surveying',
     notes:
-      'Today’s ring shape in brass, floating level with the ground, with the dock’s gold: a ' +
-      'moving glint (F), a soft glow too (G), or glow and sparkles (H).',
+      'The brass ring with its glint and glow (G). Waiting, it floats level with the ground; held, ' +
+      'it dips and brightens; surveying, it either stays down in the canal (I) or floats up again ' +
+      'and glows (J).',
     build: canalEndScene,
   },
   {
