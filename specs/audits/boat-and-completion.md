@@ -142,7 +142,7 @@ agrees with today's passing 20 and 50; confirm with the test.
 ## Look-dev
 
 - The swung rudder's studio subject is `rudder` (`rudderScene`, `src/studio/boat.ts`), its sheet
-  `docs/studio/rudder.jpg` once approved. `boat.jpg` is unchanged. The scene hard-codes 35 degrees
+  `docs/studio/rudder.jpg`, approved by the owner. `boat.jpg` is unchanged. The scene hard-codes 35 degrees
   (`HARD_OVER`): take it from `boat.rudderMax` once that setting exists.
 - In a cloud container without `PLAYWRIGHT_CHROMIUM_PATH` set, run the sheet with
   `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
@@ -202,8 +202,8 @@ agrees with today's passing 20 and 50; confirm with the test.
 
 ## Stages
 
-1. **Studio: the swinging rudder** (studio half of AC-20). Built; its sheet awaits the owner's
-   review. Nothing in the game turns the rudder yet.
+1. **Studio: the swinging rudder** (studio half of AC-20). Finished; the owner approved its sheet
+   (`docs/studio/rudder.jpg`). Nothing in the game turns the rudder yet.
 2. **Pivot and softening** (AC-18, and AC-19 for the pose): not started. `boat.pivot`, the pose,
    the softening near bridges and the gates, and the tests that call `poseOn`.
 3. **Helm** (AC-16, AC-17, AC-21, the rest of AC-20): not started. `rudderMax`, `rudderSwing`,
