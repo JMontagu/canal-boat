@@ -129,6 +129,43 @@ test('survey AC-27, AC-28: no hint, and the scrap in the corner closes the weir'
   expect(after.pathLength).toBe(open.pathLength);
 });
 
+test('survey AC-31, AC-32: the mouse presses the ring, and can back out', async ({ page }) => {
+  const ring = (await page.evaluate(() => window.__canalBoat!.ringOnScreen()))!;
+  const press = async (backOut: () => Promise<void>) => {
+    await page.mouse.move(ring.x, ring.y);
+    await page.mouse.down();
+    await backOut();
+    await page.mouse.up();
+    return (await state(page)).phase;
+  };
+  const backOuts = [
+    () => page.mouse.move(ring.x + 200, ring.y),
+    () => page.keyboard.press('Escape'),
+    async () => {
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+    },
+  ];
+  for (const backOut of backOuts) expect(await press(backOut)).toBe('idle');
+  await page.mouse.move(ring.x, ring.y);
+  await page.mouse.down();
+  expect((await state(page)).phase).toBe('idle');
+  await page.mouse.up();
+  expect((await state(page)).phase).toBe('surveying');
+  const bed = (await page.evaluate(() => window.__canalBoat!.ringOnScreen()))!;
+  for (const backOut of backOuts.slice(1)) {
+    await page.mouse.move(bed.x, bed.y);
+    await page.mouse.down();
+    await backOut();
+    await page.mouse.up();
+    expect((await state(page)).phase).toBe('surveying');
+  }
+  await page.mouse.move(bed.x, bed.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  expect((await state(page)).phase).toBe('idle');
+});
+
 test('a straight dig over the hill stalls at the crest', async ({ page }) => {
   await page.evaluate(() => window.__canalBoat!.digStraight());
   await page.evaluate(() => window.__canalBoat!.toggleLock());
@@ -202,8 +239,7 @@ test.describe('on a phone-sized touch screen', () => {
     const touch = await fingers(page);
     const pts = await page.evaluate(() => window.__canalBoat!.points());
     const start = await phone(page);
-    const end = await onScreen(page, pts.end!);
-    expect(end.onScreen).toBe(true);
+    const end = (await page.evaluate(() => window.__canalBoat!.ringOnScreen()))!;
     // A tap away from the end starts nothing.
     await touch.tap({ x: end.x + 80, y: end.y });
     expect((await phone(page)).phase).toBe('idle');

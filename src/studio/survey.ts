@@ -80,7 +80,6 @@ export function sealScene(): StudioScene {
     {
       update: (f) => {
         guide.update(state, f.cfg, f.time);
-        guide.endRing.visible = false;
         guide.targetRing.visible = false;
       },
     },
@@ -164,7 +163,6 @@ export function canalEndScene(): StudioScene {
       views.push({
         update: (f) => {
           guide.update(shown, f.cfg, f.time);
-          guide.endRing.visible = false;
           guide.dockRing.visible = false;
           guide.beacon.visible = false;
           guide.goal.group.visible = false;

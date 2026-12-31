@@ -52,6 +52,23 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * The height of the ring at rest: floating level with the banks, or down on the ground for a
+ * survey. Pointers are matched against it there, not where it is while turning.
+ */
+export function ringRest(
+  hm: Heightmap,
+  level: number,
+  at: Pt,
+  heading: Pt,
+  cfg: Config,
+  surveying: boolean,
+): number {
+  if (surveying) return hm.surfaceAt(at.x, at.z) + LIE;
+  const shape = { level, canal: cfg.canal, towpath: cfg.towpath };
+  return bankTop(hm, at, heading, shape) + cfg.survey.ringFloat;
+}
+
 /** A flat sheet `size` across, to be laid at whatever height each point wants. */
 const sheet = (): THREE.BufferGeometry =>
   new THREE.PlaneGeometry(1, 1, CELLS, CELLS).rotateX(-Math.PI / 2);
@@ -136,11 +153,10 @@ export class CanalEndRing implements View {
   /** Lay the sheets between floating level with the banks and lying on the ground. */
   private lay(look: CanalEndLook, cfg: Config): void {
     const size = (cfg.canal.width / 2 + 0.9) * 2 * cfg.survey.markerSize;
-    const shape = { level: this.level, canal: cfg.canal, towpath: cfg.towpath };
     const key = [look.at.x, look.at.z, size, this.down, look.revision, cfg.survey.ringFloat].join();
     if (key === this.laid) return;
     this.laid = key;
-    const float = bankTop(this.hm, look.at, look.heading, shape) + cfg.survey.ringFloat;
+    const float = ringRest(this.hm, this.level, look.at, look.heading, cfg, false);
     const eased = this.down * this.down * (3 - 2 * this.down);
     for (const [mesh, scale, lift] of [
       [this.wash, WASH, -0.03],

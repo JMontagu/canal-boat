@@ -19,7 +19,9 @@ import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
 import { ShadowPace } from './view/shadowPace';
 import { createSky } from './view/sky';
-import { guideStateFor, reachHoldFor } from './view/guideState';
+import { endHeading, guideStateFor, reachHoldFor } from './view/guideState';
+import { CanalEndRing, ringRest, type CanalEndLook } from './view/canalEnd';
+import { EndPress, endUsable } from './ui/endPress';
 import { INK, SurveyGuide } from './view/surveyGuide';
 import { TouchCamera } from './view/touchCamera';
 import { warmUp } from './view/warmUp';
@@ -75,6 +77,7 @@ store.onChange(applyLook);
 let game!: Game;
 let world!: World;
 let guide!: SurveyGuide;
+let ring!: CanalEndRing;
 let cursor: Pt | null = null;
 let rig!: CameraRig;
 let touchCamera!: TouchCamera;
@@ -83,6 +86,7 @@ let digAccum = 0;
 function build(): void {
   world?.dispose();
   guide?.dispose();
+  ring?.dispose();
   const map = generateMap(cfg.map.seed, GRID_N, {
     treeDensity: cfg.nature.treeDensity,
     flowerDensity: cfg.nature.flowerDensity,
@@ -136,6 +140,8 @@ function build(): void {
   world = new World(scene, game, cfg);
   guide = new SurveyGuide(game.site.hm, game.site.map.seed);
   scene.add(guide.group);
+  ring = new CanalEndRing(game.site.hm, game.site.pound.level, ringLook);
+  scene.add(ring.group);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
   const { pos, dir } = map.lock;
   rig.target.set(pos.x + dir.x * 12, map.H, pos.z + dir.z * 12);
@@ -196,14 +202,67 @@ function local(e: { clientX: number; clientY: number }): Screen {
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 
+/** Where the canal end's ring rests, or null with no end. */
+function ringAt(): THREE.Vector3 | null {
+  const end = game.site.path.end;
+  const heading = endHeading(game);
+  if (!end || !heading) return null;
+  const { hm, pound } = game.site;
+  const y = ringRest(hm, pound.level, end, heading, cfg, game.phase === 'surveying');
+  return new THREE.Vector3(end.x, y, end.z);
+}
+
+/** A map point at height `y` on screen, or null when it is not in view. */
+function screenAt(x: number, y: number, z: number): Screen | null {
+  const v = new THREE.Vector3(x, y, z).project(rig.camera);
+  const r = canvas.getBoundingClientRect();
+  if (v.z >= 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
+  return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+}
+
+/** Is the pointer on the ring, as far from the end as a click may be, at the ring's height? */
+function mouseOnRing(s: Screen): boolean {
+  const at = ringAt();
+  if (!at) return false;
+  const r = canvas.getBoundingClientRect();
+  ndc.set((s.x / r.width) * 2 - 1, -(s.y / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, rig.camera);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y);
+  const hit = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+  return hit !== null && Math.hypot(hit.x - at.x, hit.z - at.z) <= cfg.survey.endSnap;
+}
+
+// The mouse's press on the ring. It takes no other action until the button is released.
+const press = new EndPress(() => game, mouseOnRing);
+let mousePress = false;
+let overRing = false;
+const abandonPress = (): void => {
+  press.abandon();
+  touch.abandonPress();
+};
+
+function ringLook(): CanalEndLook | null {
+  const end = game.site.path.end;
+  const heading = endHeading(game);
+  if (!end || !heading) return null;
+  return {
+    at: end,
+    heading,
+    shown: endUsable(game),
+    held: press.held || touch.pressing,
+    surveying: game.phase === 'surveying',
+    hot: overRing,
+    revision: game.site.revision,
+  };
+}
+
 // Touch: one finger plans while the canal end is held and otherwise pans; two move the camera.
 const touch = new TouchInput(() => game, cfg, {
   ground: (s) => touchCamera.ground(s),
-  screen: (p) => {
-    const v = new THREE.Vector3(p.x, game.site.hm.surfaceAt(p.x, p.z), p.z).project(rig.camera);
-    const r = canvas.getBoundingClientRect();
-    if (v.z >= 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
-    return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+  screen: (p) => screenAt(p.x, game.site.hm.surfaceAt(p.x, p.z), p.z),
+  ring: () => {
+    const at = ringAt();
+    return at && screenAt(at.x, at.y, at.z);
   },
   hitsLockOrBoat: (s) => {
     const r = canvas.getBoundingClientRect();
@@ -225,6 +284,7 @@ canvas.addEventListener('pointerdown', (e) => {
     touch.down(e.pointerId, local(e), seconds(e));
     return;
   }
+  if (e.button === 2) touch.abandonPress();
   lastX = lastPokeX = e.clientX;
   lastY = lastPokeY = e.clientY;
   downButton = e.button;
@@ -241,15 +301,17 @@ canvas.addEventListener('pointerdown', (e) => {
     game.toggleLock();
     return;
   }
+  // A press on the canal end's ring: nothing happens until it is let go there.
+  if (press.start(local(e))) {
+    mousePress = true;
+    return;
+  }
   const g = groundAt(e);
   if (!g) return;
   if (game.phase === 'surveying') {
     // Second click: approve the survey line and watch the canal being dug along it.
     game.updateSurvey(g);
     game.approveSurvey();
-  } else if (game.phase === 'idle' && game.nearEnd(g)) {
-    // First click: pick up the canal end and start laying the survey line.
-    if (game.beginSurvey(g)) game.updateSurvey(g);
   } else if (game.blocked) {
     game.events.onBlocked?.();
   }
@@ -264,7 +326,11 @@ canvas.addEventListener('pointermove', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
   dragged += Math.abs(dx) + Math.abs(dy);
-  if (mode === 'orbit') {
+  if (mousePress) {
+    // A right button pressed during the press gives it up.
+    if (e.buttons & 2) press.abandon();
+    else press.move(local(e));
+  } else if (mode === 'orbit') {
     rig.orbit(dx, dy);
     fade.poke();
   } else if (mode === 'pan') {
@@ -280,11 +346,10 @@ canvas.addEventListener('pointermove', (e) => {
     raycaster.setFromCamera(ndc, rig.camera);
     cursor = groundAt(e);
     if (cursor && game.phase === 'surveying') game.updateSurvey(cursor);
-    const overEnd =
-      cursor !== null && game.phase === 'idle' && !game.blocked && game.nearEnd(cursor);
+    overRing = endUsable(game) && mouseOnRing(local(e));
     const over = world.pick(raycaster);
     world.setHover(over);
-    canvas.style.cursor = over === 'lock' || overEnd ? 'pointer' : 'crosshair';
+    canvas.style.cursor = over === 'lock' || overRing ? 'pointer' : 'crosshair';
   }
 });
 const endDrag = (): void => {
@@ -296,16 +361,42 @@ const endDrag = (): void => {
 canvas.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'touch') return;
   if (mode === null) cursor = null;
+  overRing = false;
   world.setHover(null);
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (e.pointerType === 'touch') touch.up(e.pointerId, local(e), seconds(e));
-  else endDrag();
+  if (e.pointerType === 'touch') {
+    touch.up(e.pointerId, local(e), seconds(e));
+    return;
+  }
+  if (mousePress && e.button === 0) {
+    mousePress = false;
+    // A survey just started aims at the cursor straight away.
+    if (press.release(local(e)) && game.phase === 'surveying') {
+      const g = groundAt(e);
+      if (g) game.updateSurvey(g);
+    }
+  }
+  endDrag();
 });
 canvas.addEventListener('pointercancel', (e) => {
   if (e.pointerType === 'touch') touch.cancel(e.pointerId);
-  else endDrag();
+  else {
+    press.abandon();
+    mousePress = false;
+    endDrag();
+  }
 });
+canvas.addEventListener('lostpointercapture', (e) => {
+  // After an ordinary release there is nothing left to give up.
+  if (e.pointerType === 'touch') touch.cancel(e.pointerId);
+  else {
+    press.abandon();
+    mousePress = false;
+  }
+});
+window.addEventListener('blur', abandonPress);
+document.addEventListener('visibilitychange', abandonPress);
 let lastDevice: Device = 'mouse';
 canvas.addEventListener(
   'wheel',
@@ -351,7 +442,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (action === 'cancel') {
-    if (!game.cancelSurvey()) panel.toggle(false);
+    // Esc during a press gives up the press only.
+    if (press.held || touch.pressing) abandonPress();
+    else if (!game.cancelSurvey()) panel.toggle(false);
     return;
   }
   if (action === 'undo' || action === 'redo') {
@@ -391,6 +484,8 @@ declare global {
         z: number,
         lift?: number,
       ) => { x: number; y: number; onScreen: boolean };
+      /** Where the canal end's ring rests on screen, in CSS pixels. Read-only. */
+      ringOnScreen: () => { x: number; y: number } | null;
       /** Map points a player would aim at: the canal end, dock, lock, village and route. */
       points: () => {
         end: Pt | null;
@@ -432,6 +527,7 @@ window.__canalBoat = {
     undoButton: undoButton.state,
     undoOpacity: undoButton.opacity,
     touchHeld: touch.held,
+    ringDown: ring.down,
     touchAimed: touch.aimed,
     camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
   }),
@@ -458,6 +554,12 @@ window.__canalBoat = {
     const sy = r.top + ((1 - v.y) / 2) * r.height;
     const onScreen = v.z < 1 && sx >= r.left && sx <= r.right && sy >= r.top && sy <= r.bottom;
     return { x: sx, y: sy, onScreen };
+  },
+  ringOnScreen: () => {
+    const at = ringAt();
+    const s = at && screenAt(at.x, at.y, at.z);
+    const r = canvas.getBoundingClientRect();
+    return s && { x: s.x + r.left, y: s.y + r.top };
   },
   points: () => ({
     end: game.site.path.end ?? null,
@@ -510,6 +612,8 @@ function advance(elapsed: number, draw = true): void {
   rig.track(game.focus);
   rig.update(dt);
   const guideState = guideStateFor(game, cursor, touch);
+  // The end floats above the ground, so the ring, not the ground under the cursor, is hovered.
+  guideState.endHot = overRing && game.phase === 'idle' && endUsable(game);
   // While the end is held on touch, the land the line can reach is washed in parchment.
   world.reach.hold = reachHoldFor(guideState, touch);
   const alpha = fade.update(dt, cfg.contours);
@@ -521,6 +625,7 @@ function advance(elapsed: number, draw = true): void {
   world.update(dt, time, alpha, camera.position, sight);
   dust.update(dt);
   guide.update(guideState, cfg, time);
+  ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   audio.setCanal(
     game.lockRun.water.state === 'filling',

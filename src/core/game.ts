@@ -160,6 +160,16 @@ export class Game {
     return this.surveyor.snapTarget(cursor);
   }
 
+  /** A survey can start: the works are still, and the canal has an end to survey from. */
+  get canSurvey(): boolean {
+    return (
+      this.phase === 'idle' &&
+      !this.blocked &&
+      !this.site.connectedToDock &&
+      this.site.path.end !== undefined
+    );
+  }
+
   /** Pick up the canal end and begin laying a survey line. */
   beginSurvey(p: Pt): boolean {
     if (this.phase !== 'idle') return false;
@@ -167,7 +177,7 @@ export class Game {
       this.events.onBlocked?.();
       return false;
     }
-    if (!this.nearEnd(p)) return false;
+    if (!this.canSurvey || !this.nearEnd(p)) return false;
     this.surveying = true;
     this.surveyor.start(this.site.path.end as Pt);
     this.events.onSurveyStart?.();

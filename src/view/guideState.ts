@@ -13,6 +13,15 @@ export interface TouchHold {
   aimed: boolean;
 }
 
+/** The way the canal runs as it reaches its end, or null with no end to run to. */
+export function endHeading(game: Game): Pt | null {
+  const { end, samples, length } = game.site.path;
+  const prev = length >= 2 ? (samples[length - 2] as Pt) : null;
+  if (!end || !prev) return null;
+  const hl = Math.hypot(end.x - prev.x, end.z - prev.z) || 1;
+  return { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl };
+}
+
 /**
  * What the survey guide should show right now, given the game, where the cursor is, and whether
  * the end is held on touch.
@@ -23,9 +32,6 @@ export function guideStateFor(
   touch: TouchHold = { held: false, aimed: false },
 ): GuideState {
   const end = game.site.path.end;
-  const n = game.site.path.length;
-  const prev = n >= 2 ? (game.site.path.samples[n - 2] as Pt) : null;
-  const hl = end && prev ? Math.hypot(end.x - prev.x, end.z - prev.z) || 1 : 1;
   const survey = game.survey;
   const dock = game.site.dockPoint;
   const pathSketch = game.surveyPathSketch;
@@ -36,7 +42,7 @@ export function guideStateFor(
   return {
     phase: game.phase,
     end,
-    heading: end && prev ? { x: (end.x - prev.x) / hl, z: (end.z - prev.z) / hl } : null,
+    heading: endHeading(game),
     endHot: cursor !== null && game.phase === 'idle' && game.nearEnd(cursor),
     holdLine: touch.held && !touch.aimed && game.phase === 'surveying',
     plan: survey,

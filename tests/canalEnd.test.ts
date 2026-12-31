@@ -1,3 +1,4 @@
+import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cloneConfig, DEFAULT_CONFIG } from '../src/core/config';
 import { Heightmap } from '../src/core/heightmap';
@@ -37,6 +38,18 @@ describe('the canal end’s ring', () => {
     look.held = false;
     run(1);
     expect(ring.down).toBe(0);
+  });
+
+  it('survey AC-10: its size follows the marker size', () => {
+    const width = (markerSize: number): number => {
+      cfg.survey.markerSize = markerSize;
+      const { ring, run } = make();
+      run(1);
+      const box = new Box3().setFromObject(ring.group);
+      cfg.survey.markerSize = DEFAULT_CONFIG.survey.markerSize;
+      return box.max.x - box.min.x;
+    };
+    expect(width(2.5) / width(1)).toBeCloseTo(2.5, 1);
   });
 
   it('survey AC-22: goes down for a survey and floats again when it is cancelled', () => {

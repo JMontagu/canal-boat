@@ -209,8 +209,7 @@ both inputs teach the same game.
 
 ## Acceptance criteria
 
-- [ ] AC-1: With a mouse, the canal end is only picked up within the snap radius of its ring. (check: `tests/game.test.ts` ›
-      "only picks up the canal end when the cursor is on it")
+- [x] AC-1: With a mouse, the canal end is only picked up within the snap radius of its ring. (check: `tests/game.test.ts` › "only picks up the canal end when the cursor is on it"; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
 - [x] AC-2: Nothing is dug until the line is approved, and cancelling leaves the canal alone.
       (check: `tests/game.test.ts` › "digs nothing until the line is approved, and cancelling leaves
       the canal alone")
@@ -232,7 +231,7 @@ both inputs teach the same game.
       › "snaps the survey target onto the dock when the cursor is near it")
 - [x] AC-9: No survey can start while water is in the canal. (check: `tests/game.test.ts` › "cannot
       survey from the end while water is in the canal")
-- [ ] AC-10: On touch, a tap on the canal end, within `survey.touchSnap`, picks it up and starts a
+- [x] AC-10: On touch, a tap on the canal end, within `survey.touchSnap`, picks it up and starts a
       survey; a tap elsewhere starts nothing. (check: `tests/touchInput.test.ts` › "survey AC-10:
       …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: tap the canal end…")
 - [ ] AC-11: While the end is held, a one-finger slide anywhere on the land aims the line, which
@@ -249,7 +248,7 @@ both inputs teach the same game.
 - [ ] AC-14: A tap on the seal, within `survey.touchSnap`, approves the line; a line that cannot be
       dug has no seal, and a tap at its end leaves it surveyed. (check: `tests/touchInput.test.ts` ›
       "survey AC-14: …"; `e2e/sandbox.spec.ts` › "survey AC-10, AC-14: …")
-- [ ] AC-15: A tap on the canal end while the end is held cancels the survey and leaves the canal alone.
+- [x] AC-15: A tap on the canal end while the end is held cancels the survey and leaves the canal alone.
       (check: `tests/touchInput.test.ts` › "survey AC-15: a tap on the canal end while held
       cancels…")
 - [x] AC-16: A second finger landing during an aim turns it into a camera gesture, puts the line
@@ -270,11 +269,11 @@ both inputs teach the same game.
 - [x] AC-20: On touch, a tap on the lock or boat toggles the weir while the canal end is not held,
       and aims the line while it is. (check: `tests/touchInput.test.ts` › "survey AC-20: a tap on
       the lock works the weir…")
-- [ ] AC-21: The ring shows at the canal end exactly when a survey can start or is in progress,
+- [x] AC-21: The ring shows at the canal end exactly when a survey can start or is in progress,
       and not while work is under way, water is in the canal or the canal is joined to the dock.
-      (check: a unit test of when the ring shows)
-- [ ] AC-22: A click or tap on the canal end starts a survey, and another cancels it and leaves the
-      canal alone, with mouse and touch alike. (check: a unit test; an `e2e/sandbox.spec.ts` step)
+      (check: `tests/endPress.test.ts` › "survey AC-21…"; `tests/canalEnd.test.ts` › "survey AC-21…")
+- [x] AC-22: A click or tap on the canal end starts a survey, and another cancels it and leaves the
+      canal alone, with mouse and touch alike. (check: `tests/endPress.test.ts`, `tests/touchInput.test.ts`; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
 - [ ] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not
       before the first aim, and never on a blocked or out-of-reach line. (check: a unit test of when
       the seal shows)
@@ -295,11 +294,11 @@ both inputs teach the same game.
       the lock. (check: `tests/undoButton.test.ts` › three "survey AC-29" tests)
 - [x] AC-30: Opening and closing the weir, by the lock or by undo, leaves the undo and redo history
       as it was. (check: `tests/game.test.ts` › "survey AC-30…")
-- [ ] AC-31: Pressing the canal end changes nothing but the ring's look; releasing on it, after any length
-      of hold, turns the survey on or off once. (check: a unit test with mouse and touch)
-- [ ] AC-32: A press on the canal end that slides off, gains a second finger, is interrupted, or meets
+- [x] AC-31: Pressing the canal end changes nothing but the ring's look; releasing on it, after any length
+      of hold, turns the survey on or off once. (check: `tests/endPress.test.ts` and `tests/touchInput.test.ts` › "survey AC-31…")
+- [x] AC-32: A press on the canal end that slides off, gains a second finger, is interrupted, or meets
       Esc or right-click leaves the survey as it was; a finger that slid off then pans or aims.
-      (check: a unit test of each case)
+      (check: `tests/endPress.test.ts` and `tests/touchInput.test.ts` › "survey AC-32…"; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…" for Esc and right-click)
 - [ ] AC-33: Holding the seal digs nothing, and a press on it that is abandoned in any of the ways in
       AC-32 leaves the plan placed and not approved, except that a finger that slid off aims it
       anew. (check: a unit test of each case)

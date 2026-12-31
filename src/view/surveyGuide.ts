@@ -99,8 +99,8 @@ const wobble = (s: number, k: number): number =>
   0.035 * Math.sin(s * 2.9 + k) + 0.02 * Math.sin(s * 7.3 + k * 2);
 
 /**
- * The survey tool, drawn as ink on a paper plan laid over the land. The canal end is a surveyor's
- * circle. Hovering it shows the buildable line. A survey draws the route as a parchment wash
+ * The survey tool, drawn as ink on a paper plan laid over the land. The canal end is marked by
+ * `CanalEndRing`; hovering it shows the buildable line. A survey draws the route as a parchment wash
  * between inked banks, a dashed centre line and chain ticks, with a stake and inked tag at each
  * station. Out of reach shows the turning circles as compass arcs in cinnabar. The dock is a
  * compass rose that is sealed in red wax when the canal reaches it. Stakes are pulled up as the
@@ -147,7 +147,6 @@ export class SurveyGuide {
   );
   private readonly link: THREE.Line;
   private readonly linkPos = new Float32Array(6);
-  readonly endRing: THREE.Mesh;
   readonly targetRing: THREE.Mesh;
   readonly dockRing: THREE.Mesh;
   /** The surveyor's staff and banner that stand at the dock until the canal is joined to it. */
@@ -258,7 +257,6 @@ export class SurveyGuide {
       return m;
     };
     const ringTex = own(compassRingTexture());
-    this.endRing = mark(ringTex);
     this.targetRing = mark(ringTex);
     this.dockRing = mark(this.roseTex);
     own(this.roseTex);
@@ -328,7 +326,6 @@ export class SurveyGuide {
       this.ink,
       ...this.circles,
       this.link,
-      this.endRing,
       this.targetRing,
       this.dockRing,
       this.beacon,
@@ -348,17 +345,6 @@ export class SurveyGuide {
       (state.phase === 'idle' || state.phase === 'surveying') &&
       state.end !== null;
     const end = state.end;
-
-    // The canal end: a surveyor's circle, bolder when the cursor is over it.
-    this.endRing.visible = showTool;
-    if (showTool && end) {
-      this.tint(this.endRing, state.endHot || surveying ? INK.validHot : INK.valid);
-      this.place(
-        this.endRing,
-        end,
-        (cfg.canal.width * 0.5 + (state.endHot ? 1.5 : 0.9) * pulse) * cfg.survey.markerSize,
-      );
-    }
 
     // The line: the survey, or the buildable line when hovering the end or holding it on touch.
     let line: Pt[] = [];
@@ -476,9 +462,8 @@ export class SurveyGuide {
     for (const m of this.circleMats) m.dispose();
     for (const c of this.circles) c.geometry.dispose();
     this.link.geometry.dispose();
-    for (const r of [this.endRing, this.targetRing, this.dockRing])
-      (r.material as THREE.Material).dispose();
-    this.endRing.geometry.dispose();
+    for (const r of [this.targetRing, this.dockRing]) (r.material as THREE.Material).dispose();
+    this.targetRing.geometry.dispose();
     this.beacon.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -662,8 +647,7 @@ export class SurveyGuide {
           cross(d, -(half + 0.1), -(half - 0.35), 0.035);
         }
       }
-      // A bar across each end of the line.
-      cross(0.01, -(half + 0.6), half + 0.6, 0.07);
+      // A bar across the far end of the line; the canal end's ring marks the near one.
       cross(Math.max(0.02, total - 0.01), -(half + 0.6), half + 0.6, 0.07);
     }
     this.inkGeo.setDrawRange(0, s.used / 3);
