@@ -200,6 +200,7 @@ class Strips {
   private readonly pos: THREE.BufferAttribute;
   private readonly alpha: THREE.BufferAttribute;
   private readonly index: THREE.BufferAttribute;
+  keep: (p: Pt) => Pt = (p) => p;
   private vertices = 0;
   private indices = 0;
 
@@ -229,7 +230,8 @@ class Strips {
   strip(rows: ReadonlyArray<ReadonlyArray<[Pt, number]>>, y: number): void {
     rows.forEach((row, r) => {
       const first = this.vertices;
-      for (const [p, a] of row) {
+      for (const [at, a] of row) {
+        const p = this.keep(at);
         this.pos.setXYZ(this.vertices, p.x, y, p.z);
         this.alpha.setX(this.vertices++, a);
       }
@@ -262,6 +264,10 @@ export interface BoatOnWater {
   water: number;
   /** The canal the stern has passed lately, in order along it. */
   banks?: readonly BankPoint[];
+  /** How much of the banks' swells shows, if not `alpha`: they outlast a boat that has gone. */
+  swell?: number;
+  /** Moves a point that has strayed off the water back on to it. */
+  keep?: (p: Pt) => Pt;
 }
 
 const smooth = (t: number): number => {
@@ -291,12 +297,14 @@ export class BoatWater {
   }
 
   set(
-    { pose, rudder, path, strength, alpha, water, banks = [] }: BoatOnWater,
+    { pose, rudder, path, strength, alpha, water, banks = [], swell, keep }: BoatOnWater,
     { boat }: Config,
   ): void {
+    for (const strips of [this.band, this.trail, this.wake, this.ripple])
+      strips.keep = keep ?? ((p) => p);
     const y = water + LIFT;
     // Fading by their own age, these outlast the wake once the boat has stopped.
-    this.lap(banks, boat.wakeLinger, boat.wake * alpha * BANK.strength);
+    this.lap(banks, boat.wakeLinger, boat.wake * (swell ?? alpha) * BANK.strength);
     const band = (this.bandMat.uniforms.uOpacity as { value: number }).value;
     const shade = boat.waterline * alpha;
     if (band !== shade) (this.bandMat.uniforms.uOpacity as { value: number }).value = shade;
