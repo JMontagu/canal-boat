@@ -6,17 +6,18 @@ import { HINGE } from '../src/core/hull';
 import { keepOnWater, type Stretch } from '../src/core/waterArea';
 import { rippleMap } from '../src/view/ripples';
 import { World } from '../src/view/world';
-import { dig, makeGame } from './helpers';
+import { dig, makeGame, surveyDig } from './helpers';
 
 const DT = 1 / 30;
 
 type Rig = ReturnType<typeof rig>;
 
 /** A seeded game with its route dug and the world round it. */
-function rig(seed: number) {
-  const g = makeGame(seed);
+function rig(seed: number, path = false) {
+  const g = makeGame(seed, (c) => (c.path.enabled = path));
   const world = new World(new THREE.Scene(), g.game, g.cfg);
   dig(g.game, g.map.route);
+  if (path && !g.game.site.connectedToDock) surveyDig(g.game, g.game.site.dockPoint);
   let t = 0;
   const step = (): void => {
     g.game.update(DT);
@@ -200,5 +201,29 @@ describe("the boat's marks on the water", () => {
     expect(disturbed()).toBeGreaterThan(0.1);
     for (let i = 0; i < r.cfg.boat.wakeLinger * 30; i++) r.step();
     expect(disturbed()).toBe(0);
+  });
+
+  it('boat-and-completion AC-33, AC-25: under a bridge the water and its swells end at the towpath, not under it', () => {
+    // Seed 7's route crosses the village path, so it gets two bridges.
+    const r = rig(7, true);
+    const [bridge] = r.game.site.footpath.bridges;
+    expect(bridge).toBeDefined();
+    const on = r.game.site.path.samples[bridge!.i] as Pt;
+    const { dir } = bridge!;
+    const hole = r.cfg.bridge.channel / 2;
+    r.game.toggleLock();
+    until(r, () => r.game.lockRun.water.wetCount > 0 && r.game.lockRun.boat.arrived);
+    const water = r.world.water.group.getObjectByProperty('type', 'Mesh') as THREE.Mesh;
+    const pos = water.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const weight = water.geometry.getAttribute('aSwell') as THREE.BufferAttribute;
+    let edges = 0;
+    for (let i = 0; i < water.geometry.drawRange.count; i++) {
+      const v = (water.geometry.getIndex() as THREE.BufferAttribute).getX(i);
+      const [x, z] = [pos.getX(v) - on.x, pos.getZ(v) - on.z];
+      if (weight.getZ(v) === 0 || Math.abs(x * dir.x + z * dir.z) > bridge!.width / 2) continue;
+      edges++;
+      expect(Math.abs(x * dir.z - z * dir.x)).toBeLessThan(hole + 0.15); // The canal may curve a little under it.
+    }
+    expect(edges).toBeGreaterThan(0);
   });
 });

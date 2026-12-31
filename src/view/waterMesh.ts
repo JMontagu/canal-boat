@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { WaterProfile } from '../core/lockRun';
-import { EXIT_WATER_END, LOCK_WATER, waterHalf } from '../core/waterArea';
+import { bridgeHalf, EXIT_WATER_END, LOCK_WATER, waterHalf } from '../core/waterArea';
 import { BRUSH_GLSL, BRUSH_UNIFORMS } from './brushwork';
 import { CLOUD_GLSL, cloudShade } from './cloudShade';
 import { rippleMap, SWELL_GLSL } from './ripples';
@@ -299,12 +299,15 @@ export class CanalWater implements View {
       const nz = tx;
       const d = prof.depth[i] as number;
       // The outflow canal is lined in stone on both banks, so the water stops at the stone.
-      const half = waterHalf(prof.canal, d, i >= stoneFrom);
+      const full = waterHalf(prof.canal, d, i >= stoneFrom);
+      // Under a bridge the water ends at the face of the ledge built out over it.
+      const ledge = bridgeHalf(p, this.game.site.footpath.bridges, cfg);
+      const half = Math.min(full, ledge);
       this.surfaceY[i] = y;
       if (i > 0) v += Math.hypot(p.x - a.x, p.z - a.z);
       const seen = sheen(prof, i);
       // On an earth bank the water's edge runs up and down the slope; against stone, only up.
-      const run = i >= stoneFrom ? 0 : prof.canal.bankRun;
+      const run = i >= stoneFrom || ledge < full ? 0 : prof.canal.bankRun;
       ACROSS.forEach((u, k) => {
         const at = vertexAt(i, k);
         const off = half * (1 - 2 * u);

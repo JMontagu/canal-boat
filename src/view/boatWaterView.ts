@@ -3,7 +3,7 @@ import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
 import type { WaterProfile } from '../core/lockRun';
 import type { BankPoint } from '../core/wake';
-import { keepOnWater, lockStretches, waterHalf, type Stretch } from '../core/waterArea';
+import { bridgeHalf, keepOnWater, lockStretches, waterHalf, type Stretch } from '../core/waterArea';
 import { BoatWater } from './boatWater';
 import { rippleMap } from './ripples';
 import type { Frame, View } from './view';
@@ -56,7 +56,7 @@ export class BoatWaterView implements View {
   private water(prof: WaterProfile | null, cfg: Config, middle: number): Stretch[] {
     const { map } = this.game.site;
     if (!prof) return lockStretches(map, cfg.canal, null);
-    const half = (i: number): number => this.half(prof, i);
+    const half = (i: number): number => this.half(prof, cfg, i);
     const out = lockStretches(map, prof.canal, half(0));
     const reach = cfg.boat.length + cfg.boat.wakeLength;
     const pts: Pt[] = [];
@@ -71,11 +71,13 @@ export class BoatWaterView implements View {
     return out;
   }
 
-  private half(prof: WaterProfile, i: number): number {
+  private half(prof: WaterProfile, cfg: Config, i: number): number {
     const stoneFrom = prof.connected
       ? prof.samples.length - this.game.site.map.outflow.length
       : Infinity;
-    return waterHalf(prof.canal, prof.depth[i] as number, i >= stoneFrom);
+    const full = waterHalf(prof.canal, prof.depth[i] as number, i >= stoneFrom);
+    const p = prof.samples[i] as Pt;
+    return Math.min(full, bridgeHalf(p, this.game.site.footpath.bridges, cfg));
   }
 
   /** The water's middle wherever the stern has lately been. */
@@ -88,7 +90,7 @@ export class BoatWaterView implements View {
       return {
         pt: at(sample),
         side: { x: (b.z - a.z) / len, z: -(b.x - a.x) / len },
-        half: this.half(prof, sample),
+        half: this.half(prof, cfg, sample),
         age,
       };
     });

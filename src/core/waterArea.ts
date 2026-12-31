@@ -1,4 +1,7 @@
+import { pinchAt, shapeOver } from './bridgeShape';
 import type { Config } from './config';
+import { edgeOf } from './earthworks';
+import type { PathBridge } from './footpath';
 import type { Pt } from './heightmap';
 import type { MapData } from './mapgen';
 import { wallOffset } from './retaining';
@@ -12,6 +15,31 @@ export const EXIT_WATER_END = 3.35;
 export function waterHalf(canal: Config['canal'], depth: number, stone: boolean): number {
   const full = canal.width / 2 + depth * canal.bankRun * 0.95;
   return stone ? Math.min(full, wallOffset(canal) - 0.08) : full;
+}
+
+/** The water runs this far in under a bridge's ledge, so no gap shows along its face. */
+const TUCK = 0.03;
+
+/**
+ * How far the water reaches either side of `p` on the canal's line, where a bridge's banks are
+ * built in over it. Infinity away from every bridge.
+ */
+export function bridgeHalf(
+  p: Pt,
+  bridges: readonly PathBridge[],
+  cfg: Pick<Config, 'canal' | 'bridge' | 'towpath'>,
+): number {
+  const edge = edgeOf(cfg.canal);
+  let half = Infinity;
+  for (const b of bridges) {
+    const shape = shapeOver(b, cfg.bridge, cfg.towpath);
+    // The hole is centred on the canal's line, the crown a little to the towpath's side of it.
+    const [x, z] = [p.x - (b.at.x - b.dir.z * shape.crown), p.z - (b.at.z + b.dir.x * shape.crown)];
+    if (Math.abs(x * b.dir.z - z * b.dir.x) > edge) continue;
+    const near = pinchAt(shape, x * b.dir.x + z * b.dir.z, edge, cfg.towpath).near;
+    if (near < edge) half = Math.min(half, near + TUCK);
+  }
+  return half;
 }
 
 /** A stretch of water: a line down its middle, and how far it reaches either side at each point. */
