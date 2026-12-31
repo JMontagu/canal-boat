@@ -257,10 +257,9 @@ both inputs teach the same game.
 - [x] AC-18: With a mouse or trackpad, a click on the land places the plan and digs nothing, a click
       on the seal, or again in the same spot, approves it, and a click elsewhere on the land places
       it there instead. This holds at the dock too, where the line snaps. (check: `tests/press.test.ts` › "survey AC-18…"; `e2e/sandbox.spec.ts` › "survey AC-18…"; the QA playthrough, at the dock too)
-- [ ] AC-19: On a phone-sized screen with touch, the QA playthrough picks up the canal end, aims by
+- [x] AC-19: On a phone-sized screen with touch, the QA playthrough picks up the canal end, aims by
       sliding and by tapping, and approves a line on its seal, using touches only; its screenshot while the end
-      is held shows the parchment wash. (check: `qa/playthrough.spec.ts` › "QA touch playthrough of
-      seed 7 on a phone"; its `phone-held` screenshot, `docs/changelog/touch-survey-held.jpg`)
+      is held shows the parchment wash. (check: `qa/playthrough.spec.ts` › "QA touch playthrough of seed 7 on a phone"; its `phone-held` screenshot, `docs/changelog/touch-survey-held.jpg`)
 - [x] AC-20: On touch, a tap on the lock or boat toggles the weir while the canal end is not held,
       and aims the line while it is. (check: `tests/touchInput.test.ts` › "survey AC-20: a tap on
       the lock works the weir…")
@@ -296,8 +295,8 @@ both inputs teach the same game.
       AC-32 leaves the plan placed and not approved, except that a finger that slid off aims it
       anew. (check: `tests/touchInput.test.ts` › "survey AC-33…")
 
-- [ ] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
-      every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts`; QA playthrough screenshots)
+- [x] AC-34: Waiting, the ring floats level with the higher bank beside it, at the first end and after
+      every line, on seeds 1 to 12. (check: `tests/bankTop.test.ts` › "survey AC-34…" tests; QA playthrough screenshots)
 
 ## Tuning
 

@@ -232,7 +232,7 @@ export class TuningPanel {
     const help = document.createElement('p');
     help.className = 'help';
     help.textContent =
-      'Click the ringed canal end to lay a survey line of flags toward the cursor, then click again to approve it and watch the canal being dug. Red ink circles show the tightest turn, so a red mark under the cursor means out of reach. Aim at the compass rose at the dock to finish the canal, and it is sealed in wax when joined. Right-click or Esc cancels a survey. Click the lock or the boat, or press Space, to open or close the weir, which also resets the canal. Right-drag orbits, Shift + right-drag pans, wheel zooms. Arrows pan, Q and E rotate. Z undoes, Shift + Z redoes.';
+      'Click the brass ring at the canal end to lay a survey line toward the cursor, click to place it, then click its wax seal to approve it and watch the canal being dug. Red ink circles show the tightest turn, so a red mark under the cursor means out of reach. Aim at the compass rose at the dock to finish the canal, and it is sealed in wax when joined. Click the ring again, right-click or press Esc to cancel a survey. Click the lock or the boat, or press Space, to open or close the weir, which also resets the canal. Right-drag orbits, Shift + right-drag pans, wheel zooms. Arrows pan, Q and E rotate. Z undoes, Shift + Z redoes.';
     this.el.append(help);
 
     const buttons = document.createElement('div');

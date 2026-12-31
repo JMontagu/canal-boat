@@ -301,7 +301,7 @@ export const DEFAULT_CONFIG: Config = {
     ringFloat: 0.1,
     ringGlow: 0.6,
     ringTurn: 0.25,
-    sealSize: 2,
+    sealSize: 3,
     sealFade: 1.8,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
