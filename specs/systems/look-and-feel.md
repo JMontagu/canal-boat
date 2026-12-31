@@ -1,9 +1,9 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: built
+status: adopted
 owner:
-updated: 2026-12-28
+updated: 2026-12-30
 baseline: 0.0.13-alpha
 code:
   [
@@ -167,11 +167,47 @@ how it looks changes.
   own colour or material.
 - **Materials:** stone, timber and iron for the lock, bridges, quay and walls; thatch and tile for
   roofs.
-- Desktop only. Target a steady 60 fps on a typical laptop.
+- Target a steady 60 fps on a typical laptop and on an iPhone 16 Pro.
 - **Real time at any frame rate:** the game keeps real time even when frames are slow. A frame
   longer than 0.05 s runs several equal game steps of at most 0.05 s, so the water, boat and crew
   behave the same at 4 fps as at 60 fps. Time beyond half a second per frame (a hidden tab, a long
   stall) is dropped, so nothing jumps.
+
+### Smooth on a phone
+
+The game holds a steady 60 fps on an iPhone 16 Pro held upright, in Safari: smooth pans, pinches and twists, no
+hitch while the crew works, and still smooth after ten minutes of play, when the phone is warm.
+"Steady" means that at least 99 frames in 100 come within 20 ms of the one before. What makes it smooth there gives
+laptops room to spare too. The look comes first, so savings are of two kinds:
+
+- **Unseen savings** leave the picture as it is. The build makes these freely. "As it is" means that
+  the same view, at the same moment, looks the same side by side at full size, and nothing new pops,
+  flickers or crawls when the camera moves.
+- **Visible savings** cost the picture something, however small, such as coarser shadow edges, a
+  slightly less sharp picture on a high-density screen, or plainer trees and thinner grass far away.
+  Each is a proposal, and stays out of the game until the owner approves it by name. Plainer trees
+  or thinner grass go through the look-dev studio first (`docs/process/look-dev.md`).
+  - It is proposed only if it is a **minor** loss with a **large** gain: at least 25% off the frame
+    time of one of the measured views, on top of all the unseen savings. While the iPhone still
+    misses a steady 60 fps, smaller savings may be proposed too, if together they would reach it.
+  - An approved one applies on phones only, whichever way up: touch devices with a phone-sized
+    screen. Laptops, touch laptops and tablets keep the full look.
+  - The owner is shown the same views with and without it, and the time it saves. Each is judged on
+    its own, so one can be approved and another refused.
+- **If the iPhone still misses 60 fps** after every saving the owner is willing to approve, the build
+  stops and shows them what was reached and what is left to trade. They accept it, or the spec is
+  changed.
+- **Never proposed:** a major loss. No kind of thing disappears; the painterly look, cloud shade,
+  shadows and sky all stay; and nothing the player reads the land by (slopes, contour ink, survey
+  marks, dug earth, water) gets harder to read.
+- **Measured, not guessed:** the frame time is measured in the same six views each time, on the same
+  map: the opening view, zoomed right in on the woods, zoomed right out, a survey in progress, the
+  crew digging, and a full canal. It is measured before the work starts and after each saving, on the
+  owner's iPhone 16 Pro and on their Mac, each as sharp as the game
+  draws there. Two things are measured: how steadily frames arrive in play, and what one frame costs
+  when it does not wait for the screen, since a phone at 60 fps shows nothing of the room to spare.
+  Savings are judged on the second. For comparing pictures, everything that moves can be held still. The software
+  renderer only checks that the picture is the same and that the QA playthrough still passes.
 
 ## Acceptance criteria
 
@@ -243,6 +279,32 @@ how it looks changes.
       game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
       `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
       both approved by the owner 2026-12-27)
+- [ ] AC-24: The frame time of the six views in "Smooth on a phone" is measured the same way each
+      time, by one command on the Mac and by opening one page on the phone, and each shows, for
+      every view, the share of frames on time, and the typical and slowest cost of a frame that does
+      not wait for the screen. (check: manual, two runs in a row on the same device agree within
+      10%)
+- [ ] AC-25: With only the unseen savings in, no view takes more frame time than before the work,
+      beyond the 10% that two runs can differ by, and the owner accepts the gain as enough. (check:
+      manual, the AC-24 measurements before and after on both devices, figures recorded here)
+- [ ] AC-26: The unseen savings leave the picture as it was: the six views, held at the same moment,
+      look the same before and after. Only thin edges may differ, too little to see side by side. (check:
+      screenshots before and after compared by image difference on the software renderer, and side
+      by side by the owner)
+- [ ] AC-27: Nothing new pops, flickers or crawls as the camera orbits, pans and zooms. (check:
+      manual, in the game, by the owner)
+- [ ] AC-28: Every visible saving in the game was approved by the owner by name, from views with and
+      without it and the time it saves, and is listed under Decisions; none that was refused is in
+      the game. (check: manual, Decisions)
+- [ ] AC-29: Each approved visible saving is on by default on a phone and off on a laptop, and has a
+      setting that gives back the full look, live, without regenerating the map. On the phone, where
+      the tuning panel does not open, the measuring page can switch each one. **Reset** goes back to
+      the device's own defaults. (check: a unit test for each)
+- [ ] AC-30: The savings change no gameplay: seeds 1 to 12 play through exactly as before. (check:
+      `npm run fingerprint` before and after, compared with `cmp`)
+- [ ] AC-31: On an iPhone 16 Pro held upright, in Safari, each of the six views holds a steady 60 fps, and still
+      does after ten minutes of play, or the owner accepts the figures reached. (check: manual, the AC-24 page on the owner's phone, cool and
+      then warm, figures recorded here)
 
 ## Tuning
 
@@ -271,6 +333,12 @@ The loading screen adds one: `look.loadingFade` (0.6 s), how long it takes to fa
 the fade starts, so a change shows at the next page load; nothing in the world depends on it. At 0
 the screen goes at once, with no fade.
 
+Unseen savings add no settings. Each approved visible saving has one, with a value that gives
+back the full look: a new one in the `look` group, or the existing one where there is one, as for how
+far the grass reaches (in the `nature` group). Its default is the lighter value on a phone and the
+full look elsewhere. It is read when used, so changing it live redraws everything it
+touches at once, and nothing about the map is regenerated.
+
 Settings already saved in a browser win over the new defaults, as they always do, so anyone who has
 used the tuning panel sees the old colours until they press **Reset**.
 
@@ -291,6 +359,12 @@ used the tuning panel sees the old colours until they press **Reset**.
 - Loading progress, a start button or menu, and making the game load faster.
 - A message when the game cannot start, such as in a browser without WebGL: the loading screen
   simply stays.
+- Quality presets, a graphics menu for players, and quality that changes by itself with the frame
+  rate.
+- The rest of fitting a phone: layout, the tuning panel and the opening hint on touch.
+- Other phones, tablets, and the iPhone held sideways: they gain from this, but are not measured.
+- A cap on the frame rate: fast screens keep their full smoothness.
+- Failing a pull request over its frame rate: the software renderer can't judge one.
 
 ## Decisions
 
@@ -327,6 +401,28 @@ used the tuning panel sees the old colours until they press **Reset**.
   turned it blue-grey.
 - 2026-12-27: The owner chose the stronger of two sky reflections (`look.waterSky` 0.8 over 0.5):
   brown-green from above, with clear sky on it from low down.
+- 2026-12-30: Requested. Drawing the game is made faster with no major loss to the look. A minor
+  loss that brings a large gain needs the owner's approval, one by one.
+- 2026-12-30: The aim is general headroom, so the game runs well on weaker laptops than the owner's;
+  no one moment is known to be slow.
+- 2026-12-30: No fixed target: as much as possible. The figures before and after are recorded and
+  the owner judges when it is enough.
+- 2026-12-30: A minor loss is put to the owner only if it takes at least 25% off the frame time of
+  one of the six views.
+- 2026-12-30: After the code audit: softening the shadows saves nothing, so the shadow proposal is
+  coarser edges instead; and frame times are taken at the owner's own screen's pixel density, since
+  a less sharp picture saves nothing on an ordinary screen.
+- 2026-12-30: No frame rate cap on screens faster than 60 Hz.
+- 2026-12-30: The owner set a target: a steady 60 fps on an iPhone 16 Pro. It replaces "no fixed
+  target" above, and the game is no longer desktop only.
+- 2026-12-30: Approved visible savings apply on phones only.
+- 2026-12-30: Below 60 fps on the iPhone, savings under 25% may be proposed if together they would
+  reach it; each is still approved by name.
+- 2026-12-30: If the iPhone still misses 60 fps, the owner decides on the figures.
+- 2026-12-30: After the code audit: a phone draws all that a laptop does today, and Safari's 60 Hz
+  pace hides any saving once it is reached, so a frame's cost is measured apart from its pace.
+- 2026-12-30: The iPhone is measured in portrait only. Sideways still works, with no promise.
+- 2026-12-30: iPads do not count as phones: they keep the full look.
 
 ## Open questions
 
