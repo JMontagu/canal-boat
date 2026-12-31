@@ -4,7 +4,8 @@ import { Heightmap } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
 import { shapeGround } from '../core/earthworks';
 import { GrassField } from '../view/grass';
-import { SurveyGuide, type GuideState } from '../view/surveyGuide';
+import { compassRingTexture } from '../view/inkTextures';
+import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
 import type { View } from '../view/view';
 import { WaxSeal } from '../view/waxSeal';
@@ -161,7 +162,7 @@ function shimmering(map: THREE.Texture | null): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uMap: { value: map }, uTime: { value: 0 } },
+    uniforms: { uMap: { value: map }, uTime: { value: 0 }, uAlpha: { value: 1 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -171,12 +172,13 @@ function shimmering(map: THREE.Texture | null): THREE.ShaderMaterial {
     fragmentShader: `
       uniform sampler2D uMap;
       uniform float uTime;
+      uniform float uAlpha;
       varying vec2 vUv;
       void main() {
         vec4 t = texture2D(uMap, vUv);
         float sweep = fract((vUv.x + vUv.y) * 0.5 - uTime * 0.22);
         float glint = pow(max(0.0, 1.0 - abs(sweep - 0.5) * 7.0), 2.0);
-        gl_FragColor = vec4(t.rgb + vec3(1.0, 0.92, 0.65) * glint * 0.7, t.a);
+        gl_FragColor = vec4(t.rgb + vec3(1.0, 0.92, 0.65) * glint * 0.7, t.a * uAlpha);
         #include <colorspace_fragment>
       }`,
   });
@@ -189,7 +191,7 @@ function softSpot(): THREE.CanvasTexture | null {
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  fade.addColorStop(0.2, 'rgba(255,255,255,1)');
+  fade.addColorStop(0.62, 'rgba(255,255,255,1)');
   fade.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, 128, 128);
@@ -197,14 +199,36 @@ function softSpot(): THREE.CanvasTexture | null {
 }
 
 /**
- * The chosen ring (G) in its states. `drop` is how far it has gone from floating level with the
- * land (0) to lying on the ground (1); `light` is how strong its glow is.
+ * The chosen ring (G) turning to ink. `drop` is how far it has gone from floating level with the
+ * land (0) to lying on the ground (1), `ink` how far from brass to ink, and `wash` whether it
+ * lies on the survey's parchment wash.
  */
 const STATES = [
-  { id: 'idle', name: 'Waiting: floating', drop: 0, light: 0.6, surveying: false },
-  { id: 'held', name: 'Held: dips and brightens', drop: 0.45, light: 1, surveying: false },
-  { id: 'down', name: 'Survey, I: down in the canal', drop: 1, light: 0.5, surveying: true },
-  { id: 'up', name: 'Survey, J: up again, glowing', drop: 0, light: 1, surveying: true },
+  { id: 'idle', name: 'Waiting: brass', drop: 0, ink: 0, wash: false, surveying: false },
+  {
+    id: 'turning',
+    name: 'Turning, as it sinks',
+    drop: 0.55,
+    ink: 0.5,
+    wash: false,
+    surveying: false,
+  },
+  {
+    id: 'bare',
+    name: 'Survey, K: ink on the earth',
+    drop: 1,
+    ink: 1,
+    wash: false,
+    surveying: true,
+  },
+  {
+    id: 'washed',
+    name: 'Survey, L: ink on parchment',
+    drop: 1,
+    ink: 1,
+    wash: true,
+    surveying: true,
+  },
 ];
 
 export function canalEndScene(): StudioScene {
@@ -230,23 +254,44 @@ export function canalEndScene(): StudioScene {
       }
       return geo;
     };
+    const flat = (geo: THREE.BufferGeometry, order: number, params: object): THREE.Mesh => {
+      const mesh = new THREE.Mesh(
+        geo,
+        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...params }),
+      );
+      mesh.renderOrder = order;
+      return mesh;
+    };
     const ring = shimmering(brassRing());
-    const mesh = new THREE.Mesh(draped(radius * 2, 0), ring);
-    mesh.renderOrder = 8;
-    const glow = new THREE.Mesh(
-      draped(radius * 2.6, -0.02),
-      new THREE.MeshBasicMaterial({
-        map: softSpot(),
-        color: '#ffd27a',
-        opacity: state.light,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
-    );
-    glow.renderOrder = 7;
-    group.add(terrain.mesh, grass.group, glow, mesh);
+    ring.uniforms.uAlpha!.value = 1 - state.ink;
+    const brass = new THREE.Mesh(draped(radius * 2, 0), ring);
+    brass.renderOrder = 8;
+    brass.visible = state.ink < 1;
+    const glow = flat(draped(radius * 2.6, -0.02), 7, {
+      map: softSpot(),
+      color: '#ffd27a',
+      opacity: 0.6 * (1 - state.ink),
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    group.add(terrain.mesh, grass.group, glow, brass);
+    // The game's own inked ring, as the survey draws it.
+    if (state.ink > 0)
+      group.add(
+        flat(draped(radius * 2, 0.02), 9, {
+          map: compassRingTexture(),
+          color: INK.validHot,
+          opacity: state.ink,
+        }),
+      );
+    if (state.wash)
+      group.add(
+        flat(draped(radius * 2.1, -0.01), 6, {
+          map: softSpot(),
+          color: INK.washValid,
+          opacity: 0.85,
+        }),
+      );
     const views: View[] = [
       terrain,
       grass,
@@ -295,7 +340,7 @@ export function canalEndScene(): StudioScene {
     focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 8 },
     outdoors: 'own-land',
     cameras: [
-      ...set.map((p) => view(p.id, p.name, [p.x, -0.1, -0.6], [p.x + 6.8, 2.7, 4.6])),
+      ...set.map((p) => view(p.id, p.name, [p.x, -0.2, -0.6], [p.x + 4.6, 4.6, 6])),
       // The game's default angle, as far off as makes it the size it is on a phone.
       ...set.map((p) =>
         view(`${p.id}-phone`, `${p.name}, on a phone`, [p.x, 0, -0.6], [p.x + 17, 14.5, 13]),
