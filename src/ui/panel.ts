@@ -91,6 +91,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('boat', 'minDepth', 'Deep enough (fraction)', 0.1, 1, 0.05),
   r('boat', 'length', 'Length', 3, 9, 0.1),
   r('boat', 'beam', 'Beam', 0.6, 1.6, 0.05),
+  r('boat', 'pivot', 'Turns about (from bow)', 0.25, 0.5, 0.01),
   r('survey', 'markerSize', 'Marker size', 0.5, 2.5, 0.05),
   r('survey', 'endSnap', 'Canal end snap radius', 1, 8, 0.5),
   r('survey', 'dockSnap', 'Dock snap radius', 1, 10, 0.5),

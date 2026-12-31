@@ -3,9 +3,12 @@ import { Boat, LOCK_BOW } from './boat';
 import { poseOn, type BoatPose } from './boatPose';
 import { boatTrack } from './boatTrack';
 import type { Config } from './config';
+import type { PathBridge } from './footpath';
 import { dist } from './geometry';
 import type { Pt } from './heightmap';
 import { SAMPLE_SPACING, type MapData } from './mapgen';
+import { bridgeNarrows, gateNarrows } from './narrows';
+import { Softening } from './softening';
 import {
   boatStopDistance,
   computeReach,
@@ -77,11 +80,15 @@ export class LockRun implements Activity {
   readonly water = new WaterPlayback();
   readonly boat = new Boat();
   private snap: Snapshot | null = null;
+  /** Worked out along the snapshot's track, so renewed with it. */
+  private softening = new Softening();
 
   constructor(
     private readonly map: Pick<MapData, 'hm' | 'H' | 'lock' | 'outflow' | 'dock'>,
     private readonly cfg: Config,
     private readonly events: LockRunEvents = {},
+    /** The path bridges standing over the canal, which the boat passes under. */
+    private readonly bridges: () => readonly PathBridge[] = () => [],
   ) {}
 
   /** Editing is blocked while there is water in the canal. */
@@ -143,6 +150,7 @@ export class LockRun implements Activity {
       dockDist,
       canal: { ...canal },
     };
+    this.softening = new Softening();
     this.water.open(wetCount);
     return true;
   }
@@ -245,9 +253,22 @@ export class LockRun implements Activity {
   /** How the boat lies now, and the sample of the canal under its middle. */
   boatPose(): BoatPose & { sample: number; t: number } {
     const { length } = this.cfg.boat;
-    const middle = this.boat.s - length / 2;
-    const { sample, t } = this.pointAt(middle);
-    return { ...poseOn((s) => this.pointAt(s).pt, middle, length), sample, t };
+    const { sample, t } = this.pointAt(this.boat.s - length / 2);
+    const at = (s: number): Pt => this.pointAt(s).pt;
+    return { ...poseOn(at, this.boat.s, length, this.pivot), sample, t };
+  }
+
+  /**
+   * Where the boat turns about now, as a fraction of its length from the bow: `boat.pivot`, moved
+   * back near a bridge or the lock gates, where the stern would hit them.
+   */
+  get pivot(): number {
+    const { boat, bridge, towpath } = this.cfg;
+    if (!this.snap) return boat.pivot;
+    const bridges = this.bridges();
+    const places = [gateNarrows(this.map.lock), ...bridges.map((b) => bridgeNarrows(b, this.cfg))];
+    const version = `${bridge.channel} ${bridge.towpath} ${towpath.minWidth} ${bridges.length}`;
+    return this.softening.pivotAt((s) => this.pointAt(s).pt, this.boat.s, boat, places, version);
   }
 
   /** Distance along the track (lock centre outward) that the fill front has reached. */

@@ -14,12 +14,8 @@ pivot, `R` = the radius of the canal's centre line, "outward" = toward the outsi
 
 ## Verdicts
 
-1. **The boat turns about its centre today: holds on a steady bend.** `poseOn`
-   (`src/core/boatPose.ts:13`) takes the track points `L/3` behind and ahead of the middle
-   (`s - L/2`), heads along that chord and puts the hull's middle at the chord's midpoint. On an arc
-   the heading equals the tangent at the middle, so the middle is the no-slip point, and the hull
-   sits inside the line by `R(1 - cos(3/R))`: 0.87 at R 5. In bend entries and exits this is only
-   approximate. There is no time smoothing. The pose is a pure function of the track, `s` and `L`.
+1. **The boat turns about its pivot: done in stage 2** (`src/core/boatPose.ts`). The pose is a pure
+   function of the track, the bow, `L` and the pivot.
 2. **Room for the swing: holds on open canal, wrong in the tight places.**
    - Banks: room is `edgeOf` = 2.75 each side (`src/core/earthworks.ts:65`), tightest dig
      `canal.minRadius` 5 (`src/core/config.ts:228`). With the pose in Build notes the farthest point
@@ -204,19 +200,25 @@ agrees with today's passing 20 and 50; confirm with the test.
 
 1. **Studio: the swinging rudder** (studio half of AC-20). Finished; the owner approved its sheet
    (`docs/studio/rudder.jpg`). Nothing in the game turns the rudder yet.
-2. **Pivot and softening** (AC-18, and AC-19 for the pose): not started. `boat.pivot`, the pose,
-   the softening near bridges and the gates, and the tests that call `poseOn`.
-3. **Helm** (AC-16, AC-17, AC-21, the rest of AC-20): not started. `rudderMax`, `rudderSwing`,
+2. **Pivot and softening** (AC-18, and AC-19 for the pose): finished. `boat.pivot` and its slider;
+   `poseOn(pointAt, bow, length, pivot)`; `Softening` (`src/core/softening.ts`) eases the pivot
+   near the places of `src/core/narrows.ts` (gates from `src/core/lockGates.ts`, bridges passed to
+   `LockRun` by `Game`), testing the outline of `src/core/hull.ts`; `LockRun.pivot` is the softened
+   one. No bridge on seeds 1 to 12 softens it. Found here: the gates need the softening for a hard
+   turn straight after the lock, and AC-9's test now runs until the bow is 14 past its start.
+3. **Helm** (AC-16, AC-17, AC-19, AC-21, the rest of AC-20): not started. `LockRun.pivot` gives
+   the softened pivot for the rudder's distance `d`. The softening tests the hull and the rudder in
+   the middle only: AC-19 wants the swung rudder swept in the AC-9, 10, 11 and 15 tests. `rudderMax`, `rudderSwing`,
    `rudderLead`, the angle and the stop ease, feeding `setRudder`, AC-19's swept rudder, the QA
    bend shots and the changelog line. The final PR deletes this file.
 
 ## Code map
 
 - `src/core/boat.ts` `e953b3dd5eb1` the bow's progress, phases, fade
-- `src/core/boatPose.ts` `34ab9b034d88` the chord pose
+- `src/core/boatPose.ts` `9241e4558189` the chord pose
 - `src/core/boatTrack.ts` `026d0b755397` the rounded track into the outflow
-- `src/core/lockRun.ts` `f8754b304033` track, `pointAt`, `boatPose`
-- `src/core/config.ts` `88a8f344f546` settings and defaults
+- `src/core/lockRun.ts` `94e1978a0ca0` track, `pointAt`, `boatPose`
+- `src/core/config.ts` `54d10f9d20f3` settings and defaults
 - `src/core/water.ts` `2d85bc34dc0b` where the bow stops
 - `src/core/mapgen.ts` `7e765e52e526` lock stub and seed route
 - `src/core/routePlanner.ts` `6d6d14861d87` survey lines
@@ -227,16 +229,21 @@ agrees with today's passing 20 and 50; confirm with the test.
 - `src/view/boatView.ts` `4fb439d8070a` places the model
 - `src/view/shimmer.ts` `2f22bbff1be8` hover shells
 - `src/view/world.ts` `2645988f98e0` picking, shimmer, stone banks
-- `src/view/structures.ts` `b25316e69a78` lock walls and gates
+- `src/view/structures.ts` `fa1a5cfdac2f` lock walls and gates
 - `src/view/masonry.ts` `c9d11007a718` stone lining
 - `src/view/cameraRig.ts` `c858241c4c7a` default camera
-- `src/ui/panel.ts` `ce8fef3cbd11` sliders
+- `src/ui/panel.ts` `eb55bdcb0c58` sliders
 - `src/studio/boat.ts` `a58a61d9b2ca` the boat's studio scene
 - `src/studio/subjects.ts` `df02d7e20994` studio subject list
-- `tests/cargoBoat.test.ts` `cd4851173385` AC-8, AC-9, AC-11
-- `tests/boatTrack.test.ts` `9a56b4a19f0e` AC-15
+- `tests/cargoBoat.test.ts` `a83472b508ae` AC-8, AC-9, AC-11
+- `tests/boatTrack.test.ts` `bdc51f5e776c` AC-15
 - `tests/pathBridgesRun.test.ts` `3f1edadbdfd7` AC-10
 - `tests/world.test.ts` `93c8f8ad4d09` AC-5, AC-12, AC-13
 - `tests/game.test.ts` `681cba5c0942` AC-2, AC-4, AC-7
 - `tests/helpers.ts` `72c9cbc45c19` how tests dig
 - `qa/playthrough.spec.ts` `540c1688a1c9` the QA run on seed 7
+- `src/core/softening.ts` `e3454397af46` the pivot near tight places
+- `src/core/narrows.ts` `440a679dbca7` the gates and bridge holes
+- `src/core/lockGates.ts` `af2c41088183` the gates' measures
+- `src/core/hull.ts` `f27bf0308361` the hull's outline
+- `tests/boatSwing.test.ts` `24b34aaf26b7` AC-18, AC-21

@@ -7,7 +7,7 @@ import { edgeOf } from '../src/core/earthworks';
 import type { Pt } from '../src/core/heightmap';
 import { BOAT_SINK, BOAT_SWAY, CargoBoat, HOLD_FLOOR } from '../src/view/cargoBoat';
 import { World } from '../src/view/world';
-import { dig, makeGame } from './helpers';
+import { dig, makeGame, surveyDig } from './helpers';
 
 const size = (boat: CargoBoat): THREE.Vector3 => {
   boat.group.updateMatrixWorld(true);
@@ -136,57 +136,77 @@ function piecesOf(mesh: THREE.Mesh): THREE.Box3[] {
 }
 
 describe('the cargo boat in the lock', () => {
-  it('boat-and-completion AC-9: touches no wall, gate or lining, waiting and leaving', () => {
-    const { game, cfg, map } = makeGame(7);
-    const world = new World(new THREE.Scene(), game, cfg);
-    dig(game, map.route);
-    const pieces: Array<{ of: THREE.Mesh; box: THREE.Box3 }> = [];
-    world.lock.group.traverse((o) => {
-      if (o instanceof THREE.Mesh && !o.userData.noShimmer)
-        pieces.push(...piecesOf(o).map((box) => ({ of: o, box })));
-    });
-    expect(pieces.length).toBeGreaterThan(10);
-    const { pos, dir } = map.lock;
-    const p = new THREE.Vector3();
-    let time = 0;
-    const check = (): number => {
-      world.group.updateMatrixWorld(true);
-      const points = pointsOf(world.boat.group);
-      let farthest = -Infinity;
-      for (const v of points) {
-        const along = (v.x - pos.x) * dir.x + (v.z - pos.z) * dir.z;
-        const across = (v.x - pos.x) * -dir.z + (v.z - pos.z) * dir.x;
-        farthest = Math.max(farthest, along);
-        // Within the supply canal's lining, which stands 1.39 either side.
-        if (along < -2.2 && Math.abs(across) >= 1.39)
-          expect.fail(`over the lining at ${along.toFixed(2)} along`);
+  it.each([
+    ['along the seed’s route', 0],
+    ['bending as tightly as it can to one side, straight after the lock', 1],
+    ['and to the other', -1],
+  ])(
+    'boat-and-completion AC-9, AC-19: touches no wall, gate or lining, %s',
+    (_, turn) => {
+      const { game, cfg, map } = makeGame(7);
+      const world = new World(new THREE.Scene(), game, cfg);
+      if (turn === 0) dig(game, map.route);
+      else {
+        const end = game.site.path.end as Pt;
+        const { dir: d } = map.lock;
+        // Well off to one side, so the line turns at the tightest radius from its first step.
+        surveyDig(game, {
+          x: end.x + d.x * 6 - d.z * turn * 9,
+          z: end.z + d.z * 6 + d.x * turn * 9,
+        });
+        const after = game.site.path.end as Pt;
+        const off = (after.x - end.x) * -d.z + (after.z - end.z) * d.x;
+        expect(off * turn).toBeGreaterThan(5);
       }
-      for (const { of, box } of pieces) {
-        const reach = box.clone().applyMatrix4(of.matrixWorld);
-        const inverse = of.matrixWorld.clone().invert();
+      const pieces: Array<{ of: THREE.Mesh; box: THREE.Box3 }> = [];
+      world.lock.group.traverse((o) => {
+        if (o instanceof THREE.Mesh && !o.userData.noShimmer)
+          pieces.push(...piecesOf(o).map((box) => ({ of: o, box })));
+      });
+      expect(pieces.length).toBeGreaterThan(10);
+      const { pos, dir } = map.lock;
+      const p = new THREE.Vector3();
+      let time = 0;
+      const check = (): number => {
+        world.group.updateMatrixWorld(true);
+        const points = pointsOf(world.boat.group);
+        let farthest = -Infinity;
         for (const v of points) {
-          if (reach.containsPoint(v) && box.containsPoint(p.copy(v).applyMatrix4(inverse)))
-            expect.fail(`the boat meets the lock at ${time.toFixed(2)}s`);
+          const along = (v.x - pos.x) * dir.x + (v.z - pos.z) * dir.z;
+          const across = (v.x - pos.x) * -dir.z + (v.z - pos.z) * dir.x;
+          farthest = Math.max(farthest, along);
+          // Within the supply canal's lining, which stands 1.39 either side.
+          if (along < -2.2 && Math.abs(across) >= 1.39)
+            expect.fail(`over the lining at ${along.toFixed(2)} along`);
         }
+        for (const { of, box } of pieces) {
+          const reach = box.clone().applyMatrix4(of.matrixWorld);
+          const inverse = of.matrixWorld.clone().invert();
+          for (const v of points) {
+            if (reach.containsPoint(v) && box.containsPoint(p.copy(v).applyMatrix4(inverse)))
+              expect.fail(`the boat meets the lock at ${time.toFixed(2)}s`);
+          }
+        }
+        return farthest;
+      };
+      // A whole bob and roll, waiting.
+      for (let i = 0; i < 40; i++, time += 0.2) {
+        world.update(0.2, time, 0);
+        // Shut gates: their faces are a little over 2 downstream of the lock's middle.
+        expect(check()).toBeLessThan(2.05);
       }
-      return farthest;
-    };
-    // A whole bob and roll, waiting.
-    for (let i = 0; i < 40; i++, time += 0.2) {
-      world.update(0.2, time, 0);
-      // Shut gates: their faces are a little over 2 downstream of the lock's middle.
-      expect(check()).toBeLessThan(2.05);
-    }
-    game.toggleLock();
-    world.lock.setOpen(true);
-    for (let i = 0; i < 150 && game.lockRun.boat.s < LOCK_BOW + 8; i++) {
-      game.update(1 / 60);
-      time += 1 / 60;
-      world.update(1 / 60, time, 0);
-      check();
-    }
-    expect(game.lockRun.boat.s).toBeGreaterThan(LOCK_BOW + 6);
-  }, 120_000);
+      game.toggleLock();
+      world.lock.setOpen(true);
+      for (let i = 0; i < 400 && game.lockRun.boat.s < LOCK_BOW + 14; i++) {
+        game.update(1 / 60);
+        time += 1 / 60;
+        world.update(1 / 60, time, 0);
+        check();
+      }
+      expect(game.lockRun.boat.s).toBeGreaterThan(LOCK_BOW + 12);
+    },
+    120_000,
+  );
 });
 
 describe('the cargo boat on the tightest bend', () => {
@@ -195,9 +215,10 @@ describe('the cargo boat on the tightest bend', () => {
     const arc = (s: number): Pt => ({ x: R * Math.sin(s / R), z: R * (1 - Math.cos(s / R)) });
     const boat = new CargoBoat();
     let worst = 0;
-    for (let mid = 4; mid < 12; mid += 0.5) {
-      const pose = poseOn(arc, mid, DEFAULT_CONFIG.boat.length);
-      boat.place(pose.pt, 0, pose.dir, mid);
+    const { length, pivot } = DEFAULT_CONFIG.boat;
+    for (let bow = 8; bow < 16; bow += 0.5) {
+      const pose = poseOn(arc, bow, length, pivot);
+      boat.place(pose.pt, 0, pose.dir, bow);
       for (const v of pointsOf(boat.group))
         worst = Math.max(worst, Math.abs(Math.hypot(v.x, v.z - R) - R));
     }
