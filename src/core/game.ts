@@ -67,12 +67,17 @@ export class Game {
     readonly events: GameEvents = {},
   ) {
     this.site = new Site(map, cfg);
-    this.lockRun = new LockRun(map, cfg, {
-      onDocked: () => {
-        this.completed = true;
-        this.events.onComplete?.();
+    this.lockRun = new LockRun(
+      map,
+      cfg,
+      {
+        onDocked: () => {
+          this.completed = true;
+          this.events.onComplete?.();
+        },
       },
-    });
+      () => this.site.footpath.bridges,
+    );
     this.running = [this.lockRun];
     this.surveyor = new Surveyor(cfg, this.site.dockPoint, (t, steps, gravity) =>
       this.plan(t, steps, gravity),

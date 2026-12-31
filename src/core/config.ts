@@ -39,6 +39,8 @@ export interface Config {
     /** The hull's length, rudder included, and its width. */
     length: number;
     beam: number;
+    /** How far along the hull from the bow it turns about, as a fraction: 0.5 is its middle. */
+    pivot: number;
   };
   survey: {
     /** Size of the survey stakes, tags and rings, as a multiple. */
@@ -244,6 +246,7 @@ export const DEFAULT_CONFIG: Config = {
 
     length: 9,
     beam: 1.6,
+    pivot: 0.33,
   },
   survey: {
     markerSize: 1,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GATES } from '../core/lockGates';
 import type { Pt } from '../core/heightmap';
 
 import { getMaterials } from './materials';
@@ -47,8 +48,8 @@ export class LockStructure implements View {
       for (const z of [-2, 0, 2]) g.add(box(0.2, 0.3, 0.2, m.iron, side * 1.95, 0.99, z));
     }
     g.add(box(3.4, 0.12, 4.6, m.darkTimber, 0, -1.05, 0));
-    this.leftGate.position.set(-1.65, -0.3, 2.2);
-    this.rightGate.position.set(1.65, -0.3, 2.2);
+    this.leftGate.position.set(-GATES.hinge, -0.3, GATES.along);
+    this.rightGate.position.set(GATES.hinge, -0.3, GATES.along);
     for (const [gate, dirX] of [
       [this.leftGate, 1],
       [this.rightGate, -1],
@@ -80,7 +81,7 @@ export class LockStructure implements View {
   update({ dt }: Frame): void {
     const k = 1 - Math.exp(-dt * 1.6);
     this.open += (this.openTarget - this.open) * k;
-    const a = this.open * 1.35;
+    const a = this.open * GATES.swing;
     this.leftGate.rotation.y = -a;
     this.rightGate.rotation.y = a;
     if (this.nudgeT < 1) {

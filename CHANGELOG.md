@@ -232,3 +232,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   looks the same.
 - Digging and building run far more smoothly on a phone, and the long pause as a bridge is begun is
   mostly gone.
+- The boat now turns as one steered from its stern does: about a point near its front, so the bow
+  leads into a bend and the stern swings out wide behind. Near a bridge or the lock gates it swings
+  less, to get through.

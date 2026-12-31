@@ -57,6 +57,8 @@ const CASES = [
 /** The angles at which the hull keeps off the quay and the lining (AC-15). */
 const CLEAR = CASES.filter(([side, degrees]) => degrees <= (side === 'quay' ? 20 : 50));
 
+const { length, pivot } = DEFAULT_CONFIG.boat;
+
 describe('the boat’s track at the dock', () => {
   it('runs through the dock and on along the outflow', () => {
     const { points, dock } = measured(approachFrom('far', 60));
@@ -70,7 +72,7 @@ describe('the boat’s track at the dock', () => {
         const { at, dockAt } = measured(approachFrom(side, degrees, short));
         let last: Pt | null = null;
         for (let mid = dockAt - 16; mid < dockAt + 8; mid += 0.1) {
-          const { dir } = poseOn(at, mid, DEFAULT_CONFIG.boat.length);
+          const { dir } = poseOn(at, mid + length / 2, length, pivot);
           if (last) {
             const turned = Math.acos(Math.min(1, dir.x * last.x + dir.z * last.z));
             expect((turned * 180) / Math.PI, `${side} ${degrees}, short ${short}`).toBeLessThan(4);
@@ -87,7 +89,7 @@ describe('the boat’s track at the dock', () => {
     for (const [side, degrees] of CLEAR) {
       const { at, dockAt } = measured(approachFrom(side, degrees));
       for (let mid = dockAt - 16; mid < dockAt + 8; mid += 0.2) {
-        const pose = poseOn(at, mid, DEFAULT_CONFIG.boat.length);
+        const pose = poseOn(at, mid + length / 2, length, pivot);
         boat.place(pose.pt, 0, pose.dir, 0);
         boat.group.updateMatrixWorld(true);
         boat.group.traverse((o) => {
