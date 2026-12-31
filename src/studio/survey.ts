@@ -4,7 +4,7 @@ import { drumStand } from '../core/drumStand';
 import { shapeGround, type PoundShape } from '../core/earthworks';
 import { Heightmap, type Pt } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
-import { CompassDrum } from '../view/compassDrum';
+import { CompassButton } from '../view/compassButton';
 import { GrassField } from '../view/grass';
 import { SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
@@ -40,25 +40,53 @@ function patch(x: number, rise: number, cfg: Config, dug: boolean) {
   return { site, shape, group, views: [terrain, grass] as View[] };
 }
 
-/** Three other stands for the compass, on level land and in a deep cutting, beside the drum. */
+/** The compass as a button in the dirt: up, down with the survey on, and in a cutting. */
 export function compassScene(): StudioScene {
   const cfg = cloneConfig(DEFAULT_CONFIG);
-  const styles = ['pillar', 'post', 'tripod'] as const;
-  const names = { pillar: 'A: stone pillar', post: 'B: oak post', tripod: "C: surveyor's tripod" };
-  const set = [0, 1.6].flatMap((rise, row) =>
-    styles.map((style, i) => {
+  const names = { solid: 'A: solid brass', plunger: 'B: cap on a plunger' };
+  const set = (['solid', 'plunger'] as const).flatMap((style, row) =>
+    [
+      { rise: 0, pressed: false, title: 'off' },
+      { rise: 0, pressed: true, title: 'surveying' },
+      { rise: 1.6, pressed: false, title: 'off, in a deep cutting' },
+    ].map(({ rise, pressed, title }, i) => {
       const x = (row * 3 + i - 2.5) * GAP;
       const p = patch(x, rise, cfg, true);
       const stand = drumStand(p.site.hm, END, HEADING, p.shape, cfg.survey.drumRise);
-      const compass = new CompassDrum(
-        () => ({ at: END, stand, shown: true, pressed: false }),
-        style,
-      );
+      const compass = new CompassButton(() => ({ at: END, stand, shown: true, pressed }), style);
       compass.amount = 1;
+      compass.press = Number(pressed);
       p.group.add(compass.group);
       p.views.push(compass);
-      const where = rise ? 'in a deep cutting' : 'on level land';
-      return { ...p, x, style, where, top: stand.top - MEADOW };
+      if (pressed) {
+        // The survey is on: the line the game shows running ahead of the end.
+        const guide = new SurveyGuide(p.site.hm);
+        const state: GuideState = {
+          phase: 'surveying',
+          end: END,
+          heading: HEADING,
+          endHot: false,
+          holdLine: true,
+          plan: null,
+          flags: [],
+          dockHot: false,
+          dock: { x: 1e4, z: 1e4 },
+          connected: false,
+          editable: true,
+          pathSketch: null,
+        };
+        p.group.add(guide.group);
+        p.views.push({
+          update: (f) => {
+            guide.update(state, f.cfg, f.time);
+            guide.endRing.visible = false;
+            guide.dockRing.visible = false;
+            guide.beacon.visible = false;
+            guide.goal.group.visible = false;
+          },
+        });
+      }
+      return { ...p, x, style, title, top: stand.top - MEADOW, ground: stand.top - MEADOW - 0.6 };
     }),
   );
   const group = new THREE.Group();
@@ -71,20 +99,21 @@ export function compassScene(): StudioScene {
     cameras: [
       ...set.map((p) =>
         view(
-          `${p.style}-${p.where}`,
-          `${names[p.style]}, ${p.where}`,
-          [p.x, p.top - 0.6, 0],
-          [p.x + 3.4, p.top + 3.2, 5.6],
+          `${p.style}-${p.title}`,
+          `${names[p.style]}, ${p.title}`,
+          [p.x, p.ground, -0.4],
+          [p.x + 2.6, p.ground + 3.6, 4.8],
         ),
       ),
+      // The game's default angle, as far off as makes it the size it is on a phone.
       ...set
-        .slice(0, 2)
+        .filter((_, i) => i % 3 === 0)
         .map((p) =>
           view(
-            `${p.style}-zoom`,
-            `${names[p.style]}, closest game zoom`,
+            `${p.style}-phone`,
+            `${names[p.style]}, about its size on a phone`,
             [p.x, p.top, 0],
-            [p.x + 5.3, p.top + 4.3, 4.2],
+            [p.x + 17, p.top + 14, 13.5],
           ),
         ),
     ],

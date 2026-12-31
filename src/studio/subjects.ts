@@ -408,10 +408,11 @@ export const SUBJECTS: readonly StudioSubject[] = [
   },
   {
     id: 'compass',
-    title: 'The compass: three stands',
+    title: 'The compass: a button in the dirt',
     notes:
-      'The same brass compass and chalk halo on a turned stone pillar (A), an oak post (B) and ' +
-      'a three-legged surveyor’s stand (C), in place of the brick drum.',
+      'A great brass button in the canal end with a chalk ring round it on the dirt. Off, it ' +
+      'stands proud above the banks; surveying, it is pushed down until only its face shows. ' +
+      'Solid brass (A), or a thick cap on a narrower plunger (B).',
     build: compassScene,
   },
   {
