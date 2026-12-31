@@ -97,6 +97,8 @@ const USES: Record<Colour, string[]> = {
   boatHull: ['boat'],
   boatTimber: ['boat'],
   boatCloth: ['boat'],
+  boatTrimRed: ['boat'],
+  boatTrimOchre: ['boat'],
 };
 
 describe('look-and-feel AC-15: changing a natural colour live', () => {

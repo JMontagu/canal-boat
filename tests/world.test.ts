@@ -256,7 +256,9 @@ describe('World: the boat at the dock, and retaining walls', () => {
       'rope',
       'rudder-iron',
       'rudder-timber',
+      'rudder-trimOchre',
       'timber',
+      'trimRed',
     ]);
   });
 
@@ -375,7 +377,7 @@ describe('World: the cargo boat', () => {
     world.boat.group.traverse((o) => {
       if (o instanceof THREE.Mesh && o.userData.noShimmer) shells++;
     });
-    expect(shells).toBe(7);
+    expect(shells).toBe(9);
   });
 
   const extent = (world: World): THREE.Vector3 => {

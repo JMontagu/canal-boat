@@ -47,6 +47,12 @@ export interface Config {
     rudderSwing: number;
     /** How far the boat travels between the rudder starting to move and its heading changing. */
     rudderLead: number;
+    /** How strongly the wake shows, from 0, none, to 1. */
+    wake: number;
+    /** How far behind the stern the wake reaches before it has faded out. */
+    wakeLength: number;
+    /** How dark the band of water round the hull is, from 0, none, to 1. */
+    waterline: number;
   };
   survey: {
     /** Size of the survey stakes, tags and rings, as a multiple. */
@@ -119,6 +125,9 @@ export interface Config {
     boatHull: string;
     boatTimber: string;
     boatCloth: string;
+    /** The two paints on the boat: its cabin roof's edge and the band on its tiller. */
+    boatTrimRed: string;
+    boatTrimOchre: string;
     /** How strongly the brushwork breaks up the natural colours. 0 is plain colour. */
     brushStrength: number;
     /** The size of the brushwork's dabs, as a multiple. */
@@ -256,6 +265,9 @@ export const DEFAULT_CONFIG: Config = {
     rudderMax: 35,
     rudderSwing: 1.5,
     rudderLead: 1,
+    wake: 0.6,
+    wakeLength: 9,
+    waterline: 0.65,
   },
   survey: {
     markerSize: 1,
@@ -299,6 +311,8 @@ export const DEFAULT_CONFIG: Config = {
     boatHull: '#2b2520',
     boatTimber: '#8f7a5c',
     boatCloth: '#cabd9c',
+    boatTrimRed: '#8a3a2a',
+    boatTrimOchre: '#b58a3a',
     brushStrength: 1,
     brushSize: 1,
     cloudShade: 0.6,

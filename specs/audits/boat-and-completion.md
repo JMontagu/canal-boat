@@ -223,12 +223,12 @@ can break them.
 - `src/core/lockRun.ts` `c1c64f300d70` the run: track, pose, pivot, rudder, water profile
 - `src/core/lockGates.ts` `af2c41088183` gate measurements
 - `src/core/water.ts` `2d85bc34dc0b` water level, fill and drain
-- `src/core/config.ts` `c779270cdac9` settings and Copy config
+- `src/core/config.ts` `0afd2e31e67f` settings and Copy config
 - `src/core/mapgen.ts` `7e765e52e526` sample spacing, straight supply and outflow canals
 - `src/core/retaining.ts` `3133412c6d2c` `wallOffset`
 - `src/core/game.ts` `6f23718e27d6` camera focus from activities
 - `src/view/boatView.ts` `78c9ab6b0473` places the boat
-- `src/view/cargoBoat.ts` `adcd81076190` the boat model
+- `src/view/cargoBoat.ts` `d61bf30af77a` the boat model
 - `src/view/waterMesh.ts` `0c351573ad48` water material and widths
 - `src/view/world.ts` `2645988f98e0` views, picking, shimmer targets
 - `src/view/shimmer.ts` `2f22bbff1be8` hover shells
@@ -239,13 +239,32 @@ can break them.
 - `src/view/sunlit.ts` `57d4e96e2402` lit materials under cloud shade
 - `src/view/cameraRig.ts` `c858241c4c7a` default and follow distances
 - `src/main.ts` `456c83e9ee60` pixel ratio, camera tracking
-- `src/ui/panel.ts` `8d64c9a91634` panel rows
+- `src/ui/panel.ts` `291e891d4965` panel rows
 - `src/studio/boat.ts` `af4aa4c85bcd` boat and rudder studio scenes
 - `src/studio/land.ts` `586272e40c13` `fullWater`, curved canal
-- `src/studio/subjects.ts` `df02d7e20994` studio subject list
+- `src/studio/subjects.ts` `b4ba39503f8c` studio subject list
 - `src/bench/views.ts` `6be679f79b6a` bench views
 - `qa/playthrough.spec.ts` `132c8d791b7c` QA screenshots
-- `tests/world.test.ts` `93c8f8ad4d09` picking, shimmer, mesh list
-- `tests/cargoBoat.test.ts` `36472f4c8449` model tests
-- `tests/liveColours.test.ts` `d7e438ad7906` live colours
+- `tests/world.test.ts` `176fc4f6f19c` picking, shimmer, mesh list
+- `tests/cargoBoat.test.ts` `d5fb288c90a0` model tests
+- `tests/liveColours.test.ts` `ea8c1539e45b` live colours
 - `tests/fingerprint.test.ts` `1d2c5c23497a` state dump
+- `src/core/wake.ts` `73e80307d78d` stern path and band outline
+- `src/view/boatWater.ts` `9a68a593b9a0` draws the band and wake
+- `src/studio/wake.ts` `e170fece911c` the wake studio subject
+
+## Stages
+
+1. **Studio** (AC-27, first half of AC-30), branch `claude/pensive-faraday-lanjde`: built, waiting
+   for the owner's review of the `wake` studio sheet. After approval: commit it as
+   `docs/studio/wake.jpg`, run `npm run qa:play`, tick AC-27, open the PR.
+   - `src/core/wake.ts`: `sternPath` (points on a fixed grid of the bow's distance, so they stay
+     put) and `waterlineRows` (the band's cross-sections, rudder swung).
+   - `src/view/boatWater.ts`: `BoatWater` draws both from a `BoatOnWater`; its group stays outside
+     `boat.group` (no picking, no shimmer). Looks are the `WATERLINE` and `WAKE` constants.
+   - `src/studio/wake.ts`: the subject. New settings `boat.wake`, `boat.wakeLength`,
+     `boat.waterline`, `look.boatTrimRed`, `look.boatTrimOchre` are in config and the panel.
+2. **World** (AC-22 to AC-26, AC-28, AC-29, second half of AC-30): not started. Needs a `View` in
+   `World` feeding `BoatWater`, an eased wake strength and cached stern path in `LockRun` with
+   `pivotAt(bow)`, and keeping every vertex on the water (verdict 4), which `BoatWater` does not yet
+   do. Use water height `level + 0.02`, not the boat's float height.
