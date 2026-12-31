@@ -16,7 +16,7 @@ const SPOKES = 112;
 const SQUASH_TIME = 0.07;
 /** The stamp bites in over this long. The wax starts to sink into the dirt this far through. */
 const STAMP_TIME = 0.1;
-const FADE_AT = 0.55;
+const FADE_AT = 0.1;
 
 interface Shape {
   position: Float32Array;

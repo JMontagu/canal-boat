@@ -111,8 +111,7 @@ shortcuts, and nothing needs them.
     the navvies' tools, with no words. Nothing is dug. **Released on it**, after any length of hold, it approves the line at once.
     **Abandoned**, it goes back to a blank dollop, with no sound, and the plan stays placed; a
     finger that slid off goes on to aim the line.
-  - Once approved, the wax keeps the stamp. It shows for long enough to be read, then sinks into
-    the dirt and is gone, leaving the spade and pick printed in the ground. The print stays while
+  - Once approved, the wax keeps the stamp. Within a tenth of a second it starts to sink into the dirt, and is gone in under a second, leaving the spade and pick printed in the ground. The print stays while
     the crew clears and digs toward it, and goes as soon as the digging cuts into it, or if the line is undone before then. Trees on the line may be felled meanwhile, but the crew does not start digging until the wax has
     gone. The survey's ink and washes (the line, the turning circles, the reach wash and the ring at
     the canal end) fade away in step with the wax.
@@ -405,6 +404,9 @@ gone, which is also how long the crew waits before digging). Both are read live.
 
 - 2026-12-31: After a playtest: the stamp shows while the seal is held, and the wax sinks into the
   dirt leaving its print until the diggers reach it.
+
+- 2026-12-31: After a playtest: the wax starts to go the moment it is released, and digging follows
+  within a second.
 
 ## Open questions
 
