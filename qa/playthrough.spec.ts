@@ -368,7 +368,7 @@ const steps: Step[] = [
       const { end, village } = await points(page);
       await wheel(page, 300, 3);
       await bringIntoView(page, [end!, village]);
-      await moveTo(page, end!);
+      await moveToRing(page);
       await click(page);
       await moveTo(page, village);
     },
@@ -463,7 +463,7 @@ const steps: Step[] = [
     run: async ({ page }) => {
       const { end, dock } = await points(page);
       await bringIntoView(page, [end!, dock]);
-      await moveTo(page, end!);
+      await moveToRing(page);
       await click(page);
       await moveTo(page, dock);
     },
