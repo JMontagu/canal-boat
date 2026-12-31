@@ -30,7 +30,7 @@ import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
-import { sealScene } from './survey';
+import { canalEndScene, sealScene } from './survey';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
 
@@ -405,6 +405,14 @@ export const SUBJECTS: readonly StudioSubject[] = [
     notes:
       'The map as a model on the survey: parchment with the country beyond drawn in ink (contours, woods, the canals and path carried on), the cut face of earth, and the faint outline round its top. Shown on seed 7, the game\u2019s own map, not on checks. The canal is not yet joined to the dock, so the outflow has banks but no wash.',
     build: sheetScene,
+  },
+  {
+    id: 'canal-end',
+    title: 'Making the canal end plainer',
+    notes:
+      'Today’s ring lies flat, so the banks cover its edge. A lays the same ring over the ground; ' +
+      'B backs it with parchment; C swaps the cross-hairs for an arrow.',
+    build: canalEndScene,
   },
   {
     id: 'seal',

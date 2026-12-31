@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { cloneConfig, DEFAULT_CONFIG, type Config } from '../core/config';
 import { Heightmap } from '../core/heightmap';
 import { planRoute, flagsAlong, type RouteContext } from '../core/routePlanner';
+import { shapeGround } from '../core/earthworks';
+import { compassRingTexture } from '../view/inkTextures';
 import { GrassField } from '../view/grass';
-import { SurveyGuide, type GuideState } from '../view/surveyGuide';
+import { INK, SurveyGuide, type GuideState } from '../view/surveyGuide';
 import { TerrainMesh } from '../view/terrainMesh';
 import type { View } from '../view/view';
 import { WaxSeal } from '../view/waxSeal';
@@ -100,6 +102,131 @@ export function sealScene(): StudioScene {
       view('line', 'Ending a line; the dock’s own seal beyond', [2.5, 0, -6], [3, 9, 1]),
       view('game-default', 'In game: default view (70 units)', [0, 0, 0], [46, 38, 37]),
       view('game-closest', 'In game: closest zoom (8 units)', [0, 0, 4], [5.3, 4.3, 8.2]),
+    ],
+  };
+}
+
+type RingStyle = 'today' | 'draped' | 'paper' | 'arrow';
+
+/** A mock of each ring: inked on a canvas, in the survey's own ink and parchment. */
+function ringMock(style: RingStyle): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const c = size / 2;
+  const ink = `#${INK.valid.getHexString()}`;
+  const paper = `#${INK.parchment.getHexString()}`;
+  const circle = (r: number): void => {
+    ctx.beginPath();
+    ctx.arc(c, c, r * size, 0, Math.PI * 2);
+  };
+  ctx.fillStyle = paper;
+  circle(0.48);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 22;
+  circle(0.455);
+  ctx.stroke();
+  ctx.lineWidth = 9;
+  circle(0.34);
+  ctx.stroke();
+  if (style === 'arrow') {
+    // A broad inked arrow, pointing the way the canal will go.
+    ctx.beginPath();
+    ctx.moveTo(c, size * 0.23);
+    for (const [x, y] of [
+      [0.67, 0.47],
+      [0.57, 0.47],
+      [0.57, 0.74],
+      [0.43, 0.74],
+      [0.43, 0.47],
+      [0.33, 0.47],
+    ] as const)
+      ctx.lineTo(x * size, y * size);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.lineWidth = 16;
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(c + Math.cos(a) * size * 0.2, c + Math.sin(a) * size * 0.2);
+      ctx.lineTo(c + Math.cos(a) * size * 0.42, c + Math.sin(a) * size * 0.42);
+      ctx.stroke();
+    }
+    circle(0.07);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** The ring at a dug canal end, as today and three ways of making it plainer. */
+export function canalEndScene(): StudioScene {
+  const cfg = cloneConfig(DEFAULT_CONFIG);
+  const end = { x: 0, z: 0 };
+  const stub = Array.from({ length: 25 }, (_, i) => ({ x: 0, z: 12 - i * 0.5 }));
+  const names: Record<RingStyle, string> = {
+    today: 'Today',
+    draped: 'A: same ring, laid over the banks',
+    paper: 'B: on a parchment disc',
+    arrow: 'C: parchment disc with an arrow',
+  };
+  const radius = cfg.canal.width / 2 + 0.9;
+  const set = (Object.keys(names) as RingStyle[]).map((style, i) => {
+    const x = (i - 1.5) * 26;
+    const p = patch(cfg);
+    for (const q of stub) p.site.path.push(q);
+    shapeGround(p.site.hm, stub, [], { level: MEADOW, canal: cfg.canal, towpath: cfg.towpath });
+    const terrain = new TerrainMesh(p.site.hm);
+    const grass = new GrassField(p.site, cfg);
+    const group = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, 40, 40).rotateX(-Math.PI / 2);
+    const at = geo.getAttribute('position') as THREE.BufferAttribute;
+    const flat = p.site.hm.surfaceAt(end.x, end.z);
+    for (let k = 0; k < at.count; k++) {
+      const under = style === 'today' ? flat : p.site.hm.surfaceAt(at.getX(k), at.getZ(k));
+      at.setY(k, under + 0.14);
+    }
+    const today = style === 'today' || style === 'draped';
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        map: today ? compassRingTexture() : ringMock(style),
+        color: today ? INK.valid : 0xffffff,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    mesh.renderOrder = 7;
+    group.add(terrain.mesh, grass.group, mesh);
+    group.position.x = x;
+    const y = flat - MEADOW;
+    return { group, views: [terrain, grass] as View[], style, x, y };
+  });
+  const group = new THREE.Group();
+  group.add(...set.map((p) => p.group));
+  return {
+    group,
+    views: set.flatMap((p) => p.views),
+    focus: { center: new THREE.Vector3(0, MEADOW, 0), radius: 8 },
+    outdoors: 'own-land',
+    cameras: [
+      ...set.map((p) => view(p.style, names[p.style], [p.x, p.y, 0], [p.x + 3.4, p.y + 6, 7])),
+      // The game's default angle, as far off as makes it the size it is on a phone.
+      ...set.map((p) =>
+        view(
+          `${p.style}-phone`,
+          `${names[p.style]}, about its size on a phone`,
+          [p.x, p.y, 0],
+          [p.x + 17, p.y + 14, 13.5],
+        ),
+      ),
     ],
   };
 }
