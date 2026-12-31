@@ -13,10 +13,6 @@ export interface SealLook {
 
 const RINGS = 40;
 const SPOKES = 112;
-const SQUASH_TIME = 0.07;
-/** The stamp bites in over this long. The wax starts to sink into the dirt this far through. */
-const STAMP_TIME = 0.1;
-const FADE_AT = 0.1;
 
 interface Shape {
   position: Float32Array;
@@ -121,14 +117,16 @@ export class WaxSeal implements View {
     const total = cfg.survey.sealFade;
     if (dt > 0) {
       const down = look?.state === 'held' ? 1 : -1;
-      this.squash = Math.min(1, Math.max(0, this.squash + (down * dt) / SQUASH_TIME));
+      this.squash = Math.min(1, Math.max(0, this.squash + (down * dt) / cfg.survey.sealSquashTime));
       // Held down or released on, the stamp is in it; let off, it is plain wax again.
       const pressed = down === 1 || this.age !== null ? 1 : -1;
-      this.bite = Math.min(1, Math.max(0, this.bite + (pressed * dt) / STAMP_TIME));
+      this.bite = Math.min(1, Math.max(0, this.bite + (pressed * dt) / cfg.survey.sealStampTime));
     }
     // Once released on, it stays where it was to the end, whatever becomes of the survey.
     const fading = this.age !== null && this.age < total;
-    const gone = this.age === null ? 0 : Math.max(0, (this.age / total - FADE_AT) / (1 - FADE_AT));
+    const { sealSinkAt } = cfg.survey;
+    const gone =
+      this.age === null ? 0 : Math.max(0, (this.age / total - sealSinkAt) / (1 - sealSinkAt));
     const sink = Math.min(1, gone);
     this.lingering = fading ? 1 - sink : 0;
     this.group.visible = this.age === null ? look !== null : fading;

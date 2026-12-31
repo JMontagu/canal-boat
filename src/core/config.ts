@@ -97,6 +97,14 @@ export interface Config {
     sealSize: number;
     /** Seconds from releasing on the seal until its stamped wax has faded away. */
     sealFade: number;
+    /** How far through `sealFade` the wax starts to sink, from 0 to 1. */
+    sealSinkAt: number;
+    /** Seconds for the stamp to press into the wax. */
+    sealStampTime: number;
+    /** Seconds for the wax to squash under a press. */
+    sealSquashTime: number;
+    /** Seconds for the print in the dirt to go once the digging cuts it. */
+    printFade: number;
   };
   contours: {
     interval: number;
@@ -303,6 +311,10 @@ export const DEFAULT_CONFIG: Config = {
     ringTurn: 0.25,
     sealSize: 3,
     sealFade: 0.9,
+    sealSinkAt: 0.1,
+    sealStampTime: 0.1,
+    sealSquashTime: 0.07,
+    printFade: 0.15,
   },
   contours: { interval: 1, opacity: 0.55, fadeIn: 0.25, hold: 4, fadeOut: 2, alwaysOn: false },
   look: {

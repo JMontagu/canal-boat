@@ -6,8 +6,6 @@ import type { Frame, View } from './view';
 /** Grid cells across the sheet, so that it lies over the ground. */
 const CELLS = 12;
 const LIE = 0.12;
-/** Seconds it takes to go: short, so that none of it is left lying over the cut. */
-const GOING = 0.15;
 /** Ground under it that has moved this far has been dug into, or heaped on. */
 const BROKEN = 0.04;
 
@@ -51,7 +49,7 @@ export class SealImprint implements View {
     if (p && (p !== this.at || cfg.survey.sealSize !== this.size)) this.lay(p, cfg.survey.sealSize);
     else if (p && !this.broken) this.broken = this.cut();
     if (p && !this.broken) this.strength = 1;
-    else if (dt > 0) this.strength = Math.max(0, this.strength - dt / GOING);
+    else if (dt > 0) this.strength = Math.max(0, this.strength - dt / cfg.survey.printFade);
     this.mat.opacity = this.strength;
     this.mesh.visible = this.strength > 0;
   }

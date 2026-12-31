@@ -326,6 +326,8 @@ to sink and turn to ink, or back, and to fade in or out). All are read each fram
 
 The seal: `survey.sealSize` (its width, in units) and `survey.sealFade` (seconds from release to
 gone, which is also how long the crew waits before digging). Both are read live.
+`survey.sealSinkAt`, `sealStampTime`, `sealSquashTime` and `printFade` time the sinking, the stamp,
+the squash and the print's going.
 
 ## Out of scope
 
