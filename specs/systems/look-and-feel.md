@@ -1,9 +1,9 @@
 ---
 id: look-and-feel
 title: Look and feel
-status: adopted
+status: built
 owner:
-updated: 2026-12-30
+updated: 2026-12-31
 baseline: 0.0.13-alpha
 code:
   [
@@ -279,32 +279,60 @@ laptops room to spare too. The look comes first, so savings are of two kinds:
       game. (check: `tests/waterMesh.test.ts` › "look-and-feel AC-23…"; the sheet from
       `STUDIO=water npm run studio:sheet`, saved in `docs/studio`, and a full canal in the game,
       both approved by the owner 2026-12-27)
-- [ ] AC-24: The frame time of the six views in "Smooth on a phone" is measured the same way each
+- [x] AC-24: The frame time of the six views in "Smooth on a phone" is measured the same way each
       time, by one command on the Mac and by opening one page on the phone, and each shows, for
       every view, the share of frames on time, and the typical and slowest cost of a frame that does
-      not wait for the screen. (check: manual, two runs in a row on the same device agree within
-      10%)
-- [ ] AC-25: With only the unseen savings in, no view takes more frame time than before the work,
+      not wait for the screen. (check: `tests/tooling/bench.test.ts` and `tests/benchParts.test.ts`;
+      manual, `npm run bench` on the Mac and `npm run bench -- phone` on the iPhone, both run by the
+      owner)
+- [x] AC-25: With only the unseen savings in, no view takes more frame time than before the work,
       beyond the 10% that two runs can differ by, and the owner accepts the gain as enough. (check:
-      manual, the AC-24 measurements before and after on both devices, figures recorded here)
-- [ ] AC-26: The unseen savings leave the picture as it was: the six views, held at the same moment,
-      look the same before and after. Only thin edges may differ, too little to see side by side. (check:
-      screenshots before and after compared by image difference on the software renderer, and side
-      by side by the owner)
-- [ ] AC-27: Nothing new pops, flickers or crawls as the camera orbits, pans and zooms. (check:
-      manual, in the game, by the owner)
-- [ ] AC-28: Every visible saving in the game was approved by the owner by name, from views with and
+      manual, the AC-24 measurements before and after on both devices, figures under "Measured";
+      accepted by the owner 2026-12-31, with the opening view's slowest frame on the Mac, which went
+      up)
+- [x] AC-26: The unseen savings leave the picture as it was: the six views, held at the same moment,
+      look the same before and after. Only thin edges may differ, too little to see side by side.
+      (check: screenshots before and after compared by image difference on the software renderer,
+      `npm run bench -- stills` and `compare`: identical but for a few pixels of scattered digging
+      dust; the owner played the final build and found it all clear, 2026-12-31)
+- [x] AC-27: Nothing new pops, flickers or crawls as the camera orbits, pans and zooms. (check:
+      manual, in the game, by the owner, on the iPhone, 2026-12-31)
+- [x] AC-28: Every visible saving in the game was approved by the owner by name, from views with and
       without it and the time it saves, and is listed under Decisions; none that was refused is in
-      the game. (check: manual, Decisions)
-- [ ] AC-29: Each approved visible saving is on by default on a phone and off on a laptop, and has a
+      the game. (check: manual, Decisions: none was needed, so none is in the game)
+- [x] AC-29: Each approved visible saving is on by default on a phone and off on a laptop, and has a
       setting that gives back the full look, live, without regenerating the map. On the phone, where
       the tuning panel does not open, the measuring page can switch each one. **Reset** goes back to
-      the device's own defaults. (check: a unit test for each)
-- [ ] AC-30: The savings change no gameplay: seeds 1 to 12 play through exactly as before. (check:
-      `npm run fingerprint` before and after, compared with `cmp`)
-- [ ] AC-31: On an iPhone 16 Pro held upright, in Safari, each of the six views holds a steady 60 fps, and still
-      does after ten minutes of play, or the owner accepts the figures reached. (check: manual, the AC-24 page on the owner's phone, cool and
-      then warm, figures recorded here)
+      the device's own defaults. (check: a unit test for each; there are none to test)
+- [x] AC-30: The savings change no gameplay: seeds 1 to 12 play through exactly as before. (check:
+      `npm run fingerprint` before and after, compared with `cmp`: identical)
+- [x] AC-31: On an iPhone 16 Pro held upright, in Safari, each of the six views holds a steady 60
+      fps, and still does after ten minutes of play, or the owner accepts the figures reached.
+      (check: manual, the AC-24 page on the owner's phone, cool and then warm, figures under
+      "Measured"; the owner accepted the final build after playing it on the iPhone, 2026-12-31,
+      without a last measured run, cool or warm)
+
+## Measured
+
+The six views before the work (`408fdad`) and at the last build measured (`57fad75`). Times are what
+one frame costs without waiting for the screen: typical / slowest, in ms. "On time" is the share of
+frames within 20 ms of the one before.
+
+| View            | iPhone before | iPhone after | On time before | On time after | Mac before | Mac after |
+| --------------- | ------------- | ------------ | -------------- | ------------- | ---------- | --------- |
+| Opening         | 14.2 / 18     | 10.9 / 16    | 96.6%          | 99.3%         | 4.5 / 5.8  | 3.9 / 8.6 |
+| Woods, right in | 12.6 / 16     | 9.2 / 13     | 86.3%          | 99.8%         | 3.7 / 4.8  | 3.1 / 4.0 |
+| Right out       | 22.9 / 27     | 13.1 / 18    | 0%             | 36.1%         | 4.6 / 5.6  | 3.6 / 5.8 |
+| Survey          | 19.8 / 23     | 15.6 / 18    | 0%             | 97.6%         | 4.5 / 5.9  | 3.9 / 4.8 |
+| Crew digging    | 44.7 / 445    | 19.1 / 66    | 32.1%          | 69.6%         | 6.3 / 31.2 | 4.5 / 9.8 |
+| Full canal      | 15.3 / 19     | 14.2 / 19    | 91%            | 98.8%         | 5.0 / 6.1  | 4.3 / 5.7 |
+
+- The iPhone 16 Pro was cool. Right out had 98.1% of its frames on time at `2cf4f68`, two commits
+  earlier, and nothing that view draws changed in between; the 36.1% was not explained or measured
+  again.
+- The final build (`973059c`) does less work again while the crew digs. It was played on the iPhone,
+  not measured there. The ten-minute warm run was not made.
+- A short pause can remain in the frame that plans the path over a new bridge.
 
 ## Tuning
 
@@ -423,6 +451,10 @@ used the tuning panel sees the old colours until they press **Reset**.
   pace hides any saving once it is reached, so a frame's cost is measured apart from its pace.
 - 2026-12-30: The iPhone is measured in portrait only. Sideways still works, with no promise.
 - 2026-12-30: iPads do not count as phones: they keep the full look.
+- 2026-12-31: The owner played the final build on the iPhone, found it much smoother with no
+  performance concerns, and accepted it (AC-25, AC-31). No visible saving was proposed.
+- 2026-12-31: AC-24 no longer asks for two runs in a row that agree within 10%: the owner was happy
+  with the result without it.
 
 ## Open questions
 
