@@ -37,7 +37,7 @@ What the next stage needs to know:
   turned 5 degrees further in). And: no pause part way up,
   but a slower, still fluid rise. They then played an experiment of it at two lengths and chose the
   slower. It changes AC-18, AC-19 and the storyboard's beat 5, so it goes through `/spec` first; the
-  code here still has the near-pause. Nothing was said of the sound or the coming down.
+  code here still has the near-pause. Nothing was said of the coming down.
 - **The one rise, as chosen:** `floatUp` 2 and `floatBack` 2.25, 4.25 s in all, ring lit at 12.25.
   With `u` from 0 to 1 between `beats.rise` and `beats.up`, each part of the framing is
   `mix(first, middle, ease(u / 0.65)) + (closing - middle) * ease((u - 0.25) / 0.75)`, in place of
@@ -46,6 +46,10 @@ What the next stage needs to know:
   light, and AC-2 to AC-7's tests pass. Only the tests of the near-pause and of the 11.5 s limit
   fail. On an upright phone the boat leaves the picture for a moment half way up: the owner accepts
   that.
+- **The owner heard nothing (2027-01-01).** The sound did run, but at -38 dBFS and mostly under 400 Hz.
+  It is now about 8 dB louder, with creaks and thud 6 to 11 dB over the water, measured offline; the
+  start press wakes it again on `touchend` and `click`. Not yet judged by ear. An iPhone's ringer
+  switch still silences it, as the spec's Known limits say.
 - **Coming down** is `src/view/comeDown.ts`, made when the opening ends and dropped by `build()`. In
   `main.ts`, `takeCamera` is what every camera control calls first, and `aimAgain` re-aims under a
   still cursor or finger. Presses made meanwhile use `pressedStill` (`press.ts`). A second mouse click

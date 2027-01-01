@@ -17,6 +17,9 @@ const INPUTS = [
   'keyup',
 ] as const;
 
+/** The events a browser may let sound start from. */
+const WAKING = ['pointerup', 'touchend', 'click', 'keydown'];
+
 /** What the gate reads from an event: when it was made and, for a key, which and if it repeats. */
 export interface GatedInput {
   type: string;
@@ -76,6 +79,7 @@ export class StartPress {
 export class LoadingScreen {
   private readonly gate = new InputGate();
   private start: { press: StartPress; begin: () => void } | null = null;
+  private wake: (() => void) | null = null;
 
   constructor(private readonly el: HTMLElement) {
     // First in line for every event, ahead of the game's own listeners.
@@ -85,9 +89,12 @@ export class LoadingScreen {
 
   /**
    * Wait for the press that starts the opening, and tell `begin` within it, so that it may wake the
-   * sound. The start menu takes the place of these plain words.
+   * sound. `wake` is told of every press from then until the game opens, as some browsers let sound
+   * start only from the end of a touch or a click, which come after the press itself. The start menu
+   * takes the place of these plain words.
    */
-  waitForStart(begin: () => void): void {
+  waitForStart(begin: () => void, wake: () => void): void {
+    this.wake = wake;
     this.el.textContent = 'Press to start';
     this.start = { press: new StartPress(), begin };
   }
@@ -119,7 +126,7 @@ export class LoadingScreen {
       const { begin } = this.start;
       this.start = null;
       begin();
-    }
+    } else if (!this.start && WAKING.includes(e.type)) this.wake?.();
     // No browser menu over the page. Keys keep their browser meaning, such as reload.
     if (e.type === 'contextmenu') e.preventDefault();
   }
