@@ -18,6 +18,13 @@ const INSIDE = 0.92;
 /** The most the closing view turns off the light to keep the boat in a narrow picture, in degrees. */
 const MOST_ASIDE = 5;
 
+/**
+ * From the bank, the lock's near wall fills the middle of an upright picture. So a picture narrower
+ * than the first of these shapes is taken from nearer the water, and by the second from this far
+ * back from it, turned this much further in, in degrees.
+ */
+const UPRIGHT = { from: 1.2, by: 0.7, aside: 0.2, turn: 5 };
+
 /** The boat's upper parts, as [from, to] of its length from the bow, their height and half-width. */
 const TOPS: ReadonlyArray<[number, number, number, number]> = [
   [0, 0.02, 0.7, 0],
@@ -75,9 +82,11 @@ export class OpeningCamera {
   /** The camera `t` seconds into the opening. */
   shotAt(t: number, aspect: number): Shot {
     const b = openingBeats(this.cfg.opening);
-    if (t <= b.rise) return this.shot(this.first());
+    if (t <= b.rise) return this.shot(this.first(aspect));
     if (t <= b.mid)
-      return this.shot(mix(this.first(), this.middle(), ease((t - b.rise) / (b.mid - b.rise))));
+      return this.shot(
+        mix(this.first(aspect), this.middle(), ease((t - b.rise) / (b.mid - b.rise))),
+      );
     const { closing } = this.forShape(aspect);
     return this.shot(mix(this.middle(), closing, ease((t - b.mid) / (b.up - b.mid))));
   }
@@ -92,14 +101,16 @@ export class OpeningCamera {
   }
 
   /** On the bank by the lock, turned in to the middle of its gates. */
-  private first(): Framing {
+  private first(aspect: number): Framing {
     const { opening: o, canal } = this.cfg;
-    const d = waterHalf(canal, canal.depth, true) + o.startAside;
+    const upright = ease((UPRIGHT.from - aspect) / (UPRIGHT.from - UPRIGHT.by));
+    const aside = o.startAside + (Math.min(o.startAside, UPRIGHT.aside) - o.startAside) * upright;
+    const d = waterHalf(canal, canal.depth, true) + aside;
     return {
       s: GATES.along - o.startBack,
       d,
       h: o.startHeight,
-      turn: -Math.atan2(d, o.startBack),
+      turn: -Math.atan2(d, o.startBack) - rad(UPRIGHT.turn) * upright,
       tilt: rad(o.startTilt),
     };
   }
@@ -205,9 +216,9 @@ export class OpeningCamera {
 
   /** Where the bow is when any of the boat first comes into the first view. */
   private entry(aspect: number): number {
-    const seen = this.seen(this.first(), aspect);
+    const seen = this.seen(this.first(aspect), aspect);
     const parts = this.boatParts();
-    for (let bow = this.first().s - this.cfg.boat.length; bow < GATE_FACE; bow += 0.05)
+    for (let bow = this.first(aspect).s - this.cfg.boat.length; bow < GATE_FACE; bow += 0.05)
       for (const [back, d, h] of parts) {
         const v = seen(this.point(bow - back, d, h));
         if (Math.abs(v.z) < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return bow;
