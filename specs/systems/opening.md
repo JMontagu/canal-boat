@@ -9,6 +9,7 @@ code:
     src/core/opening.ts,
     src/core/config.ts,
     src/view/openingCamera.ts,
+    src/view/comeDown.ts,
     src/view/glint.ts,
     src/view/inkTrail.ts,
     src/view/surveyGuide.ts,
@@ -29,6 +30,7 @@ tests:
   [
     tests/opening.test.ts,
     tests/openingCamera.test.ts,
+    tests/comeDown.test.ts,
     tests/cameraRig.test.ts,
     tests/audio.test.ts,
     tests/glint.test.ts,

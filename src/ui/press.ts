@@ -12,6 +12,19 @@ export interface Pressable {
   act(): boolean;
 }
 
+/**
+ * The same thing, pressed at `down` while the camera moves it about the screen: the pointer is on
+ * it for as long as it stays within `reach` of where it went down (opening AC-22).
+ */
+export function pressedStill(target: Pressable, down: Screen, reach: number): Pressable {
+  return {
+    name: target.name,
+    key: () => target.key(),
+    on: (s) => Math.hypot(s.x - down.x, s.y - down.y) <= reach,
+    act: () => target.act(),
+  };
+}
+
 /** The canal end can be used: a survey can start, or one is in progress to cancel. */
 export const endUsable = (game: Game): boolean => game.phase === 'surveying' || game.canSurvey;
 

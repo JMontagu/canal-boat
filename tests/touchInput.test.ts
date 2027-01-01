@@ -32,6 +32,7 @@ function setup(seed = 7) {
     },
     drag: vi.fn(),
     twoFinger: vi.fn(),
+    cameraMoving: () => false,
     poke: () => {},
   };
   const touch = new TouchInput(() => game, cfg, host);
@@ -441,5 +442,64 @@ describe('TouchInput: the pick-up look', () => {
     const wash = new ReachWash(new THREE.PlaneGeometry(1, 1));
     s.game.beginSurvey(s.end);
     expect(look(s, wash)).toEqual({ wash: false, line: false });
+  });
+});
+
+describe('TouchInput: while the camera moves by itself', () => {
+  /** The land sliding `by` across the screen under the fingers. */
+  function moving() {
+    const s = setup();
+    let by = 0;
+    const { host } = s;
+    const still = { ...host };
+    const shift = (p: Screen | null): Screen | null => p && { x: p.x + by, y: p.y };
+    host.ground = (p) => still.ground({ x: p.x - by, y: p.y });
+    host.ring = () => shift(still.ring());
+    host.seal = () => shift(still.seal());
+    host.cameraMoving = () => true;
+    return { ...s, slideLand: (d: number) => (by += d) };
+  }
+  const lineEnd = (s: ReturnType<typeof setup>): Pt => s.game.survey!.points.at(-1) as Pt;
+
+  it('opening AC-22: the line stays above a still finger, and lifting places it there', () => {
+    const s = moving();
+    pickUp(s);
+    const at = s.under(s.ahead(14));
+    s.slide([{ x: at.x - 30, y: at.y }, at], 1, false);
+    const before = lineEnd(s);
+    s.slideLand(-20);
+    expect(lineEnd(s)).toEqual(before);
+    s.touch.reaim();
+    const aimed = s.host.ground({ x: at.x, y: at.y - s.cfg.survey.touchLift })!;
+    expect(Math.hypot(lineEnd(s).x - aimed.x, lineEnd(s).z - aimed.z)).toBeLessThan(0.6);
+    expect(Math.hypot(lineEnd(s).x - before.x, lineEnd(s).z - before.z)).toBeGreaterThan(1);
+    s.touch.up(1, at, 99);
+    expect(s.game.sealPoint).not.toBeNull();
+    // Lifted, it has placed the line, which stays on its land.
+    const placed = lineEnd(s);
+    s.slideLand(-20);
+    s.touch.reaim();
+    expect(lineEnd(s)).toEqual(placed);
+  });
+
+  it('opening AC-22: a still press on the ring or the seal counts as they move away', () => {
+    const s = moving();
+    pickUp(s);
+    s.tap(s.toScreen(s.ahead(14)));
+    const seal = s.host.seal()!;
+    s.touch.down(1, seal, 50);
+    s.slideLand(200);
+    s.touch.up(1, seal, 51);
+    expect(s.game.phase).not.toBe('surveying');
+    expect(s.game.phase).not.toBe('idle');
+
+    const t = moving();
+    pickUp(t);
+    const ring = t.host.ring()!;
+    t.touch.down(1, ring, 50);
+    t.slideLand(200);
+    t.touch.move(1, { x: ring.x + 3, y: ring.y }, 50.5);
+    t.touch.up(1, { x: ring.x + 3, y: ring.y }, 51);
+    expect(t.game.phase).toBe('idle');
   });
 });

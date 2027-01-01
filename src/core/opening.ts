@@ -15,9 +15,6 @@ const THUD_PAUSE = 0.5;
 /** How long the boat rocks after the bump, and how long one rock to and fro takes, in seconds. */
 const ROCK_TIME = 6;
 const ROCK_PERIOD = 2.6;
-/** A narrow view's turn to the light: the time each way, and how long it is held once risen. */
-const TURN = 0.75;
-const TURN_HOLD = 1;
 
 /** When each thing in the opening happens, in seconds from the press that starts the game. */
 export interface OpeningBeats {
@@ -30,28 +27,24 @@ export interface OpeningBeats {
   rise: number;
   mid: number;
   up: number;
-  /** A narrow view's turn to the light and back: when it starts, is held from, and ends. */
-  turn: { out: number; held: number; back: number; end: number } | null;
   /** The glint leaves the light and lands on the canal's end; the ring is then lit. */
   glint: number;
   land: number;
   lit: number;
 }
 
-/** The opening's beats. A `narrow` view can't hold the ring and the light, so it turns to look. */
-export function openingBeats(o: Config['opening'], narrow: boolean): OpeningBeats {
+/** The opening's beats, the same on every screen. */
+export function openingBeats(o: Config['opening']): OpeningBeats {
   const enter = o.hold;
   const touch = enter + o.boatTime;
   const rest = touch + DRIFT_BACK + DRIFT_ON;
   const rise = touch + THUD_PAUSE;
   const mid = rise + o.floatUp;
   const up = mid + o.floatBack;
-  const back = up + TURN_HOLD;
-  const turn = narrow ? { out: Math.max(mid, up - TURN), held: up, back, end: back + TURN } : null;
-  const glint = Math.max(rest, turn?.end ?? up) + o.glintDelay;
+  const glint = Math.max(rest, up) + o.glintDelay;
   const land = glint + o.glintTime;
   const lit = land + o.ringFade;
-  return { creak: o.creakDelay, enter, touch, rest, rise, mid, up, turn, glint, land, lit };
+  return { creak: o.creakDelay, enter, touch, rest, rise, mid, up, glint, land, lit };
 }
 
 /** Ease from 0 to 1 as `u` does, slow to start and to stop. */
@@ -64,8 +57,6 @@ export function ease(u: number): number {
 export interface OpeningStage {
   /** Where the bow is, along from the lock's middle, as the boat first comes into the picture. */
   entry: number;
-  /** True when the closing view is too narrow to hold both the ring and the light. */
-  narrow: boolean;
 }
 
 /** The boat as the opening has it, in place of where the lock run does. */
@@ -132,7 +123,7 @@ export class Opening {
   ) {}
 
   get beats(): OpeningBeats {
-    return openingBeats(this.cfg.opening, this.stage().narrow);
+    return openingBeats(this.cfg.opening);
   }
 
   update(dt: number): void {

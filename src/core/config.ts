@@ -279,7 +279,7 @@ export interface Config {
     /** Where the camera nearly pauses between its rises. */
     midHeight: number;
     midBack: number;
-    /** The closing view, before the glide in. */
+    /** The closing view: behind the canal's end on the dock light's line, above the water. */
     endHeight: number;
     endBack: number;
     endTilt: number;
@@ -288,8 +288,8 @@ export interface Config {
     glintTime: number;
     /** How long the ring takes to fade in this once. */
     ringFade: number;
-    /** How far the camera moves towards the ring as it lights. 0 is none. */
-    glideIn: number;
+    /** How long the camera takes to come down to the gameplay view on the first survey. */
+    comeDown: number;
   };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
@@ -454,13 +454,13 @@ export const DEFAULT_CONFIG: Config = {
     startTilt: 31,
     midHeight: 7,
     midBack: 17,
-    endHeight: 13,
-    endBack: 29,
-    endTilt: 19,
+    endHeight: 30,
+    endBack: 40,
+    endTilt: 25,
     glintDelay: 0.5,
     glintTime: 2,
     ringFade: 1,
-    glideIn: 3,
+    comeDown: 2.5,
   },
   map: { seed: 7, wireframe: false, showFps: true },
 };

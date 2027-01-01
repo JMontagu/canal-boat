@@ -7,65 +7,44 @@
 
 ## Two trees
 
-- **`adopt-opening`** (this branch): no opening code. Every `path:line` and every fingerprint in the
-  code map is of this tree.
-- **`claude/confident-bohr-9dcrj7`** ("rough", local and origin, unmerged): a rough stage 1 built to
-  the spec before this change. Anything marked **(rough)** is only there. Read it with
-  `git show claude/confident-bohr-9dcrj7:<path>`.
-
-How the numbers were got: by hand from the code (the auditor may not run code), except where marked
-**measured** (by the build, on the rough branch, seeds 1 to 12, trees as round crowns). Figures that
-depend on terrain noise or trees are otherwise estimates.
+Unless marked, every `path:line` and fingerprint is of the tree **before** the opening's code
+(2cf6b7d). Anything marked **(rough)** is now in the code of this branch, stage 1 below. Fingerprints
+are renewed when stage 1's PR is opened.
 
 ## Stages
 
-1. **Rough moving version.** Built on the rough branch to the old closing view. **Reopened:** the
-   new closing view, the last rise and the coming down (AC-6, 10, 18, 19, 22), then the AC-20
-   pause, where the owner judges all of it again, first beats and sound included. The spec says the
-   coming down is part of this pause, so it is no longer stage 2.
-2. **Round the opening** (AC-9, 11, 13): skipping, once per page load, no trace. Not started.
+1. **Rough moving version** (AC-3, 4, 7, 10, 18, 19, 22; the unit tests of AC-2, 5, 6, 16, 21; the
+   AC-20 pause). **Built, waiting for the owner** to judge the rhythm again, first beats and sound
+   included. Before its PR: the e2e step of AC-22, the fingerprint, `npm run e2e` and
+   `npm run qa:play` (the owner asked on 2027-01-01 to leave the fingerprint and e2e until the
+   camera is final), then tick its ACs.
+2. **Round the opening** (AC-9, 11, 13, and the skip clauses of AC-16 and 21): skipping, once per
+   page load, no trace. Not started.
 3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
 
-**How the next build takes up the rough branch.** Its two commits sit on the old tip of
-`adopt-opening` (aa605a1). Once the changed spec is adopted, bring **6005618** (all the code, 25
-files) on top of the new tip (cherry-pick, or rebase onto it). **879c088** only adds a note to this
-findings file: drop it. 6005618 edits specs/systems/opening.md and this file too: both will
-conflict, and **the adopted branch's versions win** (the changed spec, and these findings). Then:
-
-- Its ticks of **AC-4, AC-18 and AC-19** no longer hold as written. Leave them unticked until the
-  new path's tests pass. **AC-3 and AC-7** may be ticked again only after their tests re-run with
-  the new path.
-- **Remove** the phone's turn and the glide: `openingBeats`' `narrow` and `turn`, `TURN`,
-  `TURN_HOLD` (`src/core/opening.ts`); `narrow()`, `LIGHT_AT`, `INSIDE`, `RING_PAST`, the glide in
-  `shotAt`, `OpeningStage.narrow` (`src/view/openingCamera.ts`); `opening.glideIn` (config, panel).
-  Rewrite the tests that name them.
-- **Change** `wide()`: it is `s = GATES.along - endBack, d = 0, turn = 0`. It must be `endBack`
-  behind the canal's end (`map.stub`'s last point, s = 6) on the dock's line, so `s`, `d` and `turn`
-  come from the map. Defaults `endHeight` 13 to 30, `endBack` 29 to 40, `endTilt` 19 to about 25.
-  Add `opening.comeDown` 2.5.
-- **Add** the coming down (see Coming down below).
-- **Keep:** the clock, first shot, boat, bump, rock, wake and waterline, sound, `standAt` and
-  `takeOver` (`cameraRig.ts`), `playOpening` and `prepareOpening` (`main.ts`), the input gate's
-  start press, the CHANGELOG line, `opening.play: false` in e2e, loading and QA pages.
-
-What else the next stage needs to know (all **(rough)**):
+What the next stage needs to know:
 
 - `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
   settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
-- Settled so far against the spec's starting points, and now in the spec: `midBack` 17, `startTilt` 31. `boatView.ts`, `boatWaterView.ts` and `world.ts` take the staged boat (`World.staged`).
-- **The owner asked (2027-01-01) to skip the fingerprint and e2e until the establishing camera is
-  final.** Run both, and `npm run qa:play`, before stage 1's PR is opened.
+- **The closing view**, measured on seeds 1 to 12 at 16:10, 402x664 and 390x844: 30 up, 40 back, tilt
+  25 holds the hull to 0.92 of the half-height and the light's top to 0.88. It turns aside only as
+  far as the boat needs (`OpeningCamera.closing`): not at all at 16:10 or 402x664, under 3 degrees at
+  390x844.
+- **Coming down** is `src/view/comeDown.ts`, made when the opening ends and dropped by `build()`. In
+  `main.ts`, `takeCamera` is what every camera control calls first, and `aimAgain` re-aims under a
+  still cursor or finger. Presses made meanwhile use `pressedStill` (`press.ts`). A second mouse click
+  in the same place on screen presses the seal although the land has moved (`stillThere`).
+- Re-aiming replans the line every frame of the move: check its speed on a phone (AC-15).
 - **Placeholder:** the loading page reads "Press to start" and any press starts
   (`LoadingScreen.waitForStart`). The start menu replaces it.
 - **Not built:** skipping (all input is swallowed until the opening ends) and the glint (its time is
-  held empty). AC-16 and AC-21 each have a skipping clause, so stay unticked.
+  held empty).
 - The thud leaves the camera still for half a second more (`THUD_PAUSE`).
 - For the owner at the pause, seen in the first shot: the lock's stone flags stand proud of the
   ground.
-- A playable build of the rough version was shared with the owner as a private page; do the same for
-  the next pause.
+- The playable build is shared with the owner as a private page, "Navigation: rough opening".
 
 ## Geometry
 

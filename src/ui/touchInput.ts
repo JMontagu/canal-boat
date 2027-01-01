@@ -1,7 +1,7 @@
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
-import { Press, ringPress, sealPress, type Pressable } from './press';
+import { Press, pressedStill, ringPress, sealPress, type Pressable } from './press';
 
 /** A point on screen, in CSS pixels from the canvas's top left. */
 export interface Screen {
@@ -25,6 +25,8 @@ export interface TouchHost {
   drag(from: Screen, to: Screen): void;
   /** Two fingers moved: zoom, turn and, once `panning`, pan. */
   twoFinger(pa: Screen, pb: Screen, na: Screen, nb: Screen, panning: boolean): void;
+  /** Is the camera moving by itself, and so what is on screen moving under a still finger? */
+  cameraMoving(): boolean;
   /** Something moved: show the contours for a while. */
   poke(): void;
 }
@@ -119,7 +121,14 @@ export class TouchInput {
         placedBefore: this.game().sealPoint !== null,
       };
       // The ring and the seal are pressed before the lock or boat behind them.
-      this.touch.pressing = this.press.start(this.nearest(s), s);
+      const target = this.nearest(s);
+      this.touch.pressing = this.press.start(
+        // Where it is now decides what was pressed; after that, only the finger's own travel.
+        this.host.cameraMoving() && target.on(s)
+          ? pressedStill(target, s, this.cfg.survey.touchSnap)
+          : target,
+        s,
+      );
       return;
     }
     if (this.fingers.size === 2 && !this.camera) {
@@ -164,17 +173,18 @@ export class TouchInput {
       t.sliding = true;
     if (!t.sliding) return;
     if (this.held) {
-      // The target is held above the fingertip, so the finger never covers the end of the line.
-      const g = this.host.ground({ x: s.x, y: s.y - this.cfg.survey.touchLift });
-      if (g) {
-        this.aim(g);
-        t.aimedNow = true;
-      }
+      if (this.aimAbove(s)) t.aimedNow = true;
     } else {
       this.host.drag(t.last, s);
     }
     t.last = s;
     this.host.poke();
+  }
+
+  /** The camera moved by itself: keep the line being aimed above a still finger (opening AC-22). */
+  reaim(): void {
+    const t = this.touch;
+    if (t?.aimedNow && this.held) this.aimAbove(t.last);
   }
 
   up(id: number, s: Screen, time: number): void {
@@ -237,6 +247,14 @@ export class TouchInput {
     const away = (at: Screen | null): number =>
       at ? Math.hypot(at.x - s.x, at.y - s.y) : Infinity;
     return away(this.host.seal()) < away(this.host.ring()) ? this.sealTarget : this.ringTarget;
+  }
+
+  /** Aim the held line from a finger at `s`. False over the sky, where the line stays as it was. */
+  private aimAbove(s: Screen): boolean {
+    // The target is held above the fingertip, so the finger never covers the end of the line.
+    const g = this.host.ground({ x: s.x, y: s.y - this.cfg.survey.touchLift });
+    if (g) this.aim(g);
+    return g !== null;
   }
 
   private aim(p: Pt): void {

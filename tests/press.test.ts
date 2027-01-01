@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { SurveyGuide } from '../src/view/surveyGuide';
 import type { Pt } from '../src/core/heightmap';
-import { endUsable, Press, ringPress, sealPress } from '../src/ui/press';
+import { endUsable, Press, pressedStill, ringPress, sealPress } from '../src/ui/press';
 import { guideStateFor } from '../src/view/guideState';
 import { dig, makeGame } from './helpers';
 
@@ -170,5 +170,27 @@ describe('the placed line and its seal', () => {
     const at = game.sealPoint as Pt;
     for (const f of sealed.flags)
       expect(Math.hypot(f.x - at.x, f.z - at.z)).toBeGreaterThanOrEqual(cfg.survey.sealSize / 2);
+  });
+});
+
+describe('a press while the camera moves', () => {
+  it('opening AC-22: counts if the pointer stays still, and slides off by its own travel', () => {
+    const { game, press } = setup();
+    // The ring has moved on under the pointer by the time it is let go.
+    let moved = false;
+    const ring = ringPress(
+      () => game,
+      () => !moved,
+    );
+    const down = { x: 50, y: 50 };
+    press.start(pressedStill(ring, down, 10), down);
+    moved = true;
+    expect(press.held).toBe('ring');
+    expect(press.release({ x: 53, y: 52 })).toBe(true);
+    expect(game.phase).toBe('surveying');
+    press.start(pressedStill(ring, down, 10), down);
+    expect(press.move({ x: 70, y: 50 })).toBe(false);
+    expect(press.release(down)).toBe(false);
+    expect(game.phase).toBe('surveying');
   });
 });
