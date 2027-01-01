@@ -1,9 +1,9 @@
 ---
 id: survey
 title: Survey
-status: adopted
+status: built
 owner:
-updated: 2026-12-31
+updated: 2027-01-01
 baseline: 0.0.13-alpha
 code:
   [
@@ -275,8 +275,8 @@ both inputs teach the same game.
 - [x] AC-25: The canal end's ring and the seal are approved by the owner on their studio sheets before
       they go into the game.
       (check: manual, `docs/studio/canal-end.jpg` and `seal.jpg`, approved by the owner)
-- [ ] AC-26: The ring and the seal read at a glance on a phone at the default zoom, and the undo scrap is the only
-      control on the screen. (check: manual, screenshots of the QA touch playthrough)
+- [x] AC-26: The ring and the seal read at a glance on a phone at the default zoom, and the undo scrap is the only
+      control on the screen. (check: manual, the owner's playtest on a phone)
 - [x] AC-27: No controls hint shows on first load, and the undo scrap sits in the bottom-left corner
       from the first time it shows. (check: `e2e/sandbox.spec.ts` › "survey AC-27, AC-28…")
 - [x] AC-28: While the weir is open, filling or full, undo closes it and takes back no line; once the

@@ -69,26 +69,26 @@ Each spec has a `status` in its front matter:
 
 ### Systems
 
-| Spec                                                  | Status  |
-| ----------------------------------------------------- | ------- |
-| [map-generation](systems/map-generation.md)           | draft   |
-| [survey](systems/survey.md)                           | adopted |
-| [nature-and-clearing](systems/nature-and-clearing.md) | built   |
-| [digging](systems/digging.md)                         | draft   |
-| [retaining-walls](systems/retaining-walls.md)         | draft   |
-| [towpath](systems/towpath.md)                         | built   |
-| [water-and-lock](systems/water-and-lock.md)           | draft   |
-| [pounds](systems/pounds.md)                           | built   |
-| [boat-and-completion](systems/boat-and-completion.md) | built   |
-| [undo-redo](systems/undo-redo.md)                     | built   |
-| [camera-and-controls](systems/camera-and-controls.md) | built   |
-| [village-and-people](systems/village-and-people.md)   | built   |
-| [village-path](systems/village-path.md)               | built   |
-| [bridges](systems/bridges.md)                         | built   |
-| [audio](systems/audio.md)                             | draft   |
-| [tuning-panel](systems/tuning-panel.md)               | draft   |
-| [look-and-feel](systems/look-and-feel.md)             | built   |
-| [survey-backdrop](systems/survey-backdrop.md)         | built   |
+| Spec                                                  | Status |
+| ----------------------------------------------------- | ------ |
+| [map-generation](systems/map-generation.md)           | draft  |
+| [survey](systems/survey.md)                           | built  |
+| [nature-and-clearing](systems/nature-and-clearing.md) | built  |
+| [digging](systems/digging.md)                         | draft  |
+| [retaining-walls](systems/retaining-walls.md)         | draft  |
+| [towpath](systems/towpath.md)                         | built  |
+| [water-and-lock](systems/water-and-lock.md)           | draft  |
+| [pounds](systems/pounds.md)                           | built  |
+| [boat-and-completion](systems/boat-and-completion.md) | built  |
+| [undo-redo](systems/undo-redo.md)                     | built  |
+| [camera-and-controls](systems/camera-and-controls.md) | built  |
+| [village-and-people](systems/village-and-people.md)   | built  |
+| [village-path](systems/village-path.md)               | built  |
+| [bridges](systems/bridges.md)                         | built  |
+| [audio](systems/audio.md)                             | draft  |
+| [tuning-panel](systems/tuning-panel.md)               | draft  |
+| [look-and-feel](systems/look-and-feel.md)             | built  |
+| [survey-backdrop](systems/survey-backdrop.md)         | built  |
 
 ### Process
 
