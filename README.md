@@ -4,6 +4,7 @@ Nightly QA reports, newest first. Each folder has `report.md`, which GitHub show
 as a page, and `report.html`, the full report with screenshots: download it and
 open it in a browser.
 
+- [2027-01-01-0551d36](2027-01-01-0551d36/report.md): run stopped early
 - [2026-12-31-66359f3](2026-12-31-66359f3/report.md): run stopped early
 - [2026-12-30-ca40a70](2026-12-30-ca40a70/report.md): run stopped early
 - [2026-12-29-c728377](2026-12-29-c728377/report.md): checks passed
