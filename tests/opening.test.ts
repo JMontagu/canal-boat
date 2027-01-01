@@ -9,8 +9,8 @@ import { BoatWaterView } from '../src/view/boatWaterView';
 import { frame, makeGame } from './helpers';
 
 const STEP = 1 / 60;
-const LAPTOP: OpeningStage = { entry: -3, narrow: false };
-const PHONE: OpeningStage = { entry: -1, narrow: true };
+const LAPTOP: OpeningStage = { entry: -3 };
+const PHONE: OpeningStage = { entry: -1 };
 
 /** An opening, and every frame of it played out. */
 function play(stage = LAPTOP, tweak: (c: (typeof DEFAULT_CONFIG)['opening']) => void = () => {}) {
@@ -23,7 +23,7 @@ function play(stage = LAPTOP, tweak: (c: (typeof DEFAULT_CONFIG)['opening']) => 
     frames.push({ t: opening.time, ...opening.boat, ...opening.sound, ring: opening.ring });
     opening.update(STEP);
   }
-  return { opening, frames, thuds, beats: openingBeats(cfg.opening, stage.narrow) };
+  return { opening, frames, thuds, beats: openingBeats(cfg.opening) };
 }
 
 describe('opening AC-3: the boat comes in', () => {
@@ -89,17 +89,17 @@ describe('opening AC-16: the bump', () => {
 });
 
 describe('opening AC-18: how long it lasts', () => {
-  it('takes about 11 seconds on a laptop and no more than 13 on an upright phone', () => {
-    const laptop = play(LAPTOP);
-    expect(laptop.opening.time).toBeGreaterThan(10.5);
-    expect(laptop.opening.time).toBeLessThan(11.5);
-    expect(play(PHONE).beats.lit).toBeLessThanOrEqual(13 + 1e-9);
+  it('takes about 11 seconds, the same on a laptop and an upright phone', () => {
+    const laptop = play(LAPTOP).opening.time;
+    expect(laptop).toBeGreaterThan(10.5);
+    expect(laptop).toBeLessThan(11.5);
+    expect(play(PHONE).opening.time).toBe(laptop);
   });
 
   it('waits for the boat as well as the camera before the glint', () => {
     const cfg = cloneConfig(DEFAULT_CONFIG).opening;
     cfg.floatUp = cfg.floatBack = 0.5;
-    const beats = openingBeats(cfg, false);
+    const beats = openingBeats(cfg);
     expect(beats.glint).toBeCloseTo(beats.rest + cfg.glintDelay);
   });
 });

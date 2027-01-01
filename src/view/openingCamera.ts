@@ -1,19 +1,22 @@
 import * as THREE from 'three';
 import type { Config } from '../core/config';
+import { LOCK_BOW } from '../core/boat';
 import { widthAt } from '../core/hull';
 import { GATES } from '../core/lockGates';
 import type { MapData } from '../core/mapgen';
 import { ease, GATE_FACE, openingBeats, type OpeningStage } from '../core/opening';
 import { waterHalf } from '../core/waterArea';
 import { FIELD_OF_VIEW } from './cameraRig';
-import { BEAM_HEIGHT, BEAM_RADIUS } from './goal';
 
 /** How far down the camera looks as it pauses over the gates, in degrees: on the dry cut. */
 const MID_TILT = 30;
-/** How near the picture's edge what the closing view must hold may come, of half its width. */
-const INSIDE = 0.94;
-/** Where a narrow view has the light as it turns to it: this far out to the side, of half its width. */
-const LIGHT_AT = 0.6;
+/**
+ * How near the picture's edge the hull may come in the closing view, of half its width: the rudder
+ * hangs out behind it.
+ */
+const INSIDE = 0.92;
+/** The most the closing view turns off the light to keep the boat in a narrow picture, in degrees. */
+const MOST_ASIDE = 5;
 
 /** The boat's upper parts, as [from, to] of its length from the bow, their height and half-width. */
 const TOPS: ReadonlyArray<[number, number, number, number]> = [
@@ -51,47 +54,41 @@ const mix = (a: Framing, b: Framing, u: number): Framing => ({
 
 /**
  * The opening's camera: one unbroken move from a close view of the shut lock, up over its gates to
- * the dry cut, and back to where the hill and the dock's light are seen. It is worked out from the
+ * the dry cut, and back and round to where the dock's light stands straight beyond the canal's end,
+ * with the hill between. It is worked out from the
  * map, the settings and the picture's shape whenever it is asked.
  */
 export class OpeningCamera {
   private readonly camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 900);
-  private staged: { key: string; stage: OpeningStage } | null = null;
+  private worked: { key: string; stage: OpeningStage; closing: Framing } | null = null;
 
   constructor(
-    private readonly map: Pick<MapData, 'lock' | 'dock' | 'H'>,
+    private readonly map: Pick<MapData, 'lock' | 'dock' | 'stub' | 'H'>,
     private readonly cfg: Config,
   ) {}
 
-  /** Where the boat comes into a picture of this shape, and whether it is a narrow one. */
+  /** Where the boat comes into a picture of this shape. */
   stage(aspect: number): OpeningStage {
-    const { opening, canal, survey, boat } = this.cfg;
-    const key = JSON.stringify([aspect, opening, canal, survey.markerSize, boat]);
-    if (this.staged?.key !== key)
-      this.staged = { key, stage: { entry: this.entry(aspect), narrow: this.narrow(aspect) } };
-    return this.staged.stage;
+    return this.forShape(aspect).stage;
   }
 
   /** The camera `t` seconds into the opening. */
   shotAt(t: number, aspect: number): Shot {
-    const { narrow } = this.stage(aspect);
-    const b = openingBeats(this.cfg.opening, narrow);
-    const wide = this.wide();
-    const light = this.lightBearing(wide);
-    let at = this.first();
-    if (t > b.rise) at = mix(at, this.middle(), ease((t - b.rise) / (b.mid - b.rise)));
-    if (t > b.mid) {
-      const closing = { ...wide, turn: narrow ? 0 : light / 2 };
-      at = mix(this.middle(), closing, ease((t - b.mid) / (b.up - b.mid)));
-    }
-    if (b.turn && t > b.turn.out) {
-      const across = Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * aspect;
-      const turned = light - Math.sign(light) * Math.atan(LIGHT_AT * across);
-      const out = ease((t - b.turn.out) / (b.turn.held - b.turn.out));
-      at.turn += turned * out * (1 - ease((t - b.turn.back) / (b.turn.end - b.turn.back)));
-    }
-    if (t > b.land) at.s += this.cfg.opening.glideIn * ease((t - b.land) / (b.lit - b.land));
-    return this.shot(at);
+    const b = openingBeats(this.cfg.opening);
+    if (t <= b.rise) return this.shot(this.first());
+    if (t <= b.mid)
+      return this.shot(mix(this.first(), this.middle(), ease((t - b.rise) / (b.mid - b.rise))));
+    const { closing } = this.forShape(aspect);
+    return this.shot(mix(this.middle(), closing, ease((t - b.mid) / (b.up - b.mid))));
+  }
+
+  /** What depends on the picture's shape, worked out again only when something it uses changes. */
+  private forShape(aspect: number): { stage: OpeningStage; closing: Framing } {
+    const { opening, canal, boat } = this.cfg;
+    const key = JSON.stringify([aspect, opening, canal, boat]);
+    if (this.worked?.key !== key)
+      this.worked = { key, stage: { entry: this.entry(aspect) }, closing: this.closing(aspect) };
+    return this.worked;
   }
 
   /** On the bank by the lock, turned in to the middle of its gates. */
@@ -112,17 +109,50 @@ export class OpeningCamera {
     return { s: GATES.along - midBack, d: 0, h: midHeight, turn: 0, tilt: rad(MID_TILT) };
   }
 
-  private wide(): Framing {
+  /**
+   * High behind the canal's end on the line from the dock's light, so that the light stands straight
+   * above the end. In a narrow picture it turns aside just enough to keep the whole boat in.
+   */
+  private closing(aspect: number): Framing {
     const { endBack, endHeight, endTilt } = this.cfg.opening;
-    return { s: GATES.along - endBack, d: 0, h: endHeight, turn: 0, tilt: rad(endTilt) };
+    const { lock, dock, stub } = this.map;
+    const end = stub[stub.length - 1]!;
+    const off = Math.hypot(end.x - dock.pos.x, end.z - dock.pos.z);
+    const x = end.x + ((end.x - dock.pos.x) / off) * endBack - lock.pos.x;
+    const z = end.z + ((end.z - dock.pos.z) / off) * endBack - lock.pos.z;
+    const s = x * lock.dir.x + z * lock.dir.z;
+    const d = z * lock.dir.x - x * lock.dir.z;
+    const light = this.bearing(s, d, dock.pos);
+    const aside = Math.sign(this.bearing(s, d, lock.pos) - light);
+    const at = (turned: number): Framing => ({
+      s,
+      d,
+      h: endHeight,
+      turn: light + aside * turned,
+      tilt: rad(endTilt),
+    });
+    const holds = (turned: number): boolean => {
+      const seen = this.seen(at(turned), aspect);
+      return this.boatParts().every(
+        ([u, d, h]) => Math.abs(seen(this.point(LOCK_BOW - u, d, h)).x) < INSIDE,
+      );
+    };
+    if (holds(0)) return at(0);
+    let [less, enough] = [0, rad(MOST_ASIDE)];
+    for (let i = 0; i < 12; i++) {
+      const half = (less + enough) / 2;
+      if (holds(half)) enough = half;
+      else less = half;
+    }
+    return at(enough);
   }
 
-  /** How far to the right of the lock's heading the dock lies, seen from a framing. */
-  private lightBearing(from: Framing): number {
-    const { dock, lock } = this.map;
-    const eye = this.point(from.s, from.d, from.h);
-    const [x, z] = [dock.pos.x - eye.x, dock.pos.z - eye.z];
-    return Math.atan2(z * lock.dir.x - x * lock.dir.z, x * lock.dir.x + z * lock.dir.z);
+  /** How far to the right of the lock's heading `to` lies, seen from `s` along and `d` across. */
+  private bearing(s: number, d: number, to: { x: number; z: number }): number {
+    const { dir } = this.map.lock;
+    const eye = this.point(s, d, 0);
+    const [x, z] = [to.x - eye.x, to.z - eye.z];
+    return Math.atan2(z * dir.x - x * dir.z, x * dir.x + z * dir.z);
   }
 
   private point(s: number, d: number, h: number): THREE.Vector3 {
@@ -160,54 +190,30 @@ export class OpeningCamera {
     return (p) => p.project(camera);
   }
 
-  /** Where the bow is when any of the boat first comes into the first view. */
-  private entry(aspect: number): number {
-    const seen = this.seen(this.first(), aspect);
+  /** The boat's outermost parts: how far back from the bow, across, and over the water. */
+  private boatParts(): Array<[number, number, number]> {
     const { length, beam } = this.cfg.boat;
     const parts: Array<[number, number, number]> = [];
     for (let u = 0; u <= 1; u += 0.05) {
       const out = (widthAt(u) * beam) / 2;
-      for (const d of [-out, out]) parts.push([u, d, 0], [u, d, GUNWALE]);
+      for (const d of [-out, out]) parts.push([u * length, d, 0], [u * length, d, GUNWALE]);
     }
     for (const [from, to, h, out] of TOPS)
-      for (const u of [from, to]) for (const d of [-out, out]) parts.push([u, d, h]);
-    for (let bow = this.first().s - length; bow < GATE_FACE; bow += 0.05)
-      for (const [u, d, h] of parts) {
-        const v = seen(this.point(bow - u * length, d, h));
+      for (const u of [from, to]) for (const d of [-out, out]) parts.push([u * length, d, h]);
+    return parts;
+  }
+
+  /** Where the bow is when any of the boat first comes into the first view. */
+  private entry(aspect: number): number {
+    const seen = this.seen(this.first(), aspect);
+    const parts = this.boatParts();
+    for (let bow = this.first().s - this.cfg.boat.length; bow < GATE_FACE; bow += 0.05)
+      for (const [back, d, h] of parts) {
+        const v = seen(this.point(bow - back, d, h));
         if (Math.abs(v.z) < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return bow;
       }
     return GATE_FACE - 1;
   }
-
-  /** Is the picture too narrow to hold the ring, the boat and the light together? */
-  private narrow(aspect: number): boolean {
-    const { opening, canal, survey, boat } = this.cfg;
-    const wide = this.wide();
-    const turn = this.lightBearing(wide) / 2;
-    const ring = (canal.width / 2 + 0.9) * survey.markerSize;
-    const end = GATES.along - GATES.half + RING_PAST;
-    const { pos } = this.map.dock;
-    const { dir } = this.map.lock;
-    const edges = [-1, 1].flatMap((side) => [
-      this.point(end, side * ring, 0),
-      this.point(-boat.length, (side * boat.beam) / 2, 0),
-      ...[0, BEAM_HEIGHT].map(
-        (h) =>
-          new THREE.Vector3(
-            pos.x - dir.z * side * BEAM_RADIUS,
-            this.map.H + h,
-            pos.z + dir.x * side * BEAM_RADIUS,
-          ),
-      ),
-    ]);
-    return [wide, { ...wide, s: wide.s + opening.glideIn }].some((from) => {
-      const seen = this.seen({ ...from, turn }, aspect);
-      return edges.some((p) => Math.abs(seen(p.clone()).x) > INSIDE);
-    });
-  }
 }
-
-/** How far past the gates the canal's end, and its ring, lie as the game begins. */
-const RING_PAST = 4;
 
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;

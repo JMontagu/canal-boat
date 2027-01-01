@@ -7,6 +7,14 @@ export const FIELD_OF_VIEW = 45;
 const MIN_POLAR = 0.15;
 const MAX_POLAR = 1.42;
 
+/** Where the rig has the camera: what it looks at, and from which way and how far. */
+export interface RigPose {
+  target: { x: number; y: number; z: number };
+  azimuth: number;
+  polar: number;
+  distance: number;
+}
+
 /**
  * Orbit camera around a ground target. Left mouse is reserved for the world, so orbit, pan and
  * zoom live on the right and middle buttons, the wheel and the keyboard.
@@ -134,6 +142,25 @@ export class CameraRig {
     this.camera.lookAt(eye.clone().add(look));
   }
 
+  get pose(): RigPose {
+    const { x, y, z } = this.target;
+    return {
+      target: { x, y, z },
+      azimuth: this.azimuth,
+      polar: this.polar,
+      distance: this.distance,
+    };
+  }
+
+  /** Put it exactly there, its target at the height given and not eased to the ground. */
+  set pose({ target, azimuth, polar, distance }: RigPose) {
+    this.target.set(target.x, target.y, target.z);
+    this.azimuth = azimuth;
+    this.polar = polar;
+    this.distance = distance;
+    this.place();
+  }
+
   /** Carry on from `eye`, looking along `look`, under the player's hand: orbiting what is there. */
   takeOver(eye: THREE.Vector3, look: THREE.Vector3): void {
     const at = this.hm.raycast(eye, look);
@@ -164,6 +191,10 @@ export class CameraRig {
   private apply(): void {
     this.polar = clamp(this.polar, MIN_POLAR, MAX_POLAR);
     this.target.y += (this.hm.surfaceAt(this.target.x, this.target.z) - this.target.y) * 0.2;
+    this.place();
+  }
+
+  private place(): void {
     const sp = Math.sin(this.polar);
     this.camera.position.set(
       this.target.x + this.distance * sp * Math.sin(this.azimuth),

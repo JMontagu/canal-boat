@@ -16,6 +16,7 @@ import { TuningPanel } from './ui/panel';
 import { TouchInput, type Screen } from './ui/touchInput';
 import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
+import { ComeDown, gameplayView } from './view/comeDown';
 import { OpeningCamera } from './view/openingCamera';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
@@ -23,7 +24,7 @@ import { ShadowPace } from './view/shadowPace';
 import { createSky } from './view/sky';
 import { endHeading, guideStateFor, reachHoldFor } from './view/guideState';
 import { CanalEndRing, ringRest, type CanalEndLook } from './view/canalEnd';
-import { endUsable, Press, ringPress, sealPress, type Pressable } from './ui/press';
+import { endUsable, Press, pressedStill, ringPress, sealPress, type Pressable } from './ui/press';
 import { WaxSeal, type SealLook } from './view/waxSeal';
 import { SealImprint } from './view/sealImprint';
 import { INK, SurveyGuide } from './view/surveyGuide';
@@ -90,6 +91,8 @@ let cursor: Pt | null = null;
 let rig!: CameraRig;
 let touchCamera!: TouchCamera;
 let digAccum = 0;
+/** The camera's one move down to the gameplay view after the opening, or null with none played. */
+let comeDown: ComeDown | null = null;
 /** The opening while it plays, or waits for the press that starts it; else null. */
 let opening: { clock: Opening; film: OpeningCamera; started: boolean; ended: () => void } | null =
   null;
@@ -117,6 +120,7 @@ function build(): void {
       fade.poke();
     },
     onLock: (open) => {
+      comeDown?.cancel();
       world.lock.setOpen(open);
       audio.weirGate(open);
       fade.poke();
@@ -129,6 +133,7 @@ function build(): void {
     onSurveyStart: () => {
       audio.tap(620);
       fade.poke();
+      comeDown?.start();
     },
     onSurveyCancel: () => audio.tap(330),
     onInvalid: () => audio.blocked(),
@@ -161,11 +166,8 @@ function build(): void {
   imprint = new SealImprint(game.site.hm, () => (sealed?.state === 'approved' ? sealed.at : null));
   scene.add(imprint.mesh);
   rig = new CameraRig(game.site.hm, cfg, window.innerWidth / window.innerHeight);
-  const { pos, dir } = map.lock;
-  rig.target.set(pos.x + dir.x * 12, map.H, pos.z + dir.z * 12);
-  rig.azimuth = Math.atan2(-dir.x, -dir.z);
-  rig.polar = 1.0;
-  rig.setDistance(46);
+  rig.pose = gameplayView(map);
+  comeDown = null;
   touchCamera = new TouchCamera(rig, () => canvas.getBoundingClientRect());
   warmUp(renderer, scene, rig.camera, game, cfg);
 }
@@ -203,6 +205,10 @@ let lastPokeX = 0;
 let lastPokeY = 0;
 let downButton = -1;
 let dragged = 0;
+/** How far the mouse may move, in pixels, in a click that is not a drag. */
+const CLICK_MOVE = 6;
+/** The mouse was last seen over the canvas, at `lastX`, `lastY`. */
+let pointing = false;
 
 function setNdc(e: { clientX: number; clientY: number }): void {
   const r = canvas.getBoundingClientRect();
@@ -303,6 +309,14 @@ function sameSpotPress(down: Screen): Pressable {
   );
 }
 
+/** Where the mouse placed the line as the camera moved, and its seal, which has moved on since. */
+let placedMoving: { seal: Pt; down: Screen } | null = null;
+/** Is this click where the mouse last was as it placed the line, before the land moved under it? */
+const stillThere = (s: Screen): boolean =>
+  placedMoving !== null &&
+  placedMoving.seal === game.sealPoint &&
+  away(placedMoving.down, s) <= cfg.survey.tapMove;
+
 /** Of the ring and the seal under the pointer, press the one whose middle is nearer. */
 function pressAt(s: Screen): boolean {
   const ringAway = (() => {
@@ -310,7 +324,13 @@ function pressAt(s: Screen): boolean {
     return away(at && screenAt(at.x, at.y, at.z), s);
   })();
   const first = onSeal(s) && away(sealOnScreen(), s) < ringAway ? sealTarget : ringTarget;
-  return press.start(first, s) || press.start(first === sealTarget ? ringTarget : sealTarget, s);
+  const second = first === sealTarget ? ringTarget : sealTarget;
+  return [first, second].some((target) =>
+    press.start(
+      comeDown?.moving && target.on(s) ? pressedStill(target, s, cfg.survey.tapMove) : target,
+      s,
+    ),
+  );
 }
 
 function sealLook(): SealLook | null {
@@ -343,6 +363,12 @@ function ringLook(): CanalEndLook | null {
   };
 }
 
+/** The player moves the camera themselves, so it no longer comes down by itself. */
+function takeCamera(): void {
+  // What is under way is already being followed, so a pan breaks that off as usual.
+  if (comeDown?.cancel()) rig.track(game.focus);
+}
+
 // Touch: one finger plans while the canal end is held and otherwise pans; two move the camera.
 const touch = new TouchInput(() => game, cfg, {
   ground: (s) => touchCamera.ground(s),
@@ -358,8 +384,15 @@ const touch = new TouchInput(() => game, cfg, {
     raycaster.setFromCamera(ndc, rig.camera);
     return world.hitsLockOrBoat(raycaster);
   },
-  drag: (from, to) => touchCamera.drag(from, to),
-  twoFinger: (pa, pb, na, nb, panning) => touchCamera.twoFinger(pa, pb, na, nb, panning),
+  drag: (from, to) => {
+    takeCamera();
+    touchCamera.drag(from, to);
+  },
+  twoFinger: (pa, pb, na, nb, panning) => {
+    takeCamera();
+    touchCamera.twoFinger(pa, pb, na, nb, panning);
+  },
+  cameraMoving: () => comeDown?.moving ?? false,
   poke: () => fade.poke(),
 });
 const seconds = (e: Event): number => e.timeStamp / 1000;
@@ -375,6 +408,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.button === 2) touch.abandonPress();
   lastX = lastPokeX = e.clientX;
   lastY = lastPokeY = e.clientY;
+  pointing = true;
   downButton = e.button;
   dragged = 0;
   if (e.button === 2 || e.button === 1 || (e.button === 0 && (e.altKey || e.ctrlKey))) {
@@ -398,10 +432,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!g) return;
   if (game.phase === 'surveying') {
     // A click places the line; in the same spot again, it presses the seal.
-    if (game.sameSpot(g, cfg.survey.sealSize / 2)) {
-      const down = local(e);
+    const down = local(e);
+    if (stillThere(down) || game.sameSpot(g, cfg.survey.sealSize / 2))
       mousePress = press.start(sameSpotPress(down), down);
-    } else game.placeSurveyAt(g);
+    else {
+      game.placeSurveyAt(g);
+      const seal = game.sealPoint;
+      placedMoving = comeDown?.moving && seal ? { seal, down } : null;
+    }
   } else if (game.blocked) {
     game.events.onBlocked?.();
   }
@@ -420,11 +458,11 @@ canvas.addEventListener('pointermove', (e) => {
     // A right button pressed during the press gives it up.
     if (e.buttons & 2) press.abandon();
     else press.move(local(e));
-  } else if (mode === 'orbit') {
-    rig.orbit(dx, dy);
-    fade.poke();
-  } else if (mode === 'pan') {
-    rig.pan(dx, dy);
+  } else if (mode) {
+    // A right click that only cancels the survey may shake a little.
+    if (dragged >= CLICK_MOVE) takeCamera();
+    if (mode === 'orbit') rig.orbit(dx, dy);
+    else rig.pan(dx, dy);
     fade.poke();
   } else {
     if (Math.hypot(e.clientX - lastPokeX, e.clientY - lastPokeY) > 24) {
@@ -432,26 +470,37 @@ canvas.addEventListener('pointermove', (e) => {
       lastPokeY = e.clientY;
       fade.poke();
     }
-    setNdc(e);
-    raycaster.setFromCamera(ndc, rig.camera);
-    cursor = groundAt(e);
-    // A placed line stays where it was put.
-    if (cursor && game.phase === 'surveying' && !game.sealPoint) game.updateSurvey(cursor);
-    overRing = endUsable(game) && mouseOnRing(local(e));
-    const over = world.pick(raycaster);
-    world.setHover(over);
-    canvas.style.cursor = over === 'lock' || overRing ? 'pointer' : 'crosshair';
+    pointAt(e);
   }
 });
+/** The mouse is over the canvas at `e`: aim the line there, and light up what is under it. */
+function pointAt(e: { clientX: number; clientY: number }): void {
+  pointing = true;
+  setNdc(e);
+  raycaster.setFromCamera(ndc, rig.camera);
+  cursor = groundAt(e);
+  // A placed line stays where it was put.
+  if (cursor && game.phase === 'surveying' && !game.sealPoint) game.updateSurvey(cursor);
+  overRing = endUsable(game) && mouseOnRing(local(e));
+  const over = world.pick(raycaster);
+  world.setHover(over);
+  canvas.style.cursor = over === 'lock' || overRing ? 'pointer' : 'crosshair';
+}
+/** The camera moved by itself: what is under a still cursor or finger has changed (opening AC-22). */
+function aimAgain(): void {
+  if (touch.held) touch.reaim();
+  else if (pointing && !mousePress && !mode) pointAt({ clientX: lastX, clientY: lastY });
+}
 const endDrag = (): void => {
   // A right click that did not drag cancels the survey.
-  if (downButton === 2 && dragged < 6) game.cancelSurvey();
+  if (downButton === 2 && dragged < CLICK_MOVE) game.cancelSurvey();
   mode = null;
   downButton = -1;
 };
 canvas.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'touch') return;
   if (mode === null) cursor = null;
+  pointing = false;
   overRing = false;
   world.setHover(null);
 });
@@ -495,6 +544,7 @@ canvas.addEventListener(
     e.preventDefault();
     const { action, device } = wheelAction(e, cfg.camera.inputMode, lastDevice);
     lastDevice = device;
+    takeCamera();
     if (e.ctrlKey) rig.zoom(e.deltaY * 0.012);
     else if (action === 'zoom') rig.zoom(e.deltaY * 0.0012);
     else if (action === 'orbit') rig.orbit(-(e.deltaX || 0) * 0.7, -e.deltaY * 0.7);
@@ -518,6 +568,8 @@ const undoButton = new UndoButton(
 );
 
 const held = new Set<string>();
+/** The keys that move the camera while they are held. */
+const MOVE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyQ', 'KeyE'];
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
   const action = keyAction(e);
@@ -626,6 +678,8 @@ window.__canalBoat = {
     seal: game.sealPoint !== null,
     touchAimed: touch.aimed,
     camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
+    /** The camera is coming down to the gameplay view by itself. */
+    comingDown: comeDown?.moving ?? false,
   }),
   digRoute: (fraction = 1) => digRoute(game, fraction),
   digStraight: () => {
@@ -702,6 +756,7 @@ function playOpening(dt: number): boolean {
     // The player has the camera from just where it stands.
     rig.takeOver(eye, look);
     opening = null;
+    comeDown = new ComeDown(rig, gameplayView(game.site.map), cfg);
     ended();
   } else rig.standAt(eye, look);
   return true;
@@ -725,6 +780,7 @@ function advance(elapsed: number, draw = true): void {
   time += dt;
 
   const speed = 40 * dt * cfg.camera.panSpeed;
+  if (MOVE_KEYS.some((key) => held.has(key))) takeCamera();
   if (held.has('ArrowLeft')) rig.move(-speed, 0);
   if (held.has('ArrowRight')) rig.move(speed, 0);
   if (held.has('ArrowUp')) rig.move(0, speed);
@@ -736,7 +792,8 @@ function advance(elapsed: number, draw = true): void {
   for (let i = 0; i < steps.count; i++) game.update(steps.dt);
   // The camera follows whatever is under way, the work on a line or the boat and the water, from
   // when it starts until it is over.
-  if (!playOpening(dt)) {
+  if (comeDown?.update(dt)) aimAgain();
+  else if (!playOpening(dt)) {
     rig.track(game.focus);
     rig.update(dt);
   }
