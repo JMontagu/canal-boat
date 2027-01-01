@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1210" font-family="Georgia, serif">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c3c4"/><stop offset="1" stop-color="#f0e2c0"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a" stop-opacity="0"/><stop offset="1" stop-color="#ffcf4d"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffd45c" stop-opacity=".95"/><stop offset="1" stop-color="#ffd45c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="wax" cx=".4" cy=".35"><stop offset="0" stop-color="#c9473c"/><stop offset="1" stop-color="#7d1717"/></radialGradient>
+    <clipPath id="c"><rect width="320" height="200"/></clipPath>
+    <g id="water">
+      <rect width="320" height="200" fill="#8a9450"/>
+      <path d="M0 62L60 50H260L96 200H0Z" fill="#b9ab8c"/>
+      <path d="M0 68L82 50H238L14 200H0Z" fill="#565b3c"/>
+      <path d="M27 0H82V50L60 58H27ZM238 0H293V58H254L238 50Z" fill="#8f836b"/>
+      <rect x="82" width="156" height="50" fill="#4b3622"/>
+      <path d="M160 0V50M82 16H238M82 34H238" stroke="#2c1f13" stroke-width="3"/>
+      <path d="M90 62H150M60 82H170M30 112H120" stroke="#7d8158" stroke-width="2"/>
+      <g stroke="#4f5d2c" stroke-width="5" stroke-linecap="round"><path d="M200 200L190 130M222 200L232 108M244 200L238 140M268 200L284 112M292 200L286 134M312 200L320 120M172 200L160 168"/></g>
+    </g>
+    <g id="lowlock" transform="translate(18 0)">
+      <rect x="-20" width="340" height="200" fill="#8a9450"/>
+      <path d="M0 150Q40 120 20 60M300 30Q280 90 318 140M40 30Q60 50 50 80" stroke="#a5a65c" stroke-width="10" fill="none" opacity=".6"/>
+      <path d="M-141 200L86 54H199L149 200Z" fill="#b9ab8c"/>
+      <path d="M-109 200L99 54H186L117 200Z" fill="#565b3c"/>
+      <path d="M72 24H99V54L86 62L72 62ZM186 24H214V62H199L186 54Z" fill="#8f836b"/>
+      <rect x="99" y="28" width="87" height="26" fill="#4b3622"/>
+      <path d="M142 28V54M99 41H186" stroke="#2c1f13" stroke-width="2"/>
+      <path d="M140 27L46 22M145 27L240 22" stroke="#3a2a1b" stroke-width="6"/>
+      <g stroke="#5f6d38" stroke-width="3" stroke-linecap="round"><path d="M250 200L244 168M258 200L262 158M268 200L278 166M288 200L284 172M298 200L306 160M178 200L174 184M186 200L190 180"/></g>
+    </g>
+    <g id="boat">
+      <path d="M-40 75C-42 20 -22 -28 0 -42C22 -28 42 20 40 75Z" fill="#231d18" stroke="#9a7a4e" stroke-width="3"/>
+      <path d="M-28 70C-29 22 -15 -10 0 -22C15 -10 29 22 28 70Z" fill="#5d4630"/>
+      <circle cx="-7" cy="-2" r="6" fill="#8a6338"/><circle cx="8" cy="0" r="6" fill="#a98d5c"/>
+      <path d="M-27 14Q0 4 27 14L29 52Q0 42 -29 52Z" fill="#ddd0ac"/>
+      <path d="M-28 33Q0 23 28 33" stroke="#b5a67f" stroke-width="2" fill="none"/>
+      <path d="M0 8V-22" stroke="#3a2a1b" stroke-width="4"/>
+    </g>
+    <g id="land">
+      <rect width="320" height="200" fill="#8a9450"/>
+      <rect width="320" height="62" fill="url(#sky)"/>
+      <path d="M0 62Q60 42 130 56T320 48V76H0Z" fill="#a9b190"/>
+      <path d="M80 82Q150 30 205 82Z" fill="#7f8b4c"/>
+      <ellipse cx="238" cy="70" rx="34" ry="12" fill="url(#glow)"/>
+      <rect x="233" y="2" width="10" height="68" fill="url(#beam)"/>
+      <g fill="#56663a"><circle cx="40" cy="92" r="11"/><circle cx="56" cy="96" r="9"/><circle cx="282" cy="98" r="12"/><circle cx="268" cy="104" r="8"/></g>
+    </g>
+    <g id="vista">
+      <use href="#land"/>
+      <path d="M143 116L149 100Q160 95 171 100L177 116Z" fill="#6b5138"/>
+      <path d="M82 200L130 126H190L238 200Z" fill="#b9ab8c"/>
+      <path d="M96 200L137 126H183L224 200Z" fill="#565b3c"/>
+      <rect x="137" y="114" width="46" height="14" fill="#4b3622"/>
+      <path d="M159 115L112 110M161 115L208 110" stroke="#3a2a1b" stroke-width="4"/>
+      <use href="#boat" transform="translate(160 158) scale(.72)"/>
+    </g>
+  </defs>
+  <style>.t{font-size:17px;font-weight:bold;fill:#2b2118}.s{font-size:13.5px;fill:#4a3b2c}</style>
+  <rect width="1040" height="1210" fill="#f3ead3"/>
+
+  <g transform="translate(20 920)">
+    <text class="t" y="14">Where the camera is, from above</text>
+    <g transform="translate(0 28)">
+      <rect width="490" height="200" fill="#a9b071"/>
+      <rect y="97" width="300" height="34" fill="#b9ab8c"/><rect y="100" width="300" height="28" fill="#565b3c"/>
+      <rect x="300" y="104" width="42" height="20" fill="#6b5138"/>
+      <path d="M210 106H285L300 114L285 122H210Z" fill="#231d18"/>
+      <rect x="298" y="92" width="6" height="44" fill="#4b3622"/>
+      <path d="M230 143L300 62V160Z" fill="#fff3c4" opacity=".5"/>
+      <path d="M230 143Q205 138 180 114H50" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+      <path d="M115 0V200" stroke="#2b2118" stroke-dasharray="3 5"/>
+      <path d="M350 104L462 42M462 42L448 43M462 42L454 54" stroke="#b8862b" stroke-width="3" fill="none"/>
+      <g fill="#a3271f"><circle cx="230" cy="143" r="9"/><circle cx="180" cy="114" r="9"/><circle cx="50" cy="114" r="9"/></g>
+      <g font-size="12" fill="#fff" text-anchor="middle"><text x="230" y="147">2</text><text x="180" y="118">5</text><text x="50" y="118">6</text></g>
+      <g font-size="13" fill="#2b2118"><text x="8" y="90">supply canal</text><text x="232" y="98">boat</text><text x="312" y="98">gates</text><text x="312" y="142">dry cut</text><text x="372" y="34">to the light</text><text x="122" y="16">edge of the map</text><text x="236" y="190">beats 2 to 4: on the bank</text></g>
+    </g>
+    <text class="s" y="248">It is still on the bank until the thud. Then it floats up to see over the</text>
+    <text class="s" y="265">gates, and back and further up for the wide view.</text>
+  </g>
+
+  <g transform="translate(530 920)">
+    <text class="t" y="14">Where the camera is, from the side</text>
+    <g transform="translate(0 28)">
+      <rect width="490" height="200" fill="#dfe0cf"/>
+      <rect y="170" width="490" height="30" fill="#8a9450"/><rect y="170" width="300" height="12" fill="#565b3c"/><rect x="300" y="170" width="42" height="10" fill="#6b5138"/>
+      <path d="M210 163H288L300 161L292 175H210Z" fill="#231d18"/><path d="M228 163Q244 154 262 163Z" fill="#ddd0ac"/>
+      <rect x="299" y="157" width="5" height="20" fill="#4b3622"/>
+      <path d="M50 50L440 184M180 100L342 172M230 150L268 175" stroke="#b08f2c" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <path d="M230 150L180 100L50 50" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+      <g fill="#a3271f"><circle cx="230" cy="150" r="9"/><circle cx="180" cy="100" r="9"/><circle cx="50" cy="50" r="9"/></g>
+      <g font-size="12" fill="#fff" text-anchor="middle"><text x="230" y="154">2</text><text x="180" y="104">5</text><text x="50" y="54">6</text></g>
+      <g font-size="13" fill="#2b2118"><text x="66" y="44">about 12 above the water</text><text x="192" y="94">about 7</text><text x="242" y="142">about 2</text><text x="310" y="162">gates</text></g>
+    </g>
+    <text class="s" y="248">Red dots are the camera, numbered by beat. The red dashes are its path,</text>
+    <text class="s" y="265">and the gold dashes the middle of its view. The boat is 9 long.</text>
+  </g>
+
+  <g transform="translate(20 20)"><g clip-path="url(#c)">
+    <rect width="320" height="200" fill="#e6d6ae"/>
+    <rect x="46" y="78" width="146" height="44" rx="4" fill="#cdb988" stroke="#2b2118" stroke-width="2"/>
+    <path d="M48 120V80H190" stroke="#8f7b4e" stroke-width="4" fill="none"/>
+    <text x="119" y="107" font-size="21" text-anchor="middle" fill="#2b2118">Start game</text>
+    <g transform="translate(112 15) scale(.8)">
+      <path d="M132 104C128 78 150 66 164 72C186 68 196 88 190 106C194 126 172 136 158 130C142 134 130 122 132 104Z" fill="url(#wax)"/>
+      <path d="M149 88L174 116M174 88L149 116" stroke="#5a0c0c" stroke-width="4" stroke-linecap="round"/>
+      <path d="M169 111L179 117L175 122L168 119Z" fill="#5a0c0c"/><path d="M141 92Q147 82 159 84" stroke="#5a0c0c" stroke-width="4" fill="none"/>
+    </g>
+  </g><text class="t" y="224">1  The start menu (shown pressed)</text><text class="s" y="243">Pressing the button or the wax sinks one and</text><text class="s" y="260">stamps the other. A quick fade to beat 2.</text></g>
+
+  <g transform="translate(360 20)"><g clip-path="url(#c)"><use href="#lowlock"/></g>
+    <text class="t" y="224">2  The canal and the lock</text><text class="s" y="243">0 to 1.5 s. Close and still. Gentle water, then</text><text class="s" y="260">creaking over it, from out of sight.</text></g>
+
+  <g transform="translate(700 20)"><g clip-path="url(#c)"><use href="#lowlock"/>
+    <g transform="translate(18 0)"><path d="M38 181L111 97L90 65L16 97L-116 181V200H38Z" fill="#5d4630"/>
+    <path d="M38 181L111 97L90 65L16 97L-116 181" stroke="#9a7a4e" stroke-width="5" fill="none"/>
+    <circle cx="44" cy="120" r="15" fill="#8a6338"/><circle cx="72" cy="114" r="13" fill="#a98d5c"/>
+    <path d="M64 96V43" stroke="#3a2a1b" stroke-width="6"/>
+    <path d="M38 181L111 97V138L38 248Z" fill="#231d18"/>
+    <path d="M38 204L111 111M38 226L111 125" stroke="#4a3d30" stroke-width="1.5"/>
+    <path d="M114 138Q116 120 104 104" stroke="#cfcfae" stroke-width="2" fill="none"/></g></g>
+    <text class="t" y="224">3  The boat</text><text class="s" y="243">1.5 to 4 s. A laden boat slides in on our left,</text><text class="s" y="260">heading for the gates. The camera stays still.</text></g>
+
+  <g transform="translate(20 320)"><g clip-path="url(#c)">
+    <use href="#lowlock"/>
+    <g transform="translate(18 0)">
+      <path d="M38 181L153 54L138 42L92 54L-116 181V200H38Z" fill="#5d4630"/>
+      <path d="M38 181L153 54L138 42L92 54L-116 181" stroke="#9a7a4e" stroke-width="5" fill="none"/>
+      <path d="M36 168L122 76L62 76L-82 168Z" fill="#ddd0ac"/>
+      <path d="M78 122H12" stroke="#b5a67f" stroke-width="2"/>
+      <circle cx="104" cy="66" r="8" fill="#8a6338"/><circle cx="122" cy="65" r="7" fill="#a98d5c"/>
+      <path d="M116 58V26" stroke="#3a2a1b" stroke-width="4"/>
+      <path d="M38 181L153 54V78L38 248Z" fill="#231d18"/>
+      <path d="M38 204L153 62M38 226L153 70" stroke="#4a3d30" stroke-width="1.5"/>
+      <path d="M160 42Q168 50 164 62M172 36Q184 50 176 70M118 40Q110 34 114 26" stroke="#fff3d0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g></g>
+    <text class="t" y="224">4  The bump</text><text class="s" y="243">4 to 4.5 s. The bow nudges the shut gates: a</text><text class="s" y="260">soft thud. The boat drifts back a touch.</text></g>
+
+  <g transform="translate(360 320)"><g clip-path="url(#c)">
+    <rect width="320" height="200" fill="#8a9450"/>
+    <g fill="#56663a"><circle cx="38" cy="28" r="17"/><circle cx="62" cy="36" r="13"/><circle cx="276" cy="24" r="18"/></g>
+    <path d="M134 74L143 34Q160 24 177 34L186 74Z" fill="#6b5138"/>
+    <path d="M60 200L122 88H198L260 200Z" fill="#b9ab8c"/><path d="M78 200L131 88H189L242 200Z" fill="#565b3c"/>
+    <rect x="131" y="70" width="58" height="20" fill="#4b3622"/><path d="M159 72L96 64M161 72L224 64" stroke="#3a2a1b" stroke-width="5"/>
+    <use href="#boat" transform="translate(160 140) scale(.95)"/></g>
+    <text class="t" y="224">5  The empty canal</text><text class="s" y="243">4.5 to 6 s. We float up and see over the gates:</text><text class="s" y="260">a short dry cut, then only grass.</text></g>
+
+  <g transform="translate(700 320)"><g clip-path="url(#c)"><use href="#vista"/></g>
+    <text class="t" y="224">6  The wide view</text><text class="s" y="243">6 to 7.5 s. We float back and further up. The</text><text class="s" y="260">hill, and the golden light beyond it.</text></g>
+
+  <g transform="translate(20 620)"><g clip-path="url(#c)"><use href="#vista"/>
+    <path d="M238 50Q212 16 184 66L166 90" stroke="#ffe08a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+    <path d="M188 84Q176 88 165 97" stroke="#241c1a" stroke-width="2.2" fill="none" opacity=".75"/>
+    <circle cx="166" cy="90" r="15" fill="url(#glow)"/><circle cx="166" cy="90" r="3.5" fill="#fff6d2"/></g>
+    <text class="t" y="224">7  A golden glint</text><text class="s" y="243">8 to 10 s. A spark leaves the light. Coming down,</text><text class="s" y="260">it trails survey ink to the canal's end.</text></g>
+
+  <g transform="translate(360 620)"><g clip-path="url(#c)"><g transform="translate(-32 -12) scale(1.2)"><use href="#vista"/>
+    <ellipse cx="160" cy="97" rx="34" ry="18" fill="url(#glow)"/>
+    <ellipse cx="160" cy="97" rx="14" ry="6" fill="none" stroke="#b8862b" stroke-width="3"/>
+    <path d="M146 97H174M160 91V103" stroke="#b8862b" stroke-width="1.5"/></g></g>
+    <text class="t" y="224">8  Your turn</text><text class="s" y="243">10 to 11 s. We glide in as the ink fades and</text><text class="s" y="260">the brass ring glows, gold as the light.</text></g>
+
+  <g transform="translate(700 620)"><g clip-path="url(#c)">
+    <rect width="320" height="200" fill="#8a9450"/><rect width="320" height="22" fill="url(#sky)"/>
+    <ellipse cx="160" cy="88" rx="56" ry="28" fill="#747f45"/><ellipse cx="156" cy="82" rx="36" ry="16" fill="#8f964f"/>
+    <g fill="#56663a"><circle cx="50" cy="70" r="9"/><circle cx="64" cy="76" r="7"/><circle cx="282" cy="110" r="9"/><circle cx="90" cy="150" r="8"/></g>
+    <ellipse cx="248" cy="52" rx="26" ry="10" fill="url(#glow)"/><rect x="245" y="2" width="6" height="50" fill="url(#beam)"/>
+    <path d="M150 200L156 164H170L178 200Z" fill="#565b3c" stroke="#b9ab8c" stroke-width="3"/>
+    <use href="#boat" transform="translate(163 180) scale(.16)"/><rect x="155" y="160" width="16" height="5" fill="#4b3622"/>
+    <path d="M163 152Q166 128 200 124" stroke="#e6d6ae" stroke-width="10" fill="none" opacity=".65"/>
+    <path d="M163 152Q166 128 200 124" stroke="#241c1a" stroke-width="2" fill="none"/>
+    <path d="M168 138V130M182 128V120M200 124V115" stroke="#241c1a" stroke-width="1.5"/>
+    <ellipse cx="163" cy="153" rx="7" ry="3" fill="none" stroke="#241c1a" stroke-width="1.5"/></g>
+    <text class="t" y="224">9  The land opens out</text><text class="s" y="243">On the first press of the ring, the camera</text><text class="s" y="260">drifts up to today's view to plan the route.</text></g>
+</svg>
