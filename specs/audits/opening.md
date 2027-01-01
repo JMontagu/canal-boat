@@ -46,10 +46,12 @@ What the next stage needs to know:
   light, and AC-2 to AC-7's tests pass. Only the tests of the near-pause and of the 11.5 s limit
   fail. On an upright phone the boat leaves the picture for a moment half way up: the owner accepts
   that.
-- **The owner heard nothing (2027-01-01).** The sound did run, but at -38 dBFS and mostly under 400 Hz.
-  It is now about 8 dB louder, with creaks and thud 6 to 11 dB over the water, measured offline; the
-  start press wakes it again on `touchend` and `click`. Not yet judged by ear. An iPhone's ringer
-  switch still silences it, as the spec's Known limits say.
+- **Sound: the owner wants no more synthesized sounds for the opening (2027-01-01).** They could hear
+  the louder version, and the boat's sound is not good. Recorded sounds will be found later. This
+  goes through `/spec` (AC-3, AC-16, AC-21). Until then the synthesized ones are still in the code:
+  `setOpening`, `bump` and the wind gate in `src/ui/audio.ts`. Their cues (`Opening.sound`,
+  `onBump`) are what recordings would hang on. The start press wakes the sound again on `touchend`
+  and `click`, which recordings need too. An iPhone's ringer switch silences it all.
 - **Coming down** is `src/view/comeDown.ts`, made when the opening ends and dropped by `build()`. In
   `main.ts`, `takeCamera` is what every camera control calls first, and `aimAgain` re-aims under a
   still cursor or finger. Presses made meanwhile use `pressedStill` (`press.ts`). A second mouse click
