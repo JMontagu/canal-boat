@@ -20,6 +20,8 @@ code:
     src/ui/loadingScreen.ts,
     src/ui/audio.ts,
     src/ui/panel.ts,
+    src/ui/press.ts,
+    src/ui/touchInput.ts,
     src/main.ts,
     index.html,
   ]
@@ -36,6 +38,8 @@ tests:
     tests/canalEnd.test.ts,
     tests/config.test.ts,
     tests/panel.test.ts,
+    tests/press.test.ts,
+    tests/touchInput.test.ts,
     e2e/opening.spec.ts,
   ]
 ---
@@ -64,33 +68,36 @@ the words differ, the words win. Times run from the press that starts the game.
 | 3 The boat               | 1.5 to 4 | A laden boat slides in, close by, heading for the gates.                                                                                                              | The canal is for a boat, with a load to deliver.        |
 | 4 The bump               | 4 to 4.5 | The bow lightly bumps the shut gates with a soft thud, and the boat drifts back a touch.                                                                              | It wants to go on, and can't.                           |
 | 5 The empty canal        | 4.5 to 6 | The camera floats up to see over the gates: a short dry cut, then only grass.                                                                                         | There is no canal beyond. It is unfinished.             |
-| 6 The wide view          | 6 to 7.5 | The camera floats back and further up. The land opens out: the hill, and the golden light beyond it.                                                                  | The goal, and what is in the way.                       |
+| 6 The wide view          | 6 to 7.5 | The camera sweeps back, up and round until the golden light stands straight beyond the canal's end, with the hill between. The land opens out.                        | The goal, and what is in the way.                       |
 | 7 A golden glint         | 8 to 10  | After a still moment, a spark leaves the light. As it comes down it trails a faint line of survey ink to the canal's end.                                             | The canal is drawn onwards from here.                   |
 | 8 Your turn              | 10 to 11 | Where the glint lands, the brass ring fades in and glows as the ink fades away.                                                                                       | Press here.                                             |
-| 9 The land opens out     | in play  | On the first press of the ring, the camera drifts up to today's view.                                                                                                 | There is a whole landscape to plan across.              |
+| 9 Down to work           | in play  | On the first press of the ring, the camera comes down and settles into the gameplay view.                                                                             | The planning starts here, close to the land.            |
 
 **Where the camera is.** The two small maps under the frames show it. Figures are in units (the boat
 is 9 long), and are starting points to settle in the game:
 
 - **Beats 2 to 4:** on the bank, about 1.5 back from the water's edge, 2 above the water and 7 short
-  of the gates, turned in towards them (about 23 degrees) and tilted down (about 33). The gates and
+  of the gates, turned in towards them (about 23 degrees) and tilted down (about 31). The gates and
   lock walls make a band across the picture. The boat comes from behind and passes close on our left,
   just below us.
-- **Beat 5:** floating up to about 7 up and 15 short, behind the boat's stern and over the canal,
+- **Beat 5:** floating up to about 7 up and 17 short, behind the boat's stern and over the canal,
   straightening to face along it and looking over the gates to the dry cut.
-- **Beats 6 and 7:** about 12 up and 25 short, on the same line.
-- **Beat 8:** about 12 up and 22 short.
+- **Beats 6 to 8:** about 30 up and 40 behind the canal's end, on the straight line that runs from the
+  dock's light through the canal's end. That line lies about 35 degrees off the canal's own, to one
+  side or the other depending on the map.
 
 **How it moves.** The boat moves first, then the camera: the thud is what sets the camera going. It
-floats, slow to start and slow to stop, in two rises with a near-pause between them:
+is slow to start and slow to stop, in two rises with a near-pause between them. The first floats;
+the second is the one big sweep of the opening:
 
 | Beats  | The camera                                                                           |
 | ------ | ------------------------------------------------------------------------------------ |
 | 2 to 4 | Still. Only the boat moves.                                                          |
 | 5      | Floats up, and slows almost to a stop over the gates so the empty canal can be read. |
-| 6      | Floats back and further up, tilting up to the light, and eases to rest.              |
+| 6      | Sweeps back, further up and round to face the light, and eases to rest.              |
 | 7      | Still, so that only the glint moves.                                                 |
-| 8      | Glides in gently towards the ring as it lights, and stops.                           |
+| 8      | Still, as the ring lights. It waits there until the player does something.           |
+| 9      | Comes down, in and round to the gameplay view, and settles.                          |
 
 ### How it plays
 
@@ -107,7 +114,8 @@ floats, slow to start and slow to stop, in two rises with a near-pause between t
   - The press wakes the sound, so the creaks are always heard.
 - **The glint** is one small spark of the dock light's own gold. It leaves the light where it shows above the hill,
   drifts through the air in an arc that clears the hill, like a spark from a fire, and turns into the ring as it lands
-  on the canal's end about two seconds later. There is one, it shows only here, and it makes no
+  on the canal's end about two seconds later. As the light stands straight behind the canal's end, the
+  arc swings out to the side, so that it is seen as a curve and not a straight drop. There is one, it shows only here, and it makes no
   sound.
 - **The ink trail:** over the glint's last stretch, as it comes down ahead of the canal's end, a faint
   line in the survey's ink appears on the ground beneath it and runs to the canal's end. It lies
@@ -120,7 +128,8 @@ floats, slow to start and slow to stop, in two rises with a near-pause between t
   nothing else.
 - **One shot:** there is no cut or jolt from the first frame to the last. The camera looks the way the
   boat must go throughout, turned in a little while it is on the bank, with the gates always in
-  the picture, across its upper part at first. Nothing is drawn over the world.
+  the picture, across its upper part at first. In the last rise it swings round to one side, to
+  look past the canal's end to the light. Nothing is drawn over the world.
 - **The boat** comes from out of sight to one side, as if from beyond the map, with its usual wake
   and waterline. Its creaks are heard before it can be seen. Where exactly it
   starts depends on the camera, not on the map's edge, so the opening lasts the same time on every map.
@@ -135,15 +144,25 @@ floats, slow to start and slow to stop, in two rises with a near-pause between t
   boat nudging, not a crash.
 - **The ring** is the last thing to appear, and the only thing asking to be pressed. It fades in with
   its usual golden glow, the same gold as the light.
-- **The closing view** is above and behind the boat, high enough to see the dock's light standing
-  beyond the hill, and still well below today's opening view.
-  - **On a laptop** the boat, the ring and the light are in the picture together.
-  - **On a phone held upright** the picture is too narrow for that. As it rises the camera turns
-    a little towards the light and shows it briefly, then turns back to settle on the boat and the ring, and the glint drifts in
-    from the edge of the picture. The same goes for any window too narrow to hold all three.
-- **The drift up:** when the player first turns the survey on, the camera rises smoothly to today's
-  opening view. Moving the camera themselves, before or during the drift, cancels it for good.
-  So does opening the weir first, when the camera follows the water and boat as usual.
+- **The closing view** looks from high above the canal's end straight towards the dock's light. The
+  light stands at the top of the picture and the ring below it, one above the other, with the hill
+  between them and the boat in its lock to one side of the ring. On a narrow screen the view may turn
+  a few degrees towards the boat, to keep all of it in the picture. So the boat, the ring and the whole
+  light are in the picture together on every screen, and a phone held upright sees the same film as a
+  laptop. The camera rests there until the player acts.
+- **Coming down:** when the player first turns the survey on, by letting go of the ring, the camera
+  comes down and in, swinging back to the canal's own line, and settles into the **gameplay view**:
+  the view the game opened on before there was an opening, about 25 up. It is one smooth move with no
+  jump.
+  - The player can aim at once. The camera keeps coming down, and the survey line stays under the
+    cursor or finger as the land moves beneath it. Placing the line or cancelling the survey doesn't
+    stop the camera either.
+  - A press on the ring or the seal meanwhile counts if the cursor or finger itself stays still, even
+    though the ring or seal moves on the screen beneath it.
+  - If a line is approved meanwhile, the camera settles into the gameplay view first, and then follows
+    the crew as usual.
+  - Moving the camera themselves, before or during the move, cancels it for good. So does opening
+    the weir first, when the camera follows the water and boat as usual.
 - **The view is never blocked:** the camera does not pass through the ground, a tree, a building, a
   bridge, the lock or the boat.
 - **During the opening** nothing in the world can be hovered, pressed or surveyed, and the camera
@@ -152,7 +171,9 @@ floats, slow to start and slow to stop, in two rises with a near-pause between t
   again: the boat is then in the lock and the ring at the canal end from the start.
 - **A rough moving version comes first.** A still storyboard can't show speed, so the build starts with
   only the camera and the boat moving, with the water, creaks and thud, in the real game, and pauses for the owner to judge the rhythm
-  there. The timings and heights are settled at that pause, before anything else is built.
+  there. The timings and heights are settled at that pause, before anything else is built. The first
+  one led to the closing view above; the next has the new last rise and the coming down, and the
+  owner judges it all again, the first beats and the sound included.
 - The boat, lock, light and ring keep their approved looks. The start menu and the
   glint are new looks, so the build pauses for them: the owner approves their studio sheets before
   they go into the game (`docs/process/look-dev.md`). There is one of each, and neither simplifies
@@ -164,12 +185,13 @@ The build updates these specs in the same change:
 
 - [look-and-feel](look-and-feel.md): the loading screen becomes the start menu, and the world
   takes input once the opening is over (its AC-20 and AC-21, and the start button in its Out of
-  scope). Its measured "opening view" stays today's view, so old and new figures can be compared.
+  scope). Its measured "opening view" stays the gameplay view, so old and new figures can be compared.
 - [boat-and-completion](boat-and-completion.md): the boat waits in the lock once the opening is over,
   not from the start.
-- [survey](survey.md) AC-21: the ring does not show during the opening, as no survey can start.
+- [survey](survey.md) AC-21: the ring does not show during the opening, as no survey can start. While the
+  camera comes down, a press on the ring or seal goes by the cursor or finger alone.
 - [camera-and-controls](camera-and-controls.md): the camera moves by itself during the opening and
-  the drift up.
+  as it comes down on the first survey.
 - [audio](audio.md): a new one-shot, the boat's soft thud; creaks before the boat is seen; and the soft
   lapping of a full canal also plays during the opening, with the wind held back at first.
 
@@ -186,15 +208,13 @@ The build updates these specs in the same change:
       slows gently, touches the gates once without passing into them, drifts back about
       `opening.recoil`, and eases to rest exactly where it waits for the weir, without touching again. Creaks are heard before any of it is in the picture. (check: unit
       test on seeds 1 to 12)
-- [ ] AC-4: The camera rises and tilts up with no jump in place or direction from one frame to the
+- [ ] AC-4: The camera rises, tilts up and swings round with no jump in place or direction from one frame to the
       next, the handover to the player included. (check: unit test)
 - [ ] AC-5: The end of the dry cut comes into the picture before the dock's light does. (check: unit
       test on seeds 1 to 12; QA playthrough screenshot)
-- [ ] AC-6: On a laptop, the boat, the ring and the dock's column of light are all in the closing view.
-      On a phone held upright, the column is in the picture for at least a second once the camera
-      is up, and the boat and the ring are in the closing view. While the camera is up and the
-      column is in the picture, land and trees hide no more than its lower half, or on a seed listed under Known limits, its lower three
-      quarters. All on seeds 1 to 12. (check: unit test; QA playthrough
+- [ ] AC-6: The whole of the boat, the ring and the dock's column of light is in the closing view, the
+      column straight above the ring to within a tenth of the picture's width, on a laptop and on a phone held upright. Land and trees hide no more than
+      the lowest fifth of the column. All on seeds 1 to 12. (check: unit test; QA playthrough
       screenshots)
 - [ ] AC-7: The camera never goes inside the ground, a tree, a building, a bridge, the lock or the
       boat, and never comes within 1 of any part of the boat, on seeds 1 to 12. (check: unit test)
@@ -204,8 +224,8 @@ The build updates these specs in the same change:
 - [ ] AC-9: During the opening any press, tap or key skips to the closing view within about a second,
       with no cut, and does nothing else, then or later: it works no weir, starts no survey and moves
       no camera. (check: unit test; e2e step)
-- [ ] AC-10: The first time the survey is turned on, the camera drifts to today's opening view
-      without a jump. It happens once, and not if the player has moved the camera or opened the weir. (check: unit test)
+- [ ] AC-10: The first time the survey is turned on, the camera comes down to the gameplay view, without
+      a jump, and ends exactly where the game starts with `opening.play` off. It happens once, and not if the player has moved the camera or opened the weir. (check: unit test)
 - [ ] AC-11: The opening plays at every page load, and not when a map is regenerated. (check: e2e step)
 - [ ] AC-12: The start menu's only words are "Start game", and no words or overlay show from when it
       has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
@@ -222,11 +242,10 @@ The build updates these specs in the same change:
       `opening.inkLength` long, ending at the canal's end. It has gone once the ring has faded in, never
       shows if the opening is skipped, and starts no survey and adds nothing to undo. (check: unit test on
       seeds 1 to 12; QA playthrough screenshot)
-- [ ] AC-18: At the default settings the opening lasts about 11 seconds on a laptop, and no more than 13
-      on a phone held upright, which also turns to the light and back. It is timed from the start menu's
-      press to the ring having faded in, on seeds 1 to 12. (check: unit test)
+- [ ] AC-18: At the default settings the opening lasts between 10.5 and 11.5 seconds, the same on a laptop
+      and on a phone held upright, from the start menu's press to the ring having faded in, on seeds 1 to 12. (check: unit test)
 - [ ] AC-19: The camera is still until the thud, rises, slows almost to a stop with the dry cut in the
-      picture, then moves back and further up, and is still again in beat 7. Its speed changes smoothly
+      picture, then sweeps back, round and further up, and is still from beat 7 until the player acts. Its speed changes smoothly
       throughout. (check: unit test)
 - [ ] AC-20: The owner approves the rhythm of a rough moving version, on a laptop and a phone held
       upright, before the glint, the ink trail, the start menu or any polish is built. (check: manual,
@@ -235,6 +254,9 @@ The build updates these specs in the same change:
       `opening.creakDelay` seconds after the fade starts, over the water and before the boat is in the
       picture. No wind is heard before the thud, and it has come in by the wide view. The water has faded away once the ring is lit, or soon after a skip. (check: unit test;
       manual, by ear at the AC-20 pause)
+- [ ] AC-22: While the camera comes down, the player can aim, place, approve and cancel the survey line, by mouse
+      and by touch, and none of these stops the camera. The line being aimed stays under the cursor or finger, still or moving, and a press
+      on the ring or seal with a still cursor or finger always counts. After an approval the camera follows the crew only once it has settled. (check: unit test; e2e step)
 
 ## Tuning
 
@@ -250,34 +272,34 @@ New, in an Opening group:
 - `opening.settle`: how far the boat rocks after the bump. 0 is none.
 - `opening.floatUp` (about 1.5 s) and `opening.floatBack` (about 1.75 s): how long the camera's two
   rises take, beats 5 and 6.
-- `opening.midHeight` (7) and `opening.midBack` (15): where the camera nearly pauses in beat 5.
+- `opening.midHeight` (7) and `opening.midBack` (17): where the camera nearly pauses in beat 5.
 - `opening.glintDelay` (about 0.5 s): the stillness before the glint leaves the light.
 - `opening.glintTime` (about 2 s): how long the glint takes to reach the canal's end.
 - `opening.inkLength` (about 8): how long the ink trail is, in units. 0 is none.
 - `opening.ringFade` (about 1 s): how long the ring takes to fade in this once. Its usual fade is much
   quicker.
-- `opening.startBack` (7), `opening.startAside` (1.5) and `opening.endBack` (25): how far short of the
-  gates the first and closing views stand, and how far the first is from the water's edge.
-- `opening.glideIn` (about 3): how far the camera moves towards the ring in beat 8. 0 is none.
-- `opening.driftTime` (about 3 s): how long the drift up to today's view takes.
-- `opening.startHeight`, `opening.startTilt`, `opening.endHeight` and `opening.endTilt`: the camera's
-  first and closing views. `endHeight` starts at about 12 above the water. The build measures AC-6 on
-  every seed, and may raise it to 16 if trees hide too much of the light. The rest are settled in the
-  game.
+- `opening.startBack` (7), `opening.startAside` (1.5), `opening.startHeight` (2) and
+  `opening.startTilt` (31 degrees): the first view, from the gates, from the water's edge, above the water
+  and its tilt down.
+- `opening.endBack` (40), `opening.endHeight` (30) and `opening.endTilt`: the closing view, behind the
+  canal's end on the light's line, above the water, and its tilt down. The build settles the tilt by
+  measuring AC-6.
+- `opening.comeDown` (about 2.5 s): how long the camera takes to come down to the gameplay view.
 
 All are read when used. A press skips the opening, so in practice a change is seen the next time the
-page loads; `opening.driftTime` applies to the drift at once. None changes anything in the world.
+page loads; `opening.comeDown` applies at once. None changes anything in the world.
 
 ## Known limits
 
-- The closing view may show a little of the survey sheet and a thin strip of sky beyond the map.
-- Today's opening view shows only the foot of the dock's light, and none of it on a phone held
-  upright. So the light leaves the picture during the drift up, and the player pans to find it.
-- On a seed where a tall tree on the hill still hides more than half of the light from 16 up, that is
-  accepted. No tree is moved and the camera goes no higher. The build lists any such seed here.
+- The closing view shows some of the survey sheet beyond the map, and may show a little of the map's near
+  edge at the foot of the picture.
+- The gameplay view shows only the foot of the dock's light, and none of it on a phone held
+  upright. So the light leaves the picture as the camera comes down, and the player pans to find it.
+- At about 11 seconds the last rise is a quick sweep, some three times as fast as the first. The owner
+  judges it at the first pause.
+- On a seed beyond 1 to 12, a tall tree on the hill may hide more of the light. That is accepted.
 - On an iPhone with its ringer switched to silent, the opening has no sound. The soft lapping may be
   faint on a phone's speaker, and is judged by ear at the first pause.
-- The heights and speeds come from a code audit's hand estimates, not from measuring the maps.
 
 ## Out of scope
 
@@ -348,6 +370,25 @@ page loads; `opening.driftTime` applies to the drift at once. None changes anyth
 - 2027-01-01 (code audit): The boat waits only 0.05 from the gates, too little for a drift back to be
   seen, so it drifts back about 0.8 and eases forward again. The wind is held back until the camera
   floats up.
+
+- 2027-01-01: Requested, from playing the rough version. The camera settles on the line from the dock's
+  light through the canal's end, about 30 up and 40 behind it, the same on every screen. Measured on seeds 1 to 12,
+  the boat, the ring and the whole light then fit on a laptop and an upright phone, and at most 8% of the
+  light is hidden. This replaces the closing view along the canal, the phone's turn to the light and back,
+  its extra 2 seconds, and the glide in to the ring.
+- 2027-01-01: Requested. On the first press of the ring the camera comes down to the gameplay view. This
+  replaces the drift up. It ends at the same view as before, chosen over one still facing the light.
+- 2027-01-01: The camera keeps coming down if the player aims meanwhile. Chosen over stopping, and over
+  waiting for the first line.
+- 2027-01-01: The opening stays at about 11 seconds, so the last rise sweeps rather than floats.
+- 2027-01-01: The first shot, the boat, the bump and the sound are judged again with the new camera.
+- 2027-01-01 (measured in the rough version): the first view tilts 31 down, not 33, to clear the bump of
+  the picture's top edge, and the near-pause is 17 short of the gates, not 15.
+- 2027-01-01: If a line is approved while the camera is coming down, it settles first and then follows the
+  crew. Chosen over following at once.
+- 2027-01-01 (code audit): On a narrow screen the closing view turns up to about 3 degrees towards the
+  boat. The glint swings out to the side. A press made while the camera moves goes by the cursor or finger, not by
+  how the ring or seal moves on the screen.
 
 ## Open questions
 
