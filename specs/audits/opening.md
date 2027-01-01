@@ -33,7 +33,7 @@ What the next stage needs to know:
   far as the boat needs (`OpeningCamera.closing`): not at all at 16:10 or 402x664, under 3 degrees at
   390x844.
 - **The owner at the pause (2027-01-01):** the view is good on its side; on an upright phone the lock
-  wall stood mid-frame, and is now out of it (`UPRIGHT` in `openingCamera.ts`: nearer the water and
+  wall stood mid-frame, and is now at its edge or past it (`UPRIGHT` in `openingCamera.ts`: nearer the water and
   turned 5 degrees further in). And: no pause part way up, but a slower, still fluid rise. That
   changes AC-19 (and the storyboard's beat 5), so it went back to `/spec`; the code still has the
   near-pause at `OpeningCamera.middle`. Nothing was said of the sound or the coming down.
