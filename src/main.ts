@@ -879,13 +879,16 @@ export function run(loading: LoadingScreen): void {
         loading.fade(cfg.look.loadingFade);
         return;
       }
-      loading.waitForStart(() => {
-        // What is heard first is worked out before the sound wakes, so that no wind comes with it.
-        audio.setOpening(playing.clock.sound);
-        audio.start();
-        playing.started = true;
-        loading.fade(cfg.look.loadingFade);
-      });
+      loading.waitForStart(
+        () => {
+          // What is heard first is worked out before the sound wakes, so that no wind comes with it.
+          audio.setOpening(playing.clock.sound);
+          audio.start();
+          playing.started = true;
+          loading.fade(cfg.look.loadingFade);
+        },
+        () => audio.start(),
+      );
     });
   });
 }

@@ -211,7 +211,8 @@ describe('opening: its sounds', () => {
   it('AC-16: bumps with one low thud', () => {
     const mark = ctx.all.length;
     engine.bump();
-    expect(since(mark).filter((m) => m.kind === 'osc')).toHaveLength(1);
+    // One thud: its low body, the wood in it and a knock, all at once.
+    expect(since(mark).filter((m) => m.kind === 'osc')).toHaveLength(2);
     expect(since(mark).filter((m) => m.kind === 'buffer')).toHaveLength(1);
     expect(() => new AudioEngine().bump()).not.toThrow();
   });

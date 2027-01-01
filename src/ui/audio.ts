@@ -82,16 +82,17 @@ export class AudioEngine {
 
   /**
    * Called every frame of the opening in place of `setCanal`. Its water is the lapping of a full
-   * canal, brought nearer: louder, with a little of the brighter sound of running water.
+   * canal, brought nearer: louder, with some of the brighter sound of running water, as a phone's
+   * speaker plays almost nothing of the low lapping.
    */
   setOpening({ water, creaking, wind }: OpeningSound): void {
     this.setWind(wind);
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
-    this.lapGain.gain.setTargetAtTime(water ? 0.14 : 0, t, 0.25);
-    this.fillGain.gain.setTargetAtTime(water ? 0.014 : 0, t, 0.25);
-    this.setBoat(creaking);
+    this.lapGain.gain.setTargetAtTime(water ? 0.4 : 0, t, 0.25);
+    this.fillGain.gain.setTargetAtTime(water ? 0.09 : 0, t, 0.25);
+    this.setBoat(creaking, 26);
   }
 
   /** Let the wind blow or hold it back. It comes and goes over a second or two. */
@@ -102,14 +103,14 @@ export class AudioEngine {
     if (ctx) this.windGate.gain.setTargetAtTime(blowing ? 1 : 0, ctx.currentTime, 0.8);
   }
 
-  /** The boat's hush and its creaks, the first as soon as it moves. */
-  private setBoat(boatMoving: boolean): void {
+  /** The boat's hush and its creaks, the first as soon as it moves, `near` times as loud. */
+  private setBoat(boatMoving: boolean, near = 1): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
     this.boatGain.gain.setTargetAtTime(boatMoving ? 0.07 : 0, t, 0.4);
     if (boatMoving && t > this.creakAt) {
-      this.creak(150 + Math.random() * 60, 0.22, 0.05);
+      this.creak(150 + Math.random() * 60, 0.22, 0.05 * near);
       this.creakAt = t + 1.2 + Math.random() * 2.4;
     }
   }
@@ -119,17 +120,24 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
-    const o = ctx.createOscillator();
-    o.frequency.setValueAtTime(92, t);
-    o.frequency.exponentialRampToValueAtTime(44, t + 0.24);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.3, t + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-    o.connect(g).connect(this.master);
-    o.start(t);
-    o.stop(t + 0.4);
-    this.clack(t, 340, 0.16);
+    // The hull's low body, and the wood in it, which is all that a phone's speaker can play.
+    for (const [from, to, vol, dur] of [
+      [150, 52, 0.45, 0.36],
+      [520, 380, 0.28, 0.14],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = from > 300 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.7);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.master);
+      o.start(t);
+      o.stop(t + dur + 0.04);
+    }
+    this.clack(t, 340, 1.2);
   }
 
   dig(): void {
