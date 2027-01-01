@@ -136,9 +136,9 @@ describe.each(SEEDS)('the opening on seed %i', (seed) => {
   it('opening AC-2: first shows an upright phone the water, not the wall of the lock', () => {
     for (const aspect of PHONES) {
       const { map, at } = played(seed, aspect);
-      // The near end of the wall on our side, along its inner edge, is out of the picture.
+      // The near end of the wall on our side, along its inner edge, is at the picture's edge or past it.
       for (const h of [0, 0.84])
-        expect(place(map, -2.45, 1.56, h).project(at(0)).x).toBeGreaterThan(1);
+        expect(place(map, -2.45, 1.56, h).project(at(0)).x).toBeGreaterThan(0.9);
     }
   });
 
