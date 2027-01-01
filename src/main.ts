@@ -5,6 +5,7 @@ import { digRoute, surveyAndDig } from './core/autoDig';
 import { ConfigStore, type Config } from './core/config';
 import { ContourFade } from './core/contourFade';
 import { Game } from './core/game';
+import { Opening } from './core/opening';
 import { GRID_N, type Pt } from './core/heightmap';
 import { generateMap } from './core/mapgen';
 import { AudioEngine } from './ui/audio';
@@ -15,6 +16,7 @@ import { TuningPanel } from './ui/panel';
 import { TouchInput, type Screen } from './ui/touchInput';
 import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
+import { OpeningCamera } from './view/openingCamera';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
 import { ShadowPace } from './view/shadowPace';
@@ -88,6 +90,9 @@ let cursor: Pt | null = null;
 let rig!: CameraRig;
 let touchCamera!: TouchCamera;
 let digAccum = 0;
+/** The opening while it plays, or waits for the press that starts it; else null. */
+let opening: { clock: Opening; film: OpeningCamera; started: boolean; ended: () => void } | null =
+  null;
 
 function build(): void {
   world?.dispose();
@@ -328,7 +333,8 @@ function ringLook(): CanalEndLook | null {
   return {
     at: end,
     heading,
-    shown: endUsable(game),
+    shown: endUsable(game) && (opening?.clock.ring ?? true),
+    fadeIn: opening ? cfg.opening.ringFade : undefined,
     held: press.held === 'ring' || touch.pressing === 'ring',
     surveying: game.phase === 'surveying',
     hot: overRing,
@@ -598,6 +604,8 @@ window.__canalBoat = {
     time: game.time,
     pathLength: game.site.path.length,
     phase: game.phase,
+    /** Seconds into the opening, or null when it is over or never played. */
+    opening: opening?.clock.time ?? null,
     lock: game.lockRun.water.state,
     wetCount: game.lockRun.water.wetCount,
     boatS: game.lockRun.boat.s,
@@ -682,6 +690,32 @@ let last = 0;
 let time = 0;
 let frames = 0;
 let fpsT = 0;
+/** Move the opening on, with the camera and the boat where it has them. False with none to play. */
+function playOpening(dt: number): boolean {
+  if (!opening) return false;
+  const { clock, film, started, ended } = opening;
+  if (started) clock.update(dt);
+  const { done } = clock;
+  const { eye, look } = film.shotAt(clock.time, rig.camera.aspect);
+  world.staged = done ? null : clock.boat;
+  if (done) {
+    // The player has the camera from just where it stands.
+    rig.takeOver(eye, look);
+    opening = null;
+    ended();
+  } else rig.standAt(eye, look);
+  return true;
+}
+
+/** Hold the opening at its first moment until the player presses to start. */
+function prepareOpening(loading: LoadingScreen): void {
+  const film = new OpeningCamera(game.site.map, cfg);
+  const clock = new Opening(cfg, () => film.stage(rig.camera.aspect), {
+    onBump: () => audio.bump(),
+  });
+  opening = { clock, film, started: false, ended: () => loading.open() };
+}
+
 /** Move everything on by `elapsed` real seconds, and draw it unless `draw` is false. */
 function advance(elapsed: number, draw = true): void {
   // The game keeps real time at any frame rate: a slow frame runs several shorter game steps.
@@ -702,8 +736,10 @@ function advance(elapsed: number, draw = true): void {
   for (let i = 0; i < steps.count; i++) game.update(steps.dt);
   // The camera follows whatever is under way, the work on a line or the boat and the water, from
   // when it starts until it is over.
-  rig.track(game.focus);
-  rig.update(dt);
+  if (!playOpening(dt)) {
+    rig.track(game.focus);
+    rig.update(dt);
+  }
   const guideState = guideStateFor(game, cursor, touch);
   // The end floats above the ground, so the ring, not the ground under the cursor, is hovered.
   guideState.endHot = overRing && game.phase === 'idle' && endUsable(game);
@@ -731,11 +767,13 @@ function advance(elapsed: number, draw = true): void {
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   imprint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
-  audio.setCanal(
-    game.lockRun.water.state === 'filling',
-    game.lockRun.water.state === 'full',
-    game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
-  );
+  if (opening) audio.setOpening(opening.clock.sound);
+  else
+    audio.setCanal(
+      game.lockRun.water.state === 'filling',
+      game.lockRun.water.state === 'full',
+      game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
+    );
   sky.position.copy(rig.camera.position);
   if (!draw) return;
   scene.updateMatrixWorld();
@@ -762,6 +800,7 @@ function frame(now: number): void {
 /** Start playing, under the loading screen until the world has been drawn. */
 export function run(loading: LoadingScreen): void {
   if (bench) {
+    loading.open();
     loading.fade(0);
     void runBench(bench, { game, rig, cfg, fade, frame: advance }, renderer, () => [
       { name: 'game', on: game, key: 'update' },
@@ -771,12 +810,25 @@ export function run(loading: LoadingScreen): void {
     ]);
     return;
   }
+  if (cfg.opening.play) prepareOpening(loading);
   requestAnimationFrame((now) => {
     last = now;
     frame(now);
     // By the next frame the browser has shown the world just drawn.
     requestAnimationFrame(() => {
-      loading.fade(cfg.look.loadingFade);
+      const playing = opening;
+      if (!playing) {
+        loading.open();
+        loading.fade(cfg.look.loadingFade);
+        return;
+      }
+      loading.waitForStart(() => {
+        // What is heard first is worked out before the sound wakes, so that no wind comes with it.
+        audio.setOpening(playing.clock.sound);
+        audio.start();
+        playing.started = true;
+        loading.fade(cfg.look.loadingFade);
+      });
     });
   });
 }

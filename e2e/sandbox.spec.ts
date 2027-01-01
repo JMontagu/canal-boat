@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'canal-boat-alpha-config',
-      JSON.stringify({ contours: { alwaysOn: true }, map: { seed: 7 } }),
+      JSON.stringify({ opening: { play: false }, contours: { alwaysOn: true }, map: { seed: 7 } }),
     );
   });
   await page.goto('/');
@@ -324,6 +324,7 @@ async function openingView(page: Page, interval: number, opacity: number): Promi
       localStorage.setItem(
         'canal-boat-alpha-config',
         JSON.stringify({
+          opening: { play: false },
           contours: { alwaysOn: true, ...contours },
           map: { seed: 7 },
           look: { cloudSpeed: 0 },

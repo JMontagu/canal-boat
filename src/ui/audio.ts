@@ -1,3 +1,5 @@
+import type { OpeningSound } from '../core/opening';
+
 /** All sound is synthesized with Web Audio. It starts after the first user gesture. */
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -6,6 +8,8 @@ export class AudioEngine {
   private fillGain!: GainNode;
   private lapGain!: GainNode;
   private boatGain!: GainNode;
+  private windGate!: GainNode;
+  private windy = true;
   private creakAt = 0;
 
   get started(): boolean {
@@ -35,7 +39,10 @@ export class AudioEngine {
     const wind = this.loop(380, 0.6, 'bandpass');
     const windGain = ctx.createGain();
     windGain.gain.value = 0.11;
-    wind.connect(windGain).connect(this.master);
+    // Shut while the opening holds the wind back, its gusts with it.
+    this.windGate = ctx.createGain();
+    this.windGate.gain.value = this.windy ? 1 : 0;
+    wind.connect(windGain).connect(this.windGate).connect(this.master);
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoGain = ctx.createGain();
@@ -64,16 +71,65 @@ export class AudioEngine {
 
   /** Called every frame with what the canal is doing. */
   setCanal(filling: boolean, full: boolean, boatMoving: boolean): void {
+    this.setWind(true);
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
     this.fillGain.gain.setTargetAtTime(filling ? 0.2 : 0, t, 0.25);
     this.lapGain.gain.setTargetAtTime(full ? 0.05 : 0, t, 0.5);
+    this.setBoat(boatMoving);
+  }
+
+  /**
+   * Called every frame of the opening in place of `setCanal`. Its water is the lapping of a full
+   * canal, brought nearer: louder, with a little of the brighter sound of running water.
+   */
+  setOpening({ water, creaking, wind }: OpeningSound): void {
+    this.setWind(wind);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.lapGain.gain.setTargetAtTime(water ? 0.14 : 0, t, 0.25);
+    this.fillGain.gain.setTargetAtTime(water ? 0.014 : 0, t, 0.25);
+    this.setBoat(creaking);
+  }
+
+  /** Let the wind blow or hold it back. It comes and goes over a second or two. */
+  private setWind(blowing: boolean): void {
+    if (this.windy === blowing) return;
+    this.windy = blowing;
+    const { ctx } = this;
+    if (ctx) this.windGate.gain.setTargetAtTime(blowing ? 1 : 0, ctx.currentTime, 0.8);
+  }
+
+  /** The boat's hush and its creaks, the first as soon as it moves. */
+  private setBoat(boatMoving: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
     this.boatGain.gain.setTargetAtTime(boatMoving ? 0.07 : 0, t, 0.4);
     if (boatMoving && t > this.creakAt) {
       this.creak(150 + Math.random() * 60, 0.22, 0.05);
       this.creakAt = t + 1.2 + Math.random() * 2.4;
     }
+  }
+
+  /** A laden boat nudging the shut gates: one soft, low, wooden thud. */
+  bump(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(92, t);
+    o.frequency.exponentialRampToValueAtTime(44, t + 0.24);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.3, t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 0.4);
+    this.clack(t, 340, 0.16);
   }
 
   dig(): void {

@@ -1,0 +1,172 @@
+import { LOCK_BOW } from './boat';
+import type { Config } from './config';
+import { GATES } from './lockGates';
+
+/** Where the bow meets the shut gates, along from the lock's middle: the face of their top rail. */
+export const GATE_FACE = GATES.along - GATES.half;
+
+/** How fast the boat is still going as it touches the gates, in units a second. */
+const TOUCH_SPEED = 0.5;
+/** Seconds the boat takes to drift back from the gates, and then to ease on to its place. */
+const DRIFT_BACK = 1.5;
+const DRIFT_ON = 1.7;
+/** The moment between the thud and the camera's first move, in seconds. */
+const THUD_PAUSE = 0.5;
+/** How long the boat rocks after the bump, and how long one rock to and fro takes, in seconds. */
+const ROCK_TIME = 6;
+const ROCK_PERIOD = 2.6;
+/** A narrow view's turn to the light: the time each way, and how long it is held once risen. */
+const TURN = 0.75;
+const TURN_HOLD = 1;
+
+/** When each thing in the opening happens, in seconds from the press that starts the game. */
+export interface OpeningBeats {
+  creak: number;
+  /** The boat comes into view, touches the gates, and is at rest. */
+  enter: number;
+  touch: number;
+  rest: number;
+  /** The camera starts to rise, nearly pauses over the gates, and is up. */
+  rise: number;
+  mid: number;
+  up: number;
+  /** A narrow view's turn to the light and back: when it starts, is held from, and ends. */
+  turn: { out: number; held: number; back: number; end: number } | null;
+  /** The glint leaves the light and lands on the canal's end; the ring is then lit. */
+  glint: number;
+  land: number;
+  lit: number;
+}
+
+/** The opening's beats. A `narrow` view can't hold the ring and the light, so it turns to look. */
+export function openingBeats(o: Config['opening'], narrow: boolean): OpeningBeats {
+  const enter = o.hold;
+  const touch = enter + o.boatTime;
+  const rest = touch + DRIFT_BACK + DRIFT_ON;
+  const rise = touch + THUD_PAUSE;
+  const mid = rise + o.floatUp;
+  const up = mid + o.floatBack;
+  const back = up + TURN_HOLD;
+  const turn = narrow ? { out: Math.max(mid, up - TURN), held: up, back, end: back + TURN } : null;
+  const glint = Math.max(rest, turn?.end ?? up) + o.glintDelay;
+  const land = glint + o.glintTime;
+  const lit = land + o.ringFade;
+  return { creak: o.creakDelay, enter, touch, rest, rise, mid, up, turn, glint, land, lit };
+}
+
+/** Ease from 0 to 1 as `u` does, slow to start and to stop. */
+export function ease(u: number): number {
+  const c = Math.min(1, Math.max(0, u));
+  return c * c * (3 - 2 * c);
+}
+
+/** What the opening needs to know of the view it is seen in. */
+export interface OpeningStage {
+  /** Where the bow is, along from the lock's middle, as the boat first comes into the picture. */
+  entry: number;
+  /** True when the closing view is too narrow to hold both the ring and the light. */
+  narrow: boolean;
+}
+
+/** The boat as the opening has it, in place of where the lock run does. */
+export interface StagedBoat {
+  /** Where the bow is, along from the lock's middle. */
+  bow: number;
+  /** How far over it has rocked from the bump, in radians. */
+  rock: number;
+  /** True while it is under way, and so leaves a wake. */
+  moving: boolean;
+}
+
+export interface OpeningSound {
+  water: boolean;
+  creaking: boolean;
+  wind: boolean;
+}
+
+/** Where the bow is at `t`: in from out of sight, a touch, a drift back, and on to its place. */
+function bowAt(t: number, b: OpeningBeats, entry: number, recoil: number): number {
+  if (t < b.touch) {
+    const span = b.touch - b.enter;
+    const run = GATE_FACE - entry;
+    const touching = Math.min(TOUCH_SPEED, run / span);
+    const coming = (2 * run) / span - touching;
+    // Before it is in view it comes on at an even pace.
+    const since = t - b.enter;
+    if (since < 0) return entry + coming * since;
+    return entry + coming * since + ((touching - coming) * since * since) / (2 * span);
+  }
+  // It has at least to come back off the gates to where it waits.
+  const back = Math.max(recoil, GATE_FACE - LOCK_BOW);
+  const since = t - b.touch;
+  if (since < DRIFT_BACK) {
+    const u = since / DRIFT_BACK;
+    // It leaves as fast as it came, and slows to a stop.
+    const leaving = Math.min(TOUCH_SPEED * DRIFT_BACK, 2 * back);
+    return GATE_FACE - back * ease(u) - leaving * u * (1 - u) * (1 - u);
+  }
+  const from = GATE_FACE - back;
+  return t >= b.rest ? LOCK_BOW : from + (LOCK_BOW - from) * ease((since - DRIFT_BACK) / DRIFT_ON);
+}
+
+/** How far over the boat has rocked `since` seconds after the bump. */
+function rockAt(since: number, settle: number): number {
+  if (since <= 0 || since >= ROCK_TIME) return 0;
+  const left = 1 - since / ROCK_TIME;
+  return settle * left * left * Math.sin((since / ROCK_PERIOD) * 2 * Math.PI);
+}
+
+/**
+ * The opening: a boat comes in to a shut lock and bumps its gates, and the camera rises to show
+ * where the canal has to go. This is its clock and everything that happens by it; the camera's
+ * path is `OpeningCamera`'s. It only says how things should look and sound meanwhile, and changes
+ * nothing in the game. It stands at its first moment until it is updated.
+ */
+export class Opening {
+  time = 0;
+
+  constructor(
+    private readonly cfg: Config,
+    private readonly stage: () => OpeningStage,
+    private readonly events: { onBump?: () => void } = {},
+  ) {}
+
+  get beats(): OpeningBeats {
+    return openingBeats(this.cfg.opening, this.stage().narrow);
+  }
+
+  update(dt: number): void {
+    const { touch } = this.beats;
+    const was = this.time;
+    this.time += dt;
+    if (was < touch && this.time >= touch) this.events.onBump?.();
+  }
+
+  /** True once the ring is lit and the player can play. */
+  get done(): boolean {
+    return this.time >= this.beats.lit;
+  }
+
+  get boat(): StagedBoat {
+    const { beats, time } = this;
+    return {
+      bow: bowAt(time, beats, this.stage().entry, this.cfg.opening.recoil),
+      rock: rockAt(time - beats.touch, this.cfg.opening.settle),
+      moving: time < beats.touch,
+    };
+  }
+
+  get sound(): OpeningSound {
+    const { beats, time } = this;
+    return {
+      water: time < beats.land,
+      creaking: time >= beats.creak && time < beats.touch,
+      wind: time >= beats.rise,
+    };
+  }
+
+  /** True once the ring may show: from when the glint lands. */
+  get ring(): boolean {
+    return this.time >= this.beats.land;
+  }
+}

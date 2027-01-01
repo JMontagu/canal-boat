@@ -13,7 +13,9 @@ class FakeParam {
   exponentialRampToValueAtTime(): this {
     return this;
   }
-  setTargetAtTime(): this {
+  /** As if all the time it takes had passed. */
+  setTargetAtTime(to: number): this {
+    this.value = to;
     return this;
   }
 }
@@ -171,5 +173,46 @@ describe('AudioEngine clearing sounds', () => {
     const quiet = new AudioEngine();
     expect(() => quiet.chop()).not.toThrow();
     expect(() => quiet.rustle()).not.toThrow();
+  });
+});
+
+describe('opening: its sounds', () => {
+  const nodes = () => engine as unknown as Record<'lapGain' | 'boatGain' | 'windGate', FakeNode>;
+  const creaks = (mark: number) =>
+    since(mark).filter((m) => m.kind === 'osc' && m.node.type === 'sawtooth').length;
+
+  it('AC-21: has water alone, then creaks over it, then the wind', () => {
+    const quiet = { water: true, creaking: false, wind: false };
+    const mark = ctx.all.length;
+    engine.setOpening(quiet);
+    expect(nodes().lapGain.gain.value).toBeGreaterThan(0);
+    expect(nodes().windGate.gain.value).toBe(0);
+    expect(creaks(mark)).toBe(0);
+    // The first creak comes as soon as it is due.
+    engine.setOpening({ ...quiet, creaking: true });
+    expect(creaks(mark)).toBe(1);
+    engine.setOpening({ water: true, creaking: false, wind: true });
+    expect(nodes().windGate.gain.value).toBe(1);
+    expect(nodes().boatGain.gain.value).toBe(0);
+    engine.setOpening({ water: false, creaking: false, wind: true });
+    expect(nodes().lapGain.gain.value).toBe(0);
+  });
+
+  it('AC-21: starts with no wind when it is held back, and with it in play', () => {
+    expect(nodes().windGate.gain.value).toBe(1);
+    engine = new AudioEngine();
+    engine.setOpening({ water: true, creaking: false, wind: false });
+    engine.start();
+    expect(nodes().windGate.gain.value).toBe(0);
+    engine.setCanal(false, false, false);
+    expect(nodes().windGate.gain.value).toBe(1);
+  });
+
+  it('AC-16: bumps with one low thud', () => {
+    const mark = ctx.all.length;
+    engine.bump();
+    expect(since(mark).filter((m) => m.kind === 'osc')).toHaveLength(1);
+    expect(since(mark).filter((m) => m.kind === 'buffer')).toHaveLength(1);
+    expect(() => new AudioEngine().bump()).not.toThrow();
   });
 });

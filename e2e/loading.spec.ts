@@ -52,7 +52,7 @@ async function open(page: Page, { fade = 0.6, busy = 0 } = {}) {
     ([loadingFade, hold]) => {
       localStorage.setItem(
         'canal-boat-alpha-config',
-        JSON.stringify({ map: { seed: 7 }, look: { loadingFade } }),
+        JSON.stringify({ opening: { play: false }, map: { seed: 7 }, look: { loadingFade } }),
       );
       const out: Seen = {};
       (window as unknown as { seen: Seen }).seen = out;

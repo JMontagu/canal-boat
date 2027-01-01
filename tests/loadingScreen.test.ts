@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InputGate } from '../src/ui/loadingScreen';
+import { InputGate, StartPress } from '../src/ui/loadingScreen';
 
 const key = (type: string, timeStamp: number, code = 'Space', repeat = false) => ({
   type,
@@ -36,5 +36,30 @@ describe('look-and-feel AC-21: input during loading', () => {
     gate.passes(key('keyup', 130));
     expect(gate.passes(key('keydown', 140))).toBe(true);
     expect(gate.passes(key('keydown', 150, 'Space', true))).toBe(true);
+  });
+});
+
+describe('opening AC-1: the press that starts the game', () => {
+  it('starts when a press that began on the page is let go', () => {
+    const press = new StartPress();
+    expect(press.starts({ type: 'pointerup', timeStamp: 1 })).toBe(false);
+    expect(press.starts({ type: 'pointerdown', timeStamp: 2 })).toBe(false);
+    expect(press.starts({ type: 'pointerup', timeStamp: 3 })).toBe(true);
+  });
+
+  it('starts on Space or Enter as they go down, and not on one held or on another key', () => {
+    const press = new StartPress();
+    expect(press.starts(key('keydown', 1, 'Space', true))).toBe(false);
+    expect(press.starts(key('keydown', 2, 'KeyA'))).toBe(false);
+    expect(press.starts(key('keyup', 3, 'Enter'))).toBe(false);
+    expect(press.starts(key('keydown', 4, 'Enter'))).toBe(true);
+    expect(press.starts(key('keydown', 5, 'Space'))).toBe(true);
+  });
+
+  it('gives up a press the browser takes away', () => {
+    const press = new StartPress();
+    press.starts({ type: 'pointerdown', timeStamp: 1 });
+    press.starts({ type: 'pointercancel', timeStamp: 2 });
+    expect(press.starts({ type: 'pointerup', timeStamp: 3 })).toBe(false);
   });
 });

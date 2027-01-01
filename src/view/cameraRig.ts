@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Config } from '../core/config';
 import type { Heightmap, Pt } from '../core/heightmap';
 
+/** From the top of the picture to its bottom, in degrees. */
+export const FIELD_OF_VIEW = 45;
 const MIN_POLAR = 0.15;
 const MAX_POLAR = 1.42;
 
@@ -25,7 +27,7 @@ export class CameraRig {
     private readonly cfg: Config,
     aspect: number,
   ) {
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 900);
+    this.camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, aspect, 0.5, 900);
     this.apply();
   }
 
@@ -120,6 +122,31 @@ export class CameraRig {
         0.6;
       this.clampTarget();
     }
+    this.apply();
+  }
+
+  /**
+   * Put the camera at `eye`, looking along `look`, whatever its limits: the opening moves it
+   * itself. It stays there until it is moved again or updated.
+   */
+  standAt(eye: THREE.Vector3, look: THREE.Vector3): void {
+    this.camera.position.copy(eye);
+    this.camera.lookAt(eye.clone().add(look));
+  }
+
+  /** Carry on from `eye`, looking along `look`, under the player's hand: orbiting what is there. */
+  takeOver(eye: THREE.Vector3, look: THREE.Vector3): void {
+    const at = this.hm.raycast(eye, look);
+    // With no land ahead, it turns about a point as far off as it may be.
+    const away = at
+      ? Math.hypot(at.x - eye.x, at.z - eye.z) / Math.hypot(look.x, look.z)
+      : Infinity;
+    const { minZoom, maxZoom } = this.cfg.camera;
+    this.distance = clamp(away, minZoom, maxZoom);
+    this.target.copy(eye).addScaledVector(look, this.distance);
+    this.azimuth = Math.atan2(-look.x, -look.z);
+    this.polar = Math.acos(clamp(-look.y, -1, 1));
+    this.following = false;
     this.apply();
   }
 
