@@ -265,3 +265,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   digging once it has gone, and it leaves the stamp printed in the dirt until
   the diggers cut into it.
 - The survey line and its washes now fade away with the wax seal instead of vanishing at once.
+- The game now opens with a short film: a laden boat comes in to the shut lock and bumps its gates,
+  and the camera rises to show the dry cut, the hill and the dock's light beyond. This is a rough
+  version, to judge its pace. New settings: the `opening` group; `opening.play` turns it off.

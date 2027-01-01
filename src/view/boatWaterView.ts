@@ -1,8 +1,10 @@
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
+import type { StagedBoat } from '../core/opening';
 import type { WaterProfile } from '../core/lockRun';
-import type { BankPoint } from '../core/wake';
+import { sternPath, type BankPoint } from '../core/wake';
+import { WakeTrail } from '../core/wakeTrail';
 import { bridgeHalf, keepOnWater, lockStretches, waterHalf, type Stretch } from '../core/waterArea';
 import { BoatWater } from './boatWater';
 import { rippleMap } from './ripples';
@@ -11,17 +13,33 @@ import type { Frame, View } from './view';
 /** The water is drawn this far above its level. */
 const WATER_LIFT = 0.02;
 
-/** What the game's boat does to the water it is on, wherever the lock run has it. */
+/** What the game's boat does to the water it is on, wherever the lock run or the opening has it. */
 export class BoatWaterView implements View {
   private readonly marks = new BoatWater();
 
-  constructor(private readonly game: Game) {}
+  /** The opening's own, as the lock run's starts only from the lock. */
+  private readonly trail = new WakeTrail();
+
+  constructor(
+    private readonly game: Game,
+    private readonly staged: () => StagedBoat | null = () => null,
+  ) {}
+
+  /** How strongly the opening's wake shows. */
+  get wake(): number {
+    return this.trail.strength;
+  }
 
   get group() {
     return this.marks.group;
   }
 
-  update({ cfg, time }: Frame): void {
+  update({ cfg, time, dt }: Frame): void {
+    const staged = this.staged();
+    if (staged) {
+      this.stage(staged, cfg, time, dt);
+      return;
+    }
     const { lockRun, site } = this.game;
     const { boat } = lockRun;
     const prof = lockRun.profile();
@@ -42,6 +60,34 @@ export class BoatWaterView implements View {
         water: level + WATER_LIFT,
         banks: prof ? this.banks(prof, cfg) : [],
         swell: boat.fading ? boat.alpha : 1,
+        keep: (p) => keepOnWater(p, water),
+      },
+      cfg,
+    );
+  }
+
+  /** Before the weir is ever opened: on the supply canal, whose stone banks show no swells. */
+  private stage({ bow, moving }: StagedBoat, cfg: Config, time: number, dt: number): void {
+    const { lockRun, site } = this.game;
+    const { length, wakeLength, wake } = cfg.boat;
+    const pose = lockRun.poseAt(bow);
+    const at = (s: number): typeof pose => lockRun.poseAt(s);
+    const water = this.water(null, cfg, bow - length / 2);
+    this.trail.update(dt, moving, 0, []);
+    const { strength } = this.trail;
+    const shows = strength > 0 && wake > 0;
+    rippleMap.clear(pose.pt.x, pose.pt.z);
+    this.marks.stir(time);
+    this.marks.set(
+      {
+        pose,
+        rudder: 0,
+        path: shows ? sternPath(at, bow, bow - wakeLength - 1, length, wakeLength) : [],
+        strength,
+        alpha: 1,
+        water: site.map.H + WATER_LIFT,
+        banks: [],
+        swell: 1,
         keep: (p) => keepOnWater(p, water),
       },
       cfg,

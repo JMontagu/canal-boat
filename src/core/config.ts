@@ -254,6 +254,43 @@ export interface Config {
     /** The undo button's opacity while undo is blocked, from 0 to 1. */
     undoDim: number;
   };
+  /** The opening: the short film of the boat, the lock and the light before play begins. */
+  opening: {
+    /** Whether the start menu and the opening show at page load. */
+    play: boolean;
+    /** How long the empty lock is held before the boat comes into view, in seconds. */
+    hold: number;
+    /** How long the water is heard alone before the first creak. */
+    creakDelay: number;
+    /** From the boat coming into view to its touching the gates. */
+    boatTime: number;
+    /** How far the boat drifts back from the gates. */
+    recoil: number;
+    /** How far the boat rocks after the bump, in radians. 0 is none. */
+    settle: number;
+    /** How long the camera's two rises take: over the gates, then back to the wide view. */
+    floatUp: number;
+    floatBack: number;
+    /** The first view: short of the gates, from the water's edge, above the water; tilt in degrees. */
+    startBack: number;
+    startAside: number;
+    startHeight: number;
+    startTilt: number;
+    /** Where the camera nearly pauses between its rises. */
+    midHeight: number;
+    midBack: number;
+    /** The closing view, before the glide in. */
+    endHeight: number;
+    endBack: number;
+    endTilt: number;
+    /** The stillness before the glint leaves the light, and how long it takes to land. */
+    glintDelay: number;
+    glintTime: number;
+    /** How long the ring takes to fade in this once. */
+    ringFade: number;
+    /** How far the camera moves towards the ring as it lights. 0 is none. */
+    glideIn: number;
+  };
   map: { seed: number; wireframe: boolean; showFps: boolean };
 }
 
@@ -402,6 +439,29 @@ export const DEFAULT_CONFIG: Config = {
     brickShare: 0.5,
   },
   ui: { undoFade: 0.6, undoDim: 0.3 },
+  opening: {
+    play: true,
+    hold: 1.5,
+    creakDelay: 0.8,
+    boatTime: 2.5,
+    recoil: 0.8,
+    settle: 0.06,
+    floatUp: 1.5,
+    floatBack: 1.75,
+    startBack: 7,
+    startAside: 1.5,
+    startHeight: 2,
+    startTilt: 31,
+    midHeight: 7,
+    midBack: 17,
+    endHeight: 13,
+    endBack: 29,
+    endTilt: 19,
+    glintDelay: 0.5,
+    glintTime: 2,
+    ringFade: 1,
+    glideIn: 3,
+  },
   map: { seed: 7, wireframe: false, showFps: true },
 };
 

@@ -554,11 +554,14 @@ export class CargoBoat {
     this.group.visible = a > 0.01;
   }
 
-  /** Float on water whose surface is at `y`, at `at`, facing along `dir`, with a slow bob. */
-  place(at: Pt, y: number, dir: Pt, time: number): void {
+  /**
+   * Float on water whose surface is at `y`, at `at`, facing along `dir`, with a slow bob, rocked
+   * over by `rock` radians besides.
+   */
+  place(at: Pt, y: number, dir: Pt, time: number, rock = 0): void {
     this.group.position.set(at.x, y - BOAT_SINK + Math.sin(time * 1.3) * BOAT_SWAY.bob, at.z);
     this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    this.inner.rotation.z = Math.sin(time * 0.9) * BOAT_SWAY.roll;
+    this.inner.rotation.z = Math.sin(time * 0.9) * BOAT_SWAY.roll + rock;
     this.inner.rotation.x = Math.sin(time * 1.1 + 1) * BOAT_SWAY.pitch;
   }
 
