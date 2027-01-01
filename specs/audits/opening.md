@@ -34,9 +34,18 @@ What the next stage needs to know:
   390x844.
 - **The owner at the pause (2027-01-01):** the view is good on its side; on an upright phone the lock
   wall stood mid-frame, and is now at its edge or past it (`UPRIGHT` in `openingCamera.ts`: nearer the water and
-  turned 5 degrees further in). And: no pause part way up, but a slower, still fluid rise. That
-  changes AC-19 (and the storyboard's beat 5), so it went back to `/spec`; the code still has the
-  near-pause at `OpeningCamera.middle`. Nothing was said of the sound or the coming down.
+  turned 5 degrees further in). And: no pause part way up,
+  but a slower, still fluid rise. They then played an experiment of it at two lengths and chose the
+  slower. It changes AC-18, AC-19 and the storyboard's beat 5, so it goes through `/spec` first; the
+  code here still has the near-pause. Nothing was said of the sound or the coming down.
+- **The one rise, as chosen:** `floatUp` 2 and `floatBack` 2.25, 4.25 s in all, ring lit at 12.25.
+  With `u` from 0 to 1 between `beats.rise` and `beats.up`, each part of the framing is
+  `mix(first, middle, ease(u / 0.65)) + (closing - middle) * ease((u - 0.25) / 0.75)`, in place of
+  the two eased moves in `OpeningCamera.shotAt`. **Measured** on seeds 1 to 12: one speed peak of 18
+  units a second with no dip, the dry cut in view over the gates for at least 3.58 s and before the
+  light, and AC-2 to AC-7's tests pass. Only the tests of the near-pause and of the 11.5 s limit
+  fail. On an upright phone the boat leaves the picture for a moment half way up: the owner accepts
+  that.
 - **Coming down** is `src/view/comeDown.ts`, made when the opening ends and dropped by `build()`. In
   `main.ts`, `takeCamera` is what every camera control calls first, and `aimAgain` re-aims under a
   still cursor or finger. Presses made meanwhile use `pressedStill` (`press.ts`). A second mouse click
