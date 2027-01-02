@@ -3,7 +3,7 @@ id: audio
 title: Audio
 status: draft
 owner:
-updated: 2026-12-20
+updated: 2027-01-02
 baseline: 0.0.13-alpha
 code: [src/ui/audio.ts, src/main.ts]
 tests: [tests/audio.test.ts]
@@ -18,13 +18,15 @@ Soft, synthesized sound that makes the world feel physical and calm, with no sam
 ## Behaviour
 
 - All sound is synthesized with Web Audio and starts on the first click or key press (browsers
-  block autoplay). Every sound call is safe before audio has started.
+  block autoplay): with the [opening](opening.md), the press on its start menu. Every sound call is safe before audio has started.
 - **Loops:**
   - wind: a band-passed breeze whose gusts rise and fall slowly;
   - filling: a rising rush while the fill front advances;
   - lapping: soft lapping while the canal is full;
   - boat: a low hush while the boat moves, with random wooden creaks.
+    The loops wait, silent, until play begins: the opening has no sound but its thud.
 - **One-shots:**
+  - bump: one soft, low, wooden thud as the boat touches the gates in the opening;
   - dig: a soft earthy crunch with a low thump;
   - taps: wooden taps for starting, cancelling and approving a survey, and finishing a dig;
   - weir gate: a windlass ratchet of clacks, a timber groan, a chain rattle and a heavy knock. It

@@ -1070,3 +1070,62 @@ test('QA the boat taking a sharp bend, seed 7', async ({ page }) => {
     await page.evaluate(() => window.__canalBoat!.setTimeScale!(1));
   }
 });
+
+/**
+ * The opening, from the start menu to the lit ring, on a laptop and a phone held upright: a picture
+ * of each beat (opening AC-2, AC-5, AC-6, AC-17). The film is all but stopped for each.
+ */
+for (const [name, view] of [
+  ['laptop', VIEW],
+  ['phone', { width: 390, height: 844 }],
+] as const)
+  test(`QA the opening on a ${name}, seed 7`, async ({ page }) => {
+    test.skip(!!process.env.QA_APP_DIR, 'only for this checkout’s opening');
+    const errors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setViewportSize(view);
+    await page.addInitScript(
+      (seed) => localStorage.setItem('canal-boat-alpha-config', JSON.stringify({ map: { seed } })),
+      SEED,
+    );
+    const shots = path.join(outDir, 'opening', name);
+    fs.mkdirSync(shots, { recursive: true });
+    await page.goto('/');
+    const button = page.getByRole('button', { name: 'Start game' });
+    await button.waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(shots, '1-menu.jpg') });
+    await button.click();
+    await page.waitForFunction(() => Number(window.__canalBoat!.state().opening) > 0);
+    const slow = (n: number) => page.evaluate((x) => window.__canalBoat!.setTimeScale!(x), n);
+    await slow(0.01);
+    await page.waitForFunction(() => !document.getElementById('loading'));
+    for (const [beat, at] of [
+      ['2-first', 0],
+      ['3-boat', 3],
+      ['4-bump', 4.1],
+      ['5-dry-cut', 6.2],
+      ['6-wide', 9],
+      ['7-glint', 10.2],
+      ['7-ink', 11.05],
+      ['8-ring', 11.7],
+    ] as const) {
+      await slow(0.6);
+      await page.waitForFunction(
+        (t) => {
+          const there = Number(window.__canalBoat!.state().opening) >= t;
+          if (there) window.__canalBoat!.setTimeScale!(0.01);
+          return there;
+        },
+        at,
+        { timeout: 120_000 },
+      );
+      await page.screenshot({ path: path.join(shots, `${beat}.jpg`) });
+    }
+    await slow(1);
+    await page.waitForFunction(() => window.__canalBoat!.state().opening === null);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(shots, '9-play.jpg') });
+    expect(errors).toEqual([]);
+  });

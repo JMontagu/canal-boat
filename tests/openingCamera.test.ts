@@ -254,6 +254,23 @@ function sOf(map: MapData, p: THREE.Vector3): number {
 }
 
 describe('the opening camera', () => {
+  it('opening AC-2: startTurn turns a wide first view to the left, and leaves an upright phone alone', () => {
+    const map = sharedMap(7);
+    const straight = cloneConfig(DEFAULT_CONFIG);
+    straight.opening.startTurn = 0;
+    const [turned, before] = [new OpeningCamera(map, cfg), new OpeningCamera(map, straight)];
+    const left = (aspect: number): number => {
+      const [a, b] = [turned, before].map((film) => film.shotAt(0, aspect).look);
+      const way = (v: THREE.Vector3) => Math.atan2(v.z, v.x);
+      return ((way(b!) - way(a!)) * 180) / Math.PI;
+    };
+    for (const aspect of [1.6, 16 / 9, 2.2])
+      expect(left(aspect)).toBeCloseTo(cfg.opening.startTurn, 6);
+    for (const aspect of [390 / 844, 402 / 664])
+      for (let t = 0; t <= 12; t += 0.5)
+        expect(turned.shotAt(t, aspect)).toEqual(before.shotAt(t, aspect));
+  });
+
   it('opening AC-4: moves with no jump in place or direction', () => {
     for (const aspect of VIEWS) {
       const { film, beats } = played(7, aspect);

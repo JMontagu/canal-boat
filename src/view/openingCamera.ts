@@ -120,17 +120,21 @@ export class OpeningCamera {
     return this.worked;
   }
 
-  /** On the bank by the lock, turned in to the middle of its gates. */
+  /**
+   * On the bank by the lock, turned in to the middle of its gates. A wide picture is turned a little
+   * further, for more of the canal and less of the bank; an upright one by its own amount.
+   */
   private first(aspect: number): Framing {
     const { opening: o, canal } = this.cfg;
     const upright = ease((UPRIGHT.from - aspect) / (UPRIGHT.from - UPRIGHT.by));
     const aside = o.startAside + (Math.min(o.startAside, UPRIGHT.aside) - o.startAside) * upright;
     const d = waterHalf(canal, canal.depth, true) + aside;
+    const further = o.startTurn + (UPRIGHT.turn - o.startTurn) * upright;
     return {
       s: GATES.along - o.startBack,
       d,
       h: o.startHeight,
-      turn: -Math.atan2(d, o.startBack) - rad(UPRIGHT.turn) * upright,
+      turn: -Math.atan2(d, o.startBack) - rad(further),
       tilt: rad(o.startTilt),
     };
   }

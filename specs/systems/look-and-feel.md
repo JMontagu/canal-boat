@@ -3,7 +3,7 @@ id: look-and-feel
 title: Look and feel
 status: built
 owner:
-updated: 2026-12-31
+updated: 2027-01-02
 baseline: 0.0.13-alpha
 code:
   [
@@ -135,11 +135,13 @@ how it looks changes.
   ink at its centre. It is still: no game name, progress bar, spinner or tips.
 - It is the first thing the page draws, words included: it shows while the game itself is still
   downloading, and before the map is built. It covers the window at any size.
-- It stays until the world is drawn behind it, then fades out softly to show the opening view. The
-  player never sees an empty or half-drawn world. It is never held up for show: a fast load shows
-  it only briefly.
+- It stays until the world is drawn behind it. Then "Loading..." gives way to the start menu on the
+  same page, which waits for the player, and the page fades out softly once they start the game (see
+  [opening](opening.md)). With `opening.play` off there is no menu, and it fades as soon as the world
+  is drawn. The player never sees an empty or half-drawn world.
 - Clicks, touches and keys made while it shows are ignored, and never reach the game later. The game
-  can be played as soon as the screen starts to fade.
+  can be played once the opening is over or, with `opening.play` off, as soon as the screen starts to
+  fade.
 
 - It shows once per page load. Regenerating the map from the tuning panel does not bring it back.
 
@@ -264,10 +266,12 @@ laptops room to spare too. The look comes first, so savings are of two kinds:
       the window. In the built file it comes before the game's code, so it shows during a slow
       download. (check: `e2e/loading.spec.ts` › "look-and-feel AC-19…", on the built file with the
       download stalled before the game's code; screenshots `10-loading-*.png` in `e2e/screenshots`)
-- [x] AC-20: The loading screen starts to fade only once the world has been drawn, and is gone
+- [x] AC-20: The loading screen starts to fade only once the world has been drawn (and, with the
+      opening on, the game started from its menu: opening AC-1), and is gone
       afterwards, leaving nothing over the game. (check: `e2e/loading.spec.ts` › "look-and-feel
       AC-20…")
-- [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input as soon as the loading screen starts to fade.
+- [x] AC-21: Clicks and keys made during loading do nothing, then or later. The game takes input once the opening is over (opening AC-8, AC-9) or, with
+      `opening.play` off, as soon as the loading screen starts to fade.
       (check: `e2e/loading.spec.ts` › "look-and-feel AC-21…" and `tests/loadingScreen.test.ts`)
 - [x] AC-22: Level ground at a contour's height carries no contour ink, at any `contours.interval`,
       and contours on sloping ground still show. (check: `e2e/sandbox.spec.ts` ›
@@ -382,7 +386,7 @@ used the tuning panel sees the old colours until they press **Reset**.
 - True reflections of trees and buildings in the water.
 - A filter over the whole screen, such as canvas grain or an oil-paint effect: it would paint over
   the parchment too.
-- Loading progress, a start button or menu, and making the game load faster.
+- Loading progress, and making the game load faster. The start menu belongs to [opening](opening.md).
 - A message when the game cannot start, such as in a browser without WebGL: the loading screen
   simply stays.
 - Quality presets, a graphics menu for players, and quality that changes by itself with the frame
@@ -453,6 +457,9 @@ used the tuning panel sees the old colours until they press **Reset**.
   performance concerns, and accepted it (AC-25, AC-31). No visible saving was proposed.
 - 2026-12-31: AC-24 no longer asks for two runs in a row that agree within 10%: the owner was happy
   with the result without it.
+- 2027-01-02: The loading screen becomes the start menu once the world is drawn, and the game takes
+  input once the opening is over ([opening](opening.md)). The measured "opening view" stays the
+  gameplay view, so old and new figures can be compared.
 
 ## Open questions
 

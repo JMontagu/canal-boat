@@ -6,6 +6,8 @@ import { GATE_FACE, Opening, openingBeats, type OpeningStage } from '../src/core
 import { waterHalf } from '../src/core/waterArea';
 import { BoatView } from '../src/view/boatView';
 import { BoatWaterView } from '../src/view/boatWaterView';
+import { GlintFlight } from '../src/view/glintFlight';
+import { WAX_GOES } from '../src/ui/startMenu';
 import { frame, makeGame } from './helpers';
 
 const STEP = 1 / 60;
@@ -91,8 +93,9 @@ describe('opening AC-16: the bump', () => {
 describe('opening AC-18: how long it lasts', () => {
   it('takes about 12 and a quarter seconds, the same on a laptop and an upright phone', () => {
     const laptop = play(LAPTOP).opening.time;
-    expect(laptop).toBeGreaterThan(11.75);
-    expect(laptop).toBeLessThan(12.75);
+    // From the press: the clock starts once the menu's wax has gone into the page.
+    expect(WAX_GOES + laptop).toBeGreaterThan(11.75);
+    expect(WAX_GOES + laptop).toBeLessThan(12.75);
     expect(play(PHONE).opening.time).toBe(laptop);
   });
 
@@ -183,6 +186,76 @@ describe('opening: the ring and the clock', () => {
     expect(opening.boat.bow).toBeLessThan(LAPTOP.entry);
     expect(opening.ring).toBe(false);
     expect(opening.done).toBe(false);
+  });
+});
+
+describe('opening AC-8, AC-17: the glint and its ink', () => {
+  const { game, cfg } = makeGame();
+  /** Play it, skipped at `skipAt`, and note at each frame what of them is drawn. */
+  const watch = (skipAt = Infinity) => {
+    const opening = new Opening(cfg, () => LAPTOP);
+    const flight = new GlintFlight(game.site, cfg, () => opening.glint);
+    const [spark, ink] = flight.group.children as [THREE.Mesh, THREE.Mesh];
+    const undoable = game.history.canUndo;
+    const frames = [];
+    for (let i = 0; i < 60 * 40; i++) {
+      if (opening.time >= skipAt) opening.skip();
+      flight.update(frame({ cfg }));
+      frames.push({
+        t: opening.time,
+        glint: opening.glint,
+        spark: spark.visible,
+        ink: ink.visible,
+        strength: (ink.material as THREE.Material).opacity,
+        ring: opening.ring,
+      });
+      if (opening.done) break;
+      opening.update(STEP);
+    }
+    expect(game.phase).toBe('idle');
+    expect(game.history.canUndo).toBe(undoable);
+    return { frames, beats: opening.beats };
+  };
+
+  it('AC-8: it leaves glintDelay after all is still, lands as the ring starts, and goes into it', () => {
+    const { frames, beats } = watch();
+    expect(beats.glint).toBeCloseTo(Math.max(beats.up, beats.rest) + cfg.opening.glintDelay);
+    const seen = frames.filter((f) => f.spark);
+    expect(seen[0]!.t).toBeGreaterThanOrEqual(beats.glint);
+    expect(seen[0]!.t).toBeLessThan(beats.glint + 2 * STEP);
+    for (const f of seen) expect(f.glint!.flown < 1).toBe(!f.ring);
+    expect(seen[seen.length - 1]!.t).toBeGreaterThan(beats.land);
+    expect(seen[seen.length - 1]!.t).toBeLessThan(beats.lit);
+  });
+
+  it('AC-17: the ink shows from late in the flight, fades with the ring, and is gone once it is lit', () => {
+    const { frames, beats } = watch();
+    const inked = frames.filter((f) => f.ink);
+    expect(inked[0]!.t).toBeGreaterThan((beats.glint + beats.land) / 2);
+    expect(inked[0]!.t).toBeLessThan(beats.land);
+    const fading = inked.filter((f) => f.t > beats.land).map((f) => f.strength);
+    expect(fading.length).toBeGreaterThan(10);
+    for (let i = 1; i < fading.length; i++) expect(fading[i]).toBeLessThan(fading[i - 1]!);
+    expect(fading[fading.length - 1]).toBeLessThan(0.05);
+    expect(frames[frames.length - 1]).toMatchObject({ glint: null, spark: false, ink: false });
+  });
+
+  it('AC-9, AC-17: neither shows from a skip on, whenever it comes', () => {
+    for (let at = 0; at < 12; at += 0.5) {
+      const from = watch(at).frames.filter((f) => f.t >= at);
+      expect(from.length).toBeGreaterThan(0);
+      expect(from.some((f) => f.spark || f.ink)).toBe(false);
+    }
+  });
+
+  it('leaves nothing out of place with no time set for the flight or the ring', () => {
+    const c = cloneConfig(DEFAULT_CONFIG);
+    Object.assign(c.opening, { glintTime: 0, ringFade: 0 });
+    const opening = new Opening(c, () => LAPTOP);
+    while (!opening.done) {
+      expect(opening.glint).toBeNull();
+      opening.update(STEP);
+    }
   });
 });
 

@@ -273,6 +273,8 @@ export interface Config {
     startAside: number;
     startHeight: number;
     startTilt: number;
+    /** Degrees the first view turns left of the gates' middle, in a wide picture only. */
+    startTurn: number;
     /** The point over the gates that the rise passes near, above the water and short of them. */
     midHeight: number;
     midBack: number;
@@ -449,6 +451,7 @@ export const DEFAULT_CONFIG: Config = {
     startAside: 1.5,
     startHeight: 2,
     startTilt: 31,
+    startTurn: 6,
     midHeight: 7,
     midBack: 17,
     endHeight: 30,

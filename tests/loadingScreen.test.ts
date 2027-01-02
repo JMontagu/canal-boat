@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InputGate, isSkip, StartPress } from '../src/ui/loadingScreen';
+import { type GatedInput, InputGate, isSkip, StartPress } from '../src/ui/loadingScreen';
 
 const key = (type: string, timeStamp: number, code = 'Space', repeat = false) => ({
   type,
@@ -40,27 +40,83 @@ describe('look-and-feel AC-21: input during loading', () => {
 });
 
 describe('opening AC-1: the press that starts the game', () => {
-  it('starts when a press that began on the page is let go', () => {
-    const press = new StartPress();
-    expect(press.starts({ type: 'pointerup', timeStamp: 1 })).toBe(false);
-    expect(press.starts({ type: 'pointerdown', timeStamp: 2 })).toBe(false);
-    expect(press.starts({ type: 'pointerup', timeStamp: 3 })).toBe(true);
+  /** A menu over the middle hundred pixels, which shows from 100 on. */
+  const menu = () => new StartPress((x, y) => Math.abs(x) <= 50 && Math.abs(y) <= 50, 100);
+  const point = (type: string, clientX: number, more: Partial<GatedInput> = {}): GatedInput => ({
+    type,
+    timeStamp: 200,
+    clientX,
+    clientY: 0,
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    ...more,
+  });
+  const after = (...events: GatedInput[]) => {
+    const press = menu();
+    const started = events.map((e) => press.starts(e));
+    return { press, started: started.includes(true), last: started[started.length - 1] };
+  };
+
+  it('starts when a press on the menu is let go there, by mouse or finger', () => {
+    for (const pointerType of ['mouse', 'touch']) {
+      const held = after(point('pointerdown', 10, { pointerType }));
+      expect(held.started).toBe(false);
+      expect(held.press.pressed).toBe(true);
+      expect(held.press.starts(point('pointermove', 30, { pointerType }))).toBe(false);
+      expect(held.press.starts(point('pointerup', 30, { pointerType }))).toBe(true);
+      expect(held.press.pressed).toBe(false);
+    }
+  });
+
+  it('starts nothing once slid off, even if the pointer comes back', () => {
+    const slid = after(point('pointerdown', 0), point('pointermove', 80));
+    expect(slid.press.pressed).toBe(false);
+    expect(slid.press.starts(point('pointermove', 0))).toBe(false);
+    expect(slid.press.pressed).toBe(false);
+    expect(slid.press.starts(point('pointerup', 0))).toBe(false);
+  });
+
+  it('starts nothing for a press on the page beside the menu, or let go beside it', () => {
+    expect(after(point('pointerdown', 80), point('pointerup', 80)).started).toBe(false);
+    expect(after(point('pointerdown', 80), point('pointerup', 0)).started).toBe(false);
+    expect(after(point('pointerdown', 0), point('pointerup', 80)).started).toBe(false);
+  });
+
+  it('gives up a press for another button, a second finger, Esc, or the browser', () => {
+    const up = point('pointerup', 0);
+    const down = point('pointerdown', 0);
+    for (const e of [
+      point('pointermove', 0, { buttons: 3 }),
+      point('pointerdown', 10, { pointerId: 2, pointerType: 'touch' }),
+      key('keydown', 200, 'Escape'),
+      point('pointercancel', 0),
+    ])
+      expect(after(down, e, up).started).toBe(false);
+    expect(after(point('pointerdown', 0, { button: 2, buttons: 2 }), up).started).toBe(false);
   });
 
   it('starts on Space or Enter as they go down, and not on one held or on another key', () => {
-    const press = new StartPress();
-    expect(press.starts(key('keydown', 1, 'Space', true))).toBe(false);
-    expect(press.starts(key('keydown', 2, 'KeyA'))).toBe(false);
-    expect(press.starts(key('keyup', 3, 'Enter'))).toBe(false);
-    expect(press.starts(key('keydown', 4, 'Enter'))).toBe(true);
-    expect(press.starts(key('keydown', 5, 'Space'))).toBe(true);
+    const press = menu();
+    expect(press.starts(key('keydown', 201, 'Space', true))).toBe(false);
+    expect(press.starts(key('keydown', 202, 'KeyA'))).toBe(false);
+    expect(press.starts(key('keyup', 203, 'Enter'))).toBe(false);
+    expect(press.starts(key('keydown', 204, 'Enter'))).toBe(true);
+    expect(press.starts(key('keydown', 205, 'Space'))).toBe(true);
   });
 
-  it('gives up a press the browser takes away', () => {
-    const press = new StartPress();
-    press.starts({ type: 'pointerdown', timeStamp: 1 });
-    press.starts({ type: 'pointercancel', timeStamp: 2 });
-    expect(press.starts({ type: 'pointerup', timeStamp: 3 })).toBe(false);
+  it('ignores what was pressed before the menu showed, and is delivered late', () => {
+    expect(after(key('keydown', 99, 'Enter')).started).toBe(false);
+    expect(after(point('pointerdown', 0, { timeStamp: 99 }), point('pointerup', 0)).started).toBe(
+      false,
+    );
+  });
+
+  it('knows when a mouse is over the menu, and not a finger', () => {
+    expect(after(point('pointermove', 0, { buttons: 0 })).press.hovered).toBe(true);
+    expect(after(point('pointermove', 80, { buttons: 0 })).press.hovered).toBe(false);
+    expect(after(point('pointermove', 0, { pointerType: 'touch' })).press.hovered).toBe(false);
   });
 });
 

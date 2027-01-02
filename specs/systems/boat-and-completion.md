@@ -3,7 +3,7 @@ id: boat-and-completion
 title: Boat and completion
 status: built
 owner:
-updated: 2026-12-31
+updated: 2027-01-02
 baseline: 0.0.13-alpha
 code:
   [
@@ -92,7 +92,8 @@ player has been building for looks as if it belongs on the canal they built.
 
 ### Its journey
 
-- The boat waits in the always-full lock from the start, floating on the lock water: its bow just
+- The boat waits in the always-full lock once the [opening](opening.md), in which it comes in and bumps
+  the gates, is over (from the start with `opening.play` off), floating on the lock water: its bow just
   behind the shut gates, and its stern reaching out of the lock's open back into the supply canal.
   Clicking any part of the boat counts as clicking the weir.
 - When the weir opens, the gates swing open as they do today, and are clear by the time the bow

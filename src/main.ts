@@ -17,6 +17,7 @@ import { TouchInput, type Screen } from './ui/touchInput';
 import { UndoButton, undoLook } from './ui/undoButton';
 import { CameraRig } from './view/cameraRig';
 import { ComeDown, gameplayView } from './view/comeDown';
+import { GlintFlight } from './view/glintFlight';
 import { OpeningCamera } from './view/openingCamera';
 import { Dust } from './view/dust';
 import { Daylight } from './view/lighting';
@@ -94,8 +95,13 @@ let digAccum = 0;
 /** The camera's one move down to the gameplay view after the opening, or null with none played. */
 let comeDown: ComeDown | null = null;
 /** The opening while it plays, or waits for the press that starts it; else null. */
-let opening: { clock: Opening; film: OpeningCamera; started: boolean; ended: () => void } | null =
-  null;
+let opening: {
+  clock: Opening;
+  film: OpeningCamera;
+  glint: GlintFlight;
+  started: boolean;
+  ended: () => void;
+} | null = null;
 
 function build(): void {
   world?.dispose();
@@ -749,7 +755,7 @@ let fpsT = 0;
 /** Move the opening on, with the camera and the boat where it has them. False with none to play. */
 function playOpening(dt: number): boolean {
   if (!opening) return false;
-  const { clock, film, started, ended } = opening;
+  const { clock, film, glint, started, ended } = opening;
   if (started) clock.update(dt);
   const { done } = clock;
   const { eye, look } = film.shotAt(clock.time, rig.camera.aspect, clock.skipped);
@@ -757,6 +763,7 @@ function playOpening(dt: number): boolean {
   if (done) {
     // The player has the camera from just where it stands.
     rig.takeOver(eye, look);
+    glint.dispose();
     opening = null;
     comeDown = new ComeDown(rig, gameplayView(game.site.map), cfg);
     ended();
@@ -770,7 +777,11 @@ function prepareOpening(loading: LoadingScreen): void {
   const clock = new Opening(cfg, () => film.stage(rig.camera.aspect), {
     onBump: () => audio.bump(),
   });
-  opening = { clock, film, started: false, ended: () => loading.open() };
+  const glint = new GlintFlight(game.site, cfg, () => clock.glint);
+  scene.add(glint.group);
+  // Made ready now, so that the film doesn't stop for it.
+  renderer.compile(scene, rig.camera);
+  opening = { clock, film, glint, started: false, ended: () => loading.open() };
 }
 
 /** Move everything on by `elapsed` real seconds, and draw it unless `draw` is false. */
@@ -824,6 +835,7 @@ function advance(elapsed: number, draw = true): void {
   }
   guide.update(guideState, cfg, time);
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
+  opening?.glint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   imprint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
   // The opening has no sound but the thud until play begins.
@@ -882,8 +894,8 @@ export function run(loading: LoadingScreen): void {
         return;
       }
       loading.waitForStart({
-        begin: () => {
-          audio.start();
+        begin: () => audio.start(),
+        play: () => {
           playing.started = true;
           loading.fade(cfg.look.loadingFade);
         },
