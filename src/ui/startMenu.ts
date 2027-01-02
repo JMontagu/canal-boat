@@ -1,9 +1,13 @@
 import { drawSealPrint, PRINT_REACH } from '../view/inkTextures';
 import { edgeAt, EMBOSS, emblemAt, pressedHeight } from '../view/sealShape';
+import { drawInk, drawRules, drawSlip, loadSlipFont, SLIP_FONT, SLIP_MARGIN } from './paperSlip';
 
-/** The seal's width on the page, in CSS pixels, and how far the button stands off the page. */
-const SEAL = 84;
-const STANDS = 5;
+/** The seal's width on the page, and the button's size, in CSS pixels. */
+const SEAL = 128;
+const SLIP = { w: 204, h: 70 } as const;
+/** How far the slip stands off the page at rest, and under a mouse, in CSS pixels. */
+const STANDS = 2;
+const LIFTED = 4;
 /** How long the button takes to sink and the wax to give under a press, in seconds. */
 const SINK = 0.08;
 /** How long the wax takes to go into the page once released on, in seconds. */
@@ -20,6 +24,22 @@ function waxAt(x: number, y: number): number | null {
   const rho = Math.hypot(x, y) / edgeAt(Math.atan2(-y, x));
   if (rho > 1) return null;
   return pressedHeight(rho) + EMBOSS * emblemAt(x / 0.92, y / 0.92);
+}
+
+/**
+ * A picture `w` by `h` CSS pixels, painted in CSS pixels but three times as fine, for a sharp
+ * screen. An image, as a browser shrinks those smoothly on a coarser one and a canvas roughly.
+ */
+function picture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = w * 3;
+  canvas.height = h * 3;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.scale(3, 3);
+    draw(ctx);
+  }
+  return canvas.toDataURL();
 }
 
 /** Draw the stamped wax from straight above, `s` pixels square, lit from the top left. */
@@ -56,34 +76,64 @@ export function drawWax(ctx: CanvasRenderingContext2D, s: number): void {
 }
 
 /**
- * The start menu: "Start game" on a slip of parchment with a stamped red wax seal beside it, which
- * are one control. Held, the slip sinks and the wax gives a little. Released on, the wax sinks into
+ * The start menu: "Start game" on a slip of parchment with a stamped red wax seal centred above it,
+ * which are one control. Under a mouse the slip lifts a little. Held, it lies flat on the page and the wax
+ * gives a little. Released on, the wax sinks into
  * the page and leaves its print there, as an approved line's does in the dirt (opening AC-1). It
  * only shows what it is told; the loading screen decides what a press does.
  */
 export class StartMenu {
   readonly el: HTMLDivElement;
   private readonly button: HTMLButtonElement;
+  private readonly slip: HTMLDivElement;
+  private readonly rules: HTMLImageElement;
+  private readonly heavyRules: HTMLImageElement;
   private readonly seal: HTMLDivElement;
   private readonly wax: HTMLCanvasElement;
   private readonly print: HTMLCanvasElement;
+  private down = false;
+  private under = false;
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
     this.el.style.cssText =
-      'display:flex;align-items:center;gap:20px;cursor:pointer;user-select:none;-webkit-user-select:none';
+      'display:flex;flex-direction:column;align-items:center;gap:20px;cursor:pointer;user-select:none;-webkit-user-select:none';
     this.button = document.createElement('button');
     this.button.type = 'button';
-    this.button.textContent = 'Start game';
-    this.button.style.cssText = [
-      'font:inherit;font-size:25px;letter-spacing:0.03em;line-height:1;color:#2b2015',
-      'padding:19px 28px 20px;margin:0;cursor:pointer;white-space:nowrap',
-      // A ruled border, as round the title of an old plan.
-      'border:1.5px solid #2b2015;outline:1px solid rgba(43,32,21,0.45);outline-offset:-6px',
-      'border-radius:3px',
-      'background:linear-gradient(#fbf3dc,#f3e6c4)',
-      `transition:transform ${SINK}s,box-shadow ${SINK}s,background ${SINK}s`,
-    ].join(';');
+    // The page's own focus ring gives way to heavier ruled lines.
+    this.button.style.cssText =
+      `position:relative;display:block;width:${SLIP.w}px;height:${SLIP.h}px;padding:0;margin:0;` +
+      'border:0;outline:0;background:none;font:inherit;cursor:inherit';
+    this.slip = document.createElement('div');
+    this.slip.style.cssText =
+      'position:absolute;inset:0;display:grid;place-items:center;' +
+      `transition:transform ${SINK}s,filter ${SINK}s`;
+    const layer = (draw: (ctx: CanvasRenderingContext2D) => void): HTMLImageElement => {
+      const [w, h] = [SLIP.w + 2 * SLIP_MARGIN, SLIP.h + 2 * SLIP_MARGIN];
+      const image = document.createElement('img');
+      image.src = picture(w, h, draw);
+      image.alt = '';
+      image.style.cssText = `position:absolute;left:${-SLIP_MARGIN}px;top:${-SLIP_MARGIN}px;width:${w}px;height:${h}px;max-width:none;pointer-events:none`;
+      this.slip.append(image);
+      return image;
+    };
+    layer((ctx) => drawSlip(ctx, SLIP.w, SLIP.h));
+    this.rules = layer((ctx) => drawRules(ctx, SLIP.w, SLIP.h, 1));
+    this.heavyRules = layer((ctx) => drawRules(ctx, SLIP.w, SLIP.h, 2.1));
+    loadSlipFont();
+    const words = document.createElement('span');
+    words.textContent = 'Start game';
+    const ink = picture(SLIP.w, SLIP.h, (ctx) => drawInk(ctx, SLIP.w, SLIP.h));
+    words.style.cssText =
+      `position:relative;font:25px/1.5 '${SLIP_FONT}',Georgia,serif;letter-spacing:0.02em;` +
+      `white-space:nowrap;color:transparent;background:url(${ink}) 0 0/${SLIP.w}px ${SLIP.h}px;` +
+      '-webkit-background-clip:text;background-clip:text';
+    this.slip.append(words);
+    this.button.append(this.slip);
+    this.button.addEventListener('focus', () => {
+      this.focused = this.button.matches(':focus-visible');
+    });
+    this.button.addEventListener('blur', () => (this.focused = false));
     this.seal = document.createElement('div');
     this.seal.setAttribute('aria-hidden', 'true');
     this.seal.style.cssText = `position:relative;flex:none;width:${SEAL}px;height:${SEAL}px`;
@@ -91,9 +141,10 @@ export class StartMenu {
     this.wax = this.draw(1, drawWax);
     this.wax.style.transition = `transform ${SINK}s`;
     this.sunk = 0;
-    this.el.append(this.button, this.seal);
+    this.el.append(this.seal, this.button);
     parent.append(this.el);
-    this.pressed = false;
+    this.focused = false;
+    this.stand();
   }
 
   /** Is this point of the window on the button or the seal? */
@@ -104,16 +155,35 @@ export class StartMenu {
     return Math.hypot(x - (s.left + s.right) / 2, y - (s.top + s.bottom) / 2) <= s.width / 2;
   }
 
-  /** Push the button in and squash the wax a little, or let both go. */
+  /** Press the slip flat and squash the wax a little, or let both go. */
   set pressed(down: boolean) {
-    const { style } = this.button;
-    style.transform = `translateY(${down ? STANDS - 1 : 0}px)`;
-    style.boxShadow = down
-      ? '0 1px 0 #a98f5e,inset 0 2px 5px rgba(80,55,20,0.35)'
-      : `0 ${STANDS}px 0 #b79d6b,0 ${STANDS + 3}px 7px rgba(80,55,20,0.35)`;
-    style.background = down ? '#ecdcb4' : 'linear-gradient(#fbf3dc,#f3e6c4)';
+    this.down = down;
+    this.stand();
+  }
+
+  /** Is a mouse over it? The slip and the wax lift a little to meet it. */
+  set hovered(under: boolean) {
+    this.under = under;
+    this.stand();
+  }
+
+  /** Has the keyboard's focus reached it? Its ruled border is drawn heavier. */
+  set focused(on: boolean) {
+    this.rules.style.visibility = on ? 'hidden' : 'visible';
+    this.heavyRules.style.visibility = on ? 'visible' : 'hidden';
+  }
+
+  /** Stand the slip off the page as far as it should be: its shadow closes up as it goes down. */
+  private stand(): void {
+    const off = this.down ? 0 : this.under ? LIFTED : STANDS;
+    const { style } = this.slip;
+    style.transform = `translateY(${-off}px)`;
+    style.filter =
+      `drop-shadow(0 0.5px 0.5px rgba(80,55,20,0.45)) ` +
+      `drop-shadow(0 ${off}px ${off * 0.9}px rgba(80,55,20,${this.down ? 0 : 0.38}))` +
+      (this.down ? ' sepia(0.22) brightness(0.96)' : '');
     // Squashed, the wax spreads a little.
-    this.wax.style.transform = `scale(${down ? 1.05 : 1})`;
+    this.wax.style.transform = this.down ? 'scale(1.05)' : `translateY(${STANDS - off}px)`;
   }
 
   /** How far the wax has gone into the page, from 0 to 1. Its print is under it from the start. */
@@ -126,7 +196,7 @@ export class StartMenu {
     this.print.style.visibility = u > 0 ? 'visible' : 'hidden';
   }
 
-  /** Released on: the button stays in, and the wax sinks into the page over `WAX_GOES`. */
+  /** Released on: the slip stays flat, and the wax sinks into the page over `WAX_GOES`. */
   release(): void {
     this.pressed = true;
     const gentle = `${WAX_GOES}s ease-in-out`;

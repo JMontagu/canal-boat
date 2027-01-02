@@ -18,6 +18,7 @@ code:
     src/view/boatWaterView.ts,
     src/view/canalEnd.ts,
     src/ui/startMenu.ts,
+    src/ui/paperSlip.ts,
     src/ui/loadingScreen.ts,
     src/ui/audio.ts,
     src/ui/panel.ts,
@@ -66,7 +67,7 @@ the words differ, the words win. Times run from the press that starts the game.
 
 | Beat                     | Time           | The picture                                                                                                                                           | What the player learns                           |
 | ------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1 The start menu         | before 0       | "Start game" on parchment, a stamped wax seal beside it. Pressed, the button sinks; the wax goes into the page and leaves its print.                  | Pressing wax sets things going.                  |
+| 1 The start menu         | before 0       | "Start game" on parchment, a stamped wax seal above it. Pressed, the button sinks; the wax goes into the page and leaves its print.                   | Pressing wax sets things going.                  |
 | 2 The canal and the lock | 0 to 1.5       | A close, still shot from the bank: quiet water, shut gates. No sky, no boat, no sound.                                                                | This is a canal, and it is closed.               |
 | 3 The boat               | 1.5 to 4       | A laden boat slides in, close by, heading for the gates.                                                                                              | The canal is for a boat, with a load to deliver. |
 | 4 The bump               | 4 to 4.5       | The bow lightly bumps the shut gates with a soft thud, and the boat drifts back a touch.                                                              | It wants to go on, and can't.                    |
@@ -106,7 +107,7 @@ peak speed, about 18 units a second, and eases to rest, with no pause or slowing
 ### How it plays
 
 - **The start menu:** once the world is ready, the loading page's "Loading..." gives way to a menu on
-  the same parchment: a button, "Start game", with a red wax seal next to it, already stamped with the
+  the same parchment: a button, "Start game", with a red wax seal centred above it, already stamped with the
   survey's crossed spade and pick. The game waits
   there for as long as the player likes.
   - **The button and the seal are one control.** Holding either pushes the button in and squashes
@@ -199,8 +200,8 @@ The build updates these specs in the same change:
 
 ## Acceptance criteria
 
-- [ ] AC-1: Once the world is drawn, the start menu shows "Start game" with a stamped wax seal beside
-      it, and nothing starts until either is pressed, by mouse, touch, Space or Enter. Holding either
+- [ ] AC-1: Once the world is drawn, the start menu shows "Start game" with a stamped wax seal centred
+      above it, and nothing starts until either is pressed, by mouse, touch, Space or Enter. Holding either
       sinks the button and squashes the wax; sliding off undoes both and starts nothing. Releasing
       it, or pressing Space or Enter, sinks the wax into the page, leaving its print, starts the
       opening and wakes the sound. (check: e2e step; unit test)
@@ -233,8 +234,8 @@ The build updates these specs in the same change:
       has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
 - [x] AC-13: After the opening, played out or skipped, the game is in the same state as if it had never played: seeds 1 to 12
       play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; `tests/openingTrace.test.ts`)
-- [ ] AC-14: The owner approves the studio sheets of the start menu, at rest, pressed and released, on a laptop
-      and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`)
+- [x] AC-14: The owner approves the studio sheets of the start menu, at rest, pressed and released, on a laptop
+      and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`; approved 2027-01-02, `docs/studio/start-menu.jpg` and `docs/studio/glint.jpg`)
 - [ ] AC-15: The owner approves the opening in the game against the storyboard, on a laptop and on an
       iPhone, where it runs smoothly. (check: manual, the owner's playtest)
 - [x] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
@@ -408,6 +409,11 @@ page loads; `opening.comeDown` applies at once. None changes anything in the wor
 - 2027-01-02: Requested. The start menu's seal rests already stamped, and on release the wax sinks into
   the page and leaves its print, as in play. This replaces a blank seal that takes its stamp when
   pressed.
+- 2027-01-02: Requested. The start menu's seal sits centred above the button, not beside it, and is
+  larger.
+- 2027-01-02: Requested. The button is a hand-cut slip of laid paper with an inked double border, its
+  words in Caslon (embedded, so the same on every device). It lifts a little under a mouse, lies flat
+  when held, and has a heavier border with keyboard focus. This replaces a raised, rounded button.
 
 ## Open questions
 

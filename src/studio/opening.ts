@@ -19,15 +19,19 @@ const nowhere = (id: string, title: string): StudioCamera => ({ id, title, place
 /** How the menu is shown: whether it is pressed, and how far the wax has gone into the page. */
 interface MenuState {
   pressed: boolean;
+  hovered?: boolean;
+  focused?: boolean;
   sunk: number;
 }
 const REST: MenuState = { pressed: false, sunk: 0 };
+const HOVERED: MenuState = { ...REST, hovered: true };
+const FOCUSED: MenuState = { ...REST, focused: true };
 const HELD: MenuState = { pressed: true, sunk: 0 };
 const GOING: MenuState = { pressed: true, sunk: 0.55 };
 const LEFT: MenuState = { pressed: true, sunk: 1 };
 const laptop = (at: MenuState) => ({ w: 1280, h: 800, ...at });
 const phone = (at: MenuState) => ({ w: 390, h: 844, ...at });
-const close = (at: MenuState) => ({ w: 370, h: 220, ...at });
+const close = (at: MenuState) => ({ w: 370, h: 270, ...at });
 
 /** Each picture of the menu: the screens in it, as wide and high as they are, and how it is. */
 const MENUS: ReadonlyArray<{
@@ -38,6 +42,7 @@ const MENUS: ReadonlyArray<{
   { title: 'Laptop, released: the print left', screens: [laptop(LEFT)] },
   { title: 'Phone: at rest, and released', screens: [phone(REST), phone(LEFT)] },
   { title: 'Close to, at rest', screens: [close(REST)] },
+  { title: 'Under a mouse, and with keyboard focus', screens: [close(HOVERED), close(FOCUSED)] },
   { title: 'Held down', screens: [close(HELD)] },
   { title: 'Released: the wax going', screens: [close(GOING)] },
   { title: 'The print left in the page', screens: [close(LEFT)] },
@@ -83,7 +88,9 @@ export function menuOverlay(layer: HTMLElement, tile: number): void {
       menu.pressed = down;
     });
     window.addEventListener('pointermove', (e) => {
-      if (down) menu.pressed = menu.over(e.clientX, e.clientY);
+      const over = menu.over(e.clientX, e.clientY);
+      menu.hovered = over && e.pointerType === 'mouse';
+      if (down) menu.pressed = over;
     });
     window.addEventListener('pointerup', (e) => {
       if (down && menu.over(e.clientX, e.clientY)) {
@@ -105,6 +112,8 @@ export function menuOverlay(layer: HTMLElement, tile: number): void {
   for (const s of screens) {
     const menu = new StartMenu(page(`${s.w}px`, `${s.h}px`, scale));
     menu.pressed = s.pressed;
+    menu.hovered = s.hovered ?? false;
+    menu.focused = s.focused ?? false;
     menu.sunk = s.sunk;
   }
 }

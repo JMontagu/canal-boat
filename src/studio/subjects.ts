@@ -409,8 +409,9 @@ export const SUBJECTS: readonly StudioSubject[] = [
     id: 'start-menu',
     title: 'The start menu',
     notes:
-      'What the loading page becomes once the game is ready. The button and the wax seal are one ' +
-      'control. The wax rests already stamped. Held, the button sinks and the wax gives a little; ' +
+      'What the loading page becomes once the game is ready. The button and the wax seal above it ' +
+      'are one control. The wax rests already stamped. The button is a hand-cut slip of laid paper, set in Caslon; it lifts under a ' +
+      'mouse, and its border is ruled heavier with keyboard focus. Held, it lies flat and the wax gives a little; ' +
       'sliding off undoes both. Released, the wax sinks into the page and leaves the same print ' +
       'as an approved line’s seal leaves in the dirt. The same size on every screen.',
     build: menuScene,
