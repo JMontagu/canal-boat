@@ -30,6 +30,7 @@ tests:
   [
     tests/opening.test.ts,
     tests/openingCamera.test.ts,
+    tests/openingTrace.test.ts,
     tests/comeDown.test.ts,
     tests/cameraRig.test.ts,
     tests/audio.test.ts,
@@ -220,23 +221,23 @@ The build updates these specs in the same change:
 - [ ] AC-8: The glint leaves the dock's light `opening.glintDelay` seconds after the camera and the boat have stopped (the boat may still be rocking) and
       lands on the canal's end, passing through no land or tree, and the ring then fades in there. A survey can start from then on and not
       before. (check: unit test on seeds 1 to 12)
-- [ ] AC-9: During the opening any press, tap or key skips to the closing view within about a second,
+- [x] AC-9: During the opening any press, tap or key skips to the closing view within about a second,
       with no cut, and does nothing else, then or later: it works no weir, starts no survey and moves
-      no camera. (check: unit test; e2e step)
+      no camera. (check: `tests/opening.test.ts`, `tests/openingCamera.test.ts`, `tests/loadingScreen.test.ts`; `e2e/opening.spec.ts`)
 - [x] AC-10: The first time the survey is turned on, the camera comes down to the gameplay view, without
       a jump, and ends exactly where the game starts with `opening.play` off. It happens once, and not if the player has moved the camera or opened the weir. (check: `tests/comeDown.test.ts`)
-- [ ] AC-11: The opening plays at every page load, and not when a map is regenerated. (check: e2e step)
+- [x] AC-11: The opening plays at every page load, and not when a map is regenerated. (check: `e2e/opening.spec.ts`)
 - [ ] AC-12: The start menu's only words are "Start game", and no words or overlay show from when it
       has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
-- [ ] AC-13: After the opening, played out or skipped, the game is in the same state as if it had never played: seeds 1 to 12
-      play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; unit test)
+- [x] AC-13: After the opening, played out or skipped, the game is in the same state as if it had never played: seeds 1 to 12
+      play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; `tests/openingTrace.test.ts`)
 - [ ] AC-14: The owner approves the studio sheets of the start menu, at rest and pressed, on a laptop
       and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`)
 - [ ] AC-15: The owner approves the opening in the game against the storyboard, on a laptop and on an
       iPhone, where it runs smoothly. (check: manual, the owner's playtest)
-- [ ] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
+- [x] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
       before then. The boat then rocks slowly, the rock dying away with no jump into its usual bob, and
-      no part of it touches the lock walls or lining. (check: unit test)
+      no part of it touches the lock walls or lining. (check: `tests/opening.test.ts`, `tests/audio.test.ts`)
 - [ ] AC-17: The glint's last stretch leaves a line of survey ink on the ground, about
       `opening.inkLength` long, ending at the canal's end. It has gone once the ring has faded in, never
       shows if the opening is skipped, and starts no survey and adds nothing to undo. (check: unit test on
@@ -250,8 +251,8 @@ The build updates these specs in the same change:
 - [x] AC-20: The owner approves the rhythm of a rough moving version, on a laptop and a phone held
       upright, before the glint, the ink trail, the start menu or any polish is built. (check: manual,
       the owner played it in the game and judged every part, 2027-01-02; no further pause)
-- [ ] AC-21: From the start menu's press until play begins, the thud is the only sound: no water,
-      creak or wind. The game's usual sounds start once play begins, after a skip too. (check: unit test)
+- [x] AC-21: From the start menu's press until play begins, the thud is the only sound: no water,
+      creak or wind. The game's usual sounds start once play begins, after a skip too. (check: `tests/audio.test.ts`; `tests/opening.test.ts` for a skip)
 - [x] AC-22: While the camera comes down, the player can aim, place, approve and cancel the survey line, by mouse
       and by touch, and none of these stops the camera. The line being aimed stays under the cursor or finger, still or moving, and a press
       on the ring or seal with a still cursor or finger always counts. After an approval the camera follows the crew only once it has settled. (check: `tests/comeDown.test.ts`, `tests/press.test.ts`, `tests/touchInput.test.ts`; `e2e/opening.spec.ts`)

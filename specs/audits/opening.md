@@ -33,8 +33,8 @@ means worked out from the code.
    not change the view.
 7. **Glint arc and ink (AC-8, AC-17): holds by hand; nothing is built or measured.** On a 390x844
    phone the sideways swing has little room (Stage 2 to 4 findings).
-8. **Start menu presses and skip leaks (AC-1, AC-9): holds by hand,** if the menu is driven from the
-   loading screen's filter and the skip is taken from `pointerdown` or `keydown` only.
+8. **Skipping (AC-9): built and tested. Start menu presses (AC-1): hold by hand,** if the menu is
+   driven from the loading screen's filter.
 
 ## The one rise (built)
 
@@ -90,14 +90,16 @@ is turned about 20 degrees against a laptop's 24 (by hand). Tested:
 
 ## Stage 2 to 4 findings
 
-**Skipping (AC-9).** From any pose on the path, easing position, turn and tilt to the closing pose in
-1 s clears everything (checked by hand on the two-rise path; the one rise runs between the same
-ends, and the AC-7 test should cover it). Peaks about 65 units and 90 degrees a second from the
-first pose. **`Opening.time` must not jump to the end:** `update` fires the thud when time crosses
-the touch, and AC-16 wants none. Skip needs its own state. A press that skips must not reach the
-game: the gate opens by event time, so a long-held gesture's `pointerup`, `click`, `keyup` or key
-repeat can arrive after it opens (key repeats of a key held from before are already ignored,
-`loadingScreen.ts:53`). The start press's own release events must not count as a skip.
+**Skipping (AC-9), built.** `Opening.skip()` starts a second clock; `skipped` eases 0 to 1 over
+`SKIP_TIME` (1 s). The film and the boat go on along their paths and are blended over to their ends by
+it (`shotAt(t, aspect, skipped)`), so nothing stops short. Measured from every half second on seeds 1
+to 12: under 95 units and 126 degrees a second, clear of everything and over 1 from the boat. The
+thud doesn't fire once skipped. **The ring fades in from the press itself** (the spec's "at once"),
+and play begins when the move ends. The boat's wake dies away after the handover
+(`BoatWaterView.left`). `isSkip` (`loadingScreen.ts`) takes `pointerdown` and `keydown` only, made
+after the press that started it; the game ignores the rest of a gesture it never saw begin (e2e). The
+glint and ink must not show once `skipped > 0` or the skip has begun: give `Opening` a getter for them
+as `ring` has.
 
 **Glint and ink.** The column stands on the picture's middle line, right over the ring. Camera, light
 and canal end are in line in plan, so an arc in that vertical plane draws as a straight drop: the
@@ -171,7 +173,8 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
   come-down with re-aim and still-press, `cameraRig` `standAt`/`takeOver`/`pose`, the ring's `fadeIn`
   (`src/view/canalEnd.ts`), `opening.play` off, the start press and loading gate, `__canalBoat`
   `opening`/`comingDown`/`surveyEnd`.
-- **Left:** skipping, once-per-load checks, the start menu, glint, ink trail, ring after the glint,
+- **Built by stage 2:** skipping, once per page load, no trace in the game.
+- **Left:** the start menu, glint, ink trail, ring after the glint,
   studio sheets, the other specs' updates.
 - Beneath it: loading parchment and `look.loadingFade`, the boat's waiting place, the supply canal,
   dry cut, gates, dock light, ring, seal shape and press rules.
@@ -217,15 +220,19 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 
 ## Build notes
 
-- **Order:** skip and once-per-load, then the start menu, glint, ink trail and ring. **No pause for
+- **Order:** the start menu, glint, ink trail and ring. **No pause for
   AC-20** (the owner has judged every part). **The AC-14 studio sheet pause still stands**, and
   AC-15's playtest.
 - The AC-7 test samples every third hull vertex, and rules for the lock, trees and houses; no bridge
   stands at load.
 - **Saved settings override defaults** (`ConfigStore` stores the whole config); removed keys are
   ignored.
-- AC-13: the fingerprint of stage 1 is the same as `adopt-opening`'s (`cmp`). Its unit test, and the
-  same check after a skip, are stage 2's.
+- AC-13: the fingerprint is the same as `adopt-opening`'s (`cmp`) after stages 1 and 2, and
+  `tests/openingTrace.test.ts` plays seeds 1 to 12 through after an opening, whole and skipped. Both
+  use `tests/playRoute.ts`.
+- **e2e failures not from the opening:** "look-and-feel AC-22: contours every 1, 0.75, 0.4" fail on and
+  off on `adopt-opening` too: something that moves crosses one of the points they compare (two
+  pictures without ink differ there).
 - e2e: `e2e/opening.spec.ts` `begin` plays a hurried opening with a 40 s coming down, and
   `setTimeScale` hurries the opening too. It starts with Enter, and finds the start page by the word
   "start", which the start menu keeps ("Start game").
@@ -242,8 +249,8 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 1. **The opening's film** (AC-3, 4, 7, 10, 18, 19, 20, 22; the unit tests of AC-2, 5, 6, 16, 21).
    **Finished**, on `opening-rise`: the rough version the owner judged (2027-01-02), then the one rise
    and the silence of the amended spec, and AC-22's e2e steps.
-2. **Round the opening** (AC-9, 11, 13, and the skip clauses of AC-16 and 21): skipping, once per
-   page load, no trace. Not started.
+2. **Round the opening** (AC-9, 11, 13, 16, 21): skipping, once per page load, no trace.
+   **Finished**, on `opening-skip`.
 3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
@@ -252,8 +259,7 @@ What the next stages need to know:
 
 - `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
   settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
-- **Not built:** skipping (all input is swallowed until the opening ends) and the glint (its time is
-  held empty).
+- **Not built:** the glint (its time is held empty).
 - **Placeholder:** the loading page reads "Press to start" and any press starts
   (`LoadingScreen.waitForStart`). The start menu replaces it.
 - **The owner's answers (2027-01-01 and 02):** keep the thud as it is; one slower rise of 4.25 s,
@@ -265,13 +271,13 @@ What the next stages need to know:
 
 ## Code map
 
-- `src/main.ts` `c7a6dfb08be1` wiring: build, input, aim, opening staging, sound, frame loop, run
+- `src/main.ts` `f7b1bb9f917c` wiring: build, input, aim, opening staging, sound, frame loop, run
 - `src/boot.ts` `17271b6edde8` starts the game after the loading screen is drawn
 - `index.html` `97a1bcd73934` the loading screen, fps, banner, styles
-- `src/core/opening.ts` `55383d9aac44` the opening's clock and boat
-- `src/view/openingCamera.ts` `092bac733ff6` the camera's path
+- `src/core/opening.ts` `1af5d290dce8` the opening's clock and boat
+- `src/view/openingCamera.ts` `6a221ac46442` the camera's path
 - `src/view/comeDown.ts` `dd6ddffa5d69` gameplay view and the come-down
-- `src/ui/loadingScreen.ts` `13c4077cdac8` input gate, start press and fade
+- `src/ui/loadingScreen.ts` `5353617dbd1a` input gate, start press and fade
 - `src/ui/audio.ts` `75f244aa7754` synthesized sound, ambience loops, thud
 - `src/ui/touchInput.ts` `0ad1d900c424` touch aiming, re-aim, presses
 - `src/ui/press.ts` `dd002e37d772` press and release rules
@@ -289,7 +295,7 @@ What the next stages need to know:
 - `src/core/clock.ts` `6810dfda7ea1` frame time caps
 - `src/view/cameraRig.ts` `b369e76be07e` camera limits, posing and following
 - `src/view/boatView.ts` `bc801a51572e` places the boat
-- `src/view/boatWaterView.ts` `0386eda184ed` wake and waterline
+- `src/view/boatWaterView.ts` `b4527bd5a47e` wake and waterline
 - `src/view/cargoBoat.ts` `873dcecf7b08` boat model, bob and rock
 - `src/view/goal.ts` `796e8e270c7c` the dock light
 - `src/view/canalEnd.ts` `26482260d098` the ring
@@ -302,14 +308,16 @@ What the next stages need to know:
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows are redrawn
 - `src/view/surveyGuide.ts` `7414037d47f9` owns the dock light and the ink strokes
 - `src/studio/subjects.ts` `6d9276307a0f` studio subjects
-- `tests/opening.test.ts` `b5d23542871c` clock, boat, length
-- `tests/openingCamera.test.ts` `9b6746e516ca` the path's framing, clearance and speed
+- `tests/opening.test.ts` `301305823941` clock, boat, length
+- `tests/openingCamera.test.ts` `33e2e9745249` the path's framing, clearance and speed
+- `tests/openingTrace.test.ts` `cd66c104e8cf` no trace left in the game
+- `tests/playRoute.ts` `f96fd059643a` the scripted play the fingerprint dumps
 - `tests/comeDown.test.ts` `a429cc5e76bc` the come-down
 - `tests/audio.test.ts` `221743f36ba7` sound engine tests
-- `tests/loadingScreen.test.ts` `256f5aa4ca93` input gate and start press
+- `tests/loadingScreen.test.ts` `cbd27c9fff0c` input gate and start press
 - `tests/panel.test.ts` `d66fbc94a880` every setting needs a control
 - `e2e/loading.spec.ts` `5fc9dfad39ff` loading screen tests
-- `e2e/opening.spec.ts` `754423998a51` the opening in the browser: AC-22
+- `e2e/opening.spec.ts` `671165c98320` the opening in the browser: AC-9, 11, 22
 - `specs/systems/audio.md` `123a122f223b` the sound spec it changes
 - `specs/systems/look-and-feel.md` `1aab7319fac8` the loading screen spec it changes
 - `specs/systems/survey.md` `0c18249f9e48` the survey spec it changes

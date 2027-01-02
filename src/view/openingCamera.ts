@@ -95,16 +95,20 @@ export class OpeningCamera {
     return this.forShape(aspect).stage;
   }
 
-  /** The camera `t` seconds into the opening. */
-  shotAt(t: number, aspect: number): Shot {
+  /** The camera `t` seconds into the opening, brought this share of the way to its end by a skip. */
+  shotAt(t: number, aspect: number, skipped = 0): Shot {
+    return this.shot(mix(this.framingAt(t, aspect), this.forShape(aspect).closing, skipped));
+  }
+
+  private framingAt(t: number, aspect: number): Framing {
     const b = openingBeats(this.cfg.opening);
-    if (t <= b.rise) return this.shot(this.first(aspect));
+    if (t <= b.rise) return this.first(aspect);
     const { closing } = this.forShape(aspect);
-    if (t >= b.up) return this.shot(closing);
+    if (t >= b.up) return closing;
     const u = (t - b.rise) / (b.up - b.rise);
     const middle = this.middle();
     const rising = mix(this.first(aspect), middle, ease(u / OVER_GATES_BY));
-    return this.shot(onward(rising, middle, closing, ease((u - ONWARD_FROM) / (1 - ONWARD_FROM))));
+    return onward(rising, middle, closing, ease((u - ONWARD_FROM) / (1 - ONWARD_FROM)));
   }
 
   /** What depends on the picture's shape, worked out again only when something it uses changes. */

@@ -752,7 +752,7 @@ function playOpening(dt: number): boolean {
   const { clock, film, started, ended } = opening;
   if (started) clock.update(dt);
   const { done } = clock;
-  const { eye, look } = film.shotAt(clock.time, rig.camera.aspect);
+  const { eye, look } = film.shotAt(clock.time, rig.camera.aspect, clock.skipped);
   world.staged = done ? null : clock.boat;
   if (done) {
     // The player has the camera from just where it stands.
@@ -881,14 +881,15 @@ export function run(loading: LoadingScreen): void {
         loading.fade(cfg.look.loadingFade);
         return;
       }
-      loading.waitForStart(
-        () => {
+      loading.waitForStart({
+        begin: () => {
           audio.start();
           playing.started = true;
           loading.fade(cfg.look.loadingFade);
         },
-        () => audio.start(),
-      );
+        wake: () => audio.start(),
+        skip: () => playing.clock.skip(),
+      });
     });
   });
 }

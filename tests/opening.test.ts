@@ -104,6 +104,73 @@ describe('opening AC-18: how long it lasts', () => {
   });
 });
 
+describe('opening AC-9: skipping', () => {
+  /** An opening skipped at `at`, and every frame of it from then on. */
+  const skip = (at: number) => {
+    const thuds: number[] = [];
+    const opening = new Opening(cloneConfig(DEFAULT_CONFIG), () => LAPTOP, {
+      onBump: () => thuds.push(opening.time),
+    });
+    while (opening.time < at) opening.update(STEP);
+    const from = opening.time;
+    const before = opening.boat;
+    opening.skip();
+    const frames = [{ t: opening.time, ...opening.boat, ring: opening.ring }];
+    while (!opening.done) {
+      opening.update(STEP);
+      frames.push({ t: opening.time, ...opening.boat, ring: opening.ring });
+    }
+    return { opening, frames, thuds, before, from, took: opening.time - from };
+  };
+  const { touch, land, lit } = openingBeats(DEFAULT_CONFIG.opening);
+  const TIMES = Array.from({ length: 48 }, (_, i) => i * 0.25);
+
+  it('ends it within about a second, whenever it comes', () => {
+    for (const at of TIMES) {
+      const { took } = skip(at);
+      expect(took).toBeLessThan(1.1);
+      if (at < land) expect(took).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('eases the boat to its place with no jump, and never into the gates', () => {
+    for (const at of TIMES) {
+      const { frames, before } = skip(at);
+      expect(frames[0]!.bow).toBe(before.bow);
+      expect(frames[0]!.rock).toBe(before.rock);
+      const end = frames[frames.length - 1]!;
+      expect(end.bow).toBeCloseTo(LOCK_BOW, 9);
+      expect(end.rock).toBeCloseTo(0, 9);
+      expect(Math.max(...frames.map((f) => f.bow))).toBeLessThanOrEqual(GATE_FACE);
+      const speeds = frames.slice(1).map((f, i) => (f.bow - frames[i]!.bow) / STEP);
+      for (let i = 1; i < speeds.length; i++)
+        expect(Math.abs(speeds[i]! - speeds[i - 1]!)).toBeLessThan(2.5);
+    }
+  });
+
+  it('AC-16: makes no thud if it comes before the bump, and no second one after it', () => {
+    for (const at of TIMES) {
+      const { thuds, from } = skip(at);
+      expect(thuds).toHaveLength(from >= touch ? 1 : 0);
+    }
+  });
+
+  it('shows the ring at once', () => {
+    for (const at of TIMES) expect(skip(at).frames.every((f) => f.ring)).toBe(true);
+  });
+
+  it('comes once: another press does not start it over', () => {
+    const opening = new Opening(cloneConfig(DEFAULT_CONFIG), () => LAPTOP);
+    opening.skip();
+    for (let t = 0; t < 1.05; t += STEP) {
+      opening.update(STEP);
+      if (!opening.done) opening.skip();
+    }
+    expect(opening.done).toBe(true);
+    expect(opening.time).toBeLessThan(lit);
+  });
+});
+
 describe('opening: the ring and the clock', () => {
   it('shows the ring only from when the glint lands', () => {
     const { frames, beats } = play();
@@ -185,5 +252,27 @@ describe('opening: the boat as it is drawn', () => {
     expect(wakes[25]).toBe(1);
     expect(wakes[wakes.length - 1]).toBe(0);
     expect(game.lockRun.trail.strength).toBe(0);
+  });
+
+  it('AC-9: after a skip its wake dies away as play begins, and does not vanish', () => {
+    const { game, cfg } = makeGame();
+    const opening = new Opening(cfg, () => LAPTOP);
+    const view = new BoatWaterView(game, () => (opening.done ? null : opening.boat));
+    const step = (): number => {
+      opening.update(STEP);
+      view.update(frame({ cfg, dt: STEP, time: opening.time }));
+      return view.wake;
+    };
+    while (opening.time < 2.5) step();
+    opening.skip();
+    let was = step();
+    expect(was).toBe(1);
+    for (let i = 0; i < 60 * 12; i++) {
+      const now = step();
+      expect(now).toBeLessThanOrEqual(was);
+      expect(was - now).toBeLessThan(0.1);
+      was = now;
+    }
+    expect(was).toBe(0);
   });
 });

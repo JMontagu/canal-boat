@@ -268,6 +268,6 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
 - The game now opens with a short film: a laden boat comes in to the shut lock and bumps its gates
   with a soft thud, and the camera makes one slow rise over the dry cut to show the hill and the
   dock's light beyond. It comes down to the land as you start your first survey. The usual sounds
-  start as play begins. New settings: the `opening` group; `opening.play` turns it off.
+  start as play begins. Any press, tap or key skips it. New settings: the `opening` group; `opening.play` turns it off.
 
   ![The wide view at the end of the opening](docs/changelog/opening-wide-view.jpg)

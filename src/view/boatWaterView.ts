@@ -1,3 +1,4 @@
+import { LOCK_BOW } from '../core/boat';
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
 import type { Pt } from '../core/heightmap';
@@ -35,7 +36,7 @@ export class BoatWaterView implements View {
   }
 
   update({ cfg, time, dt }: Frame): void {
-    const staged = this.staged();
+    const staged = this.staged() ?? this.left();
     if (staged) {
       this.stage(staged, cfg, time, dt);
       return;
@@ -64,6 +65,12 @@ export class BoatWaterView implements View {
       },
       cfg,
     );
+  }
+
+  /** The boat at rest where the opening left it, while the last of its wake there dies away. */
+  private left(): StagedBoat | null {
+    if (this.trail.strength <= 0 || this.game.lockRun.profile()) return null;
+    return { bow: LOCK_BOW, rock: 0, moving: false };
   }
 
   /** Before the weir is ever opened: on the supply canal, whose stone banks show no swells. */

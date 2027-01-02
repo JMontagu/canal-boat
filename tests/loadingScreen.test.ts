@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InputGate, StartPress } from '../src/ui/loadingScreen';
+import { InputGate, isSkip, StartPress } from '../src/ui/loadingScreen';
 
 const key = (type: string, timeStamp: number, code = 'Space', repeat = false) => ({
   type,
@@ -61,5 +61,21 @@ describe('opening AC-1: the press that starts the game', () => {
     press.starts({ type: 'pointerdown', timeStamp: 1 });
     press.starts({ type: 'pointercancel', timeStamp: 2 });
     expect(press.starts({ type: 'pointerup', timeStamp: 3 })).toBe(false);
+  });
+});
+
+describe('opening AC-9: the press that skips', () => {
+  it('is any press, tap or key made after the one that started it', () => {
+    for (const code of ['Space', 'KeyA', 'Escape', 'ArrowLeft'])
+      expect(isSkip(key('keydown', 11, code), 10)).toBe(true);
+    expect(isSkip({ type: 'pointerdown', timeStamp: 11 }, 10)).toBe(true);
+  });
+
+  it('is not the rest of the press that started it, nor moving the mouse or scrolling', () => {
+    for (const type of ['pointerup', 'touchend', 'mouseup', 'click', 'pointermove', 'wheel'])
+      expect(isSkip({ type, timeStamp: 11 }, 10)).toBe(false);
+    expect(isSkip(key('keyup', 11, 'Enter'), 10)).toBe(false);
+    expect(isSkip(key('keydown', 11, 'Enter', true), 10)).toBe(false);
+    expect(isSkip({ type: 'pointerdown', timeStamp: 9 }, 10)).toBe(false);
   });
 });
