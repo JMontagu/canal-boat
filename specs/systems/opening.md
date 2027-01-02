@@ -1,7 +1,7 @@
 ---
 id: opening
 title: Opening
-status: adopted
+status: built
 owner:
 updated: 2027-01-02
 code:
@@ -240,8 +240,8 @@ The build updates these specs in the same change:
       play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; `tests/openingTrace.test.ts`)
 - [x] AC-14: The owner approves the studio sheets of the start menu, at rest, pressed and released, on a laptop
       and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`; approved 2027-01-02, `docs/studio/start-menu.jpg` and `docs/studio/glint.jpg`)
-- [ ] AC-15: The owner approves the opening in the game against the storyboard, on a laptop and on an
-      iPhone, where it runs smoothly. (check: manual, the owner's playtest)
+- [x] AC-15: The owner approves the opening in the game against the storyboard, on a laptop and on an
+      iPhone, where it runs smoothly. (check: manual, the owner's playtest, approved 2027-01-02)
 - [x] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
       before then. The boat then rocks slowly, the rock dying away with no jump into its usual bob, and
       no part of it touches the lock walls or lining. (check: `tests/opening.test.ts`, `tests/audio.test.ts`)
@@ -422,6 +422,7 @@ page loads; `opening.comeDown` applies at once. None changes anything in the wor
   when held, and has a heavier border with keyboard focus. This replaces a raised, rounded button.
 - 2027-01-02: Requested, from the playtest. On wide screens the first view turns 6 degrees further left,
   so that more of the canal and lock shows. Narrow screens are unchanged.
+- 2027-01-02: The owner approved the opening in the game after their playtest.
 
 ## Open questions
 
