@@ -231,8 +231,8 @@ The build updates these specs in the same change:
       has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
 - [x] AC-13: After the opening, played out or skipped, the game is in the same state as if it had never played: seeds 1 to 12
       play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; `tests/openingTrace.test.ts`)
-- [ ] AC-14: The owner approves the studio sheets of the start menu, at rest and pressed, on a laptop
-      and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`)
+- [x] AC-14: The owner approves the studio sheets of the start menu, at rest and pressed, on a laptop
+      and a phone, and of the glint with its ink trail, before they go into the game. (check: manual, `npm run studio:sheet`; the owner approved both, 2027-01-02: `docs/studio/start-menu.jpg`, `docs/studio/glint.jpg`)
 - [ ] AC-15: The owner approves the opening in the game against the storyboard, on a laptop and on an
       iPhone, where it runs smoothly. (check: manual, the owner's playtest)
 - [x] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
@@ -401,6 +401,8 @@ page loads; `opening.comeDown` applies at once. None changes anything in the wor
   and `opening.creakDelay`. Recorded sounds are a later spec of their own.
 - 2027-01-02: On an upright phone the first view starts nearer the water and turns in a little further,
   as built. That the boat may leave the picture for a moment half way up the rise is accepted.
+- 2027-01-02: On a skip the ring starts to fade in from the press itself, so a skip takes a second in
+  all. Chosen over waiting for the camera to arrive.
 
 ## Open questions
 

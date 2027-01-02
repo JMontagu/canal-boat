@@ -251,9 +251,8 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
    and the silence of the amended spec, and AC-22's e2e steps.
 2. **Round the opening** (AC-9, 11, 13, 16, 21): skipping, once per page load, no trace.
    **Finished**, on `opening-skip`.
-3. **Studio looks** (AC-14): start menu, glint and ink trail. **Built on `opening-looks`, waiting for
-   the owner's approval** of the sheets (`STUDIO=start-menu,glint npm run studio:sheet`). Once
-   approved: commit them to `docs/studio/`, tick AC-14, open the PR.
+3. **Studio looks** (AC-14): start menu, glint and ink trail. **Finished**, on `opening-looks`; the
+   owner approved both sheets (2027-01-02), now in `docs/studio/`.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
 
