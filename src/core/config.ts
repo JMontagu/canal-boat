@@ -283,6 +283,8 @@ export interface Config {
     /** The stillness before the glint leaves the light, and how long it takes to land. */
     glintDelay: number;
     glintTime: number;
+    /** How long the glint's trail of survey ink is. 0 is none. */
+    inkLength: number;
     /** How long the ring takes to fade in this once. */
     ringFade: number;
     /** How long the camera takes to come down to the gameplay view on the first survey. */
@@ -454,6 +456,7 @@ export const DEFAULT_CONFIG: Config = {
     endTilt: 25,
     glintDelay: 0.5,
     glintTime: 2,
+    inkLength: 8,
     ringFade: 1,
     comeDown: 2.5,
   },

@@ -191,6 +191,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('opening', 'endTilt', 'Closing view: tilt down (degrees)', 10, 40, 0.5),
   r('opening', 'glintDelay', 'Stillness before the glint (s)', 0, 3, 0.1),
   r('opening', 'glintTime', 'Glint comes down over (s)', 0.5, 5, 0.1),
+  r('opening', 'inkLength', 'Ink trail length', 0, 16, 0.5),
   r('opening', 'ringFade', 'Ring fades in over (s)', 0.1, 4, 0.1),
   r('opening', 'comeDown', 'Comes down to the game over (s)', 0, 8, 0.1),
   r('nature', 'treeDensity', 'Tree density (new map)', 0, 3, 0.1),

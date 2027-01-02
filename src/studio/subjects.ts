@@ -30,6 +30,7 @@ import { wakeScene } from './wake';
 import { bridgeBeatsScene, bridgePaperScene, bridgeScene } from './bridges';
 import { flatSite } from './flatSite';
 import { sheetScene } from './sheet';
+import { glintOverlay, glintScene, menuOverlay, menuScene } from './opening';
 import { canalEndScene, sealScene } from './survey';
 import { flowersScene, groundScene, skyScene, treesScene, waterScene } from './land';
 import type { StudioCamera } from './stage';
@@ -403,6 +404,27 @@ export const SUBJECTS: readonly StudioSubject[] = [
       'crossed spade and pick. Released, it keeps the stamp and sinks into the dirt, leaving its ' +
       `print until the diggers reach it. ${DEFAULT_CONFIG.survey.sealSize} units across.`,
     build: sealScene,
+  },
+  {
+    id: 'start-menu',
+    title: 'The start menu',
+    notes:
+      'What the loading page becomes once the game is ready. The button and the wax seal are one ' +
+      'control: pressing either sinks the button and prints the survey’s crossed spade and pick ' +
+      'in the wax; sliding off undoes both. The same size on every screen.',
+    build: menuScene,
+    overlay: menuOverlay,
+  },
+  {
+    id: 'glint',
+    title: 'The glint and its ink trail',
+    notes:
+      'On the game’s own map, from the opening’s closing view. One spark of the light’s gold ' +
+      'swings out to the side and over the hill, comes down along the canal’s line trailing ' +
+      `${DEFAULT_CONFIG.opening.inkLength} units of survey ink, and becomes the ring as the ink ` +
+      'fades. In the two whole-way tiles every spark is the same one, at different moments.',
+    build: glintScene,
+    overlay: glintOverlay,
   },
   {
     id: 'reach-wash',
