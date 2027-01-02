@@ -676,6 +676,8 @@ window.__canalBoat = {
     touchHeld: touch.held,
     ringDown: ring.down,
     seal: game.sealPoint !== null,
+    /** Where the line being laid out ends, or null with none. */
+    surveyEnd: game.survey?.points.at(-1) ?? null,
     touchAimed: touch.aimed,
     camera: { distance: rig.distance, azimuth: rig.azimuth, x: rig.target.x, z: rig.target.z },
     /** The camera is coming down to the gameplay view by itself. */
@@ -824,13 +826,13 @@ function advance(elapsed: number, draw = true): void {
   ring.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   imprint.update({ dt, time, gameTime: game.time, cfg, contourAlpha: alpha });
   undoButton.update(Math.min(Math.max(0, elapsed), MAX_FRAME), undoLook(game), cfg);
-  if (opening) audio.setOpening(opening.clock.sound);
-  else
-    audio.setCanal(
-      game.lockRun.water.state === 'filling',
-      game.lockRun.water.state === 'full',
-      game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
-    );
+  // The opening has no sound but the thud until play begins.
+  audio.setAmbience(!opening);
+  audio.setCanal(
+    game.lockRun.water.state === 'filling',
+    game.lockRun.water.state === 'full',
+    game.lockRun.water.isOpen && game.lockRun.boat.moving && game.lockRun.boat.alpha > 0.5,
+  );
   sky.position.copy(rig.camera.position);
   if (!draw) return;
   scene.updateMatrixWorld();
@@ -881,8 +883,6 @@ export function run(loading: LoadingScreen): void {
       }
       loading.waitForStart(
         () => {
-          // What is heard first is worked out before the sound wakes, so that no wind comes with it.
-          audio.setOpening(playing.clock.sound);
           audio.start();
           playing.started = true;
           loading.fade(cfg.look.loadingFade);

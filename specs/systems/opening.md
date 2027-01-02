@@ -204,28 +204,27 @@ The build updates these specs in the same change:
 - [ ] AC-2: When the start menu starts to fade, no boat, ring or undo scrap shows, and no sky,
       horizon or dock light is in the picture, on seeds 1 to 12, on a laptop and a phone held
       upright. (check: unit test of the first shot's view; QA playthrough screenshot)
-- [ ] AC-3: The boat enters from outside the picture, moves along the middle of the supply canal,
+- [x] AC-3: The boat enters from outside the picture, moves along the middle of the supply canal,
       slows gently, touches the gates once without passing into them, drifts back about
-      `opening.recoil`, and eases to rest exactly where it waits for the weir, without touching again. It makes no sound but the thud. (check: unit
-      test on seeds 1 to 12)
-- [ ] AC-4: The camera rises, tilts up and swings round with no jump in place or direction from one frame to the
-      next, the handover to the player included. (check: unit test)
+      `opening.recoil`, and eases to rest exactly where it waits for the weir, without touching again. It makes no sound but the thud. (check: `tests/opening.test.ts`, `tests/openingCamera.test.ts` on seeds 1 to 12)
+- [x] AC-4: The camera rises, tilts up and swings round with no jump in place or direction from one frame to the
+      next, the handover to the player included. (check: `tests/openingCamera.test.ts`)
 - [ ] AC-5: The end of the dry cut comes into the picture before the dock's light does. (check: unit
       test on seeds 1 to 12; QA playthrough screenshot)
 - [ ] AC-6: The whole of the boat, the ring and the dock's column of light is in the closing view, the
       column straight above the ring to within a tenth of the picture's width, on a laptop and on a phone held upright. Land and trees hide no more than
       the lowest fifth of the column. All on seeds 1 to 12. (check: unit test; QA playthrough
       screenshots)
-- [ ] AC-7: The camera never goes inside the ground, a tree, a building, a bridge, the lock or the
-      boat, and never comes within 1 of any part of the boat, on seeds 1 to 12. (check: unit test)
+- [x] AC-7: The camera never goes inside the ground, a tree, a building, a bridge, the lock or the
+      boat, and never comes within 1 of any part of the boat, on seeds 1 to 12. (check: `tests/openingCamera.test.ts` on seeds 1 to 12)
 - [ ] AC-8: The glint leaves the dock's light `opening.glintDelay` seconds after the camera and the boat have stopped (the boat may still be rocking) and
       lands on the canal's end, passing through no land or tree, and the ring then fades in there. A survey can start from then on and not
       before. (check: unit test on seeds 1 to 12)
 - [ ] AC-9: During the opening any press, tap or key skips to the closing view within about a second,
       with no cut, and does nothing else, then or later: it works no weir, starts no survey and moves
       no camera. (check: unit test; e2e step)
-- [ ] AC-10: The first time the survey is turned on, the camera comes down to the gameplay view, without
-      a jump, and ends exactly where the game starts with `opening.play` off. It happens once, and not if the player has moved the camera or opened the weir. (check: unit test)
+- [x] AC-10: The first time the survey is turned on, the camera comes down to the gameplay view, without
+      a jump, and ends exactly where the game starts with `opening.play` off. It happens once, and not if the player has moved the camera or opened the weir. (check: `tests/comeDown.test.ts`)
 - [ ] AC-11: The opening plays at every page load, and not when a map is regenerated. (check: e2e step)
 - [ ] AC-12: The start menu's only words are "Start game", and no words or overlay show from when it
       has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
@@ -242,20 +241,20 @@ The build updates these specs in the same change:
       `opening.inkLength` long, ending at the canal's end. It has gone once the ring has faded in, never
       shows if the opening is skipped, and starts no survey and adds nothing to undo. (check: unit test on
       seeds 1 to 12; QA playthrough screenshot)
-- [ ] AC-18: At the default settings the opening lasts between 11.75 and 12.75 seconds, the same on a laptop
-      and on a phone held upright, from the start menu's press to the ring having faded in, on seeds 1 to 12. (check: unit test)
-- [ ] AC-19: The camera is still until the thud, then makes one unbroken rise to the closing view, and is
+- [x] AC-18: At the default settings the opening lasts between 11.75 and 12.75 seconds, the same on a laptop
+      and on a phone held upright, from the start menu's press to the ring having faded in, on seeds 1 to 12. (check: `tests/opening.test.ts`; no beat depends on the map or the screen)
+- [x] AC-19: The camera is still until the thud, then makes one unbroken rise to the closing view, and is
       still from beat 7 until the player acts. Its speed changes smoothly, climbing to a single peak and
       falling to rest, with no slowing in between. The dry cut is in the picture for at least 3.5 seconds
-      of the rise, on seeds 1 to 12. (check: unit test)
-- [ ] AC-20: The owner approves the rhythm of a rough moving version, on a laptop and a phone held
+      of the rise, on seeds 1 to 12. (check: `tests/openingCamera.test.ts` on seeds 1 to 12)
+- [x] AC-20: The owner approves the rhythm of a rough moving version, on a laptop and a phone held
       upright, before the glint, the ink trail, the start menu or any polish is built. (check: manual,
       the owner played it in the game and judged every part, 2027-01-02; no further pause)
 - [ ] AC-21: From the start menu's press until play begins, the thud is the only sound: no water,
       creak or wind. The game's usual sounds start once play begins, after a skip too. (check: unit test)
-- [ ] AC-22: While the camera comes down, the player can aim, place, approve and cancel the survey line, by mouse
+- [x] AC-22: While the camera comes down, the player can aim, place, approve and cancel the survey line, by mouse
       and by touch, and none of these stops the camera. The line being aimed stays under the cursor or finger, still or moving, and a press
-      on the ring or seal with a still cursor or finger always counts. After an approval the camera follows the crew only once it has settled. (check: unit test; e2e step)
+      on the ring or seal with a still cursor or finger always counts. After an approval the camera follows the crew only once it has settled. (check: `tests/comeDown.test.ts`, `tests/press.test.ts`, `tests/touchInput.test.ts`; `e2e/opening.spec.ts`)
 
 ## Tuning
 

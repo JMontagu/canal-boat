@@ -10,7 +10,7 @@ import { BOAT_SINK, CargoBoat } from '../src/view/cargoBoat';
 import { BEAM_HEIGHT, BEAM_RADIUS } from '../src/view/goal';
 import { OpeningCamera } from '../src/view/openingCamera';
 import { treeHeight } from '../src/view/trees';
-import { sharedMap } from './helpers';
+import { makeGame, sharedMap } from './helpers';
 
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 /** A laptop, and a phone held upright in a browser and with the page full screen. */
@@ -142,7 +142,7 @@ describe.each(SEEDS)('the opening on seed %i', (seed) => {
     }
   });
 
-  it('opening AC-3: the boat comes into the picture when its time comes, after the creaks', () => {
+  it('opening AC-3: the boat comes into the picture when its time comes', () => {
     for (const aspect of VIEWS) {
       const { map, opening, beats, at } = played(seed, aspect);
       let seen = Infinity;
@@ -153,7 +153,6 @@ describe.each(SEEDS)('the opening on seed %i', (seed) => {
       }
       expect(seen).toBeGreaterThan(beats.enter - STEP * 1.5);
       expect(seen).toBeLessThan(beats.enter + 0.35);
-      expect(beats.creak).toBeLessThan(seen);
     }
   });
 
@@ -173,7 +172,7 @@ describe.each(SEEDS)('the opening on seed %i', (seed) => {
         for (let h = 0; h <= BEAM_HEIGHT && light === Infinity; h += 2)
           if (inPicture(camera, column(map, h))) light = t;
       }
-      expect(cut).toBeLessThan(beats.mid + STEP);
+      expect(cut).toBeLessThan(beats.up);
       expect(light).toBeGreaterThan(cut + 0.3);
     }
   });
@@ -294,25 +293,52 @@ describe('the opening camera', () => {
       }
   });
 
-  it('opening AC-19: is still, rises, nearly stops, sweeps back and up, and is still', () => {
-    for (const aspect of VIEWS) {
-      const { film, beats } = played(7, aspect);
-      const speed = (t: number): number =>
-        film.shotAt(t + STEP, aspect).eye.distanceTo(film.shotAt(t, aspect).eye) / STEP;
-      for (let t = 0; t < beats.touch; t += STEP) expect(speed(t)).toBe(0);
-      const peak = (a: number, b: number): number => {
-        let most = 0;
-        for (let t = a; t < b; t += STEP) most = Math.max(most, speed(t));
-        return most;
-      };
-      const [up, back] = [peak(beats.rise, beats.mid), peak(beats.mid, beats.up)];
-      expect(up).toBeGreaterThan(4);
-      // The second is the one big sweep, and they nearly stop between.
-      expect(back).toBeGreaterThan(up * 2);
-      expect(speed(beats.mid - STEP / 2)).toBeLessThan(0.1 * up);
-      for (let t = beats.up; t < beats.lit + 5; t += STEP) expect(speed(t)).toBeLessThan(1e-9);
-      for (let t = 0; t < beats.lit; t += STEP)
-        expect(Math.abs(speed(t + STEP) - speed(t))).toBeLessThan(0.05 * back);
+  it('opening AC-19: is still, makes one unbroken rise with a single peak, and is still', () => {
+    for (const seed of SEEDS)
+      for (const aspect of VIEWS) {
+        const { film, beats } = played(seed, aspect);
+        const speed = (t: number): number =>
+          film.shotAt(t + STEP, aspect).eye.distanceTo(film.shotAt(t, aspect).eye) / STEP;
+        for (let t = 0; t < beats.touch; t += STEP) expect(speed(t)).toBe(0);
+        const speeds: number[] = [];
+        for (let t = beats.rise; t < beats.up; t += STEP) speeds.push(speed(t));
+        const peak = speeds.indexOf(Math.max(...speeds));
+        expect(speeds[peak]).toBeGreaterThan(15);
+        expect(speeds[peak]).toBeLessThan(21);
+        for (let i = 1; i < speeds.length; i++) {
+          // Climbing to the peak and falling from it, never the other way.
+          const change = speeds[i]! - speeds[i - 1]!;
+          expect(i <= peak ? change : -change).toBeGreaterThan(-1e-6);
+          expect(Math.abs(change)).toBeLessThan(0.05 * speeds[peak]!);
+        }
+        expect(speeds[0]).toBeLessThan(0.05 * speeds[peak]!);
+        expect(speeds[speeds.length - 1]).toBeLessThan(0.05 * speeds[peak]!);
+        for (let t = beats.up; t < beats.lit + 5; t += STEP) expect(speed(t)).toBeLessThan(1e-9);
+      }
+  });
+
+  it('opening AC-19: the dry cut is in the picture for at least 3.5 seconds of the rise', () => {
+    for (const seed of SEEDS) {
+      // The ground as it is dug: the sloped end of the cut, which faces the camera.
+      const { hm } = makeGame(seed).game.site;
+      for (const aspect of VIEWS) {
+        const { map, beats, at } = played(seed, aspect);
+        for (const s of [8, 8.5]) {
+          const bed = place(map, s);
+          bed.y = hm.surfaceAt(bed.x, bed.z);
+          expect(bed.y).toBeLessThan(map.H - 0.1);
+          let seen = 0;
+          for (let t = beats.rise; t < beats.up; t += STEP) {
+            const camera = at(t);
+            // Seen over the gates: the line to it clears their top rail.
+            const from = camera.position;
+            const f = (2.05 - sOf(map, from)) / (s - sOf(map, from));
+            const over = from.y + (bed.y - from.y) * f > map.H + 0.56;
+            if (over && inPicture(camera, bed)) seen += STEP;
+          }
+          expect(seen, `${s} along on seed ${seed} at ${aspect}`).toBeGreaterThan(3.5);
+        }
+      }
     }
   });
 });

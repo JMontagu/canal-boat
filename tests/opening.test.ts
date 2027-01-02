@@ -20,7 +20,7 @@ function play(stage = LAPTOP, tweak: (c: (typeof DEFAULT_CONFIG)['opening']) => 
   const opening = new Opening(cfg, () => stage, { onBump: () => thuds.push(opening.time) });
   const frames = [];
   for (let i = 0; i < 60 * 40 && !opening.done; i++) {
-    frames.push({ t: opening.time, ...opening.boat, ...opening.sound, ring: opening.ring });
+    frames.push({ t: opening.time, ...opening.boat, ring: opening.ring });
     opening.update(STEP);
   }
   return { opening, frames, thuds, beats: openingBeats(cfg.opening) };
@@ -89,34 +89,18 @@ describe('opening AC-16: the bump', () => {
 });
 
 describe('opening AC-18: how long it lasts', () => {
-  it('takes about 11 seconds, the same on a laptop and an upright phone', () => {
+  it('takes about 12 and a quarter seconds, the same on a laptop and an upright phone', () => {
     const laptop = play(LAPTOP).opening.time;
-    expect(laptop).toBeGreaterThan(10.5);
-    expect(laptop).toBeLessThan(11.5);
+    expect(laptop).toBeGreaterThan(11.75);
+    expect(laptop).toBeLessThan(12.75);
     expect(play(PHONE).opening.time).toBe(laptop);
   });
 
   it('waits for the boat as well as the camera before the glint', () => {
     const cfg = cloneConfig(DEFAULT_CONFIG).opening;
-    cfg.floatUp = cfg.floatBack = 0.5;
+    cfg.rise = 1;
     const beats = openingBeats(cfg);
     expect(beats.glint).toBeCloseTo(beats.rest + cfg.glintDelay);
-  });
-});
-
-describe('opening AC-21: the sound comes in layers', () => {
-  it('has water from the start, creaks from creakDelay, and wind only after the thud', () => {
-    const { frames, beats } = play();
-    for (const f of frames) {
-      expect(f.water, `water at ${f.t}`).toBe(f.t < beats.land);
-      if (f.t < 0.8 - 1e-6) expect(f.creaking).toBe(false);
-      if (f.t < beats.touch) expect(f.wind).toBe(false);
-      if (f.t >= beats.mid) expect(f.wind).toBe(true);
-    }
-    const first = frames.find((f) => f.creaking)!;
-    expect(first.t).toBeCloseTo(0.8, 1);
-    expect(first.t).toBeLessThan(beats.enter);
-    expect(first.bow).toBeLessThan(LAPTOP.entry);
   });
 });
 

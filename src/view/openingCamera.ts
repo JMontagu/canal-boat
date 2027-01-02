@@ -8,8 +8,15 @@ import { ease, GATE_FACE, openingBeats, type OpeningStage } from '../core/openin
 import { waterHalf } from '../core/waterArea';
 import { FIELD_OF_VIEW } from './cameraRig';
 
-/** How far down the camera looks as it pauses over the gates, in degrees: on the dry cut. */
+/** How far down the camera looks as it passes over the gates, in degrees: on the dry cut. */
 const MID_TILT = 30;
+/**
+ * The rise is two moves run together, each a share of its time: to the point over the gates, done by
+ * the first of these, and on from there to the closing view, begun at the second. They overlap by
+ * enough that the camera never slows between them.
+ */
+const OVER_GATES_BY = 0.65;
+const ONWARD_FROM = 0.25;
 /**
  * How near the picture's edge the hull may come in the closing view, of half its width: the rudder
  * hangs out behind it.
@@ -59,6 +66,15 @@ const mix = (a: Framing, b: Framing, u: number): Framing => ({
   tilt: a.tilt + (b.tilt - a.tilt) * u,
 });
 
+/** `at`, carried on by `u` of the way from `a` to `b`. */
+const onward = (at: Framing, a: Framing, b: Framing, u: number): Framing => ({
+  s: at.s + (b.s - a.s) * u,
+  d: at.d + (b.d - a.d) * u,
+  h: at.h + (b.h - a.h) * u,
+  turn: at.turn + (b.turn - a.turn) * u,
+  tilt: at.tilt + (b.tilt - a.tilt) * u,
+});
+
 /**
  * The opening's camera: one unbroken move from a close view of the shut lock, up over its gates to
  * the dry cut, and back and round to where the dock's light stands straight beyond the canal's end,
@@ -83,12 +99,12 @@ export class OpeningCamera {
   shotAt(t: number, aspect: number): Shot {
     const b = openingBeats(this.cfg.opening);
     if (t <= b.rise) return this.shot(this.first(aspect));
-    if (t <= b.mid)
-      return this.shot(
-        mix(this.first(aspect), this.middle(), ease((t - b.rise) / (b.mid - b.rise))),
-      );
     const { closing } = this.forShape(aspect);
-    return this.shot(mix(this.middle(), closing, ease((t - b.mid) / (b.up - b.mid))));
+    if (t >= b.up) return this.shot(closing);
+    const u = (t - b.rise) / (b.up - b.rise);
+    const middle = this.middle();
+    const rising = mix(this.first(aspect), middle, ease(u / OVER_GATES_BY));
+    return this.shot(onward(rising, middle, closing, ease((u - ONWARD_FROM) / (1 - ONWARD_FROM))));
   }
 
   /** What depends on the picture's shape, worked out again only when something it uses changes. */

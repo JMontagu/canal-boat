@@ -28,7 +28,10 @@ class FakeNode {
   loop = false;
   playbackRate = new FakeParam();
   started: number[] = [];
+  /** What it is connected to. */
+  to: unknown[] = [];
   connect<T>(n: T): T {
+    this.to.push(n);
     return n;
   }
   start(at = 0): void {
@@ -177,35 +180,53 @@ describe('AudioEngine clearing sounds', () => {
 });
 
 describe('opening: its sounds', () => {
-  const nodes = () => engine as unknown as Record<'lapGain' | 'boatGain' | 'windGate', FakeNode>;
-  const creaks = (mark: number) =>
-    since(mark).filter((m) => m.kind === 'osc' && m.node.type === 'sawtooth').length;
+  const ambience = () => (engine as unknown as { ambience: FakeNode }).ambience;
+  const master = () => (engine as unknown as { master: FakeNode }).master;
+  /** Every gain that `from`'s sound passes through on its way out, by every route. */
+  const routes = (from: FakeNode): FakeNode[][] =>
+    from.to.length === 0
+      ? [[from]]
+      : from.to.flatMap((n) =>
+          n instanceof FakeNode ? routes(n).map((route) => [from, ...route]) : [],
+        );
 
-  it('AC-21: has water alone, then creaks over it, then the wind', () => {
-    const quiet = { water: true, creaking: false, wind: false };
+  it('AC-21: every sound that goes on by itself is shut off until play begins', () => {
+    engine = new AudioEngine();
     const mark = ctx.all.length;
-    engine.setOpening(quiet);
-    expect(nodes().lapGain.gain.value).toBeGreaterThan(0);
-    expect(nodes().windGate.gain.value).toBe(0);
-    expect(creaks(mark)).toBe(0);
-    // The first creak comes as soon as it is due.
-    engine.setOpening({ ...quiet, creaking: true });
-    expect(creaks(mark)).toBe(1);
-    engine.setOpening({ water: true, creaking: false, wind: true });
-    expect(nodes().windGate.gain.value).toBe(1);
-    expect(nodes().boatGain.gain.value).toBe(0);
-    engine.setOpening({ water: false, creaking: false, wind: true });
-    expect(nodes().lapGain.gain.value).toBe(0);
+    engine.setAmbience(false);
+    engine.start();
+    const loops = since(mark).filter((m) => m.kind === 'buffer');
+    expect(loops).toHaveLength(4);
+    for (const { node } of loops)
+      for (const route of routes(node)) expect(route).toContain(ambience());
+    expect(ambience().gain.value).toBe(0);
+    // Frame after frame of the opening makes no other sound.
+    const quiet = ctx.all.length;
+    for (let i = 0; i < 100; i++) {
+      engine.setAmbience(false);
+      engine.setCanal(false, false, false);
+    }
+    expect(ctx.all.length).toBe(quiet);
+    expect(ambience().gain.value).toBe(0);
+    engine.setAmbience(true);
+    expect(ambience().gain.value).toBe(1);
   });
 
-  it('AC-21: starts with no wind when it is held back, and with it in play', () => {
-    expect(nodes().windGate.gain.value).toBe(1);
-    engine = new AudioEngine();
-    engine.setOpening({ water: true, creaking: false, wind: false });
-    engine.start();
-    expect(nodes().windGate.gain.value).toBe(0);
-    engine.setCanal(false, false, false);
-    expect(nodes().windGate.gain.value).toBe(1);
+  it('AC-21: starts with the usual sounds when no opening plays', () => {
+    expect(ambience().gain.value).toBe(1);
+  });
+
+  it('AC-16, AC-21: the thud is heard while the usual sounds are shut off', () => {
+    engine.setAmbience(false);
+    const mark = ctx.all.length;
+    engine.bump();
+    for (const { kind, node } of since(mark)) {
+      if (kind !== 'osc' && kind !== 'buffer') continue;
+      for (const route of routes(node)) {
+        expect(route).toContain(master());
+        expect(route).not.toContain(ambience());
+      }
+    }
   });
 
   it('AC-16: bumps with one low thud', () => {

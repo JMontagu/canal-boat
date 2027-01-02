@@ -18,14 +18,12 @@ const ROCK_PERIOD = 2.6;
 
 /** When each thing in the opening happens, in seconds from the press that starts the game. */
 export interface OpeningBeats {
-  creak: number;
   /** The boat comes into view, touches the gates, and is at rest. */
   enter: number;
   touch: number;
   rest: number;
-  /** The camera starts to rise, nearly pauses over the gates, and is up. */
+  /** The camera starts to rise, and is up. */
   rise: number;
-  mid: number;
   up: number;
   /** The glint leaves the light and lands on the canal's end; the ring is then lit. */
   glint: number;
@@ -39,12 +37,11 @@ export function openingBeats(o: Config['opening']): OpeningBeats {
   const touch = enter + o.boatTime;
   const rest = touch + DRIFT_BACK + DRIFT_ON;
   const rise = touch + THUD_PAUSE;
-  const mid = rise + o.floatUp;
-  const up = mid + o.floatBack;
+  const up = rise + o.rise;
   const glint = Math.max(rest, up) + o.glintDelay;
   const land = glint + o.glintTime;
   const lit = land + o.ringFade;
-  return { creak: o.creakDelay, enter, touch, rest, rise, mid, up, glint, land, lit };
+  return { enter, touch, rest, rise, up, glint, land, lit };
 }
 
 /** Ease from 0 to 1 as `u` does, slow to start and to stop. */
@@ -67,12 +64,6 @@ export interface StagedBoat {
   rock: number;
   /** True while it is under way, and so leaves a wake. */
   moving: boolean;
-}
-
-export interface OpeningSound {
-  water: boolean;
-  creaking: boolean;
-  wind: boolean;
 }
 
 /** Where the bow is at `t`: in from out of sight, a touch, a drift back, and on to its place. */
@@ -110,8 +101,8 @@ function rockAt(since: number, settle: number): number {
 /**
  * The opening: a boat comes in to a shut lock and bumps its gates, and the camera rises to show
  * where the canal has to go. This is its clock and everything that happens by it; the camera's
- * path is `OpeningCamera`'s. It only says how things should look and sound meanwhile, and changes
- * nothing in the game. It stands at its first moment until it is updated.
+ * path is `OpeningCamera`'s. It only says how things should look meanwhile and when the
+ * thud sounds, and changes nothing in the game. It stands at its first moment until it is updated.
  */
 export class Opening {
   time = 0;
@@ -144,15 +135,6 @@ export class Opening {
       bow: bowAt(time, beats, this.stage().entry, this.cfg.opening.recoil),
       rock: rockAt(time - beats.touch, this.cfg.opening.settle),
       moving: time < beats.touch,
-    };
-  }
-
-  get sound(): OpeningSound {
-    const { beats, time } = this;
-    return {
-      water: time < beats.land,
-      creaking: time >= beats.creak && time < beats.touch,
-      wind: time >= beats.rise,
     };
   }
 

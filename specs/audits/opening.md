@@ -2,35 +2,32 @@
 
 - Spec: specs/systems/opening.md (adopted, amended 2027-01-02, with
   specs/systems/opening-storyboard.svg; `adopt-opening` ae18a0e, PR 176)
-- Date: 2027-01-02
-- Commit: 069702810a0021db5b1d07a26246524b4a3be3d7, the audited code
-  (`origin/claude/confident-bohr-9dcrj7`, stage 1, unmerged)
+- Date: 2027-01-02, brought up to date by stage 1 of the build the same day
+- Commit: audited at 069702810a0021db5b1d07a26246524b4a3be3d7 (stage 1's first code, on
+  `origin/claude/confident-bohr-9dcrj7`); that code is now in the stack, on `opening-rise`
 
-Every `path:line` and fingerprint is of that commit, **not** of the `adopt-opening` tree, which has
-none of the opening's code. Read it with `git show 0697028:<path>`. Nothing has been run by an
-auditor (auditors only read): "measured" means by the stage 1 session, "by hand" means worked out
-from the code.
+Line numbers are of the audited commit, and have moved a little in `opening.ts`, `openingCamera.ts`,
+`audio.ts`, `config.ts`, `panel.ts` and `main.ts`. "Measured" means by a build session, "by hand"
+means worked out from the code.
 
 ## Verdicts
 
 1. **One 4.25 s rise, one peak of about 18, past (7 up, 17 short) and over the gates, AC-5 and AC-7:
-   holds, measured.** On seeds 1 to 12 there was one peak of 18 units a second with no dip, the dry
-   cut was seen before the light, and the tests for AC-2 to AC-7 passed at 16:10, 402x664 and
-   390x844. The experiment is **not committed**, only its formula (below), so the build must measure
-   again. By hand the speed is about 17.5 near u = 0.62, and the eye comes no closer than about 4 to
-   the point (17 short, 7 up): abreast of it, it is about 10 up and 4 to 5 to one side, so not
-   quite "over the canal".
-2. **Dry cut in the picture 3.5 s of the rise (AC-19): holds.** Measured at least 3.58 s over the
-   gates. By hand, a bed 1 deep at s = 8.5 clears the gates' top rail about 0.5 s into the rise.
-   The margin depends on which point is tested: see Build notes.
+   built and tested** on seeds 1 to 12 at 16:10, 402x664 and 390x844 (`tests/openingCamera.test.ts`).
+   By hand the eye comes no closer than about 4 to the point (17 short, 7 up): abreast of it, it is
+   about 10 up and 4 to 5 to one side, so not quite "over the canal".
+2. **Dry cut in the picture 3.5 s of the rise (AC-19): built and tested,** against the ground as it
+   is dug. The cut's end slopes from 1 deep at s = 7 to nothing at s = 9 and faces the camera.
+   Measured over the gates' top rail: at s = 8.5 the whole rise at 16:10 and 402x664 and 3.75 s at
+   390x844 (at s = 8, 3.93 s). The flat bed nearer the gates shows for less: 3.1 s at s = 7, 2.4 s
+   at s = 5.
 3. **Times (AC-18): holds.** With a 4.25 s rise: boat in at 1.5, thud 4.0, rise 4.5 to 8.75, glint
    9.25 to 11.25, ring lit 12.25 (`src/core/opening.ts:37-48`). The boat's drift back and easing
    forward end at 7.2, before the camera; its rock goes on to 10.0, which AC-8 allows. The clock is
    0 at the start press (`src/main.ts:882-891`) and `done` at `lit` (`opening.ts:137`).
-4. **Silent until play (AC-16, AC-21): holds, but not with the present gates.** The lapping leaks,
-   and stage 1's water and creaks must go (Conflicts 1, Sound, Build notes).
+4. **Silent until play (AC-21): built,** the clause about a skip apart (Sound).
 5. **Coming down (AC-10, AC-22): holds, built** (`src/view/comeDown.ts`, `opening.comeDown` 2.5),
-   with unit tests. AC-22's e2e step is not written.
+   with unit tests and AC-22's e2e steps (`e2e/opening.spec.ts`).
 6. **Closing view (AC-6): holds, built and tested** (`openingCamera.ts:127-161`,
    `tests/openingCamera.test.ts`). At most 0.08 of the column hidden, measured. The new rise does
    not change the view.
@@ -39,15 +36,12 @@ from the code.
 8. **Start menu presses and skip leaks (AC-1, AC-9): holds by hand,** if the menu is driven from the
    loading screen's filter and the skip is taken from `pointerdown` or `keydown` only.
 
-## The one rise
+## The one rise (built)
 
-The owner's chosen formula, to replace `OpeningCamera.shotAt` (`src/view/openingCamera.ts:83-92`).
-`u` runs 0 to 1 from `beats.rise` to `beats.up`, and each part of the framing (s, d, h, turn, tilt)
-is `mix(first, middle, ease(u / 0.65)) + (closing - middle) * ease((u - 0.25) / 0.75)`.
-
-- `opening.rise` (new key) replaces `floatUp` and `floatBack`; `beats.mid` goes.
-- Height and tilt stay monotonic. Eye travel is about 35 units. Middle framing and `MID_TILT` 30:
-  `openingCamera.ts:118-121`.
+`OpeningCamera.shotAt`: `u` runs 0 to 1 from `beats.rise` to `beats.up` (`opening.rise` long), and each
+part of the framing (s, d, h, turn, tilt) is `mix(first, middle, ease(u / 0.65))` carried on by
+`(closing - middle) * ease((u - 0.25) / 0.75)` (`OVER_GATES_BY`, `ONWARD_FROM`). Height and tilt stay
+monotonic. Eye travel is about 35 units.
 
 ## Upright
 
@@ -60,17 +54,14 @@ is turned about 20 degrees against a laptop's 24 (by hand). Tested:
 
 ## Sound
 
-- `AudioEngine.start` (`src/ui/audio.ts:19-69`) makes the loops: wind through `windGate`
-  (`:43-45`), filling, lapping and the boat's hush, all straight to `master`.
-- **Lapping is never fully off:** `lapLfo` adds ±0.02 to `lapGain.gain` (`:61-66`), on top of the
-  value 0 set before play.
-- Suggested: one ambience gain that wind, filling, lapping (downstream of `lapGain`) and hush all
-  pass through, shut while `opening !== null`; `bump` (`:118-143`) and the one-shots go to `master`.
-  Set it shut before `start()`, as `main.ts:885-886` does for the wind today. It opens with
-  `setTargetAtTime`; the wind's 0.8 s constant comes in over about 2 s.
-- **"Play begins"** is `playOpening` seeing `done` (`main.ts:748-763`): `opening = null` and
-  `loading.open()` lets input through. Keying the ambience on `opening !== null` covers a skip too,
-  if the skip ends the opening the same way.
+- **Built:** the wind, filling, lapping and the boat's hush all pass through one gain, `ambience`,
+  after their own (so the lapping's wobble is shut off too). `AudioEngine.setAmbience(heard)` opens
+  and shuts it; `bump` and the one-shots go straight to `master`. `tests/audio.test.ts` follows the
+  connections, not only the gains.
+- `main.ts` `advance` calls `setAmbience(!opening)` every frame, so the first frame, under the
+  loading page, shuts it before the press wakes the sound. It opens over about 2 s (0.8 s constant).
+- **"Play begins"** is `playOpening` seeing `done`: `opening = null` and `loading.open()` lets input
+  through. A skip that ends the opening the same way needs nothing more for the sound.
 - **No other sound can happen before then:** the loading screen swallows every input at window
   capture (`src/ui/loadingScreen.ts:122-135`), and nothing in the game runs during the opening.
   Stages 2 and 4 must add no menu or skip sound.
@@ -159,15 +150,12 @@ spec says. `Press` (`src/ui/press.ts`) has release and slide-off rules; `Pressab
 
 ## Conflicts
 
-1. **The thud is not the only sound with the present gates:** the lap LFO leaks soft lapping from the
-   moment audio starts (`audio.ts:61-66`). Only `windGate` is gated, and `setCanal` opens it every
-   frame (`:74`). The leak is also drift in play from [audio](../systems/audio.md) ("soft lapping
-   while the canal is full"). AC-21's test should check the chain, not only the gain values.
-2. **The code is still the old spec:** two rises with a near-pause, `floatUp`/`floatBack`,
-   `creakDelay`, water and creaks (Build notes).
+1. **Settled in stage 1:** the lapping's wobble leaked past its gain; it now passes the ambience gate.
+   That it also leaks in play while the canal is empty is older drift from
+   [audio](../systems/audio.md), left alone.
+2. **Settled in stage 1:** the code now has the adopted spec's one rise and silence.
 3. **`code:`** lacks `cargoBoat.ts` (rock), `goal.ts` (export) and `world.ts` (staged boat), which
-   stage 1 touched. Not yet existing: `glint.ts`, `inkTrail.ts`, `startMenu.ts`, their tests and
-   `e2e/opening.spec.ts`. Everything else in `code:` and `tests:` is on the stage 1 branch.
+   stage 1 touched. Not yet existing: `glint.ts`, `inkTrail.ts`, `startMenu.ts` and their tests.
 4. **Specs it changes:** look-and-feel AC-21 (input from the start of the fade, line 270), its
    "start button or menu" out of scope (line 385) and "fades ... to show the opening view" (138);
    audio.md's behaviour list; camera-and-controls has no automatic move but following; survey (a
@@ -178,15 +166,13 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 
 ## Already there
 
-- **Built by stage 1 and unchanged by the amendment:** boat staging, drift back, rock and wake
-  (`src/core/opening.ts`), the thud, the first view (laptop and upright), the closing view, the
+- **Built by stage 1:** boat staging, drift back, rock and wake (`src/core/opening.ts`), the thud, the
+  silence round it, the first view (laptop and upright), the one rise, the closing view, the
   come-down with re-aim and still-press, `cameraRig` `standAt`/`takeOver`/`pose`, the ring's `fadeIn`
   (`src/view/canalEnd.ts`), `opening.play` off, the start press and loading gate, `__canalBoat`
-  `opening`/`comingDown`.
-- **Built by stage 1, now to change:** the two-rise path and its `beats.mid`, the two settings, the
-  water, creaks and `creakDelay`, the sound gates.
-- **Left:** the one rise, silence, skipping, once-per-load checks, the start menu, glint, ink trail,
-  ring after the glint, studio sheets, the other specs' updates.
+  `opening`/`comingDown`/`surveyEnd`.
+- **Left:** skipping, once-per-load checks, the start menu, glint, ink trail, ring after the glint,
+  studio sheets, the other specs' updates.
 - Beneath it: loading parchment and `look.loadingFade`, the boat's waiting place, the supply canal,
   dry cut, gates, dock light, ring, seal shape and press rules.
 
@@ -201,8 +187,8 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 - Config: `opening` group (`src/core/config.ts:441-464`), a panel row per key
   (`src/ui/panel.ts:174-196`, `tests/panel.test.ts`). Constants outside config: `THUD_PAUSE`,
   `DRIFT_BACK`, `DRIFT_ON`, `TOUCH_SPEED`, `ROCK_TIME`, `ROCK_PERIOD` (`opening.ts:9-19`),
-  `MID_TILT`, `INSIDE`, `MOST_ASIDE`, `UPRIGHT` (`openingCamera.ts:11-26`), and the rise's 0.65 and
-  0.25. The spec names no setting for the skip's "about a second".
+  `MID_TILT`, `OVER_GATES_BY`, `ONWARD_FROM`, `INSIDE`, `MOST_ASIDE`, `UPRIGHT`
+  (`openingCamera.ts`). The spec names no setting for the skip's "about a second".
 - Started only from `run()` (`main.ts:858-895`), never `build()`: AC-11. The bench branch stays ahead.
 
 ## Look-dev
@@ -231,42 +217,18 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 
 ## Build notes
 
-- **The build must start from stage 1's code** on `origin/claude/confident-bohr-9dcrj7` (0697028),
-  while the adopted spec is on `adopt-opening` (ae18a0e). They fork at 2cf6b7d. `adopt-opening` adds
-  one commit (the spec, the storyboard, this file). The stage 1 branch adds eight (code, tests, e2e,
-  qa, CHANGELOG, this file, and two lines of the spec's `code:`/`tests:`). Both changed
-  `specs/audits/opening.md`, which will conflict: take this one. Both changed
-  `specs/systems/opening.md`, but the branch's two lines are already in the adopted text, which is
-  the one to keep. No code file changed on both. No merge was tried.
-- **Order:** the changes to the rise and sound; then skip and once-per-load, the start menu, glint,
-  ink trail and ring. **No pause for AC-20** (the owner has judged every part). **The AC-14 studio
-  sheet pause still stands**, and AC-15's playtest.
-- **Delete or change for the removed water, creaks and `creakDelay`:**
-  - `src/core/opening.ts`: `creak` in `OpeningBeats` and `openingBeats` (`:21,47`), `OpeningSound`
-    (`:72-76`), `get sound` (`:150-157`).
-  - `src/core/config.ts` `creakDelay` (`:264,445`); `src/ui/panel.ts:179`.
-  - `src/ui/audio.ts`: the `OpeningSound` import, `setOpening` (`:83-96`), `setBoat`'s `near` (the
-    26 times loudness). `creak`, `creakAt` and `setBoat` stay for play.
-  - `src/main.ts:827` and `:885`: the `setOpening` calls, for the ambience gate.
-  - `tests/audio.test.ts:179-210` (keep the bump test); `tests/opening.test.ts:107-121` and
-    `...opening.sound` in its `play()`; `tests/openingCamera.test.ts:145,156` ("after the creaks").
-- **The wind hold-back is not simply deleted:** the wind must still be silent until play. What goes is
-  its release at the rise (`wind: time >= beats.rise`); `windy`/`setWind`/`windGate` are replaced by
-  the wider gate.
-- **For `opening.rise`:** `config.ts:272-273,449-450`, `panel.ts:183-184`, `opening.ts:42-43`.
-- **Tests for the rise and length:** `tests/openingCamera.test.ts:297-318` (near-pause) and
-  `beats.mid` at `:176`; `tests/opening.test.ts:91-105` (10.5 to 11.5, `floatUp = floatBack = 0.5`).
-- **AC-19 needs a test that fixes "in the picture".** The AC-5 test's point (bed 0.6 deep at
-  s = 8.5, seen over the top rail) is by hand already visible in the still first shot on a laptop,
-  near the top edge, which would make 3.5 s trivial. A bed 1 deep comes into sight about 0.5 s into
-  the rise, leaving about 0.25 s to spare.
+- **Order:** skip and once-per-load, then the start menu, glint, ink trail and ring. **No pause for
+  AC-20** (the owner has judged every part). **The AC-14 studio sheet pause still stands**, and
+  AC-15's playtest.
 - The AC-7 test samples every third hull vertex, and rules for the lock, trees and houses; no bridge
   stands at load.
-- **Saved settings override defaults** (`ConfigStore` stores the whole config). The new key `rise`
-  avoids stale `floatUp`/`floatBack`; removed keys are ignored.
-- The CHANGELOG line calls it a rough version to judge its pace: reword when it lands.
-- AC-13's fingerprint and the full e2e run have not been done for stage 1 (the owner asked to leave
-  them until the camera was final).
+- **Saved settings override defaults** (`ConfigStore` stores the whole config); removed keys are
+  ignored.
+- AC-13: the fingerprint of stage 1 is the same as `adopt-opening`'s (`cmp`). Its unit test, and the
+  same check after a skip, are stage 2's.
+- e2e: `e2e/opening.spec.ts` `begin` plays a hurried opening with a 40 s coming down, and
+  `setTimeScale` hurries the opening too. It starts with Enter, and finds the start page by the word
+  "start", which the start menu keeps ("Start game").
 - `opening.play` off must leave today's page load exactly. `#fps` may stay (AC-12).
 - `warmUp` uses `build()`'s camera (`main.ts` `build`); consider warming the first shot too.
 - `e2e/loading.spec.ts` and the other e2e and QA runs set `opening: { play: false }`.
@@ -277,31 +239,45 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 
 ## Stages
 
-1. **Rough moving version** (AC-3, 4, 7, 10, 18, 19, 22; the unit tests of AC-2, 5, 6, 16, 21).
-   **Built; the owner has judged it** (2027-01-02), and the spec's changes to the rise and sound are
-   still to make. Before its PR: the e2e step of AC-22, the fingerprint, `npm run e2e` and
-   `npm run qa:play`, then tick its ACs.
+1. **The opening's film** (AC-3, 4, 7, 10, 18, 19, 20, 22; the unit tests of AC-2, 5, 6, 16, 21).
+   **Finished**, on `opening-rise`: the rough version the owner judged (2027-01-02), then the one rise
+   and the silence of the amended spec, and AC-22's e2e steps.
 2. **Round the opening** (AC-9, 11, 13, and the skip clauses of AC-16 and 21): skipping, once per
    page load, no trace. Not started.
 3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
 
+What the next stages need to know:
+
+- `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
+  settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
+- **Not built:** skipping (all input is swallowed until the opening ends) and the glint (its time is
+  held empty).
+- **Placeholder:** the loading page reads "Press to start" and any press starts
+  (`LoadingScreen.waitForStart`). The start menu replaces it.
+- **The owner's answers (2027-01-01 and 02):** keep the thud as it is; one slower rise of 4.25 s,
+  chosen from playing two lengths; no sound but the thud, and recorded sounds only as a later spec; on
+  an upright phone, the lock's wall at the edge of the first view, and the boat out of the picture
+  for a moment half way up the rise is accepted; the coming down is right as built.
+- The thud leaves the camera still for half a second more (`THUD_PAUSE`).
+- Re-aiming replans the line every frame of the coming down: check its speed on a phone (AC-15).
+
 ## Code map
 
-- `src/main.ts` `cb98b913c68c` wiring: build, input, aim, opening staging, sound, frame loop, run
+- `src/main.ts` `c7a6dfb08be1` wiring: build, input, aim, opening staging, sound, frame loop, run
 - `src/boot.ts` `17271b6edde8` starts the game after the loading screen is drawn
 - `index.html` `97a1bcd73934` the loading screen, fps, banner, styles
-- `src/core/opening.ts` `e4e5c507d0ab` the opening's clock, boat and sound cues
-- `src/view/openingCamera.ts` `91aaac8c5045` the camera's path
+- `src/core/opening.ts` `55383d9aac44` the opening's clock and boat
+- `src/view/openingCamera.ts` `092bac733ff6` the camera's path
 - `src/view/comeDown.ts` `dd6ddffa5d69` gameplay view and the come-down
 - `src/ui/loadingScreen.ts` `13c4077cdac8` input gate, start press and fade
-- `src/ui/audio.ts` `076b726dbc01` synthesized sound, ambience loops, thud
+- `src/ui/audio.ts` `75f244aa7754` synthesized sound, ambience loops, thud
 - `src/ui/touchInput.ts` `0ad1d900c424` touch aiming, re-aim, presses
 - `src/ui/press.ts` `dd002e37d772` press and release rules
 - `src/ui/undoButton.ts` `88b0d346f546` the undo scrap, DOM canvas precedent
-- `src/ui/panel.ts` `65ca5a522169` tuning panel schema
-- `src/core/config.ts` `47f38ed34b57` settings and storage
+- `src/ui/panel.ts` `7e73f8996850` tuning panel schema
+- `src/core/config.ts` `4c11e11925a3` settings and storage
 - `src/core/mapgen.ts` `7e765e52e526` lock, dock, canals, trees, flowers
 - `src/core/groundShape.ts` `c0ba7c0690e6` the hill and flat pads
 - `src/core/heightmap.ts` `3921c6056b0c` surface and raycast
@@ -326,13 +302,14 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows are redrawn
 - `src/view/surveyGuide.ts` `7414037d47f9` owns the dock light and the ink strokes
 - `src/studio/subjects.ts` `6d9276307a0f` studio subjects
-- `tests/opening.test.ts` `6b8bad6efc9e` clock, boat, length, sound cues
-- `tests/openingCamera.test.ts` `a730b6147978` the path's framing, clearance and speed
+- `tests/opening.test.ts` `b5d23542871c` clock, boat, length
+- `tests/openingCamera.test.ts` `9b6746e516ca` the path's framing, clearance and speed
 - `tests/comeDown.test.ts` `a429cc5e76bc` the come-down
-- `tests/audio.test.ts` `5a9de5ccf2a3` sound engine tests
+- `tests/audio.test.ts` `221743f36ba7` sound engine tests
 - `tests/loadingScreen.test.ts` `256f5aa4ca93` input gate and start press
 - `tests/panel.test.ts` `d66fbc94a880` every setting needs a control
 - `e2e/loading.spec.ts` `5fc9dfad39ff` loading screen tests
+- `e2e/opening.spec.ts` `754423998a51` the opening in the browser: AC-22
 - `specs/systems/audio.md` `123a122f223b` the sound spec it changes
 - `specs/systems/look-and-feel.md` `1aab7319fac8` the loading screen spec it changes
 - `specs/systems/survey.md` `0c18249f9e48` the survey spec it changes

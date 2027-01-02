@@ -260,23 +260,20 @@ export interface Config {
     play: boolean;
     /** How long the empty lock is held before the boat comes into view, in seconds. */
     hold: number;
-    /** How long the water is heard alone before the first creak. */
-    creakDelay: number;
     /** From the boat coming into view to its touching the gates. */
     boatTime: number;
     /** How far the boat drifts back from the gates. */
     recoil: number;
     /** How far the boat rocks after the bump, in radians. 0 is none. */
     settle: number;
-    /** How long the camera's two rises take: over the gates, then back to the wide view. */
-    floatUp: number;
-    floatBack: number;
+    /** How long the camera's one rise takes, over the gates and back to the wide view. */
+    rise: number;
     /** The first view: short of the gates, from the water's edge, above the water; tilt in degrees. */
     startBack: number;
     startAside: number;
     startHeight: number;
     startTilt: number;
-    /** Where the camera nearly pauses between its rises. */
+    /** The point over the gates that the rise passes near, above the water and short of them. */
     midHeight: number;
     midBack: number;
     /** The closing view: behind the canal's end on the dock light's line, above the water. */
@@ -442,12 +439,10 @@ export const DEFAULT_CONFIG: Config = {
   opening: {
     play: true,
     hold: 1.5,
-    creakDelay: 0.8,
     boatTime: 2.5,
     recoil: 0.8,
     settle: 0.06,
-    floatUp: 1.5,
-    floatBack: 1.75,
+    rise: 4.25,
     startBack: 7,
     startAside: 1.5,
     startHeight: 2,
