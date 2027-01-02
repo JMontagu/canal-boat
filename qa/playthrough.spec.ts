@@ -706,6 +706,7 @@ async function play(
       'canal-boat-alpha-config',
       // The mouse wheel zooms rather than pans, whatever the scroll device looks like.
       JSON.stringify({
+        opening: { play: false },
         contours: { alwaysOn: true },
         map: { seed },
         camera: { inputMode: 'mouse' },
@@ -932,6 +933,7 @@ test('QA close-up of a bridge going up, seed 7', async ({ page }) => {
       localStorage.setItem(
         'canal-boat-alpha-config',
         JSON.stringify({
+          opening: { play: false },
           map: { seed },
           camera: { inputMode: 'mouse' },
           bridge: { buildTime: takes },
@@ -1006,7 +1008,12 @@ test('QA the boat taking a sharp bend, seed 7', async ({ page }) => {
     (seed) =>
       localStorage.setItem(
         'canal-boat-alpha-config',
-        JSON.stringify({ map: { seed }, camera: { inputMode: 'mouse' }, path: { enabled: false } }),
+        JSON.stringify({
+          opening: { play: false },
+          map: { seed },
+          camera: { inputMode: 'mouse' },
+          path: { enabled: false },
+        }),
       ),
     SEED,
   );

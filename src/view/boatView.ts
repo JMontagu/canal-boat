@@ -1,15 +1,17 @@
 import type { Config } from '../core/config';
 import type { Game } from '../core/game';
+import type { StagedBoat } from '../core/opening';
 import { BOAT_SINK, CargoBoat } from './cargoBoat';
 import type { Frame, View } from './view';
 
-/** The game's boat, floating where the lock run has it. */
+/** The game's boat, floating where the lock run has it, or the opening while that plays. */
 export class BoatView implements View {
   private readonly model: CargoBoat;
 
   constructor(
     private readonly game: Game,
     cfg: Config,
+    private readonly staged: () => StagedBoat | null = () => null,
   ) {
     this.model = new CargoBoat(cfg);
     this.place(0);
@@ -30,6 +32,14 @@ export class BoatView implements View {
 
   private place(time: number): void {
     const { lockRun, site } = this.game;
+    const staged = this.staged();
+    if (staged) {
+      const { pt, dir } = lockRun.poseAt(staged.bow);
+      this.model.place(pt, site.map.H, dir, time, staged.rock);
+      this.model.setRudder(0);
+      this.model.setAlpha(1);
+      return;
+    }
     const prof = lockRun.profile();
     const pose = lockRun.boatPose();
     // The lock and supply canal are always full; along the canal the boat floats on the water, or

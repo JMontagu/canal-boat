@@ -13,6 +13,7 @@ import { INK, inkOf } from './surveyGuide';
 import { RetainingWalls } from './retainingWalls';
 import { joinInPlace } from './joinMeshes';
 import { HoverShimmer } from './shimmer';
+import type { StagedBoat } from '../core/opening';
 import { BoatView } from './boatView';
 import { LockStructure } from './structures';
 import { ReachWash } from './reachWash';
@@ -47,6 +48,8 @@ export class World {
   readonly hachures: Hachures;
   readonly boat: BoatView;
   readonly boatWater: BoatWaterView;
+  /** Where the opening has the boat while it plays, in place of the lock run. */
+  staged: StagedBoat | null = null;
   /** Every tree on the map, which are chopped down when a canal runs through them. */
   readonly trees: TreeField;
   /** The items the survey line would clear, drawn on paper: one view per kind. */
@@ -112,8 +115,8 @@ export class World {
     this.dockCrowd = createDockCrowd(map.dock.pos, map.dock.dir, map.H, cfg.canal.width / 2);
     this.villagers = createVillagers(map.village);
     this.group.add(this.dockCrowd.group, this.villagers.group);
-    this.boat = new BoatView(game, cfg);
-    this.boatWater = new BoatWaterView(game);
+    this.boat = new BoatView(game, cfg, () => this.staged);
+    this.boatWater = new BoatWaterView(game, () => this.staged);
     this.water = new CanalWater(game, cfg);
     this.walls = new RetainingWalls(game);
     this.hachures = new Hachures(map.hm, INK.valid);

@@ -13,7 +13,9 @@ class FakeParam {
   exponentialRampToValueAtTime(): this {
     return this;
   }
-  setTargetAtTime(): this {
+  /** As if all the time it takes had passed. */
+  setTargetAtTime(to: number): this {
+    this.value = to;
     return this;
   }
 }
@@ -26,7 +28,10 @@ class FakeNode {
   loop = false;
   playbackRate = new FakeParam();
   started: number[] = [];
+  /** What it is connected to. */
+  to: unknown[] = [];
   connect<T>(n: T): T {
+    this.to.push(n);
     return n;
   }
   start(at = 0): void {
@@ -171,5 +176,65 @@ describe('AudioEngine clearing sounds', () => {
     const quiet = new AudioEngine();
     expect(() => quiet.chop()).not.toThrow();
     expect(() => quiet.rustle()).not.toThrow();
+  });
+});
+
+describe('opening: its sounds', () => {
+  const ambience = () => (engine as unknown as { ambience: FakeNode }).ambience;
+  const master = () => (engine as unknown as { master: FakeNode }).master;
+  /** Every gain that `from`'s sound passes through on its way out, by every route. */
+  const routes = (from: FakeNode): FakeNode[][] =>
+    from.to.length === 0
+      ? [[from]]
+      : from.to.flatMap((n) =>
+          n instanceof FakeNode ? routes(n).map((route) => [from, ...route]) : [],
+        );
+
+  it('AC-21: every sound that goes on by itself is shut off until play begins', () => {
+    engine = new AudioEngine();
+    const mark = ctx.all.length;
+    engine.setAmbience(false);
+    engine.start();
+    const loops = since(mark).filter((m) => m.kind === 'buffer');
+    expect(loops).toHaveLength(4);
+    for (const { node } of loops)
+      for (const route of routes(node)) expect(route).toContain(ambience());
+    expect(ambience().gain.value).toBe(0);
+    // Frame after frame of the opening makes no other sound.
+    const quiet = ctx.all.length;
+    for (let i = 0; i < 100; i++) {
+      engine.setAmbience(false);
+      engine.setCanal(false, false, false);
+    }
+    expect(ctx.all.length).toBe(quiet);
+    expect(ambience().gain.value).toBe(0);
+    engine.setAmbience(true);
+    expect(ambience().gain.value).toBe(1);
+  });
+
+  it('AC-21: starts with the usual sounds when no opening plays', () => {
+    expect(ambience().gain.value).toBe(1);
+  });
+
+  it('AC-16, AC-21: the thud is heard while the usual sounds are shut off', () => {
+    engine.setAmbience(false);
+    const mark = ctx.all.length;
+    engine.bump();
+    for (const { kind, node } of since(mark)) {
+      if (kind !== 'osc' && kind !== 'buffer') continue;
+      for (const route of routes(node)) {
+        expect(route).toContain(master());
+        expect(route).not.toContain(ambience());
+      }
+    }
+  });
+
+  it('AC-16: bumps with one low thud', () => {
+    const mark = ctx.all.length;
+    engine.bump();
+    // One thud: its low body, the wood in it and a knock, all at once.
+    expect(since(mark).filter((m) => m.kind === 'osc')).toHaveLength(2);
+    expect(since(mark).filter((m) => m.kind === 'buffer')).toHaveLength(1);
+    expect(() => new AudioEngine().bump()).not.toThrow();
   });
 });

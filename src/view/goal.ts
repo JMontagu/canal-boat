@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export const BEAM_HEIGHT = 18;
+export const BEAM_RADIUS = 0.95;
 export const MOTE_COUNT = 64;
 
 const GOLD = new THREE.Color('#ffe4a0');
@@ -129,7 +130,7 @@ export class GoalMarker {
       mesh.renderOrder = 8;
       return mesh;
     };
-    this.beam = column(0.95, 0.5, 1.6);
+    this.beam = column(BEAM_RADIUS, 0.5, 1.6);
     this.core = column(0.38, 0.9, 1.2);
 
     const flat = new THREE.PlaneGeometry(2, 2);

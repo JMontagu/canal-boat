@@ -6,6 +6,9 @@ export class AudioEngine {
   private fillGain!: GainNode;
   private lapGain!: GainNode;
   private boatGain!: GainNode;
+  /** What goes on by itself, the wind, the water and the boat's hush, is all heard through this. */
+  private ambience!: GainNode;
+  private ambient = true;
   private creakAt = 0;
 
   get started(): boolean {
@@ -31,11 +34,15 @@ export class AudioEngine {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
+    this.ambience = ctx.createGain();
+    this.ambience.gain.value = this.ambient ? 1 : 0;
+    this.ambience.connect(this.master);
+
     // Breeze with slow gusts.
     const wind = this.loop(380, 0.6, 'bandpass');
     const windGain = ctx.createGain();
     windGain.gain.value = 0.11;
-    wind.connect(windGain).connect(this.master);
+    wind.connect(windGain).connect(this.ambience);
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoGain = ctx.createGain();
@@ -46,11 +53,11 @@ export class AudioEngine {
     // Water filling, lapping and the boat's hush.
     this.fillGain = ctx.createGain();
     this.fillGain.gain.value = 0;
-    this.loop(1100, 0.8, 'bandpass').connect(this.fillGain).connect(this.master);
+    this.loop(1100, 0.8, 'bandpass').connect(this.fillGain).connect(this.ambience);
     this.lapGain = ctx.createGain();
     this.lapGain.gain.value = 0;
     const lap = this.loop(420, 0.7, 'lowpass');
-    lap.connect(this.lapGain).connect(this.master);
+    lap.connect(this.lapGain).connect(this.ambience);
     const lapLfo = ctx.createOscillator();
     lapLfo.frequency.value = 0.55;
     const lapDepth = ctx.createGain();
@@ -59,7 +66,7 @@ export class AudioEngine {
     lapLfo.start();
     this.boatGain = ctx.createGain();
     this.boatGain.gain.value = 0;
-    this.loop(260, 0.5, 'lowpass').connect(this.boatGain).connect(this.master);
+    this.loop(260, 0.5, 'lowpass').connect(this.boatGain).connect(this.ambience);
   }
 
   /** Called every frame with what the canal is doing. */
@@ -74,6 +81,42 @@ export class AudioEngine {
       this.creak(150 + Math.random() * 60, 0.22, 0.05);
       this.creakAt = t + 1.2 + Math.random() * 2.4;
     }
+  }
+
+  /**
+   * Let the sounds that go on by themselves be heard, or shut them off, as the opening does until
+   * play begins. They come in over a second or two.
+   */
+  setAmbience(heard: boolean): void {
+    if (this.ambient === heard) return;
+    this.ambient = heard;
+    const { ctx } = this;
+    if (ctx) this.ambience.gain.setTargetAtTime(heard ? 1 : 0, ctx.currentTime, 0.8);
+  }
+
+  /** A laden boat nudging the shut gates: one soft, low, wooden thud. */
+  bump(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    // The hull's low body, and the wood in it, which is all that a phone's speaker can play.
+    for (const [from, to, vol, dur] of [
+      [150, 52, 0.45, 0.36],
+      [520, 380, 0.28, 0.14],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = from > 300 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.7);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.master);
+      o.start(t);
+      o.stop(t + dur + 0.04);
+    }
+    this.clack(t, 340, 1.2);
   }
 
   dig(): void {

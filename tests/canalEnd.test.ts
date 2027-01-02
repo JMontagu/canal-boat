@@ -40,6 +40,19 @@ describe('the canal end’s ring', () => {
     expect(ring.down).toBe(0);
   });
 
+  it('opening AC-8: fades in as slowly as it is asked to, and at its usual pace after', () => {
+    const { ring, look, run } = make();
+    look.fadeIn = 1;
+    run(0.5);
+    expect(ring.lit).toBeCloseTo(0.5, 1);
+    run(0.6);
+    expect(ring.lit).toBe(1);
+    look.fadeIn = undefined;
+    look.shown = false;
+    run(cfg.survey.ringTurn + 0.05);
+    expect(ring.lit).toBe(0);
+  });
+
   it('survey AC-10: its size follows the marker size', () => {
     const width = (markerSize: number): number => {
       cfg.survey.markerSize = markerSize;

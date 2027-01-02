@@ -13,6 +13,8 @@ export interface CanalEndLook {
   heading: Pt;
   /** It can be used: a survey can start, or one is in progress. */
   shown: boolean;
+  /** Seconds to fade in or out over, in place of `survey.ringTurn`. */
+  fadeIn?: number;
   /** A press on it is held. */
   held: boolean;
   surveying: boolean;
@@ -129,18 +131,23 @@ export class CanalEndRing implements View {
     this.group.visible = false;
   }
 
+  /** How much of it shows, from 0 to 1. */
+  get lit(): number {
+    return this.amount;
+  }
+
   update({ dt, time, cfg }: Frame): void {
     const look = this.look();
     const shown = look?.shown ?? false;
     const turn = cfg.survey.ringTurn;
-    const toward = (v: number, to: number): number => {
-      if (turn <= 0) return to;
-      const step = dt / turn;
+    const toward = (v: number, to: number, over = turn): number => {
+      if (over <= 0) return to;
+      const step = dt / over;
       return Math.abs(to - v) <= step ? to : v + Math.sign(to - v) * step;
     };
     if (look?.fading) this.amount = look.fading;
     else if (dt > 0) {
-      this.amount = toward(this.amount, Number(shown));
+      this.amount = toward(this.amount, Number(shown), look?.fadeIn);
       // A ring fading out stays as it was; one that shows goes toward what is being done.
       if (look && shown) this.down = toward(this.down, look.held ? 0.5 : Number(look.surveying));
     }

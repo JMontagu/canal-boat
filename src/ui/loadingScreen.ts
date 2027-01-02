@@ -17,6 +17,9 @@ const INPUTS = [
   'keyup',
 ] as const;
 
+/** The events a browser may let sound start from. */
+const WAKING = ['pointerup', 'touchend', 'click', 'keydown'];
+
 /** What the gate reads from an event: when it was made and, for a key, which and if it repeats. */
 export interface GatedInput {
   type: string;
@@ -53,12 +56,30 @@ export class InputGate {
 }
 
 /**
+ * The press that starts the game, once the world is ready: a finger or button let go, or Space or
+ * Enter as it goes down. A press that began before then doesn't count.
+ */
+export class StartPress {
+  private down = false;
+
+  /** Does this event start the game? */
+  starts(e: GatedInput): boolean {
+    if (e.type === 'pointerdown') this.down = true;
+    if (e.type === 'pointercancel') this.down = false;
+    if (e.type === 'pointerup') return this.down;
+    return e.type === 'keydown' && !e.repeat && (e.code === 'Space' || e.code === 'Enter');
+  }
+}
+
+/**
  * The parchment page over the window while the game loads. The page itself is in `index.html`, so
- * it shows before any code has arrived; this keeps input from the game until the page starts to
- * fade, then fades it and takes it away.
+ * it shows before any code has arrived; this keeps input from the game until it is opened, and
+ * fades the page and takes it away.
  */
 export class LoadingScreen {
   private readonly gate = new InputGate();
+  private start: { press: StartPress; begin: () => void } | null = null;
+  private wake: (() => void) | null = null;
 
   constructor(private readonly el: HTMLElement) {
     // First in line for every event, ahead of the game's own listeners.
@@ -66,9 +87,25 @@ export class LoadingScreen {
       window.addEventListener(type, (e) => this.filter(e), { capture: true, passive: false });
   }
 
-  /** Start to fade, over `seconds`, and let the player play. At 0 it goes at once. */
-  fade(seconds: number): void {
+  /**
+   * Wait for the press that starts the opening, and tell `begin` within it, so that it may wake the
+   * sound. `wake` is told of every press from then until the game opens, as some browsers let sound
+   * start only from the end of a touch or a click, which come after the press itself. The start menu
+   * takes the place of these plain words.
+   */
+  waitForStart(begin: () => void, wake: () => void): void {
+    this.wake = wake;
+    this.el.textContent = 'Press to start';
+    this.start = { press: new StartPress(), begin };
+  }
+
+  /** Let the player play. */
+  open(): void {
     this.gate.open(performance.now());
+  }
+
+  /** Start to fade, over `seconds`. At 0 it goes at once. */
+  fade(seconds: number): void {
     this.el.style.pointerEvents = 'none';
     if (seconds <= 0) {
       this.el.remove();
@@ -85,6 +122,11 @@ export class LoadingScreen {
   private filter(e: Event): void {
     if (this.gate.passes(e as Event & GatedInput)) return;
     e.stopImmediatePropagation();
+    if (this.start?.press.starts(e as Event & GatedInput)) {
+      const { begin } = this.start;
+      this.start = null;
+      begin();
+    } else if (!this.start && WAKING.includes(e.type)) this.wake?.();
     // No browser menu over the page. Keys keep their browser meaning, such as reload.
     if (e.type === 'contextmenu') e.preventDefault();
   }
