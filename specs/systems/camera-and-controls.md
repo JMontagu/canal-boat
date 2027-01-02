@@ -3,7 +3,7 @@ id: camera-and-controls
 title: Camera and controls
 status: built
 owner:
-updated: 2026-12-27
+updated: 2027-01-02
 baseline: 0.0.13-alpha
 code: [src/view/cameraRig.ts, src/ui/wheel.ts, src/ui/keys.ts, src/main.ts, src/view/world.ts]
 tests: [tests/cameraRig.test.ts, tests/wheel.test.ts, tests/keys.test.ts, tests/world.test.ts]
@@ -42,6 +42,9 @@ and the camera is easy to move on both trackpad and mouse.
   Zooming, orbiting and rotating keep following, so the player can look around the boat. Panning
   stops it until the next work starts or the weir next opens. On touch, pinching and twisting keep
   following and a one- or two-finger pan stops it, in the same way.
+- **By itself:** during the [opening](opening.md) the camera moves by itself and takes no input. As the
+  first survey is turned on after it, the camera comes down to the gameplay view, unless the player
+  moves the camera or opens the weir, which cancels that for good.
 - **Hover:** the weir, boat, dock and village each shimmer faintly when hovered, one at a time.
   The lock and boat show a pointer cursor.
 

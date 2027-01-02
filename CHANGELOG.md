@@ -265,9 +265,17 @@ Changes on main since 0.0.13-alpha, moved under a version heading at the next re
   digging once it has gone, and it leaves the stamp printed in the dirt until
   the diggers cut into it.
 - The survey line and its washes now fade away with the wax seal instead of vanishing at once.
-- The game now opens with a short film: a laden boat comes in to the shut lock and bumps its gates
+- The game now waits at a start menu once it has loaded: "Start game" on a slip of paper under a red
+  wax seal. Press either and the wax sinks into the page, leaving its print.
+
+  ![The start menu](docs/changelog/start-menu.jpg)
+
+- It then opens with a short film: a laden boat comes in to the shut lock and bumps its gates
   with a soft thud, and the camera makes one slow rise over the dry cut to show the hill and the
-  dock's light beyond. It comes down to the land as you start your first survey. The usual sounds
+  dock's light beyond. A golden glint drifts down from the light, draws a stroke of survey ink on the
+  grass, and lights the ring where you begin. The camera comes down to the land as you start your first survey. The usual sounds
   start as play begins. Any press, tap or key skips it. New settings: the `opening` group; `opening.play` turns it off.
 
   ![The wide view at the end of the opening](docs/changelog/opening-wide-view.jpg)
+
+  ![The glint drawing its stroke of ink, on a phone](docs/changelog/opening-glint.jpg)

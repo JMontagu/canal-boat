@@ -26,12 +26,16 @@ const look = (page: Page) =>
   });
 const apart = (a: At, b: At) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Wait for the page to ask for a press, and make it. */
+const menu = (page: Page) => page.getByRole('button', { name: 'Start game' });
+/** Has the opening's clock started? */
+const playing = (page: Page) =>
+  page.waitForFunction(() => Number(window.__canalBoat!.state().opening) > 0);
+
+/** Wait for the start menu, start the game from it, and wait for the opening to start. */
 async function start(page: Page) {
-  await page.waitForFunction(
-    () => document.getElementById('loading')?.textContent?.includes('start') ?? false,
-  );
+  await menu(page).waitFor();
   await page.keyboard.press('Enter');
+  await playing(page);
 }
 
 /** Keep these settings of the opening for every page load. */
@@ -74,6 +78,84 @@ async function arrives(page: Page) {
   await scale(page, 16);
   await page.waitForFunction(() => window.__canalBoat!.state().comingDown === false);
 }
+
+/** Every word on the page that can be seen, but the development FPS readout. */
+const words = (page: Page) =>
+  page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const out: string[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode.textContent!.trim();
+      const el = texts.currentNode.parentElement!;
+      const shows = el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      if (text && shows && el.id !== 'fps') out.push(text);
+    }
+    return out;
+  });
+/** Count the sound engines the page makes: none may start before a press. */
+const countSound = (page: Page) =>
+  page.addInitScript(() => {
+    const counted = window as unknown as { sounds: number };
+    counted.sounds = 0;
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        counted.sounds++;
+      }
+    };
+  });
+const sounds = (page: Page) =>
+  page.evaluate(() => (window as unknown as { sounds: number }).sounds);
+/** The middle of the button, and of the seal above it. */
+async function menuAt(page: Page) {
+  await menu(page).waitFor();
+  const box = (await menu(page).boundingBox())!;
+  const button = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  return { button, seal: { x: button.x, y: box.y - 84 }, beside: { x: box.x - 60, y: button.y } };
+}
+
+test('opening AC-1, AC-12: the start menu starts the game when let go on, and then no words show', async ({
+  page,
+}) => {
+  await set(page, { hold: 0.5 });
+  await countSound(page);
+  await page.goto('/');
+  const { button, seal, beside } = await menuAt(page);
+  expect(await words(page)).toEqual(['Start game']);
+  const waits = async () => {
+    await page.waitForTimeout(700);
+    expect((await state(page)).opening).toBe(0);
+    expect(await sounds(page)).toBe(0);
+    await expect(menu(page)).toBeVisible();
+  };
+
+  // The page beside the menu does nothing, and a press that slides off it is given up.
+  await page.mouse.click(beside.x, beside.y);
+  for (const on of [button, seal]) {
+    await page.mouse.move(on.x, on.y);
+    await page.mouse.down();
+    await page.mouse.move(beside.x, beside.y);
+    await page.mouse.up();
+  }
+  await waits();
+
+  await page.mouse.move(seal.x, seal.y);
+  await page.mouse.down();
+  await waits();
+  await page.mouse.up();
+  expect(await sounds(page)).toBe(1);
+  await playing(page);
+  await page.waitForFunction(() => !document.getElementById('loading'));
+
+  // To the end, nothing lies over the world.
+  await scale(page, 2);
+  while ((await state(page)).opening !== null) {
+    expect(await words(page)).toEqual([]);
+    await expect(page.locator('.undo-button')).toBeHidden();
+    await page.waitForTimeout(150);
+  }
+  expect(await state(page)).toMatchObject({ phase: 'idle', comingDown: false });
+});
 
 test('opening AC-22: the mouse aims, places, cancels and approves as the camera comes down', async ({
   page,
@@ -220,6 +302,19 @@ test.describe('on a phone held upright', () => {
     expect(['clearing', 'digging']).toContain(approved.phase);
     expect(approved.comingDown).toBe(true);
     await arrives(page);
+  });
+
+  test('opening AC-1: a tap on the seal starts it, and a tap beside the menu does not', async ({
+    page,
+  }) => {
+    await set(page);
+    await page.goto('/');
+    const { seal } = await menuAt(page);
+    await page.touchscreen.tap(195, 780);
+    await page.waitForTimeout(700);
+    expect((await state(page)).opening).toBe(0);
+    await page.touchscreen.tap(seal.x, seal.y);
+    await playing(page);
   });
 
   test('opening AC-9: a tap skips it and does nothing else, and the next one counts', async ({

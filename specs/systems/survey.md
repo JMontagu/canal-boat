@@ -3,7 +3,7 @@ id: survey
 title: Survey
 status: built
 owner:
-updated: 2027-01-01
+updated: 2027-01-02
 baseline: 0.0.13-alpha
 code:
   [
@@ -171,6 +171,8 @@ exactly as with a cursor; only the gesture changes. It follows the desktop's cli
 both inputs teach the same game.
 
 - **Pick up:** a tap on the ring picks up the canal end and starts a survey, with the wooden tap.
+  While the camera comes down after the [opening](opening.md), a press on the ring or the seal goes by
+  whether the cursor or finger itself stays still, as they move on the screen beneath it.
   The ring is pressed within a fingertip-sized radius on the screen. While it is held, the
   land shows it plainly: see "Holding the canal end" below.
 - **Aim:** while the end is held, any one-finger touch on the land aims the line. A slide aims it
@@ -264,8 +266,9 @@ both inputs teach the same game.
       and aims the line while it is. (check: `tests/touchInput.test.ts` › "survey AC-20: a tap on
       the lock works the weir…")
 - [x] AC-21: The ring shows at the canal end exactly when a survey can start or is in progress,
-      and not while work is under way, water is in the canal or the canal is joined to the dock.
-      (check: `tests/endPress.test.ts` › "survey AC-21…"; `tests/canalEnd.test.ts` › "survey AC-21…")
+      and not while work is under way, water is in the canal or the canal is joined to the dock. In the
+      [opening](opening.md) it fades in at the end, just before a survey can start.
+      (check: `tests/press.test.ts` › "survey AC-21…"; `tests/canalEnd.test.ts` › "survey AC-21…")
 - [x] AC-22: A click or tap on the canal end starts a survey, and another cancels it and leaves the
       canal alone, with mouse and touch alike. (check: `tests/endPress.test.ts`, `tests/touchInput.test.ts`; `e2e/sandbox.spec.ts` › "survey AC-31, AC-32…")
 - [x] AC-23: The seal shows exactly when a plan that can be dug is placed: not while aiming, not

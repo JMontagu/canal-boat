@@ -12,11 +12,15 @@ code:
     src/view/comeDown.ts,
     src/view/glint.ts,
     src/view/inkTrail.ts,
+    src/view/glintFlight.ts,
     src/view/surveyGuide.ts,
     src/view/cameraRig.ts,
     src/view/boatView.ts,
     src/view/boatWaterView.ts,
     src/view/canalEnd.ts,
+    src/view/cargoBoat.ts,
+    src/view/goal.ts,
+    src/view/world.ts,
     src/ui/startMenu.ts,
     src/ui/paperSlip.ts,
     src/ui/loadingScreen.ts,
@@ -36,8 +40,6 @@ tests:
     tests/cameraRig.test.ts,
     tests/audio.test.ts,
     tests/glint.test.ts,
-    tests/inkTrail.test.ts,
-    tests/startMenu.test.ts,
     tests/loadingScreen.test.ts,
     tests/canalEnd.test.ts,
     tests/config.test.ts,
@@ -45,6 +47,7 @@ tests:
     tests/press.test.ts,
     tests/touchInput.test.ts,
     e2e/opening.spec.ts,
+    qa/playthrough.spec.ts,
   ]
 ---
 
@@ -200,38 +203,38 @@ The build updates these specs in the same change:
 
 ## Acceptance criteria
 
-- [ ] AC-1: Once the world is drawn, the start menu shows "Start game" with a stamped wax seal centred
+- [x] AC-1: Once the world is drawn, the start menu shows "Start game" with a stamped wax seal centred
       above it, and nothing starts until either is pressed, by mouse, touch, Space or Enter. Holding either
       sinks the button and squashes the wax; sliding off undoes both and starts nothing. Releasing
       it, or pressing Space or Enter, sinks the wax into the page, leaving its print, starts the
-      opening and wakes the sound. (check: e2e step; unit test)
-- [ ] AC-2: When the start menu starts to fade, no boat, ring or undo scrap shows, and no sky,
+      opening and wakes the sound. (check: `tests/loadingScreen.test.ts`; `e2e/opening.spec.ts`)
+- [x] AC-2: When the start menu starts to fade, no boat, ring or undo scrap shows, and no sky,
       horizon or dock light is in the picture, on seeds 1 to 12, on a laptop and a phone held
-      upright. (check: unit test of the first shot's view; QA playthrough screenshot)
+      upright. (check: `tests/openingCamera.test.ts`; `qa/playthrough.spec.ts` › "QA the opening…", `2-first`)
 - [x] AC-3: The boat enters from outside the picture, moves along the middle of the supply canal,
       slows gently, touches the gates once without passing into them, drifts back about
       `opening.recoil`, and eases to rest exactly where it waits for the weir, without touching again. It makes no sound but the thud. (check: `tests/opening.test.ts`, `tests/openingCamera.test.ts` on seeds 1 to 12)
 - [x] AC-4: The camera rises, tilts up and swings round with no jump in place or direction from one frame to the
       next, the handover to the player included. (check: `tests/openingCamera.test.ts`)
-- [ ] AC-5: The end of the dry cut comes into the picture before the dock's light does. (check: unit
-      test on seeds 1 to 12; QA playthrough screenshot)
-- [ ] AC-6: The whole of the boat, the ring and the dock's column of light is in the closing view, the
+- [x] AC-5: The end of the dry cut comes into the picture before the dock's light does. (check:
+      `tests/openingCamera.test.ts` on seeds 1 to 12; `qa/playthrough.spec.ts` › "QA the opening…", `5-dry-cut`)
+- [x] AC-6: The whole of the boat, the ring and the dock's column of light is in the closing view, the
       column straight above the ring to within a tenth of the picture's width, on a laptop and on a phone held upright. Land and trees hide no more than
-      the lowest fifth of the column. All on seeds 1 to 12. (check: unit test; QA playthrough
-      screenshots)
+      the lowest fifth of the column. All on seeds 1 to 12. (check: `tests/openingCamera.test.ts`; `qa/playthrough.spec.ts` ›
+      "QA the opening…", `6-wide` and `9-play`)
 - [x] AC-7: The camera never goes inside the ground, a tree, a building, a bridge, the lock or the
       boat, and never comes within 1 of any part of the boat, on seeds 1 to 12. (check: `tests/openingCamera.test.ts` on seeds 1 to 12)
-- [ ] AC-8: The glint leaves the dock's light `opening.glintDelay` seconds after the camera and the boat have stopped (the boat may still be rocking) and
+- [x] AC-8: The glint leaves the dock's light `opening.glintDelay` seconds after the camera and the boat have stopped (the boat may still be rocking) and
       lands on the canal's end, passing through no land or tree, and the ring then fades in there. A survey can start from then on and not
-      before. (check: unit test on seeds 1 to 12)
+      before. (check: `tests/glint.test.ts` on seeds 1 to 12, `tests/opening.test.ts`; `e2e/opening.spec.ts`)
 - [x] AC-9: During the opening any press, tap or key skips to the closing view within about a second,
       with no cut, and does nothing else, then or later: it works no weir, starts no survey and moves
       no camera. (check: `tests/opening.test.ts`, `tests/openingCamera.test.ts`, `tests/loadingScreen.test.ts`; `e2e/opening.spec.ts`)
 - [x] AC-10: The first time the survey is turned on, the camera comes down to the gameplay view, without
       a jump, and ends exactly where the game starts with `opening.play` off. It happens once, and not if the player has moved the camera or opened the weir. (check: `tests/comeDown.test.ts`)
 - [x] AC-11: The opening plays at every page load, and not when a map is regenerated. (check: `e2e/opening.spec.ts`)
-- [ ] AC-12: The start menu's only words are "Start game", and no words or overlay show from when it
-      has faded to the end of the opening, apart from the development FPS readout. (check: e2e step)
+- [x] AC-12: The start menu's only words are "Start game", and no words or overlay show from when it
+      has faded to the end of the opening, apart from the development FPS readout. (check: `e2e/opening.spec.ts`)
 - [x] AC-13: After the opening, played out or skipped, the game is in the same state as if it had never played: seeds 1 to 12
       play through exactly as before. (check: `npm run fingerprint`, compared with `cmp`; `tests/openingTrace.test.ts`)
 - [x] AC-14: The owner approves the studio sheets of the start menu, at rest, pressed and released, on a laptop
@@ -241,10 +244,10 @@ The build updates these specs in the same change:
 - [x] AC-16: One soft thud sounds as the bow touches the gates, and none if the opening is skipped
       before then. The boat then rocks slowly, the rock dying away with no jump into its usual bob, and
       no part of it touches the lock walls or lining. (check: `tests/opening.test.ts`, `tests/audio.test.ts`)
-- [ ] AC-17: The glint's last stretch leaves a line of survey ink on the ground, about
+- [x] AC-17: The glint's last stretch leaves a line of survey ink on the ground, about
       `opening.inkLength` long, ending at the canal's end. It has gone once the ring has faded in, never
-      shows if the opening is skipped, and starts no survey and adds nothing to undo. (check: unit test on
-      seeds 1 to 12; QA playthrough screenshot)
+      shows if the opening is skipped, and starts no survey and adds nothing to undo. (check: `tests/glint.test.ts` on
+      seeds 1 to 12, `tests/opening.test.ts`; `qa/playthrough.spec.ts` › "QA the opening…", `7-ink`)
 - [x] AC-18: At the default settings the opening lasts between 11.75 and 12.75 seconds, the same on a laptop
       and on a phone held upright, from the start menu's press to the ring having faded in, on seeds 1 to 12. (check: `tests/opening.test.ts`; no beat depends on the map or the screen)
 - [x] AC-19: The camera is still until the thud, then makes one unbroken rise to the closing view, and is

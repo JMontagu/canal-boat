@@ -17,6 +17,8 @@ const ROCK_TIME = 6;
 const ROCK_PERIOD = 2.6;
 /** How long a skip takes to bring the camera and the boat to their places, in seconds. */
 const SKIP_TIME = 1;
+/** The share of the ring's fade that the glint takes to go into it. */
+const GLINT_GOES = 0.4;
 
 /** When each thing in the opening happens, in seconds from the press that starts the game. */
 export interface OpeningBeats {
@@ -66,6 +68,22 @@ export interface StagedBoat {
   rock: number;
   /** True while it is under way, and so leaves a wake. */
   moving: boolean;
+}
+
+/** The glint and its ink trail, from when it leaves the light until the ring is lit. */
+export interface OpeningGlint {
+  /** How far through its flight it is, from 0 to 1. */
+  flown: number;
+  /** How far gone into the ring, from 0 as it lands to 1. */
+  gone: number;
+  /** How strongly its ink shows, from 1 until it lands to 0 as the ring is lit. */
+  ink: number;
+}
+
+/** How much of `span` seconds have passed `since` they began, from 0 to 1. */
+function share(since: number, span: number): number {
+  if (since <= 0) return 0;
+  return since >= span ? 1 : since / span;
 }
 
 /** Where the bow is at `t`: in from out of sight, a touch, a drift back, and on to its place. */
@@ -160,5 +178,17 @@ export class Opening {
   /** True once the ring may show: from when the glint lands, or at once if it is skipped. */
   get ring(): boolean {
     return this.sinceSkip !== null || this.time >= this.beats.land;
+  }
+
+  /** The glint and its ink, or null while there is none. A skip leaves both out. */
+  get glint(): OpeningGlint | null {
+    const { time } = this;
+    const { glint, land, lit } = this.beats;
+    if (this.sinceSkip !== null || time < glint || time >= lit) return null;
+    return {
+      flown: share(time - glint, land - glint),
+      gone: share(time - land, (lit - land) * GLINT_GOES),
+      ink: 1 - share(time - land, lit - land),
+    };
   }
 }
