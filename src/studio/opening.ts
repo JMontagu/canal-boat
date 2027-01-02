@@ -16,22 +16,31 @@ import type { StudioScene } from './subjects';
 
 const nowhere = (id: string, title: string): StudioCamera => ({ id, title, place: () => {} });
 
+/** How the menu is shown: whether it is pressed, and how far the wax has gone into the page. */
+interface MenuState {
+  pressed: boolean;
+  sunk: number;
+}
+const REST: MenuState = { pressed: false, sunk: 0 };
+const HELD: MenuState = { pressed: true, sunk: 0 };
+const GOING: MenuState = { pressed: true, sunk: 0.55 };
+const LEFT: MenuState = { pressed: true, sunk: 1 };
+const laptop = (at: MenuState) => ({ w: 1280, h: 800, ...at });
+const phone = (at: MenuState) => ({ w: 390, h: 844, ...at });
+const close = (at: MenuState) => ({ w: 370, h: 220, ...at });
+
 /** Each picture of the menu: the screens in it, as wide and high as they are, and how it is. */
 const MENUS: ReadonlyArray<{
   title: string;
-  screens: ReadonlyArray<{ w: number; h: number; pressed: boolean }>;
+  screens: ReadonlyArray<MenuState & { w: number; h: number }>;
 }> = [
-  { title: 'Laptop, at rest', screens: [{ w: 1280, h: 800, pressed: false }] },
-  { title: 'Laptop, pressed', screens: [{ w: 1280, h: 800, pressed: true }] },
-  {
-    title: 'Phone: at rest, and pressed',
-    screens: [
-      { w: 390, h: 844, pressed: false },
-      { w: 390, h: 844, pressed: true },
-    ],
-  },
-  { title: 'Close to, at rest', screens: [{ w: 370, h: 340, pressed: false }] },
-  { title: 'Close to, pressed', screens: [{ w: 370, h: 340, pressed: true }] },
+  { title: 'Laptop, at rest', screens: [laptop(REST)] },
+  { title: 'Laptop, released: the print left', screens: [laptop(LEFT)] },
+  { title: 'Phone: at rest, and released', screens: [phone(REST), phone(LEFT)] },
+  { title: 'Close to, at rest', screens: [close(REST)] },
+  { title: 'Held down', screens: [close(HELD)] },
+  { title: 'Released: the wax going', screens: [close(GOING)] },
+  { title: 'The print left in the page', screens: [close(LEFT)] },
 ];
 
 /** The start menu is drawn on the page, over nothing but a sheet of parchment. */
@@ -66,7 +75,8 @@ export function menuOverlay(layer: HTMLElement, tile: number): void {
   layer.style.background = '#cfcabb';
   if (tile < 0) {
     layer.style.pointerEvents = 'auto';
-    const menu = new StartMenu(page('100%', '100%', 1));
+    const whole = page('100%', '100%', 1);
+    let menu = new StartMenu(whole);
     let down = false;
     window.addEventListener('pointerdown', (e) => {
       down = menu.over(e.clientX, e.clientY);
@@ -75,14 +85,28 @@ export function menuOverlay(layer: HTMLElement, tile: number): void {
     window.addEventListener('pointermove', (e) => {
       if (down) menu.pressed = menu.over(e.clientX, e.clientY);
     });
-    window.addEventListener('pointerup', () => (menu.pressed = down = false));
+    window.addEventListener('pointerup', (e) => {
+      if (down && menu.over(e.clientX, e.clientY)) {
+        menu.release();
+        // Put it back, to be tried again.
+        window.setTimeout(() => {
+          menu.el.remove();
+          menu = new StartMenu(whole);
+        }, 1800);
+      } else menu.pressed = false;
+      down = false;
+    });
     return;
   }
   const { screens } = MENUS[tile]!;
   const wide = screens.reduce((sum, s) => sum + s.w, 24 * (screens.length + 1));
   const high = Math.max(...screens.map((s) => s.h)) + 70;
   const scale = Math.min(layer.clientWidth / wide, layer.clientHeight / high, 1.15);
-  for (const s of screens) new StartMenu(page(`${s.w}px`, `${s.h}px`, scale)).pressed = s.pressed;
+  for (const s of screens) {
+    const menu = new StartMenu(page(`${s.w}px`, `${s.h}px`, scale));
+    menu.pressed = s.pressed;
+    menu.sunk = s.sunk;
+  }
 }
 
 const LAPTOP = 16 / 10;

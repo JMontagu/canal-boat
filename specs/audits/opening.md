@@ -251,8 +251,9 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
    and the silence of the amended spec, and AC-22's e2e steps.
 2. **Round the opening** (AC-9, 11, 13, 16, 21): skipping, once per page load, no trace.
    **Finished**, on `opening-skip`.
-3. **Studio looks** (AC-14): start menu, glint and ink trail. **Finished**, on `opening-looks`; the
-   owner approved both sheets (2027-01-02), now in `docs/studio/`.
+3. **Studio looks** (AC-14): start menu, glint and ink trail. Built, on `opening-looks`. The owner
+   approved the glint and ink trail, and asked for the menu's seal to rest stamped and sink into the
+   page (2027-01-02): **that change waits for their approval**; then tick AC-14.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
 
@@ -261,8 +262,9 @@ What the next stages need to know:
 - `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
   settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
 - **Not built:** the glint (its time is held empty).
-- **The new views, not yet in the game:** `StartMenu` (`over(x, y)`, `pressed`), which only shows what
-  it is told; `Glint` (`GlintLook`: `flown`, and `gone` as it turns into the ring); `InkTrail`
+- **The new views, not yet in the game:** `StartMenu` (`over(x, y)`, `pressed`, `release()`), which only
+  shows what it is told. The page's fade and the opening's clock start `WAX_GOES` (0.4 s) after the
+  release, so the opening lasts about 12.65 s from the press (AC-18 allows 12.75); `Glint` (`GlintLook`: `flown`, and `gone` as it turns into the ring); `InkTrail`
   (`drawn`, `shown`); `GlintPath.inked(u)` gives `drawn`. `src/studio/opening.ts` shows how they go
   together.
 - **The glint's arc is settled by measuring** on seeds 1 to 12: `LED` 16 and `BEND` 0.0047 keep it
@@ -315,11 +317,11 @@ What the next stages need to know:
 - `src/view/grass.ts` `4a338c499cff` grass drawn and thinned by sight
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows are redrawn
 - `src/view/surveyGuide.ts` `7414037d47f9` owns the dock light and the ink strokes
-- `src/studio/subjects.ts` `41bb60d203fa` studio subjects
+- `src/studio/subjects.ts` `afbd8e1c3449` studio subjects
 - `src/view/glint.ts` `471fd2409107` the glint and its path
 - `src/view/inkTrail.ts` `8a5ae7d922ec` the ink stroke
-- `src/ui/startMenu.ts` `b942a293e8af` the button and seal on the loading page
-- `src/studio/opening.ts` `4f23a10869f6` their studio scenes
+- `src/ui/startMenu.ts` `84965c7296a2` the button and seal on the loading page
+- `src/studio/opening.ts` `cea2354b545b` their studio scenes
 - `tests/glint.test.ts` `ed6e6d8ae75c` the glint's path, and the ink
 - `tests/opening.test.ts` `301305823941` clock, boat, length
 - `tests/openingCamera.test.ts` `33e2e9745249` the path's framing, clearance and speed

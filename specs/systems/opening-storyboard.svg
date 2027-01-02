@@ -100,7 +100,7 @@
       <path d="M149 88L174 116M174 88L149 116" stroke="#5a0c0c" stroke-width="4" stroke-linecap="round"/>
       <path d="M169 111L179 117L175 122L168 119Z" fill="#5a0c0c"/><path d="M141 92Q147 82 159 84" stroke="#5a0c0c" stroke-width="4" fill="none"/>
     </g>
-  </g><text class="t" y="224">1  The start menu (shown pressed)</text><text class="s" y="243">Pressing the button or the wax sinks one and</text><text class="s" y="260">stamps the other. A quick fade to beat 2.</text></g>
+  </g><text class="t" y="224">1  The start menu (shown pressed)</text><text class="s" y="243">Pressing either sinks the button and the wax,</text><text class="s" y="260">which leaves its print. Then a quick fade.</text></g>
 
   <g transform="translate(360 20)"><g clip-path="url(#c)"><use href="#lowlock"/></g>
     <text class="t" y="224">2  The canal and the lock</text><text class="s" y="243">0 to 1.5 s. Close, still and silent: quiet water</text><text class="s" y="260">and shut gates. No boat yet.</text></g>

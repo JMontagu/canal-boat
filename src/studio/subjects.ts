@@ -410,8 +410,9 @@ export const SUBJECTS: readonly StudioSubject[] = [
     title: 'The start menu',
     notes:
       'What the loading page becomes once the game is ready. The button and the wax seal are one ' +
-      'control: pressing either sinks the button and prints the survey’s crossed spade and pick ' +
-      'in the wax; sliding off undoes both. The same size on every screen.',
+      'control. The wax rests already stamped. Held, the button sinks and the wax gives a little; ' +
+      'sliding off undoes both. Released, the wax sinks into the page and leaves the same print ' +
+      'as an approved line’s seal leaves in the dirt. The same size on every screen.',
     build: menuScene,
     overlay: menuOverlay,
   },
