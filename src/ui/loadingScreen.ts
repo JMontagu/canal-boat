@@ -72,14 +72,37 @@ export class StartPress {
 }
 
 /**
+ * Does this event skip an opening that was started by one made at `startedAt`? Any press, tap or key
+ * does, as it goes down, so that the rest of the starting press doesn't.
+ */
+export function isSkip(e: GatedInput, startedAt: number): boolean {
+  if (e.timeStamp <= startedAt) return false;
+  return e.type === 'pointerdown' || (e.type === 'keydown' && !e.repeat);
+}
+
+/** What the page tells the game while it waits and the opening plays. */
+export interface StartEvents {
+  /** The press that starts the opening, told within it so that it may wake the sound. */
+  begin: () => void;
+  /**
+   * Every press from then until the game opens, as some browsers let sound start only from the end
+   * of a touch or a click, which come after the press itself.
+   */
+  wake: () => void;
+  /** A press that skips the opening. */
+  skip: () => void;
+}
+
+/**
  * The parchment page over the window while the game loads. The page itself is in `index.html`, so
  * it shows before any code has arrived; this keeps input from the game until it is opened, and
  * fades the page and takes it away.
  */
 export class LoadingScreen {
   private readonly gate = new InputGate();
-  private start: { press: StartPress; begin: () => void } | null = null;
-  private wake: (() => void) | null = null;
+  private press: StartPress | null = null;
+  private events: StartEvents | null = null;
+  private startedAt = Infinity;
 
   constructor(private readonly el: HTMLElement) {
     // First in line for every event, ahead of the game's own listeners.
@@ -88,15 +111,13 @@ export class LoadingScreen {
   }
 
   /**
-   * Wait for the press that starts the opening, and tell `begin` within it, so that it may wake the
-   * sound. `wake` is told of every press from then until the game opens, as some browsers let sound
-   * start only from the end of a touch or a click, which come after the press itself. The start menu
-   * takes the place of these plain words.
+   * Wait for the press that starts the opening. The start menu takes the place of these plain
+   * words.
    */
-  waitForStart(begin: () => void, wake: () => void): void {
-    this.wake = wake;
+  waitForStart(events: StartEvents): void {
+    this.events = events;
     this.el.textContent = 'Press to start';
-    this.start = { press: new StartPress(), begin };
+    this.press = new StartPress();
   }
 
   /** Let the player play. */
@@ -122,11 +143,14 @@ export class LoadingScreen {
   private filter(e: Event): void {
     if (this.gate.passes(e as Event & GatedInput)) return;
     e.stopImmediatePropagation();
-    if (this.start?.press.starts(e as Event & GatedInput)) {
-      const { begin } = this.start;
-      this.start = null;
-      begin();
-    } else if (!this.start && WAKING.includes(e.type)) this.wake?.();
+    if (this.press?.starts(e as Event & GatedInput)) {
+      this.press = null;
+      this.startedAt = e.timeStamp;
+      this.events?.begin();
+    } else if (!this.press) {
+      if (isSkip(e as Event & GatedInput, this.startedAt)) this.events?.skip();
+      if (WAKING.includes(e.type)) this.events?.wake();
+    }
     // No browser menu over the page. Keys keep their browser meaning, such as reload.
     if (e.type === 'contextmenu') e.preventDefault();
   }

@@ -15,6 +15,8 @@ const THUD_PAUSE = 0.5;
 /** How long the boat rocks after the bump, and how long one rock to and fro takes, in seconds. */
 const ROCK_TIME = 6;
 const ROCK_PERIOD = 2.6;
+/** How long a skip takes to bring the camera and the boat to their places, in seconds. */
+const SKIP_TIME = 1;
 
 /** When each thing in the opening happens, in seconds from the press that starts the game. */
 export interface OpeningBeats {
@@ -106,6 +108,8 @@ function rockAt(since: number, settle: number): number {
  */
 export class Opening {
   time = 0;
+  /** Seconds since the player skipped it, or null if they haven't. */
+  private sinceSkip: number | null = null;
 
   constructor(
     private readonly cfg: Config,
@@ -121,25 +125,40 @@ export class Opening {
     const { touch } = this.beats;
     const was = this.time;
     this.time += dt;
-    if (was < touch && this.time >= touch) this.events.onBump?.();
+    if (this.sinceSkip !== null) this.sinceSkip += dt;
+    else if (was < touch && this.time >= touch) this.events.onBump?.();
+  }
+
+  /**
+   * Bring it to its end in about a second. Everything goes on as it was and is eased over to its
+   * place, so that nothing jumps or stops short; the thud, if it is still to come, doesn't.
+   */
+  skip(): void {
+    this.sinceSkip ??= 0;
+  }
+
+  /** How far a skip has brought things from where they would be to their places, from 0 to 1. */
+  get skipped(): number {
+    return ease((this.sinceSkip ?? 0) / SKIP_TIME);
   }
 
   /** True once the ring is lit and the player can play. */
   get done(): boolean {
-    return this.time >= this.beats.lit;
+    return this.time >= this.beats.lit || (this.sinceSkip ?? 0) >= SKIP_TIME;
   }
 
   get boat(): StagedBoat {
-    const { beats, time } = this;
+    const { beats, time, skipped } = this;
+    const bow = bowAt(time, beats, this.stage().entry, this.cfg.opening.recoil);
     return {
-      bow: bowAt(time, beats, this.stage().entry, this.cfg.opening.recoil),
-      rock: rockAt(time - beats.touch, this.cfg.opening.settle),
+      bow: bow + (LOCK_BOW - bow) * skipped,
+      rock: rockAt(time - beats.touch, this.cfg.opening.settle) * (1 - skipped),
       moving: time < beats.touch,
     };
   }
 
-  /** True once the ring may show: from when the glint lands. */
+  /** True once the ring may show: from when the glint lands, or at once if it is skipped. */
   get ring(): boolean {
-    return this.time >= this.beats.land;
+    return this.sinceSkip !== null || this.time >= this.beats.land;
   }
 }

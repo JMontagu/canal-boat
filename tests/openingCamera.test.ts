@@ -223,24 +223,29 @@ describe.each(SEEDS)('the opening on seed %i', (seed) => {
       const { map, opening, beats, film } = played(seed, aspect);
       for (; opening.time < beats.lit; opening.update(STEP * 2)) {
         const { eye } = film.shotAt(opening.time, aspect);
-        // The near plane is half a unit off.
-        expect(eye.y - map.hm.surfaceAt(eye.x, eye.z)).toBeGreaterThan(0.6);
-        for (const t of map.trees) {
-          const away = Math.hypot(t.x - eye.x, t.z - eye.z);
-          const top = map.hm.surfaceAt(t.x, t.z) + treeHeight(t.seed);
-          if (away < 2.8) expect(eye.y).toBeGreaterThan(top + 0.5);
-        }
-        for (const h of map.village.houses)
-          if (Math.hypot(h.x - eye.x, h.z - eye.z) < h.radius + 1)
-            expect(eye.y).toBeGreaterThan(map.hm.surfaceAt(h.x, h.z) + 7);
-        // The lock: its beams and posts are under 1.2 high, its stone within 5 of its line.
-        if (eye.y < map.H + 1.8) expect(Math.abs(sOf(map, eye))).toBeGreaterThan(3.5);
+        expectClear(map, eye);
         const near = Math.min(...hullAt(map, opening.boat.bow).map((p) => p.distanceTo(eye)));
         expect(near).toBeGreaterThan(1);
       }
     }
   });
 });
+
+/** The camera at `eye` is clear of the ground, the trees, the houses and the lock. */
+function expectClear(map: MapData, eye: THREE.Vector3): void {
+  // The near plane is half a unit off.
+  expect(eye.y - map.hm.surfaceAt(eye.x, eye.z)).toBeGreaterThan(0.6);
+  for (const t of map.trees) {
+    const away = Math.hypot(t.x - eye.x, t.z - eye.z);
+    const top = map.hm.surfaceAt(t.x, t.z) + treeHeight(t.seed);
+    if (away < 2.8) expect(eye.y).toBeGreaterThan(top + 0.5);
+  }
+  for (const h of map.village.houses)
+    if (Math.hypot(h.x - eye.x, h.z - eye.z) < h.radius + 1)
+      expect(eye.y).toBeGreaterThan(map.hm.surfaceAt(h.x, h.z) + 7);
+  // The lock: its beams and posts are under 1.2 high, its stone within 5 of its line.
+  if (eye.y < map.H + 1.8) expect(Math.abs(sOf(map, eye))).toBeGreaterThan(3.5);
+}
 
 /** How far along the lock's heading `p` is from its middle. */
 function sOf(map: MapData, p: THREE.Vector3): number {
@@ -340,5 +345,46 @@ describe('the opening camera', () => {
         }
       }
     }
+  });
+
+  it('opening AC-7, AC-9: a skip from any moment is smooth, and keeps clear of everything', () => {
+    for (const seed of SEEDS)
+      for (const aspect of VIEWS) {
+        const { map, film, stage, beats } = played(seed, aspect);
+        const turn = Math.atan2(map.lock.dir.x, map.lock.dir.z);
+        for (let at = 0; at < beats.lit; at += 0.5) {
+          const opening = new Opening(cfg, () => stage);
+          opening.update(at);
+          const shot = () => film.shotAt(opening.time, aspect, opening.skipped);
+          const before = film.shotAt(opening.time, aspect);
+          opening.skip();
+          let was = shot();
+          expect(was.eye.distanceTo(before.eye)).toBe(0);
+          let speed: number | null = null;
+          while (!opening.done) {
+            opening.update(STEP * 2);
+            const now = shot();
+            const { eye } = now;
+            const goes = eye.distanceTo(was.eye) / (STEP * 2);
+            expect(goes).toBeLessThan(95);
+            if (speed !== null) expect(Math.abs(goes - speed)).toBeLessThan(16);
+            speed = goes;
+            expect(now.look.angleTo(was.look) / (STEP * 2)).toBeLessThan(2.2);
+            was = now;
+            expectClear(map, eye);
+            // The eye in the boat's own space, which is quicker than moving the whole hull.
+            const local = eye
+              .clone()
+              .sub(place(map, opening.boat.bow - cfg.boat.length / 2, 0, -BOAT_SINK))
+              .applyAxisAngle(new THREE.Vector3(0, 1, 0), -turn);
+            if (local.length() < cfg.boat.length)
+              expect(hull.some((p) => p.distanceToSquared(local) <= 1)).toBe(false);
+          }
+          // It ends just where the whole opening would have.
+          const end = film.shotAt(beats.lit, aspect);
+          expect(was.eye.distanceTo(end.eye)).toBeLessThan(1e-6);
+          expect(was.look.angleTo(end.look)).toBeLessThan(1e-6);
+        }
+      }
   });
 });

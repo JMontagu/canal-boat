@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
-import type { Pt } from '../src/core/heightmap';
-import { finishDig, makeGame } from './helpers';
+import { makeGame } from './helpers';
+import { playRoute } from './playRoute';
 
 /**
  * A dump of the game's state through a scripted play of seeds 1-12, to show that a refactor
@@ -19,25 +19,6 @@ import { finishDig, makeGame } from './helpers';
  */
 const out = process.env.FINGERPRINT_OUT;
 
-/** The sets in a value, by the name of the field that holds them, sorted; nesting ignored. */
-function sets(v: unknown, into: Record<string, number[]> = {}): Record<string, number[]> {
-  if (v && typeof v === 'object') {
-    for (const [k, x] of Object.entries(v)) {
-      if (x instanceof Set) into[k] = [...(x as Set<number>)].sort((a, b) => a - b);
-      else sets(x, into);
-    }
-  }
-  return into;
-}
-
-/** FNV-1a over the bytes of an array. */
-function hash(a: ArrayBufferView): string {
-  const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-  let h = 0x811c9dc5;
-  for (const x of b) h = Math.imul(h ^ x, 0x01000193) >>> 0;
-  return h.toString(16);
-}
-
 it.skipIf(!out)(
   'fingerprint of seeds 1-12',
   () => {
@@ -48,34 +29,7 @@ it.skipIf(!out)(
         c.nature.flowerDensity = 1;
         c.path.enabled = true;
       });
-      for (let i = 5; i < map.route.length; i += 7) {
-        if (!game.beginSurvey(game.site.path.end as Pt)) break;
-        game.updateSurvey(map.route[Math.min(i + 3, map.route.length - 1)] as Pt);
-        lines.push(`${seed} aim ${JSON.stringify(sets(game.surveyClearing))}`);
-        game.updateSurvey(map.route[i] as Pt);
-        lines.push(`${seed} aim ${JSON.stringify(sets(game.surveyClearing))}`);
-        if (!game.approveSurvey()) {
-          game.cancelSurvey();
-          continue;
-        }
-        finishDig(game);
-        const { site } = game;
-        lines.push(
-          [
-            seed,
-            'dug',
-            site.path.length,
-            hash(site.hm.surface),
-            site.walls.runs.flat().length,
-            site.footpath.bridges.length,
-            site.footpath.held.length,
-            site.footpath.bridges.map((b) => [b.halfSpan, b.steep?.left, b.steep?.right]).join(';'),
-            hash(new Float64Array(site.footpath.points.flatMap((p) => [p.x, p.z]))),
-            Array.from(site.nature.treeState).join(''),
-            Array.from(site.nature.flowerState).join(''),
-          ].join(' '),
-        );
-      }
+      lines.push(...playRoute(game, map, seed));
     }
     writeFileSync(out as string, `${lines.join('\n')}\n`);
   },
