@@ -184,6 +184,7 @@ export const PANEL_SCHEMA: Control[] = [
   r('opening', 'startAside', 'First view: from the water', 0.5, 4, 0.1),
   r('opening', 'startHeight', 'First view: height', 1.5, 5, 0.1),
   r('opening', 'startTilt', 'First view: tilt down (degrees)', 10, 60, 1),
+  r('opening', 'startTurn', 'First view: turn left, if wide (degrees)', 0, 20, 0.5),
   r('opening', 'midHeight', 'Over the gates: height', 4, 14, 0.5),
   r('opening', 'midBack', 'Over the gates: short of them', 8, 25, 0.5),
   r('opening', 'endHeight', 'Closing view: height', 15, 45, 0.5),

@@ -84,7 +84,8 @@ the words differ, the words win. Times run from the press that starts the game.
 is 9 long), and are starting points to settle in the game:
 
 - **Beats 2 to 4:** on the bank, about 1.5 back from the water's edge, 2 above the water and 7 short
-  of the gates, turned in towards them (about 23 degrees) and tilted down (about 31). The gates and
+  of the gates, turned in towards them (about 23 degrees, and on a wide screen `opening.startTurn`
+  further left, for more of the canal and lock) and tilted down (about 31). The gates and
   lock walls make a band across the picture. The boat comes from behind and passes close on our left,
   just below us. On a phone held upright the camera starts nearer the water and turns in a little
   further than aiming at the gates would, so that the lock's wall keeps to the picture's edge.
@@ -285,6 +286,8 @@ New, in an Opening group:
 - `opening.startBack` (7), `opening.startAside` (1.5), `opening.startHeight` (2) and
   `opening.startTilt` (31 degrees): the first view, from the gates, from the water's edge, above the water
   and its tilt down. An upright phone starts nearer the water than `opening.startAside`.
+- `opening.startTurn` (6 degrees): how much further left the first view turns on a wide screen. It eases
+  away as the window narrows, and does nothing on an upright phone.
 - `opening.endBack` (40), `opening.endHeight` (30) and `opening.endTilt`: the closing view, behind the
   canal's end on the light's line, above the water, and its tilt down. The build settles the tilt by
   measuring AC-6.
@@ -417,6 +420,8 @@ page loads; `opening.comeDown` applies at once. None changes anything in the wor
 - 2027-01-02: Requested. The button is a hand-cut slip of laid paper with an inked double border, its
   words in Caslon (embedded, so the same on every device). It lifts a little under a mouse, lies flat
   when held, and has a heavier border with keyboard focus. This replaces a raised, rounded button.
+- 2027-01-02: Requested, from the playtest. On wide screens the first view turns 6 degrees further left,
+  so that more of the canal and lock shows. Narrow screens are unchanged.
 
 ## Open questions
 
