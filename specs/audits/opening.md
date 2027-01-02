@@ -251,15 +251,28 @@ Nothing makes the amendment impossible, and no figure in it was found wrong.
    and the silence of the amended spec, and AC-22's e2e steps.
 2. **Round the opening** (AC-9, 11, 13, 16, 21): skipping, once per page load, no trace.
    **Finished**, on `opening-skip`.
-3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
+3. **Studio looks** (AC-14): start menu, glint and ink trail. **Finished**, on `opening-looks`. The
+   owner approved them all (2027-01-02), the menu with a larger stamped seal centred above a paper slip.
 4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
    wired in, and the specs under "What this changes" updated. Not started.
 
 What the next stages need to know:
 
+- **The menu's button** is a paper slip (`src/ui/paperSlip.ts`), its words in an embedded cut of Libre
+  Caslon Text holding only the letters of "Start game" (`src/ui/fonts`, with its licence). `StartMenu`
+  also takes `hovered` (for a mouse only), which the loading screen must set, as its gate stops the
+  page's own pointer events. Focus is followed by the button itself.
 - `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
   settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
 - **Not built:** the glint (its time is held empty).
+- **The new views, not yet in the game:** `StartMenu` (`over(x, y)`, `pressed`, `release()`), which only
+  shows what it is told. The page's fade and the opening's clock start `WAX_GOES` (0.4 s) after the
+  release, so the opening lasts about 12.65 s from the press (AC-18 allows 12.75); `Glint` (`GlintLook`: `flown`, and `gone` as it turns into the ring); `InkTrail`
+  (`drawn`, `shown`); `GlintPath.inked(u)` gives `drawn`. `src/studio/opening.ts` shows how they go
+  together.
+- **The glint's arc is settled by measuring** on seeds 1 to 12: `LED` 16 and `BEND` 0.0047 keep it
+  within 0.87 of an upright phone's half-width and 0.48 clear of every tree. `LED` 24 leaves the
+  picture on some seeds; `BEND` 0.0041 all but touches a tree.
 - **Placeholder:** the loading page reads "Press to start" and any press starts
   (`LoadingScreen.waitForStart`). The start menu replaces it.
 - **The owner's answers (2027-01-01 and 02):** keep the thud as it is; one slower rise of 4.25 s,
@@ -282,8 +295,8 @@ What the next stages need to know:
 - `src/ui/touchInput.ts` `0ad1d900c424` touch aiming, re-aim, presses
 - `src/ui/press.ts` `dd002e37d772` press and release rules
 - `src/ui/undoButton.ts` `88b0d346f546` the undo scrap, DOM canvas precedent
-- `src/ui/panel.ts` `7e73f8996850` tuning panel schema
-- `src/core/config.ts` `4c11e11925a3` settings and storage
+- `src/ui/panel.ts` `7cf5dbb3fc32` tuning panel schema
+- `src/core/config.ts` `0d0cfca3e400` settings and storage
 - `src/core/mapgen.ts` `7e765e52e526` lock, dock, canals, trees, flowers
 - `src/core/groundShape.ts` `c0ba7c0690e6` the hill and flat pads
 - `src/core/heightmap.ts` `3921c6056b0c` surface and raycast
@@ -307,7 +320,13 @@ What the next stages need to know:
 - `src/view/grass.ts` `4a338c499cff` grass drawn and thinned by sight
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows are redrawn
 - `src/view/surveyGuide.ts` `7414037d47f9` owns the dock light and the ink strokes
-- `src/studio/subjects.ts` `6d9276307a0f` studio subjects
+- `src/studio/subjects.ts` `b943b3bf18a7` studio subjects
+- `src/view/glint.ts` `471fd2409107` the glint and its path
+- `src/view/inkTrail.ts` `8a5ae7d922ec` the ink stroke
+- `src/ui/startMenu.ts` `0fd363ca331c` the button and seal on the loading page
+- `src/ui/paperSlip.ts` `810bdb2b625a` the button's paper, border, ink and typeface
+- `src/studio/opening.ts` `0c278e187174` their studio scenes
+- `tests/glint.test.ts` `ed6e6d8ae75c` the glint's path, and the ink
 - `tests/opening.test.ts` `301305823941` clock, boat, length
 - `tests/openingCamera.test.ts` `33e2e9745249` the path's framing, clearance and speed
 - `tests/openingTrace.test.ts` `cd66c104e8cf` no trace left in the game
