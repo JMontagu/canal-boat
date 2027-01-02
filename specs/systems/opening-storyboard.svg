@@ -62,15 +62,15 @@
       <rect x="313" y="82" width="5" height="36" fill="#4b3622"/>
       <path d="M266 121L315 64V134Z" fill="#fff3c4" opacity=".5"/>
       <path d="M102 244L462 28M462 28L447 30M462 28L453 40" stroke="#b8862b" stroke-width="2.5" fill="none"/>
-      <path d="M266 121Q228 120 196 100Q120 150 102 244" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+      <path d="M266 121C236 104 200 94 168 116C128 143 108 196 102 244" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
       <path d="M181 0V270" stroke="#2b2118" stroke-dasharray="3 5"/>
       <circle cx="342" cy="100" r="7" fill="none" stroke="#b8862b" stroke-width="3"/>
       <g fill="#a3271f"><circle cx="266" cy="121" r="9"/><circle cx="196" cy="100" r="9"/><circle cx="102" cy="244" r="9"/></g>
       <g font-size="12" fill="#fff" text-anchor="middle"><text x="266" y="125">2</text><text x="196" y="104">5</text><text x="102" y="248">6</text></g>
       <g font-size="13" fill="#2b2118"><text x="8" y="80">supply canal</text><text x="262" y="84">boat</text><text x="302" y="76">gates</text><text x="350" y="122">canal's end</text><text x="376" y="24">to the light</text><text x="80" y="16">edge of the map</text><text x="250" y="150">beats 2 to 4: on the bank</text><text x="120" y="262">beats 6 to 8: in line with the light</text></g>
     </g>
-    <text class="s" y="318">It is still on the bank until the thud. Then it floats up to see over the</text>
-    <text class="s" y="335">gates, and sweeps back and round. On some maps it swings the other way.</text>
+    <text class="s" y="318">It is still on the bank until the thud. Then one unbroken rise takes it over</text>
+    <text class="s" y="335">the gates, back and round. On some maps it swings the other way.</text>
   </g>
 
   <g transform="translate(530 920)">
@@ -81,7 +81,7 @@
       <path d="M251 235H306L314 233L308 244H251Z" fill="#231d18"/><path d="M264 235Q276 228 290 235Z" fill="#ddd0ac"/>
       <rect x="313" y="230" width="4" height="15" fill="#4b3622"/>
       <path d="M102 30L470 222M196 191L330 242M266 226L292 242" stroke="#b08f2c" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <path d="M266 226L196 191L102 30" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
+      <path d="M266 226C240 216 208 202 180 170C150 136 124 78 102 30" stroke="#a3271f" stroke-width="2.5" fill="none" stroke-dasharray="6 4"/>
       <g fill="#a3271f"><circle cx="266" cy="226" r="9"/><circle cx="196" cy="191" r="9"/><circle cx="102" cy="30" r="9"/></g>
       <g font-size="12" fill="#fff" text-anchor="middle"><text x="266" y="230">2</text><text x="196" y="195">5</text><text x="102" y="34">6</text></g>
       <g font-size="13" fill="#2b2118"><text x="120" y="28">about 30 above the water</text><text x="210" y="186">about 7</text><text x="278" y="218">about 2</text><text x="320" y="228">gates</text></g>
@@ -103,7 +103,7 @@
   </g><text class="t" y="224">1  The start menu (shown pressed)</text><text class="s" y="243">Pressing the button or the wax sinks one and</text><text class="s" y="260">stamps the other. A quick fade to beat 2.</text></g>
 
   <g transform="translate(360 20)"><g clip-path="url(#c)"><use href="#lowlock"/></g>
-    <text class="t" y="224">2  The canal and the lock</text><text class="s" y="243">0 to 1.5 s. Close and still. Gentle water, then</text><text class="s" y="260">creaking over it, from out of sight.</text></g>
+    <text class="t" y="224">2  The canal and the lock</text><text class="s" y="243">0 to 1.5 s. Close, still and silent: quiet water</text><text class="s" y="260">and shut gates. No boat yet.</text></g>
 
   <g transform="translate(700 20)"><g clip-path="url(#c)"><use href="#lowlock"/>
     <g transform="translate(18 0)"><path d="M38 181L111 97L90 65L16 97L-116 181V200H38Z" fill="#5d4630"/>
@@ -137,22 +137,22 @@
     <path d="M60 200L122 88H198L260 200Z" fill="#b9ab8c"/><path d="M78 200L131 88H189L242 200Z" fill="#565b3c"/>
     <rect x="131" y="70" width="58" height="20" fill="#4b3622"/><path d="M159 72L96 64M161 72L224 64" stroke="#3a2a1b" stroke-width="5"/>
     <use href="#boat" transform="translate(160 140) scale(.95)"/></g>
-    <text class="t" y="224">5  The empty canal</text><text class="s" y="243">4.5 to 6 s. We float up and see over the gates:</text><text class="s" y="260">a short dry cut, then only grass.</text></g>
+    <text class="t" y="224">5  The empty canal</text><text class="s" y="243">4.5 to 6.5 s. We rise and see over the gates:</text><text class="s" y="260">a short dry cut, then only grass.</text></g>
 
   <g transform="translate(700 320)"><g clip-path="url(#c)"><use href="#vista"/></g>
-    <text class="t" y="224">6  The wide view</text><text class="s" y="243">6 to 7.5 s. We sweep back, up and round, until</text><text class="s" y="260">the light stands straight beyond the canal's end.</text></g>
+    <text class="t" y="224">6  The wide view</text><text class="s" y="243">6.5 to 8.75 s. The same rise goes on round, until</text><text class="s" y="260">the light stands straight beyond the canal's end.</text></g>
 
   <g transform="translate(20 620)"><g clip-path="url(#c)"><use href="#vista"/>
     <path d="M175 30C140 8 118 84 146 112L168 138" stroke="#ffe08a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
     <path d="M147 121L175 147" stroke="#241c1a" stroke-width="2.2" fill="none" opacity=".75"/>
     <circle cx="169" cy="139" r="15" fill="url(#glow)"/><circle cx="169" cy="139" r="3.5" fill="#fff6d2"/></g>
-    <text class="t" y="224">7  A golden glint</text><text class="s" y="243">8 to 10 s. A spark leaves the light. Coming down,</text><text class="s" y="260">it trails survey ink to the canal's end.</text></g>
+    <text class="t" y="224">7  A golden glint</text><text class="s" y="243">9.25 to 11.25 s. A spark leaves the light. Falling,</text><text class="s" y="260">it trails survey ink to the canal's end.</text></g>
 
   <g transform="translate(360 620)"><g clip-path="url(#c)"><use href="#vista"/>
     <ellipse cx="175" cy="147" rx="34" ry="20" fill="url(#glow)"/>
     <ellipse cx="175" cy="147" rx="15" ry="8" fill="none" stroke="#b8862b" stroke-width="3"/>
     <path d="M160 147H190M175 139V155" stroke="#b8862b" stroke-width="1.5"/></g>
-    <text class="t" y="224">8  Your turn</text><text class="s" y="243">10 to 11 s. The camera stays still. The ink fades</text><text class="s" y="260">and the brass ring glows, gold as the light.</text></g>
+    <text class="t" y="224">8  Your turn</text><text class="s" y="243">11.25 to 12.25 s. The camera is still. The ink fades</text><text class="s" y="260">and the brass ring glows, gold as the light.</text></g>
 
   <g transform="translate(700 620)"><g clip-path="url(#c)">
     <rect width="320" height="200" fill="#8a9450"/>

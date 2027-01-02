@@ -1,406 +1,299 @@
 # Audit findings: opening
 
-- Spec: specs/systems/opening.md (adopted, then changed on 2027-01-01; the change and the redrawn
-  specs/systems/opening-storyboard.svg were uncommitted on `adopt-opening` at this audit)
-- Date: 2027-01-01
-- Commit: aa605a1714b9b15333aa654f0b4b7077f592441a
+- Spec: specs/systems/opening.md (the amendment of 2027-01-02 and the redrawn
+  specs/systems/opening-storyboard.svg, uncommitted on `adopt-opening` over 2cf6b7d)
+- Date: 2027-01-02
+- Commit: 069702810a0021db5b1d07a26246524b4a3be3d7 (`origin/claude/confident-bohr-9dcrj7`, stage 1,
+  unmerged)
 
-## Two trees
+Every `path:line` and fingerprint is of that commit, **not** of the `adopt-opening` tree, which has
+none of the opening's code. Read it with `git show 0697028:<path>`. Nothing was run at this audit:
+verdicts rest on reading the code, and on measurements by the stage 1 session where said.
 
-- **`adopt-opening`** (this branch): no opening code. Every `path:line` and every fingerprint in the
-  code map is of this tree.
-- **`claude/confident-bohr-9dcrj7`** ("rough", local and origin, unmerged): a rough stage 1 built to
-  the spec before this change. Anything marked **(rough)** is only there. Read it with
-  `git show claude/confident-bohr-9dcrj7:<path>`.
+That branch's spec differs from `adopt-opening`'s committed one (2cf6b7d) in two lines only: it adds
+`src/view/comeDown.ts` to `code:` and `tests/comeDown.test.ts` to `tests:`. The amendment lacks both.
 
-How the numbers were got: by hand from the code (the auditor may not run code), except where marked
-**measured** (by the build, on the rough branch, seeds 1 to 12, trees as round crowns). Figures that
-depend on terrain noise or trees are otherwise estimates.
+## Verdicts
 
-## Stages
+The amendment's risky assumptions:
 
-1. **Rough moving version.** Built on the rough branch to the old closing view. **Reopened:** the
-   new closing view, the last rise and the coming down (AC-6, 10, 18, 19, 22), then the AC-20
-   pause, where the owner judges all of it again, first beats and sound included. The spec says the
-   coming down is part of this pause, so it is no longer stage 2.
-2. **Round the opening** (AC-9, 11, 13): skipping, once per page load, no trace. Not started.
-3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
-4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
-   wired in, and the specs under "What this changes" updated. Not started.
+- **a. One rise, one peak of about 18, dry cut 3.5 s, cut before light: holds, measured by the stage 1
+  session, not re-run here.** Its experiment on seeds 1 to 12 gave one peak of 18 units a second
+  with no dip, the dry cut seen over the gates for **at least 3.58 s** and before the light, with
+  AC-2 to AC-7's tests passing (those cover 16:10, 402x664 and 390x844). The experiment's code is
+  **not committed** (the audit at 3c81306 only records the formula, below), so the build must
+  measure again. The margin on 3.5 s is only 0.08 s: the cut must be seen within 0.75 s of the
+  rise's start. A hand estimate of the formula's speed (about 17.5 near u = 0.62) agrees.
+- **b. AC-4 and AC-7: holds,** same measurement. Height and tilt stay monotonic in the formula.
+- **c. Times: holds exactly.** With `floatUp` 2 and `floatBack` 2.25: boat in at 1.5, thud 4.0,
+  rise 4.5 to 8.75 (boat at rest 7.2), glint 9.25 to 11.25, ring lit 12.25
+  (`src/core/opening.ts:37-48`). Thud to rise is `THUD_PAUSE` = 0.5 s (`:14`, not a setting). The
+  clock is 0 at the start press (with the fade, `src/main.ts:882-891`) and `done` at `lit`
+  (`opening.ts:137`), which is AC-18's span.
+- **d. Silent until play: holds, but not with the code's present gates.** The lapping leaks (see
+  Conflicts 1). Otherwise possible: see Sound.
+- **e. Upright phone's first view: holds** (built; see Upright). No setting of its own.
+- **f. Coming down at 2.5 s, AC-10 and AC-22: holds** by code and unit tests
+  (`src/view/comeDown.ts`, `opening.comeDown` 2.5). AC-22's e2e step is not written.
 
-**How the next build takes up the rough branch.** Its two commits sit on the old tip of
-`adopt-opening` (aa605a1). Once the changed spec is adopted, bring **6005618** (all the code, 25
-files) on top of the new tip (cherry-pick, or rebase onto it). **879c088** only adds a note to this
-findings file: drop it. 6005618 edits specs/systems/opening.md and this file too: both will
-conflict, and **the adopted branch's versions win** (the changed spec, and these findings). Then:
+## The one rise
 
-- Its ticks of **AC-4, AC-18 and AC-19** no longer hold as written. Leave them unticked until the
-  new path's tests pass. **AC-3 and AC-7** may be ticked again only after their tests re-run with
-  the new path.
-- **Remove** the phone's turn and the glide: `openingBeats`' `narrow` and `turn`, `TURN`,
-  `TURN_HOLD` (`src/core/opening.ts`); `narrow()`, `LIGHT_AT`, `INSIDE`, `RING_PAST`, the glide in
-  `shotAt`, `OpeningStage.narrow` (`src/view/openingCamera.ts`); `opening.glideIn` (config, panel).
-  Rewrite the tests that name them.
-- **Change** `wide()`: it is `s = GATES.along - endBack, d = 0, turn = 0`. It must be `endBack`
-  behind the canal's end (`map.stub`'s last point, s = 6) on the dock's line, so `s`, `d` and `turn`
-  come from the map. Defaults `endHeight` 13 to 30, `endBack` 29 to 40, `endTilt` 19 to about 25.
-  Add `opening.comeDown` 2.5.
-- **Add** the coming down (see Coming down below).
-- **Keep:** the clock, first shot, boat, bump, rock, wake and waterline, sound, `standAt` and
-  `takeOver` (`cameraRig.ts`), `playOpening` and `prepareOpening` (`main.ts`), the input gate's
-  start press, the CHANGELOG line, `opening.play: false` in e2e, loading and QA pages.
+The formula the owner chose, to replace `OpeningCamera.shotAt` (`src/view/openingCamera.ts:83-92`).
+`u` runs 0 to 1 from `beats.rise` to `beats.up`, and each part of the framing (s, d, h, turn, tilt) is
+`mix(first, middle, ease(u / 0.65)) + (closing - middle) * ease((u - 0.25) / 0.75)`.
 
-What else the next stage needs to know (all **(rough)**):
+- **`floatUp` and `floatBack` only matter as their sum** in it, and `beats.mid` goes. One setting (the
+  spec allows it) is the honest form; a new key (say `opening.rise`) also dodges stale saved values.
+- **"Passes near" `midHeight`/`midBack`:** by hand estimate the eye comes no closer than about 3
+  units to (17 short, 7 up): abreast of 17 short it is about 10 up, and a few units aside.
+- Eye travel is about 35 units in 4.25 s. Middle framing and `MID_TILT` 30: `:118-121`.
 
-- `src/core/opening.ts` is the clock and all that goes by it; `OpeningCamera` the path. Both read the
-  settings each time they are asked. `main.ts` `playOpening` joins them and hands over to the rig.
-- Settled so far against the spec's starting points, and now in the spec: `midBack` 17, `startTilt` 31. `boatView.ts`, `boatWaterView.ts` and `world.ts` take the staged boat (`World.staged`).
-- **The owner asked (2027-01-01) to skip the fingerprint and e2e until the establishing camera is
-  final.** Run both, and `npm run qa:play`, before stage 1's PR is opened.
-- **Placeholder:** the loading page reads "Press to start" and any press starts
-  (`LoadingScreen.waitForStart`). The start menu replaces it.
-- **Not built:** skipping (all input is swallowed until the opening ends) and the glint (its time is
-  held empty). AC-16 and AC-21 each have a skipping clause, so stay unticked.
-- The thud leaves the camera still for half a second more (`THUD_PAUSE`).
-- For the owner at the pause, seen in the first shot: the lock's stone flags stand proud of the
-  ground.
-- A playable build of the rough version was shared with the owner as a private page; do the same for
-  the next pause.
+## Upright
+
+`OpeningCamera.first` (`openingCamera.ts:104-116`), constants `UPRIGHT = { from: 1.2, by: 0.7,
+aside: 0.2, turn: 5 }` (`:26`). `upright` eases 0 to 1 as the aspect falls from 1.2 to 0.7; the
+distance from the water's edge eases from `startAside` (1.5) to `min(startAside, 0.2)`; the turn is
+`atan2(d, startBack)` (aim at the gates' middle) plus 5 degrees times `upright`. So "turns in a
+little further" is relative to that aim: in absolute terms, being nearer the water, the upright view
+is turned about 20 degrees against a laptop's 24 (computed from the settings, not measured). Tested:
+`tests/openingCamera.test.ts:136` (near wall at the picture's edge). The constants are not in config.
+
+## Sound
+
+- `AudioEngine.start` (`src/ui/audio.ts:19-69`) makes the loops: wind through `windGate`
+  (`:43-45`), filling, lapping and the boat's hush, all straight to `master`.
+- **Lapping is never fully off:** `lapLfo` adds ±0.02 to `lapGain.gain` (`:61-66`), on top of the
+  value 0 set before play.
+- Suggested: one ambience gain that wind, filling, lapping (downstream of `lapGain`) and hush all
+  pass through, shut while `opening !== null`; `bump` (`:118-143`) and the one-shots go to `master`.
+  Set it shut before `start()`, as `main.ts:885-886` does for the wind today. It opens with
+  `setTargetAtTime`, the wind's 0.8 s constant coming in over about 2 s.
+- **"Play begins"** in code is `playOpening` seeing `done` (`main.ts:748-763`): `opening = null` and
+  `loading.open()` lets input through, so a survey can first be started. Keying the ambience on
+  `opening !== null` covers a skip too, once the skip ends the opening the same way.
+- **No other sound can happen before then:** the loading screen swallows every input at window
+  capture (`src/ui/loadingScreen.ts:122-135`), so no canvas, key or undo-button handler runs, and
+  the start press itself only starts audio. Nothing in the game runs during the opening, so no event
+  sound fires. No menu or skip sound exists; stages 2 and 4 must add none.
+- Creaks come only from `setBoat` (`audio.ts:106-116`), driven in play by `setCanal` with a moving
+  boat, which is false until the weir opens.
+- Every press during the opening calls `start()` again to resume a suspended context (the `wake`
+  callback): keep.
+
+## Stage 2 to 4 findings
+
+**Skipping (AC-9).** From any pose on the path, easing position, turn and tilt to the closing pose in
+1 s clears everything (checked on the two-rise path; the one rise runs between the same ends, and
+the AC-7 test should cover it). Peaks about 65 units and 90 degrees a second from the first pose.
+**`Opening.time` must not jump to the end:** `update` fires the thud when time crosses the touch, and
+AC-16 wants none. Skip needs its own state. A press that skips must not reach the game: the gate
+opens by event time, so a long-held gesture's `pointerup`/`click` can arrive after it opens; swallow
+the whole gesture. The menu's own release must not count as a skip.
+
+**Glint and ink (closing view unchanged, so these stand).** The column stands on the picture's middle
+line, right over the ring. Camera, light and canal end are in line in plan, so an arc in that
+vertical plane draws as a straight drop: the glint reads as an arc only by swinging sideways, along
+the canal's axis produced (32 to 39 degrees off the line by seed), to the side away from the boat,
+joining the axis within about 16 of the end to stay in the picture at 390x844. An apex up to about
+H + 20 is in the picture and clears hill and trees. Work the path out once per map.
+**Ink:** 8 units from s = 6 to 14 reach 0.45 of the half-width at 390x844, seen at about 32 degrees
+down; the ring covers its first 2. `SurveyGuide` draws an 8-unit line from the end on ring hover
+(`HOVER_LINE`, `src/view/surveyGuide.ts:50,340-344`), with wash, banks, ticks and end bar
+(`:593-675`): give the single stroke its own view, reusing `InkStrips` (`:84`, private: export it)
+and `INK`. Nothing grows there (woodland 16 from the lock, flowers 14, path 7). The canal's end is
+s = 6, the last point of `map.stub`; the stub is pushed in at build (`src/core/site.ts:58`).
+At 136 away haze takes about 15% of the land's colour (`main.ts:57`); the light ignores fog.
+
+**Start menu.** `LoadingScreen.waitForStart` (`loadingScreen.ts:96-100`) is the placeholder ("Press to
+start"); the menu replaces it. The gate stops propagation, so **listeners on a button in the page
+never fire**: drive the menu from `filter`, or let its events through. `StartPress` (`:62-72`) has no
+slide-off. `Press` (`src/ui/press.ts`) has release and slide-off rules; `Pressable.name` is
+`'ring' | 'seal'`. Seal: `src/view/sealShape.ts` is pure, so a 2D canvas can shade the stamp, as
+`src/ui/undoButton.ts:90-105` draws parchment; colour `#92101c` (`waxSeal.ts:98`).
 
 ## Geometry
 
 `src/core/mapgen.ts:309-318,443-452`, `src/core/groundShape.ts:46-71`.
 
-- `s` is distance along the lock's axis from the lock's centre, positive towards the stub; `d` is
-  sideways from the axis. `H` = 6 is the water level and the flat ground round the lock. Heights
-  are above H.
-- Lock at (-50, a), dock at (50, b), a and b in [-10, 10]; the map is ±63.75. The stub heads 25.6 to
-  41.3 degrees off +x, to either side. The dock is 100 to 102 from the lock, 30 to 37 degrees off
-  the stub's heading.
-- The canal's end is at s = 6. From it the dock is about 95 to 97 away, and **the line from the dock
-  through the canal's end lies 32 to 39 degrees off the canal's own** (call it θ).
-- The supply canal reaches the map edge only 15.2 to 18.3 behind the lock's centre.
-- **The lock** (`src/view/structures.ts:35-70`): walls at d 1.7 to 2.2 (top 0.70) under capping beams
-  at d 1.56 to 2.34, top 0.84, s -2.45 to 2.45; iron posts at s -2, 0, 2 (top 1.14).
-- **The gates** at s = 2.2 are shut flat. Foremost is the top rail, face at s = 2.05 (`GATES.along -
-GATES.half`, `src/core/lockGates.ts`), 0.44 to 0.56 high.
-- **The boat** (`src/view/cargoBoat.ts`): 9 long, half width 0.76, nothing higher than 1.24. At rest
-  bow s = +2, stern s = -7 (`src/core/boat.ts:4`).
-- The hill (6.5, sigma 9, noise about 2) is midway between lock and dock. The light's column is 18
-  tall, radius 0.95 (`src/view/goal.ts:3,132`). Trees are 3.3 to 5.6 tall (`src/view/trees.ts:36-39`)
-  and woodland keeps 16 from the lock and 9 from the supply canal (`mapgen.ts:199-235`).
-- Vertical field of view 45 (`src/view/cameraRig.ts:28`). Horizontal half-angle 33.5 degrees at
-  16:10, 14.1 at 402x664, **10.8 at 390x844**.
-
-## Verdicts
-
-The seven assumptions of the changed spec:
-
-1. **AC-6's column above the ring, with the whole boat, upright, at 30/40: holds.** Needs the view
-   turned 1 to 3 degrees off the line at 390x844.
-2. **Fast last rise: holds** for clearance and framing; it is fast (peak about 30 units a second).
-3. **Skipping to that view in about a second: holds**, a straight eased move clears everything.
-4. **Coming down with the player aiming (AC-10, AC-22): needs building; the code as it stands does not
-   do it.** The line is only re-aimed when the pointer or finger moves, and a press on the ring or
-   seal mid-move can fail.
-5. **The gameplay view as end pose, and the closing view at handover: holds.**
-6. **Glint and ink from the new pose: holds**, but the glint must swing sideways to read as an arc.
-7. **AC-2, 5, 13, 16, 21: hold**, unaffected (the skip clauses of 16 and 21 are still to build).
-
-Still standing from the first audit: the first shot (2 up, 7 short) sees gates and hull over the
-near beam; the bow touches only the gate's top rail; sound works by driving the lap loop with no
-canal, a timed creak and a new thud; the boat can be moved without touching `LockRun`; the loading
-screen's input gate has to drive the start menu.
-
-## The closing view (assumption 1)
-
-Camera 40 from the canal's end on the line, 30 up: s = -25 to -28, d = 21 to 25 away from the dock's
-side. A point on the axis k short of the canal's end is `40 - k cos θ` ahead and `k sin θ` to the
-side. So the ring (k = 0) and the column share one vertical plane and stack exactly; the boat
-(bow k = 4, stern k = 13) lies to the side.
-
-- **Tilt about 25 degrees** (window about 23.5 to 27.5): column top at 0.88 of the half-height, stern
-  at -0.88. No sky: the horizon is above the picture.
-- **Stern, across, view straight along the line:** 0.78 to 0.88 of the half-width at 402x664, but
-  **1.02 to 1.16 at 390x844**: up to about a unit of stern is cut off. Turning 3 degrees towards the
-  boat brings the worst case (θ = 39) to 0.97; θ = 32 needs 1 degree. Neither `endBack` 44 nor
-  `endHeight` 32 fits it without the turn.
-- **Turn against AC-6's tenth of the width:** a turn ψ shifts the column from the ring on screen by
-  about `0.22 tan ψ / tan(half-width)`, in half-widths. At 390x844, 3 degrees gives 3% of the width;
-  the limit is about 9 degrees. Comfortable. One turn can serve all screens (no aspect test).
-- **Measured:** at 30/40, with the view allowed to turn up to 14 degrees off the line (steps of 2)
-  and tilt 18 to 40, boat, ring and whole column fit with a 3% margin on all twelve seeds at 16:10,
-  402x664 and 390x844, at most **0.08** of the column hidden (AC-6 allows 0.2). 30/44, 30/48 and 32/40
-  (0.03 hidden) also fit; 30/36 does not. The turn actually needed was not recorded.
-- **Outside the map:** the eye is about 20 beyond the edge (x = -84 to -85). At tilt 25 the foot of
-  the picture still lands just inside it (x = -63 to -53), so the near edge is at most marginal; it
-  shows at a tilt under about 24. The sheet shows beyond the far edge and at the far sides.
-- Trees cannot hide the boat: the sight line passes over the nearest (16 from the lock) at 10 or more.
-
-## The two rises (assumption 2)
-
-| Rise (rough path, new end)                             | Length   | Time   | Average | Peak     |
-| ------------------------------------------------------ | -------- | ------ | ------- | -------- |
-| 1: first view to s = -14.8, 7 up                       | 11.6     | 1.5 s  | 7.7     | 11.6     |
-| 2: to 30 up, 40 out on the line, turning 34-41 degrees | 34 to 36 | 1.75 s | 20      | about 30 |
-
-Peaks are 1.5 times the average (`ease`, smoothstep). Yaw peaks at 29 to 35 degrees a second; tilt
-hardly changes (30 to 25). Some 2.6 times the first rise, as the spec's Known limits say.
-
-- **Clear (AC-7):** from the middle pose the camera only climbs and moves away from lock and boat
-  (never nearer than about 9). It is over 15 up before it reaches where trees can stand.
-- **AC-5:** at the middle pose (tilt 30) the top of the picture is 7.5 degrees below level, so the
-  light is out of view at any width; it enters during the sweep, after the cut's end.
-- **AC-18:** rough's beats give touch 4.0, camera 4.5 to 6.0 to 7.75, boat at rest 7.2, glint 8.25 to
-  10.25, ring lit **11.25** on every screen once `turn` is gone. Within 10.5 to 11.5.
-- **AC-19:** ease each rise to rest; no glide, so still from 7.75 on.
-
-## Skipping (assumption 3)
-
-From any pose on the path, easing position, turn and tilt together to the closing pose in 1 s clears
-everything: from the first pose (d = +3) the camera crosses the canal about 5 up, over the boat
-(top 1.3) wherever the boat is, moves backwards from the lock's posts, and is 15 up before woodland.
-Peaks about 65 units and 90 degrees a second from the first pose. **`Opening.time` must not simply
-jump to the end**: `update` fires the thud when time crosses the touch (rough), and AC-16 wants none.
-Skip needs its own state, with the sound cues (water fading, wind) following it.
-
-## Coming down (assumption 4)
-
-**Aim.** The line is aimed only on an event: mouse `pointermove` (`src/main.ts:403-435`) and the
-release that starts a survey (`:452-465`); touch `TouchInput.move` while sliding
-(`src/ui/touchInput.ts:130-163`) and a tap. With the cursor or finger still, the line keeps its world
-point while the land moves up to some 20 units under it: AC-22 fails. Each frame of the move:
-
-- mouse: if surveying, not `game.sealPoint`, no drag or press under way and the pointer is over the
-  canvas (`cursor !== null`), raycast the last client position and `updateSurvey` (keep the position;
-  `lastX/lastY` are it);
-- touch: a new `TouchInput` method for a finger that has aimed (`sliding && aimedNow && held`, no
-  camera gesture): aim at `ground(last - survey.touchLift)`. A lifted finger has placed the line,
-  which rightly stays on its land.
-
-**Presses on moving things.** The ring and the seal are tested where they are on screen _now_
-(`src/ui/press.ts:49-77`, `src/main.ts:285-297`, `touchInput.ts:215-217`). Mid-move they travel
-hundreds of pixels a second, so a press on the ring (to cancel) or the seal (to approve) slides off
-under a still pointer and does nothing. The second click "in the same spot" compares world points
-(`Surveyor.sameSpot`, `src/core/surveyor.ts:59-63`), so it re-places instead of pressing. Esc, Z and
-a right click still cancel. **Settled by the spec (AC-22):** during the move a press on the ring or
-seal goes by the cursor's or finger's own travel from where it went down (as `sameSpotPress`,
-`main.ts:292-299`, already does), and a still one always counts.
-
-**Approving within the 2.5 s. Settled by the spec:** the camera settles into the gameplay view first,
-then follows the crew. `LineJob.focus` would otherwise make `rig.track` start following
-(`cameraRig.ts:98-122`) while the move writes target and distance, so run the move in place of
-`track`/`update`, as the rough `if (!playOpening(dt))` does; following then starts at its first
-`track`.
-
-**What cancels it.** Latch a "cancelled" flag from: a drag that really moves the camera (orbit or pan
-with `dragged >= 6`), wheel, the held arrows and Q/E, a one-finger drag when the end is not held, two
-fingers, and the weir opening (`game.events.onLock`, `main.ts:114`). Note `pointerdown` with the
-right button sets `mode = 'orbit'` and any jitter calls `rig.orbit` (`main.ts:375,417-418`), so a
-right click that only cancels the survey must not count. A stray trackpad scroll at the closing view
-leaves the player 30 up for good. If the weir is opened first, following keeps the closing view's
-turn and tilt (it changes only target and distance), so the boat is followed from there.
-
-**What starts it.** The first `onSurveyStart` (`main.ts:124`) after an opening that played; not
-after a map is regenerated (drop it in `build()`).
-
-**Cost.** Re-aiming every frame is what a moving mouse already does (planner, path sketch, clearing
-preview, paper cut-outs), but here together with a moving camera (grass, shadows) and on a phone with
-a still finger. Check on a phone; `game.updateSurvey` can be skipped when the ground point has barely
-moved.
-
-## The two end poses (assumption 5)
-
-- **Gameplay view** (`src/main.ts:158-163`): target `lock.pos + dir * 12` at H, azimuth
-  `atan2(-dir.x, -dir.z)`, polar 1.0, distance 46: eye 24.9 up, at s = -27, pitched 33 down.
-  `setDistance` runs `apply`, which eases `target.y` 20% a call towards the surface
-  (`cameraRig.ts:139`), so the settled target is on `surfaceAt`. Exactly reproducible and inside every
-  limit (`camera.minZoom` 8, `maxZoom` 150, polar 0.15 to 1.42). Make it one function used by `build()`
-  and the come-down, ending with exact values (AC-10).
-- **Closing view at handover:** polar about 65 degrees, distance 60 to 70 to the land ahead: within
-  limits. Only the target is clamped to the map (`cameraRig.ts:131-135`), so the eye may stay outside.
-  `takeOver` (rough) raycasts along the look for the target; no jump. The first drag pivots on the
-  hill.
-- **The move:** eye travels 24 to 26, turns 32 to 39 degrees and tilts 25 to 33: peak about 15 units
-  and 23 degrees a second, never under 24 up. Nothing to hit. Interpolating the rig's own numbers
-  (target, azimuth the short way, polar, distance) suits it.
-
-## Glint, ink, dry cut (assumption 6)
-
-- The column (at least 92% visible) stands on the picture's middle line, right over the ring. **Camera,
-  light and canal end are in line in plan, so an arc in that vertical plane draws as a straight vertical
-  drop.** The glint reads as an arc only by swinging sideways, and the spec's own shape gives that: it
-  comes down along the canal's axis produced, which runs θ off the line, to the side away from the
-  boat. It must join the axis within about 16 of the end to stay in the picture at 390x844.
-- An apex up to about H + 20 is in the picture and clears hill and trees. Work out the path once per
-  map.
-- **Ink:** 8 units from s = 6 to 14 reach 0.45 of the half-width at 390x844, seen at about 32 degrees
-  down: it shows well. The ring covers its first 2. `SurveyGuide` already draws a straight 8-unit
-  line from the end on ring hover (`HOVER_LINE`, `src/view/surveyGuide.ts:50,340-344`), but with
-  wash, banks, ticks and end bar (`:593-675`): give the single stroke its own view, reusing
-  `InkStrips` (`:84`, private: export it) and `INK`. Nothing is in its way: woodland keeps 16 from
-  the lock, flowers 14, the village path 7 from the lock.
-- `map.stub` is pushed into the canal at build (`src/core/site.ts:58`), s = 3 to 6, with a sloped end
-  to about 8.75.
-- At 136 away the haze takes about 15% of the land's colour (`main.ts:54`, `fogDensity` 0.003); the
-  light ignores fog (`goal.ts:93`).
-
-## Boat, sound, loading screen (this branch's code; built (rough) except as noted)
-
-- The boat's place is `lockRun.boat.s`, read through `lockRun.boatPose()` (`src/view/boatView.ts:29-46`).
-  `lockRun.poseAt(bow)` is pure (`src/core/lockRun.ts:253-258`). The wake needs its own `WakeTrail`:
-  `LockRun.update` resets the trail while `s <= 2` (`lockRun.ts:165`).
-- The top rail is only 0.05 ahead of the waiting bow, hence `opening.recoil` 0.8.
-- `creak` and `clack` are private (`src/ui/audio.ts`); `setCanal(false, true, false)` drives the lap
-  loop with no canal; `start()` brings the wind in at once, so the opening holds it back. For Space
-  and Enter, call `start()` on `keydown` (`keyup` is no user activation). A thud is a new method;
-  `blocked()` is a sound the player reads as "you can't". The iPhone ringer switch silences it.
-- `#loading` is `index.html:25-43,179`; `main.run` fades it after the first frame (`main.ts:762-782`).
-  `LoadingScreen`'s `InputGate` (`src/ui/loadingScreen.ts:33-91`) listens in capture and stops
-  propagation, so **listeners on a button in the page never fire**: drive the start menu from the
-  filter, or let its events through. Seal: `src/view/sealShape.ts` is pure, so a 2D canvas can shade
-  the stamp, as `src/ui/undoButton.ts:90-105` draws parchment; colour `#92101c` (`waxSeal.ts:98`).
-  `Press` (`press.ts:49-82`) has the release and slide-off rules; `Pressable.name` is typed
-  `'ring' | 'seal'`.
-- Ring: `ringLook()` (`main.ts:324-339`) gives `shown: endUsable(game)`, true from the start; add the
-  opening's say and this once's fade time (`src/view/canalEnd.ts:132-150`). Undo scrap is hidden with
-  nothing to undo. Gate `pointermove`, wheel, keys, held arrows and the panel during the opening.
-- `ConfigStore` merges saved keys over defaults (`config.ts:444-455`). Bench uses defaults
-  (`main.ts:36`), so `run()` keeps its bench branch ahead of the menu (`:764`). `loading.spec.ts`
-  expects `#loading` to read "Loading...".
+- `s` is distance along the lock's axis from its centre, positive towards the stub; `d` sideways.
+  `H` = 6 is water level and the flat ground round the lock. Heights are above H.
+- Lock at (-50, a), dock at (50, b), a and b in [-10, 10]; map ±63.75. Stub heads 25.6 to 41.3
+  degrees off +x. Dock is 100 to 102 from the lock, 30 to 37 degrees off the stub's heading, and the
+  line from the dock through the canal's end (s = 6) lies 32 to 39 degrees off the canal's own.
+- Lock (`src/view/structures.ts:35-70`): walls at d 1.7 to 2.2 under beams at d 1.56 to 2.34, top
+  0.84, s -2.45 to 2.45; posts top 1.14. Gates shut flat at s = 2.2, top rail face s = 2.05
+  (`src/core/lockGates.ts`), 0.44 to 0.56 high.
+- Boat: 9 long, half width 0.76, nothing above 1.24; at rest bow s = +2, stern -7
+  (`src/core/boat.ts:4`). The dry cut runs to about s = 8.75 (sloped end).
+- Hill 6.5 high midway. Light column 18 tall, radius 0.95 (`src/view/goal.ts:3-4`). Trees 3.3 to 5.6
+  (`src/view/trees.ts:36-39`).
+- Field of view 45 (`src/view/cameraRig.ts:6`); horizontal half-angle 33.5 degrees at 16:10, 14.1 at
+  402x664, 10.8 at 390x844.
+- **Closing view** (`openingCamera.ts:127-161`): 30 up, 40 behind the end on the light's line, tilt
+  25; turns aside only as far as the boat needs (not at 16:10 or 402x664, under 3 degrees at
+  390x844; `MOST_ASIDE` 5, `INSIDE` 0.92). The eye is about 20 beyond the map's edge.
 
 ## Conflicts
 
-Nothing in the final spec contradicts itself or a limit of the code. **Settled by it:** the line is
-about 35 degrees off the canal's own (32 to 39 by seed); on a narrow screen the closing view turns up
-to about 3 degrees towards the boat; the glint's arc swings out to the side; a line approved during
-the come-down is followed once the camera has settled; a press on the ring or seal then goes by the
-cursor or finger; and `code:`/`tests:` list `press.ts`, `touchInput.ts` and their tests. Still to
-bear in mind:
+1. **The thud is not the only sound with the present gates:** the lap LFO leaks soft lapping from the
+   moment audio starts (`audio.ts:61-66`). Only `windGate` is gated. This is also drift in play from
+   [audio](../systems/audio.md) ("soft lapping while the canal is full"). The build must gate it,
+   and AC-21's test should check the chain, not only the gain values.
+2. **AC-1 says releasing starts,** but Space and Enter start on `keydown` (`loadingScreen.ts:62-72`).
+   For stage 4: wake the sound on `keydown` (`keyup` is no user activation), start on `keyup`.
+3. **`code:`/`tests:`** lack `comeDown.ts` and `comeDown.test.ts` (on the stage 1 branch). Stage 1
+   also touched `cargoBoat.ts` (rock), `goal.ts` (export) and `world.ts` (staged boat), unlisted.
+   `glint.ts`, `inkTrail.ts`, `startMenu.ts`, their tests and `e2e/opening.spec.ts` do not exist yet.
+4. **Specs it changes:** look-and-feel AC-21 (input from the start of the fade, line 270), its
+   "start button or menu" out of scope (line 385) and "fades ... to show the opening view" (138);
+   audio.md's behaviour list; camera-and-controls has no automatic move but following; survey (a
+   press while the camera comes down). Existing drift: survey AC-21, 31, 32 name
+   `tests/endPress.test.ts`, which does not exist.
 
-1. **Specs it changes:** look-and-feel AC-21 (input from the start of the fade, line 270), "no start
-   button" (line 385) and "fades ... to show the opening view" (line 138); camera-and-controls has no
-   automatic move but following. Existing drift: survey AC-21 and AC-22 name `tests/endPress.test.ts`,
-   which does not exist.
+Nothing makes the amendment impossible, and no figure in it was found wrong.
 
 ## Already there
 
-- Loading parchment, fade and `look.loadingFade`; input made while loading is dropped
-  (`loadingScreen.ts:33-58`).
-- The boat waiting where AC-3 says, with bob, roll and waterline; the supply canal, dry cut, shut
-  gates, dock light, ring glow and fade; creak and knock recipes; the seal's press rules and shape.
-- The gameplay view as a pose (`main.ts:158-163`). An 8-unit ink line from the canal end (hover).
-- Survey start and cancel events (`onSurveyStart`, `onSurveyCancel`), weir event `onLock`.
-- (rough) the clock, camera path, boat staging, sound, start press, `standAt`/`takeOver`.
+- Stage 1: clock and boat staging (`src/core/opening.ts`), camera path (`openingCamera.ts`), first
+  survey's come-down with re-aim and still-press (`comeDown.ts`, `main.ts:312-335,366-371,489-493`,
+  `press.ts` `pressedStill`, `touchInput.ts` `reaim`), `cameraRig` `standAt`/`takeOver`/`pose`, the
+  thud, staged wake and rock, the ring's `fadeIn` (`src/view/canalEnd.ts:17,150`), `opening.play`
+  off, start press and loading gate, `__canalBoat` `opening`/`comingDown`.
+- Beneath it: loading parchment and `look.loadingFade`, the boat's waiting place, the supply canal,
+  dry cut, gates, dock light, ring, seal shape and press rules.
 
 ## Seams
 
-- **No `Game` growth, no `Activity`** (it would live in `Game`, steer `focus` and risk AC-13). No undo
-  changes, build queue or `CLEARABLE_KINDS`.
-- Units: `src/core/opening.ts` (timeline), `src/view/openingCamera.ts` (path from map and settings),
-  `glint.ts`, `inkTrail.ts`, `src/ui/startMenu.ts`. The come-down fits `openingCamera.ts` or its own
-  small unit (pure interpolation between two rig poses, plus the cancel latch), so it is testable
-  without `main.ts`. `main.ts` is the temptation to grow: the re-aim and the cancel sources belong
-  behind that unit's narrow interface.
-- `cameraRig.ts` needs a way to pose itself outside its limits (`standAt`, rough) and, for the
-  come-down, its public `target`, `azimuth`, `polar`, `distance` suffice.
-- Config: `opening` group, a panel row per key (`tests/panel.test.ts:21`). The rough code has
-  constants that AGENTS.md would have in config (`MID_TILT`, `THUD_PAUSE`, `DRIFT_BACK`, `ROCK_TIME`
-  and so on); any turn off the line is one more.
-- Started only from `run()`, never `build()`: AC-11.
+- `Game` did not change and should not: no `Activity`, undo change, build queue or `CLEARABLE_KINDS`.
+- Units: `Opening` (timeline, pure), `OpeningCamera` (path), `ComeDown` (rig move and cancel latch);
+  still to come `glint.ts`, `inkTrail.ts`, `src/ui/startMenu.ts`. `main.ts` is where growth goes
+  (stage 1 added some 150 lines of wiring: staging, aim, cancel sources); keep skip behind
+  `Opening`'s and `OpeningCamera`'s interfaces.
+- `World.staged` is how `BoatView` and `BoatWaterView` are told where the opening has the boat.
+- Config: `opening` group (`src/core/config.ts:441-464`), a panel row per key
+  (`src/ui/panel.ts:174-196`, `tests/panel.test.ts`). Constants outside config: `THUD_PAUSE`,
+  `DRIFT_BACK`, `DRIFT_ON`, `TOUCH_SPEED`, `ROCK_TIME`, `ROCK_PERIOD` (`opening.ts:9-19`),
+  `MID_TILT`, `INSIDE`, `MOST_ASIDE`, `UPRIGHT` (`openingCamera.ts:11-26`), and the rise's 0.65 and
+  0.25.
+- Started only from `run()` (`main.ts:858-895`), never `build()`: AC-11. The bench branch stays ahead.
 
 ## Look-dev
 
-- Start menu, rest and pressed, laptop and phone: a DOM subject like `undo-button`
-  (`src/studio/subjects.ts:244`). Glint and ink trail: a new subject (`canal-end` at `:391`).
-- Judge the glint's sideways swing on the sheet or in the game: see assumption 6.
-- The light is pale against the sky low down; the new view sees it against land and sheet.
+- New looks, studio first (AC-14): the start menu at rest and pressed, laptop and phone (a DOM
+  subject like `undo-button`, `src/studio/subjects.ts:244`), and the glint with its ink trail (a new
+  subject; `canal-end` at `:391`). The ring, boat, lock and light keep their looks.
+- Judge the glint's sideways swing. The light is pale against the sky low down; the closing view sees
+  it against land.
 
 ## Performance risks
 
-- Menu, one glint, one ink mesh: negligible.
+- Menu (one DOM element), one glint, one ink mesh: negligible. The amendment adds no cost, and lowers
+  the camera's peak (about 30 to 18 units a second).
 - **The closing view sees nearly the whole map** from 30 up: more grass tiles and trees than the
-  gameplay view, `grass.thin` running as the eye moves (`src/view/grass.ts:189`), now during a sweep
-  of 20 units a second. Worth a bench view of that pose, and it is where the game idles.
-- Come-down: moving camera plus a survey replanned every frame (see Coming down).
-- First shot: grass, lock and boat fill it; the moving boat redraws shadows
-  (`src/view/shadowPace.ts`). Behind the menu the game renders every frame under an opaque page.
-- SwiftShader: keep `play` off except in the opening's e2e and one QA scenario; frame time is capped at
-  0.5 s (`src/core/clock.ts:7`), so AC-22's e2e step should not rely on wall time.
+  gameplay view (grows with the map), `grass.thin` running as the eye moves
+  (`src/view/grass.ts:189`). It is also where the game idles. Worth a bench view of that pose.
+- Come-down: a moving camera plus a survey replanned every frame (planner, path sketch, clearing
+  preview, paper cut-outs) under a still cursor or finger (`main.ts:490-493`, `touchInput.ts:185-188`).
+  Check on a phone (AC-15).
+- The first shot's moving boat redraws shadows (`src/view/shadowPace.ts`).
+- `OpeningCamera.forShape` keys its cache with `JSON.stringify` every call (`openingCamera.ts:95-101`):
+  small, but per frame.
+- SwiftShader: keep `play` off except in the opening's own e2e and QA scenario; frame time is capped
+  (`src/core/clock.ts:7`), so e2e steps should not rely on wall time.
 
 ## Build notes
 
-- **Saved settings override new defaults.** `ConfigStore.persist` stores the whole config, so a
-  browser that changed any setting on the rough build keeps `endBack` 29, `endHeight` 13, `endTilt` 19,
-  and `endBack` now means something else. Rename the keys, or have the owner reset before the pause.
-- Measure AC-6 with the final path: one turn off the line and one tilt for all seeds and shapes; the
-  rough `tests/openingCamera.test.ts` has the helpers (hull corners, `columnHidden`, trees).
-- The canal's end is s = 6 (last point of `map.stub`), not the rough `RING_PAST` 6.05.
-- **A press that skips must not reach the game:** swallow the whole gesture (`pointerup`, `click`,
-  `contextmenu`, `keyup`, key repeats). The menu's own release must not count as a skip.
-- `opening.play` off must leave today's page load exactly.
+- **Stage 1 is on `origin/claude/confident-bohr-9dcrj7` and the next build needs that code.** That
+  branch also changed this findings file and the spec's `code:`/`tests:` lines: expect this file to
+  conflict when stacked; this version replaces the branch's.
+- **Order:** the changes to the rise and sound; then skip and once-per-load, the start menu, glint,
+  ink trail and ring. **No pause for AC-20** (the owner has judged every part). **The AC-14 studio
+  sheet pause still stands**, and AC-15's playtest.
+- **Delete or change for the removed water, creaks and `creakDelay`:**
+  - `src/core/opening.ts`: `creak` in `OpeningBeats` and `openingBeats` (`:21,47`), `OpeningSound`
+    (`:72-76`), `get sound` (`:150-157`).
+  - `src/core/config.ts` `creakDelay` (`:263-264,445`); `src/ui/panel.ts:179`.
+  - `src/ui/audio.ts`: the `OpeningSound` import, `setOpening` (`:83-96`), `setBoat`'s `near` (the
+    26 times loudness). `creak`, `creakAt` and `setBoat` stay for play.
+  - `src/main.ts:827` and `:885`: the `setOpening` calls, for the ambience gate.
+  - `tests/audio.test.ts:179-210` (keep the bump test); `tests/opening.test.ts:107-121` and
+    `...opening.sound` in its `play()`; `tests/openingCamera.test.ts:145,156` ("after the creaks").
+- **The wind hold-back is not simply deleted:** the wind must still be silent until play. What goes is
+  its release at the rise (`wind: time >= beats.rise`); `windy`/`setWind`/`windGate` are replaced by
+  the wider gate, and `setCanal`'s `setWind(true)` (`audio.ts:74`) with it.
+- **Tests for the rise and length:** `tests/openingCamera.test.ts:297-318` (near-pause) and
+  `beats.mid` at `:176`; `tests/opening.test.ts:91-105` (10.5 to 11.5, `floatUp = floatBack = 0.5`).
+  AC-19 needs new tests: one speed peak with no dip, and the cut in view 3.5 s of the rise on seeds
+  1 to 12. Say what counts as "in view": the existing AC-5 test takes the bed at s = 8.5 in the
+  picture, with the sight line over the gates' top rail at first sight.
+- **Saved settings override defaults** (`ConfigStore` stores the whole config): a browser that saved
+  any setting keeps `floatUp` 1.5 and `floatBack` 1.75. Renamed keys avoid it; removed keys are
+  ignored.
+- The CHANGELOG line calls it a rough version to judge its pace: reword when it lands.
+- AC-13's fingerprint has not been run for stage 1.
+- `opening.play` off must leave today's page load exactly. `#fps` may stay (AC-12).
+- `warmUp` uses `build()`'s camera (`main.ts:172`); consider warming the first shot too.
+- `e2e/loading.spec.ts` and the other e2e and QA runs set `opening: { play: false }`.
 - `.claude/hooks/adopt.py` commits everything changed under `specs/`, the SVG included.
-- `warmUp` uses `build()`'s camera (`main.ts:165`); warm the first shot too.
-- A resize or rotation changes where the boat comes into view; the camera path no longer depends on
-  the screen.
-- `#fps` may stay (AC-12).
+
+## Stages
+
+1. **Rough moving version** (AC-3, 4, 7, 10, 18, 19, 22; the unit tests of AC-2, 5, 6, 16, 21).
+   **Built; the owner has judged it** (2027-01-02), and the spec's changes to the rise and sound are
+   still to make. Before its PR: the e2e step of AC-22, the fingerprint, `npm run e2e` and
+   `npm run qa:play`, then tick its ACs.
+2. **Round the opening** (AC-9, 11, 13, and the skip clauses of AC-16 and 21): skipping, once per
+   page load, no trace. Not started.
+3. **Studio looks** (AC-14): start menu, glint and ink trail. Not started; pauses for the owner.
+4. **In the game** (AC-1, 8, 12, 15, 17, and the QA checks of AC-2, 5, 6): menu, glint and ink
+   wired in, and the specs under "What this changes" updated. Not started.
 
 ## Code map
 
-- `src/main.ts` `5e6e1de9ef15` wiring: build, gameplay view, input, aim, frame loop, run
+- `src/main.ts` `cb98b913c68c` wiring: build, input, aim, opening staging, sound, frame loop, run
 - `src/boot.ts` `17271b6edde8` starts the game after the loading screen is drawn
 - `index.html` `97a1bcd73934` the loading screen, fps, banner, styles
-- `src/ui/loadingScreen.ts` `86c8a1e34d55` input gate and fade
-- `src/ui/touchInput.ts` `ccf762551559` touch aiming, presses, camera gestures
-- `src/ui/audio.ts` `8466631510b9` synthesized sound, start, creaks, knocks
-- `src/ui/press.ts` `fce4034b2d5d` press and release rules
+- `src/core/opening.ts` `e4e5c507d0ab` the opening's clock, boat and sound cues
+- `src/view/openingCamera.ts` `91aaac8c5045` the camera's path
+- `src/view/comeDown.ts` `dd6ddffa5d69` gameplay view and the come-down
+- `src/ui/loadingScreen.ts` `13c4077cdac8` input gate, start press and fade
+- `src/ui/audio.ts` `076b726dbc01` synthesized sound, ambience loops, thud
+- `src/ui/touchInput.ts` `0ad1d900c424` touch aiming, re-aim, presses
+- `src/ui/press.ts` `dd002e37d772` press and release rules
 - `src/ui/undoButton.ts` `88b0d346f546` the undo scrap, DOM canvas precedent
-- `src/ui/panel.ts` `d59438003ff0` tuning panel schema
-- `src/core/config.ts` `1885cdf08429` settings and storage
+- `src/ui/panel.ts` `65ca5a522169` tuning panel schema
+- `src/core/config.ts` `47f38ed34b57` settings and storage
 - `src/core/mapgen.ts` `7e765e52e526` lock, dock, canals, trees, flowers
 - `src/core/groundShape.ts` `c0ba7c0690e6` the hill and flat pads
 - `src/core/heightmap.ts` `3921c6056b0c` surface and raycast
 - `src/core/boat.ts` `e953b3dd5eb1` where the boat waits
 - `src/core/lockRun.ts` `e26524f8a32c` pose, stern path, trail
-- `src/core/boatPose.ts` `9241e4558189` hull pose on a track
-- `src/core/wake.ts` `b234f8055c41` stern path
-- `src/core/wakeTrail.ts` `34482f915465` wake strength over time
-- `src/core/waterArea.ts` `5a7d137e9e90` water the wake is clipped to
+- `src/core/waterArea.ts` `5a7d137e9e90` water width and wake clipping
 - `src/core/lockGates.ts` `af2c41088183` gate measurements
-- `src/core/game.ts` `52055f9fc845` focus, survey, weir, update
-- `src/core/surveyor.ts` `ce8074406538` aim, place, same spot
-- `src/core/lineJob.ts` `e3c2fc327ddc` what the camera follows while a line is worked
 - `src/core/site.ts` `ac094b847a12` pushes the stub into the canal
-- `src/core/activity.ts` `c359855f601e` the Activity seam
-- `src/core/villagePath.ts` `f8fec6d1d476` keeps the path off the supply canal
-- `src/core/nature.ts` `e36447e7c1fb` tree parameters
 - `src/core/clock.ts` `6810dfda7ea1` frame time caps
-- `src/view/cameraRig.ts` `c858241c4c7a` camera limits and following
-- `src/view/touchCamera.ts` `bd45294fa714` camera moved by fingers
-- `src/view/boatView.ts` `78c9ab6b0473` places the boat
-- `src/view/boatWaterView.ts` `d812e73baba0` wake and waterline
-- `src/view/cargoBoat.ts` `d61bf30af77a` boat model and its heights, bob
-- `src/view/goal.ts` `ea7209fedc5a` the dock light
-- `src/view/canalEnd.ts` `4323e7494c9e` the ring
+- `src/view/cameraRig.ts` `b369e76be07e` camera limits, posing and following
+- `src/view/boatView.ts` `bc801a51572e` places the boat
+- `src/view/boatWaterView.ts` `0386eda184ed` wake and waterline
+- `src/view/cargoBoat.ts` `873dcecf7b08` boat model, bob and rock
+- `src/view/goal.ts` `796e8e270c7c` the dock light
+- `src/view/canalEnd.ts` `26482260d098` the ring
+- `src/view/world.ts` `40e6a0490ab7` views, the staged boat
 - `src/view/waxSeal.ts` `01cd706bb5cb` the seal mesh
 - `src/view/sealShape.ts` `60cfbea4ffea` the stamp's shape, pure
 - `src/view/structures.ts` `fa1a5cfdac2f` the lock and gates
-- `src/view/masonry.ts` `c9d11007a718` stone banks
 - `src/view/trees.ts` `c4f5a8433c4b` tree height
 - `src/view/grass.ts` `4a338c499cff` grass drawn and thinned by sight
 - `src/view/shadowPace.ts` `065dc5b1a81f` when shadows are redrawn
-- `src/view/world.ts` `fcf3c0b69848` views and hover
-- `src/view/guideState.ts` `0b2a467544fe` what the guide shows
 - `src/view/surveyGuide.ts` `7414037d47f9` owns the dock light and the ink strokes
 - `src/studio/subjects.ts` `6d9276307a0f` studio subjects
-- `src/bench/request.ts` `b751d8c56af2` bench address
-- `e2e/loading.spec.ts` `229a4d27bbff` loading screen tests
-- `e2e/sandbox.spec.ts` `0c36d44c87c5` full run
-- `qa/playthrough.spec.ts` `47d3bfff4f3d` QA playthrough
-- `qa/studio.spec.ts` `83ddd7999b27` studio sheets
+- `tests/opening.test.ts` `6b8bad6efc9e` clock, boat, length, sound cues
+- `tests/openingCamera.test.ts` `a730b6147978` the path's framing, clearance and speed
+- `tests/comeDown.test.ts` `a429cc5e76bc` the come-down
+- `tests/audio.test.ts` `5a9de5ccf2a3` sound engine tests
+- `tests/loadingScreen.test.ts` `256f5aa4ca93` input gate and start press
 - `tests/panel.test.ts` `d66fbc94a880` every setting needs a control
-- `tests/loadingScreen.test.ts` `8b44d9f6e66f` input gate tests
-- `tests/audio.test.ts` `eac347691660` sound engine tests
-- `tests/touchInput.test.ts` `b2f609b0f18a` touch input tests
-- `tests/cameraRig.test.ts` `3abbf8659976` camera limits and following tests
+- `e2e/loading.spec.ts` `5fc9dfad39ff` loading screen tests
+- `specs/systems/audio.md` `123a122f223b` the sound spec it changes
+- `specs/systems/look-and-feel.md` `1aab7319fac8` the loading screen spec it changes
 - `.claude/hooks/adopt.py` `34cbf33adbcb` what adoption commits
